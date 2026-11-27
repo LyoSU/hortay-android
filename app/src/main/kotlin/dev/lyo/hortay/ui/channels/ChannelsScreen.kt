@@ -133,8 +133,8 @@ import androidx.compose.ui.text.intl.Locale
  *   has a row. Their unread badge counts slice posts above the local cursor — Telegram keeps
  *   no unread count for a non-member. A long-press offers Join and Stop reading; the
  *   subtitle changes only for an Unavailable channel.
- * - **Sections** ([partitionChannels]) — Joined (main or archive chat list), Not joined (the
- *   followed store) and Other: channels the slice only carries because an update brought
+ * - **Sections** ([partitionChannels]) — Joined (a member by TDLib's supergroup status, or in
+ *   the main / archive chat list — [joinedChatIds]), Not joined (the followed store) and Other: channels the slice only carries because an update brought
  *   them in (a forward, an opened preview). Other comes last, collapsed, and its rows offer
  *   Join / Read without joining. The filter chips and the search narrow every section; bulk
  *   actions never touch Other — it isn't in the feed.
@@ -230,9 +230,19 @@ fun ChannelsScreen(
     }
     // Joined / Not joined / Other. The filters and the search above apply across all three;
     // "Other" (channels only met through updates) starts collapsed.
+    // "Joined" is TDLib's member status (update-fed, offline), unioned with the chat lists.
+    val memberIds by graph.channelDirectory.memberChatIds.collectAsStateWithLifecycle()
     val mainIds by repo.mainChatIds.collectAsStateWithLifecycle()
     val archivedIds by repo.archivedChatIds.collectAsStateWithLifecycle()
-    val joinedIds = remember(mainIds, archivedIds) { mainIds + archivedIds }
+    val joinedIds = remember(memberIds, mainIds, archivedIds) { joinedChatIds(memberIds, mainIds, archivedIds) }
+    // A row whose supergroup update predates the registry's collector has no status yet:
+    // read it once from TDLib's local store (offline GetSupergroup, no network).
+    val unresolvedIds = remember(channels, joinedIds, followed) {
+        channels.asSequence().map { it.chatId }.filter { it !in joinedIds && it !in followed.keys }.toSet()
+    }
+    LaunchedEffect(unresolvedIds) {
+        if (unresolvedIds.isNotEmpty()) graph.channelDirectory.resolveMemberships(unresolvedIds)
+    }
     val sections = remember(shown, joinedIds, followed) { partitionChannels(shown, joinedIds, followed.keys) }
     var otherExpanded by rememberSaveable { mutableStateOf(false) }
     // Headers only when the list really is split; a single section needs no label.

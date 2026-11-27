@@ -104,4 +104,43 @@ class ChatRegistryTest {
 
         assertNull(registry.cachedChat(-100L))
     }
+
+    private fun supergroup(id: Long, status: TdApi.ChatMemberStatus) = TdApi.Supergroup().apply {
+        this.id = id
+        this.status = status
+        isChannel = true
+    }
+
+    @Test
+    fun `member chat ids follow the supergroup status and clear wipes them`() = runTest {
+        val registry = ChatRegistry(FakeTdSender())
+        registry.onUpdate(TdApi.UpdateSupergroup(supergroup(5L, TdApi.ChatMemberStatusMember())))
+        registry.onUpdate(TdApi.UpdateSupergroup(supergroup(6L, TdApi.ChatMemberStatusLeft())))
+
+        assertEquals(setOf(-1_000_000_000_005L), registry.memberChatIds.value)
+
+        // Leaving in any client re-sends the supergroup with the new status.
+        registry.onUpdate(TdApi.UpdateSupergroup(supergroup(5L, TdApi.ChatMemberStatusLeft())))
+        registry.onUpdate(TdApi.UpdateSupergroup(supergroup(6L, TdApi.ChatMemberStatusAdministrator())))
+        assertEquals(setOf(-1_000_000_000_006L), registry.memberChatIds.value)
+
+        registry.clear()
+        assertEquals(emptySet<Long>(), registry.memberChatIds.value)
+    }
+
+    @Test
+    fun `resolveMemberships reads only unseen supergroups from the local store`() = runTest {
+        val td = FakeTdSender()
+        td.onAny("GetSupergroup") { req ->
+            supergroup((req as TdApi.GetSupergroup).supergroupId, TdApi.ChatMemberStatusMember())
+        }
+        val registry = ChatRegistry(td)
+        registry.onUpdate(TdApi.UpdateSupergroup(supergroup(5L, TdApi.ChatMemberStatusLeft())))
+
+        // 5 is mirrored (no RPC), 7 is unseen (one offline read), 42 is not a supergroup chat.
+        registry.resolveMemberships(listOf(-1_000_000_000_005L, -1_000_000_000_007L, 42L))
+
+        assertEquals(1, td.rpcCount("GetSupergroup"))
+        assertEquals(setOf(-1_000_000_000_007L), registry.memberChatIds.value)
+    }
 }

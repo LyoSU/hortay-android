@@ -1,6 +1,7 @@
 package dev.lyo.hortay.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,14 +28,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +63,50 @@ import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 import kotlin.time.TimeSource
+
+/**
+ * Bottom chrome a screen floats over its content that the scaffold-level
+ * [HortaySnackbarHost] doesn't know about (e.g. the channel join bar), so toasts lift above it
+ * instead of covering its buttons, as Telegram lifts its toasts above bottom bars.
+ *
+ * The scaffold owns one instance and provides it through [LocalSnackbarBottomObstruction]
+ * around both its content and its snackbar host; the host adds [height] (animated with the
+ * motion scheme) on top of the clearance its caller already gives it — system bars, the
+ * floating tab bar, the audio mini-player. Screens report through [ReportSnackbarObstruction]
+ * only the part ABOVE that clearance. Reports are keyed per call site, so two screens composed
+ * together during a Navigation 3 transition can't clobber each other (the tallest wins), and a
+ * report is dropped when its call site leaves composition — popping the screen resets the lift.
+ */
+@Stable
+class SnackbarBottomObstruction {
+    private val heights = mutableStateMapOf<Any, Dp>()
+
+    /** Tallest obstruction currently reported; 0 when none. */
+    val height: Dp get() = heights.values.maxOrNull() ?: 0.dp
+
+    internal fun report(owner: Any, height: Dp) {
+        if (height > 0.dp) heights[owner] = height else heights.remove(owner)
+    }
+
+    internal fun clear(owner: Any) {
+        heights.remove(owner)
+    }
+}
+
+/** Scaffold-scoped [SnackbarBottomObstruction]; null outside a scaffold that hosts toasts. */
+val LocalSnackbarBottomObstruction = staticCompositionLocalOf<SnackbarBottomObstruction?> { null }
+
+/**
+ * Reports [height] of bottom chrome this call site floats above the scaffold's own clearance,
+ * for as long as it stays in composition. Pass 0 while the chrome is hidden.
+ */
+@Composable
+fun ReportSnackbarObstruction(height: Dp) {
+    val holder = LocalSnackbarBottomObstruction.current
+    val owner = remember { Any() }
+    SideEffect { holder?.report(owner, height) }
+    DisposableEffect(holder) { onDispose { holder?.clear(owner) } }
+}
 
 /**
  * Tone of a [HortaySnackbarVisuals] message; picks the leading icon. Mirrors
@@ -124,7 +173,16 @@ class HortaySnackbarVisuals(
  */
 @Composable
 fun HortaySnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
-    SnackbarHost(hostState, modifier) { data ->
+    // Ride above whatever bottom chrome the current screen floats (see
+    // [SnackbarBottomObstruction]); the caller's modifier already clears the system bars,
+    // the floating tab bar and the mini-player.
+    val obstruction = LocalSnackbarBottomObstruction.current?.height ?: 0.dp
+    val lift by animateDpAsState(
+        targetValue = obstruction,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "snackbarLift",
+    )
+    SnackbarHost(hostState, modifier.padding(bottom = lift)) { data ->
         val swipe = rememberSwipeToDismissBoxState()
         LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != SwipeToDismissBoxValue.Settled) data.dismiss()

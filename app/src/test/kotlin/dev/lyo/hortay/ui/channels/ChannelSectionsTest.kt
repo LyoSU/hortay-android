@@ -38,4 +38,14 @@ class ChannelSectionsTest {
         assertEquals(3, sections.size)
         sections.values.forEach { assertEquals(0, it.size) }
     }
+
+    @Test
+    fun `a member channel missing from the chat lists is joined, not other`() {
+        val joined = joinedChatIds(members = setOf(-1L), main = setOf(-2L), archived = setOf(-3L))
+        assertEquals(setOf(-1L, -2L, -3L), joined)
+        assertEquals(ChannelSection.Joined, channelSection(-1L, joined, followed = emptySet()))
+        // Hand-off: a member still in the followed store is already joined.
+        assertEquals(ChannelSection.Joined, channelSection(-1L, joined, followed = setOf(-1L)))
+        assertEquals(ChannelSection.Other, channelSection(-4L, joined, followed = emptySet()))
+    }
 }

@@ -1,6 +1,14 @@
 package dev.lyo.hortay.data
 
+import dev.lyo.hortay.data.discover.isChannelMember
+import dev.lyo.hortay.data.subscriptions.supergroupChatId
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
@@ -34,6 +42,12 @@ import java.util.concurrent.ConcurrentHashMap
  * [rememberChat] until [clear], surviving [forgetChat]. Gating on [cachedChat] parked every
  * last-message of a renamed / re-photographed channel forever — `UpdateNewChat` never
  * fires again for a known chat, so nothing flushed the park.
+ *
+ * **Membership.** [memberChatIds] is derived from the same supergroup mirror: the chat id
+ * of every supergroup / channel whose `status` says the account is a member. It is the
+ * authoritative "joined" signal — chat-list membership (`PostsRepository.mainChatIds` /
+ * `archivedChatIds`) is not: a channel the account belongs to can reach the feed slice
+ * before, or without, its `ChatListMain` / `ChatListArchive` entry being reported.
  */
 class ChatRegistry(
     private val td: TdSender,
@@ -50,6 +64,14 @@ class ChatRegistry(
     private val supergroups = ConcurrentHashMap<Long, TdApi.Supergroup>()
     private val chats = ConcurrentHashMap<Long, TdApi.Chat>()
     private val knownChatIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    private val _memberChatIds = MutableStateFlow<PersistentSet<Long>>(persistentSetOf())
+
+    /**
+     * Chat ids of the supergroups / channels this account is a member of, per the
+     * update-fed [TdApi.Supergroup.status] ([isChannelMember]). Live: a join or leave in any
+     * client re-sends `UpdateSupergroup`. Wiped by [clear].
+     */
+    val memberChatIds: StateFlow<PersistentSet<Long>> = _memberChatIds.asStateFlow()
 
     /**
      * Collect user/supergroup updates. Call once at graph build; [clear] runs on logout
@@ -63,9 +85,32 @@ class ChatRegistry(
     internal fun onUpdate(update: TdApi.Update) {
         when (update) {
             is TdApi.UpdateUser -> users[update.user.id] = update.user
-            is TdApi.UpdateSupergroup -> supergroups[update.supergroup.id] = update.supergroup
+            is TdApi.UpdateSupergroup -> update.supergroup?.let { group ->
+                supergroups[group.id] = group
+                recordMembership(group)
+            }
             else -> Unit
         }
+    }
+
+    private fun recordMembership(group: TdApi.Supergroup) {
+        val chatId = supergroupChatId(group.id)
+        val member = isChannelMember(group.status)
+        _memberChatIds.update { if (member) it.add(chatId) else it.remove(chatId) }
+    }
+
+    /**
+     * Fills [memberChatIds] for supergroup chats in [chatIds] whose supergroup the mirror
+     * has not seen (an update that landed before [bind] subscribed): one offline
+     * `GetSupergroup` each, served from TDLib's local store — never the network. Ids the
+     * mirror already holds cost nothing; non-supergroup chat ids are skipped.
+     */
+    suspend fun resolveMemberships(chatIds: Collection<Long>) {
+        chatIds.asSequence()
+            .filter { it < SUPERGROUP_CHAT_ID_BASE }
+            .map { SUPERGROUP_CHAT_ID_BASE - it }
+            .filterNot { supergroups.containsKey(it) }
+            .forEach { supergroup(it) }
     }
 
     suspend fun user(userId: Long): TdApi.User? =
@@ -78,7 +123,9 @@ class ChatRegistry(
         supergroups[supergroupId] ?: runCatching { td.send(TdApi.GetSupergroup(supergroupId)) }
             .warnUnlessCancelled("ChatRegistry", "getSupergroup")
             .getOrNull()
-            ?.let { fetched -> supergroups.putIfAbsent(supergroupId, fetched) ?: fetched }
+            ?.let { fetched ->
+                supergroups.putIfAbsent(supergroupId, fetched) ?: fetched.also(::recordMembership)
+            }
 
     /** Synchronous supergroup read — no RPC; `null` until `UpdateSupergroup` lands. */
     fun cachedSupergroup(supergroupId: Long): TdApi.Supergroup? = supergroups[supergroupId]
@@ -114,11 +161,15 @@ class ChatRegistry(
         supergroups.clear()
         chats.clear()
         knownChatIds.clear()
+        _memberChatIds.value = persistentSetOf()
     }
 
     internal companion object {
         /** A few screens of comment threads; a miss costs one offline `GetUser`. */
         const val MAX_USERS = 2_048
+
+        /** Supergroup chat ids are `-10^12 - supergroupId` (see [supergroupChatId]). */
+        const val SUPERGROUP_CHAT_ID_BASE = -1_000_000_000_000L
     }
 }
 

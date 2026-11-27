@@ -232,6 +232,8 @@ fun MainScaffold(graph: AppGraph) {
     // a stale apology that no longer reflects the current state.
     val snackbarHostState = remember { SnackbarHostState() }
     UserMessageSnackbarRelay(graph = graph, hostState = snackbarHostState)
+    // Bottom chrome a detail screen floats (channel join bar) that the host lifts above.
+    val snackbarObstruction = remember { dev.lyo.hortay.ui.components.SnackbarBottomObstruction() }
 
     val res = LocalContext.current.resources
 
@@ -466,6 +468,7 @@ fun MainScaffold(graph: AppGraph) {
             LocalUserProfileOpener provides userProfileOpener,
             LocalUserMessageBus provides graph.userMessages,
             LocalPostSummarizer provides postSummarizer,
+            dev.lyo.hortay.ui.components.LocalSnackbarBottomObstruction provides snackbarObstruction,
         ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),

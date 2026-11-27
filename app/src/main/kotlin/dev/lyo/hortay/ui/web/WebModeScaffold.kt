@@ -189,6 +189,8 @@ fun WebModeScaffold(graph: AppGraph) {
     // info pings) still work against the same host state.
     val snackbarHostState = remember { SnackbarHostState() }
     dev.lyo.hortay.ui.main.UserMessageSnackbarRelay(graph = graph, hostState = snackbarHostState)
+    // Bottom chrome a detail screen floats that the host lifts above (same as MainScaffold).
+    val snackbarObstruction = remember { dev.lyo.hortay.ui.components.SnackbarBottomObstruction() }
 
     // Deep-link dispatcher. Mirrors MainScaffold's collector but speaks the
     // guest-mode dialect: only [DeepLink.PublicChannel] is actionable here
@@ -426,6 +428,7 @@ fun WebModeScaffold(graph: AppGraph) {
         dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay provides inlineVideoAutoplay,
         dev.lyo.hortay.ui.main.LocalUserMessageBus provides graph.userMessages,
         dev.lyo.hortay.ui.media.LocalWebStaleMedia provides staleMediaReporter,
+        dev.lyo.hortay.ui.components.LocalSnackbarBottomObstruction provides snackbarObstruction,
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),

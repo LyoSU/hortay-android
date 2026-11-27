@@ -2,6 +2,8 @@ package dev.lyo.hortay.data
 
 import android.util.Log
 import dev.lyo.hortay.data.posts.isChannel
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.coroutines.flow.StateFlow
 import org.drinkless.tdlib.TdApi
 
 /**
@@ -18,6 +20,12 @@ class ChannelDirectory(
     private val td: TdSender,
     private val registry: ChatRegistry,
 ) {
+
+    /** Chats this account is a member of — see [ChatRegistry.memberChatIds]. */
+    val memberChatIds: StateFlow<PersistentSet<Long>> get() = registry.memberChatIds
+
+    /** Offline fill of [memberChatIds] for unseen supergroups — see [ChatRegistry.resolveMemberships]. */
+    suspend fun resolveMemberships(chatIds: Collection<Long>) = registry.resolveMemberships(chatIds)
 
     /**
      * Synchronous subscriber count read for a channel chat. Returns `null` when

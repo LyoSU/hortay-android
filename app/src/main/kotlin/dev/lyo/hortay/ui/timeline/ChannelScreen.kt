@@ -273,6 +273,12 @@ fun ChannelScreen(
     // Measured height of [ChannelJoinBar] while it is (or animates) on screen; lifts the
     // jump button and the list's bottom padding clear of it.
     var joinBarHeight by remember { mutableStateOf(0.dp) }
+    // Toasts rise above the bar. Its measured height includes the bottom inset the scaffold's
+    // snackbar host already clears (system bar, mini-player), so report only the part above
+    // it; 0 once the bar has slid out. Dropped when this screen leaves composition.
+    dev.lyo.hortay.ui.components.ReportSnackbarObstruction(
+        (joinBarHeight - contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp),
+    )
     // The join bar's glass blurs this screen's own content: the tab scaffolds' glass source
     // wraps only the tab content, not detail entries like this one.
     val joinBarBackdrop = rememberHazeState()
