@@ -273,11 +273,16 @@ fun ChannelScreen(
     // Measured height of [ChannelJoinBar] while it is (or animates) on screen; lifts the
     // jump button and the list's bottom padding clear of it.
     var joinBarHeight by remember { mutableStateOf(0.dp) }
+    val joinBarVisible = follow != null && joinState == ChannelJoinState.NotJoined && !searchActive
+    // The bar's AnimatedVisibility keeps its last measured size after the exit, so the
+    // measurement alone would leave the list padding and the toast lift behind once the
+    // channel is joined or followed; a hidden bar takes no room.
+    val joinBarFootprint = if (joinBarVisible) joinBarHeight else 0.dp
     // Toasts rise above the bar. Its measured height includes the bottom inset the scaffold's
     // snackbar host already clears (system bar, mini-player), so report only the part above
     // it; 0 once the bar has slid out. Dropped when this screen leaves composition.
     dev.lyo.hortay.ui.components.ReportSnackbarObstruction(
-        (joinBarHeight - contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp),
+        (joinBarFootprint - contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp),
     )
     // The join bar's glass blurs this screen's own content: the tab scaffolds' glass source
     // wraps only the tab content, not detail entries like this one.
@@ -1011,7 +1016,7 @@ fun ChannelScreen(
                                     // inset it floats above plus its margins, so it replaces
                                     // that padding rather than adding to it: the last post
                                     // scrolls clear of the pill, others pass under the glass.
-                                    bottom = maxOf(contentPadding.calculateBottomPadding(), joinBarHeight),
+                                    bottom = maxOf(contentPadding.calculateBottomPadding(), joinBarFootprint),
                                 ),
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
@@ -1117,7 +1122,7 @@ fun ChannelScreen(
                                 .align(Alignment.BottomEnd)
                                 .padding(
                                     end = 16.dp,
-                                    bottom = maxOf(contentPadding.calculateBottomPadding(), joinBarHeight) + 16.dp,
+                                    bottom = maxOf(contentPadding.calculateBottomPadding(), joinBarFootprint) + 16.dp,
                                 ),
                         )
                         // Cover the seeded-at-bottom mount until the boundary is
@@ -1136,7 +1141,7 @@ fun ChannelScreen(
             // Hidden while searching — the search field's keyboard would push it into the
             // way, and the bar is about the channel, not the results.
             ChannelJoinBar(
-                visible = follow != null && joinState == ChannelJoinState.NotJoined && !searchActive,
+                visible = joinBarVisible,
                 busy = follow?.isBusy(chatId) == true,
                 bottomInset = contentPadding.calculateBottomPadding(),
                 backdrop = joinBarBackdrop,

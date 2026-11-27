@@ -182,7 +182,9 @@ fun HortaySnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifi
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "snackbarLift",
     )
-    SnackbarHost(hostState, modifier.padding(bottom = lift)) { data ->
+    // The expressive spatial spring overshoots, so settling back to 0 dips below it;
+    // a negative padding throws.
+    SnackbarHost(hostState, modifier.padding(bottom = lift.coerceAtLeast(0.dp))) { data ->
         val swipe = rememberSwipeToDismissBoxState()
         LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != SwipeToDismissBoxValue.Settled) data.dismiss()
