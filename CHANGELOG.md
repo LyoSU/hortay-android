@@ -12,6 +12,7 @@
 ### Changed
 - Long-pressing a post or a comment blurs the screen behind the menu and lifts the post at full size above it, with the reactions above and the actions below — a tall post scrolls together with the menu.
 - After a long-press you can slide your finger onto a menu action and lift it to choose, and the menu's rows are larger and easier to hit.
+- Messages at the bottom of the screen are a compact one-line card with an icon and a small action button, and Undo shows a ring counting down the seconds left, as in Telegram.
 
 ### Fixed
 - The full-screen post search no longer draws a stray line under the search field.

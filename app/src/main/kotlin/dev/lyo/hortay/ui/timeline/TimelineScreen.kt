@@ -1539,7 +1539,7 @@ fun TimelineScreen(
                     bus?.post(
                         text = hiddenText,
                         severity = UserMessageBus.Severity.Info,
-                        action = UserMessageBus.Action.Run(undoLabel) { actionScope.launch { store.remove(chatId) } },
+                        action = UserMessageBus.Action.Undo(undoLabel) { actionScope.launch { store.remove(chatId) } },
                     )
                 }
             },

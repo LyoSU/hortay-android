@@ -38,6 +38,22 @@ fun rememberGlassStyle(): HazeBlurStyle {
 }
 
 /**
+ * Widest a floating glass pill gets (the nav bar, the channel join bar); the audio
+ * mini-player shares it visually. Tablets / desktop windows get a centred phone-width pill.
+ */
+val GlassPillMaxWidth = 480.dp
+
+/** Elevation of a glass pill's shadow — enough to lift it off the feed, not a dark band. */
+val GlassPillElevation = 3.dp
+
+/** Softened shadow colours for glass pills (the platform default is opaque black for both). */
+const val GLASS_SHADOW_AMBIENT_ALPHA = 0.10f
+const val GLASS_SHADOW_SPOT_ALPHA = 0.16f
+
+/** Alpha of the `outlineVariant` hairline border that edges a glass pill. */
+const val GLASS_HAIRLINE_ALPHA = 0.35f
+
+/**
  * Surface tint over the blurred backdrop. Both glass surfaces carry text (nav labels, the
  * mini-player's track line). Worst case is unblurred-looking content of the opposite
  * luminance (a black photo in light theme, a white text block in dark): at 0.86 the mixed

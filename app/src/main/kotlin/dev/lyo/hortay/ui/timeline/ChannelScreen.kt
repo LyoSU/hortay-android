@@ -85,6 +85,8 @@ import dev.lyo.hortay.ui.channels.FollowedChannelsUi
 import dev.lyo.hortay.ui.channels.rememberFollowController
 import dev.lyo.hortay.data.subscriptions.FollowedChannels.FollowResult
 import androidx.compose.ui.layout.onSizeChanged
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.platform.LocalDensity
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
@@ -271,6 +273,9 @@ fun ChannelScreen(
     // Measured height of [ChannelJoinBar] while it is (or animates) on screen; lifts the
     // jump button and the list's bottom padding clear of it.
     var joinBarHeight by remember { mutableStateOf(0.dp) }
+    // The join bar's glass blurs this screen's own content: the tab scaffolds' glass source
+    // wraps only the tab content, not detail entries like this one.
+    val joinBarBackdrop = rememberHazeState()
     val density = LocalDensity.current
 
     // Revision sheet target: the post whose "edited" chip (or tombstone body) was tapped.
@@ -819,7 +824,8 @@ fun ChannelScreen(
                 isRefreshing = refreshing,
                 onRefresh = vm::refresh,
                 state = pullState,
-                modifier = Modifier.fillMaxSize(),
+                // Backdrop of the floating join bar (a sibling below, so it never blurs itself).
+                modifier = Modifier.fillMaxSize().hazeSource(joinBarBackdrop),
                 indicator = {
                     PullToRefreshDefaults.LoadingIndicator(
                         state = pullState,
@@ -995,8 +1001,10 @@ fun ChannelScreen(
                                 reverseLayout = feedOrder.reverseLayout,
                                 contentPadding = PaddingValues(
                                     top = 8.dp,
-                                    // The join bar draws over the nav-bar inset itself, so
-                                    // it replaces that padding rather than adding to it.
+                                    // The join bar's measured height already includes the
+                                    // inset it floats above plus its margins, so it replaces
+                                    // that padding rather than adding to it: the last post
+                                    // scrolls clear of the pill, others pass under the glass.
                                     bottom = maxOf(contentPadding.calculateBottomPadding(), joinBarHeight),
                                 ),
                                 modifier = Modifier
@@ -1125,6 +1133,7 @@ fun ChannelScreen(
                 visible = follow != null && joinState == ChannelJoinState.NotJoined && !searchActive,
                 busy = follow?.isBusy(chatId) == true,
                 bottomInset = contentPadding.calculateBottomPadding(),
+                backdrop = joinBarBackdrop,
                 onJoin = {
                     scope.launch {
                         if (channelActions.joinChat(chatId)) vm.recheckMembership()

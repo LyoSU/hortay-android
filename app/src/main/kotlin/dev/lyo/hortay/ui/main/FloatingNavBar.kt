@@ -52,6 +52,11 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.theme.CappedFontScale
+import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
+import dev.lyo.hortay.ui.theme.GlassPillElevation
+import dev.lyo.hortay.ui.theme.GlassPillMaxWidth
 import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
 import dev.lyo.hortay.ui.theme.rememberGlassStyle
 
@@ -91,7 +96,7 @@ fun FloatingNavBar(
     val glass = rememberGlassStyle()
     // M3's ColorScheme has no shadow role; the platform shadow is black, softened by alpha.
     val shadowTint = Color.Black
-    val hairline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val hairline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
     val capsule = MaterialTheme.colorScheme.primary.copy(alpha = CAPSULE_ALPHA)
     val tabs = NavTab.entries
     val selectedIndex by animateFloatAsState(
@@ -108,14 +113,14 @@ fun FloatingNavBar(
                 // Tablets / desktop windows: a centred pill capped at a phone-like width instead
                 // of a full-width bar. Phones sit below the cap, so their layout is unchanged.
                 .wrapContentWidth(Alignment.CenterHorizontally)
-                .widthIn(max = BAR_MAX_WIDTH)
+                .widthIn(max = GlassPillMaxWidth)
                 .fillMaxWidth()
                 .shadow(
-                    elevation = BAR_ELEVATION,
+                    elevation = GlassPillElevation,
                     shape = BarShape,
                     clip = false,
-                    ambientColor = shadowTint.copy(alpha = SHADOW_AMBIENT_ALPHA),
-                    spotColor = shadowTint.copy(alpha = SHADOW_SPOT_ALPHA),
+                    ambientColor = shadowTint.copy(alpha = GLASS_SHADOW_AMBIENT_ALPHA),
+                    spotColor = shadowTint.copy(alpha = GLASS_SHADOW_SPOT_ALPHA),
                 )
                 .clip(BarShape)
                 .then(
@@ -242,18 +247,8 @@ private fun NavTabButton(
     }
 }
 
-/** Widest the pill gets; shared visually with the audio mini-player above it. */
-private val BAR_MAX_WIDTH = 480.dp
-
 /** Gap between the bar's edge and the sliding capsule. */
 private val BAR_INSET = 5.dp
-
-/** Elevation of the pill's shadow — enough to lift it off the feed, not a dark band. */
-private val BAR_ELEVATION = 3.dp
-
-/** Softened shadow colours (the platform default is opaque black for both). */
-private const val SHADOW_AMBIENT_ALPHA = 0.10f
-private const val SHADOW_SPOT_ALPHA = 0.16f
 
 /** Capsule tint over the glass — enough to read as a lens, light enough to keep the blur. */
 private const val CAPSULE_ALPHA = 0.14f

@@ -10,6 +10,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import dev.lyo.hortay.AppGraph
 import dev.lyo.hortay.data.UserMessageBus
+import dev.lyo.hortay.ui.components.HortaySnackbarTone
+import dev.lyo.hortay.ui.components.HortaySnackbarVisuals
 import kotlinx.coroutines.launch
 
 /**
@@ -30,8 +32,10 @@ val LocalUserMessageBus = compositionLocalOf<UserMessageBus?> { null }
  * (see [TelegramIntents]) and [AppGraph.guestMode] for SignIn.
  *
  * Single relay shared by [MainScaffold] (TDLib mode) and [dev.lyo.hortay.ui.web.WebModeScaffold]
- * (guest mode). Action-bearing messages get [SnackbarDuration.Long] so users have
- * time to decide; plain status pings stay Short.
+ * (guest mode). Each message goes out as [HortaySnackbarVisuals] so the host knows its tone
+ * (leading icon) and whether it is an undo. Durations: an [UserMessageBus.Action.Undo] gets the
+ * host's own [UserMessageBus.UNDO_WINDOW_MS] countdown (shown as a ring), other action-bearing
+ * messages [SnackbarDuration.Long] so users have time to decide, plain status pings Short.
  */
 @Composable
 fun UserMessageSnackbarRelay(
@@ -42,12 +46,20 @@ fun UserMessageSnackbarRelay(
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         graph.userMessages.messages.collect { msg ->
-            val result = hostState.showSnackbar(
-                message = msg.text,
-                actionLabel = msg.action?.label,
-                duration = if (msg.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
-            )
             val action = msg.action
+            val result = hostState.showSnackbar(
+                HortaySnackbarVisuals(
+                    message = msg.text,
+                    actionLabel = action?.label,
+                    tone = when (msg.severity) {
+                        UserMessageBus.Severity.Info -> HortaySnackbarTone.Info
+                        UserMessageBus.Severity.Warning -> HortaySnackbarTone.Warning
+                        UserMessageBus.Severity.Error -> HortaySnackbarTone.Error
+                    },
+                    undoWindowMs = if (action is UserMessageBus.Action.Undo) UserMessageBus.UNDO_WINDOW_MS else null,
+                    duration = if (action != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                ),
+            )
             if (result == SnackbarResult.ActionPerformed && action != null) {
                 when (action) {
                     is UserMessageBus.Action.OpenTelegram -> openTelegramApp(context)
@@ -56,6 +68,7 @@ fun UserMessageSnackbarRelay(
                         graph.guestMode.setGuest(false)
                     }
                     is UserMessageBus.Action.Run -> action.onClick()
+                    is UserMessageBus.Action.Undo -> action.onUndo()
                 }
             }
         }

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asSharedFlow
  * matters for a user-facing toast.
  *
  * Actions: a message may optionally carry an [Action]. The scaffold-level snackbar host
- * surfaces it as a Material 3 action button and dispatches it. Producers describe intent
+ * surfaces it as a compact trailing text action and dispatches it. Producers describe intent
  * declaratively (sealed type), not as `() -> Unit` — keeps the bus pure (no Context /
  * navigation-scope capture) and lets the dispatcher live where Context already lives.
  */
@@ -82,9 +82,25 @@ class UserMessageBus {
          * messages, which live ~5 s and are never replayed.
          */
         class Run(override val label: String, val onClick: () -> Unit) : Action
+
+        /**
+         * Reverses the change the message just reported ("Channel hidden" → Undo). Its own
+         * variant, not a [Run] with an "Undo" label, so the snackbar host can tell an undo
+         * apart without comparing localized strings: an undo message stays up for a short,
+         * fixed window ([UserMessageBus.UNDO_WINDOW_MS]) with a countdown ring showing the time left, the
+         * Telegram UndoView convention.
+         *
+         * [onUndo] runs only when the user taps the action inside that window. It must be
+         * launched in a scope that outlives the producing screen (ViewModel / session scope):
+         * the tap can land after a tab switch disposed the composition.
+         */
+        class Undo(override val label: String, val onUndo: () -> Unit) : Action
     }
 
-    private companion object {
-        const val BUFFER = 8
+    companion object {
+        private const val BUFFER = 8
+
+        /** How long an [Action.Undo] message stays up before the change sticks. */
+        const val UNDO_WINDOW_MS = 5_000L
     }
 }

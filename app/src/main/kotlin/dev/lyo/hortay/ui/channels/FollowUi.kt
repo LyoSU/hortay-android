@@ -144,7 +144,7 @@ class FollowController internal constructor(
             ui.userMessages.post(
                 text = res.getString(R.string.follow_stopped, title),
                 severity = UserMessageBus.Severity.Info,
-                action = UserMessageBus.Action.Run(res.getString(R.string.action_undo)) {
+                action = UserMessageBus.Action.Undo(res.getString(R.string.action_undo)) {
                     scope.launch(Dispatchers.Main.immediate) {
                         val result = ui.followed.follow(chatId, restoring = removed)
                         val notice = followNotice(result, ui.store.ids.value.size)
@@ -184,7 +184,7 @@ class FollowController internal constructor(
             notice is FollowNotice.AddedAtLimit
         val undo = if (added && undoChatId != null) {
             val scope = ui.sessionScope()
-            UserMessageBus.Action.Run(res.getString(R.string.action_undo)) {
+            UserMessageBus.Action.Undo(res.getString(R.string.action_undo)) {
                 scope.launch(Dispatchers.Main.immediate) { ui.followed.unfollow(undoChatId) }
             }
         } else {
