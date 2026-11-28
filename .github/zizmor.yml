@@ -1,0 +1,7 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/). Per-line exceptions live
+# next to the code as `# zizmor: ignore[rule]` with the reason beside them.
+rules:
+  # Suggests `$/…` for local actions; `./.github/actions/…` stays until that syntax is
+  # established across runners and tooling.
+  self-repository:
+    disable: true

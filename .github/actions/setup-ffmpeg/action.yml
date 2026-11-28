@@ -29,7 +29,9 @@ runs:
       # `{ yes || :; }` so yes's EPIPE (when sdkmanager closes stdin) doesn't trip
       # pipefail; the pipeline status is then sdkmanager's alone. Licenses are already
       # accepted by setup-android, so this just auto-confirms if anything prompts.
-      run: '{ yes || :; } | sdkmanager --install "ndk;${{ inputs.ndk-version }}" >/dev/null'
+      env:
+        NDK_VERSION: ${{ inputs.ndk-version }}
+      run: '{ yes || :; } | sdkmanager --install "ndk;$NDK_VERSION" >/dev/null'
 
     - name: Restore ffmpeg static libs
       id: ffmpeg-cache

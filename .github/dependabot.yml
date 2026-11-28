@@ -1,6 +1,8 @@
 # Dependency update automation. Privacy-as-feature app — keeping dependencies
 # current and getting CVE alerts is the supply-chain baseline. Weekly cadence to
-# avoid PR churn; related ecosystems grouped into single PRs.
+# avoid PR churn; related ecosystems grouped into single PRs. Version bumps wait a week
+# after a release (cooldown), so a hijacked or broken release is usually pulled first;
+# security updates skip the cooldown.
 #
 # NOTE: the version catalog (gradle/libs.versions.toml) is the source of truth for
 # most versions; Dependabot's gradle ecosystem understands version catalogs and
@@ -12,6 +14,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     groups:
       # AndroidX + Compose churn frequently (especially the material3 Expressive
@@ -34,12 +38,16 @@ updates:
       - "/.github/actions/*"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
 
   - package-ecosystem: "npm"
     directory: "/playstore"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
 
   - package-ecosystem: "docker"
@@ -47,4 +55,6 @@ updates:
     directory: "/scripts/tdlib-builder"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5

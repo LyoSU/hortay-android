@@ -10,7 +10,9 @@
 # branch NAME, which a fork PR from a branch called `main` would also satisfy.
 name: Beta
 
-on:
+# zizmor: the job `if:` below only runs for a push to main of this repository, and the
+# checkout takes that run's head_sha — no fork-controlled code reaches the signing secrets.
+on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
     workflows: ["CI"]
     types: [completed]
@@ -22,6 +24,8 @@ concurrency:
 
 permissions:
   contents: write # manage the rolling "beta" pre-release
+  id-token: write # sign the build provenance (Sigstore)
+  attestations: write # store it on the repository
 
 jobs:
   beta:
@@ -35,6 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false # gh reads GH_TOKEN; git never pushes
           fetch-depth: 0 # versionCode = git rev-list --count HEAD
           ref: ${{ github.event.workflow_run.head_sha }} # the exact commit CI validated
 
@@ -114,6 +119,11 @@ jobs:
           python3 -I scripts/release/make-update-manifest.py \
             --apk "$apk" --version-name "$name" --version-code "$CODE" --min-sdk "$min_sdk" \
             --tag beta --allow-draft --out "$ARTIFACT_DIR/update.json"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.apk.outputs.dir }}/hortay-beta-*.apk
 
       - name: Publish rolling beta pre-release
         env:
