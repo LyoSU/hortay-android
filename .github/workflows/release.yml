@@ -1,5 +1,11 @@
 # Release — build a signed AAB + APK and publish them, so a release never has to
 # be built on a developer machine. Fires on a version tag (vX.Y.Z) or manually.
+# Cut the tag with scripts/release/prepare.sh, which files the user changelog under the
+# versionCode this run will compute.
+#
+# Assets: hortay-X.apk (GitHub channel, self-updating), hortay-X-fdroid.apk (F-Droid channel,
+# for reproducible-build checks), hortay-X.aab (Play), update.json (read by the in-app updater
+# via releases/latest/download/update.json), SHA256SUMS, mapping-X.txt.
 #
 # versionCode is auto-derived from `git rev-list --count HEAD` in build.gradle.kts,
 # so a full-history checkout (fetch-depth: 0) is mandatory. versionName comes from
@@ -139,17 +145,20 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Build signed AAB + APK
+      # One build per distribution channel (-PhortayDistribution, see app/build.gradle.kts):
+      #   play   → the AAB for Google Play: no self-updater, no REQUEST_INSTALL_PACKAGES;
+      #   github → the APK on the release page: updates itself from update.json;
+      #   fdroid → the APK F-Droid can compare its own build against (reproducible builds).
+      # Each pass rebuilds the dex (BuildConfig differs), so artifacts are copied out between them.
+      - name: Build signed AAB (Google Play)
         env:
-          # Through env, never an expression spliced into run: — validated above, but
-          # a spliced value is still evaluated as shell source.
           VERSION: ${{ steps.ver.outputs.version }}
         run: >
-          ./gradlew :app:bundleRelease :app:assembleRelease
-          "-PhortayVersionName=$VERSION"
+          ./gradlew :app:bundleRelease
+          "-PhortayVersionName=$VERSION" -PhortayDistribution=play
           --stacktrace
 
-      - name: Collect artifacts
+      - name: Collect AAB
         id: artifacts
         env:
           VERSION: ${{ steps.ver.outputs.version }}
@@ -157,17 +166,87 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/release-artifacts"
           mkdir -p "$out"
-          # Locate by glob — AGP output filenames vary by version/ABI config.
           aab=$(find app/build/outputs/bundle/release -name '*.aab' | head -1)
-          apk=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -1)
           [ -n "$aab" ] || { echo "::error::no release AAB found"; find app/build/outputs -name '*.aab'; exit 1; }
-          [ -n "$apk" ] || { echo "::error::no release APK found"; find app/build/outputs -name '*.apk'; exit 1; }
           cp "$aab" "$out/hortay-$VERSION.aab"
-          cp "$apk" "$out/hortay-$VERSION.apk"
           mapping=$(find app/build/outputs/mapping/release -name 'mapping.txt' 2>/dev/null | head -1 || true)
           [ -n "$mapping" ] && cp "$mapping" "$out/mapping-$VERSION.txt" || true
           echo "dir=$out" >> "$GITHUB_OUTPUT"
-          ls -la "$out"
+
+      - name: Build signed APK (F-Droid channel)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          OUT: ${{ steps.artifacts.outputs.dir }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease "-PhortayVersionName=$VERSION" -PhortayDistribution=fdroid --stacktrace
+          apk=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -1)
+          [ -n "$apk" ] || { echo "::error::no F-Droid APK found"; exit 1; }
+          cp "$apk" "$OUT/hortay-$VERSION-fdroid.apk"
+
+      # Built last so app/build/outputs/apk/release holds it for the 16 KB check below.
+      - name: Build signed APK (GitHub, self-updating)
+        id: apk
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          OUT: ${{ steps.artifacts.outputs.dir }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease "-PhortayVersionName=$VERSION" -PhortayDistribution=github --stacktrace
+          apk=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*unsigned*' | head -1)
+          [ -n "$apk" ] || { echo "::error::no release APK found"; find app/build/outputs -name '*.apk'; exit 1; }
+          cp "$apk" "$OUT/hortay-$VERSION.apk"
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n1)
+          code=$("$aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          [ -n "$code" ] || { echo "::error::could not read versionCode"; exit 1; }
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "aapt2=$aapt2" >> "$GITHUB_OUTPUT"
+          ls -la "$OUT"
+
+      # Play restricts REQUEST_INSTALL_PACKAGES and F-Droid forbids self-updating builds: fail
+      # loudly if the channel wiring ever leaks the updater into the wrong artifact.
+      - name: Check self-update wiring per channel
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          OUT: ${{ steps.artifacts.outputs.dir }}
+          AAPT2: ${{ steps.apk.outputs.aapt2 }}
+        run: |
+          set -euo pipefail
+          has_perm() { "$AAPT2" dump permissions "$1" | grep -q 'android.permission.REQUEST_INSTALL_PACKAGES'; }
+          has_perm "$OUT/hortay-$VERSION.apk" || { echo "::error::GitHub APK lacks REQUEST_INSTALL_PACKAGES"; exit 1; }
+          if has_perm "$OUT/hortay-$VERSION-fdroid.apk"; then echo "::error::F-Droid APK carries REQUEST_INSTALL_PACKAGES"; exit 1; fi
+          # The AAB's base manifest is protobuf, but permission names sit in it as plain UTF-8.
+          if unzip -p "$OUT/hortay-$VERSION.aab" base/manifest/AndroidManifest.xml | grep -a -q 'REQUEST_INSTALL_PACKAGES'; then
+            echo "::error::Play AAB carries REQUEST_INSTALL_PACKAGES"; exit 1
+          fi
+          echo "Play AAB + F-Droid APK: no install permission. GitHub APK: updater on."
+
+      - name: Check the user changelog for this versionCode
+        env:
+          CODE: ${{ steps.apk.outputs.code }}
+        run: |
+          f="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+          if [ -s "$f" ]; then
+            echo "User changelog: $f"
+          else
+            echo "::warning::No $f — F-Droid, Play and the in-app \"What's new\" get no notes for this release. Cut releases with scripts/release/prepare.sh."
+          fi
+
+      - name: Write update manifest + checksums
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          CODE: ${{ steps.apk.outputs.code }}
+          OUT: ${{ steps.artifacts.outputs.dir }}
+          AAPT2: ${{ steps.apk.outputs.aapt2 }}
+        run: |
+          set -euo pipefail
+          min_sdk=$("$AAPT2" dump badging "$OUT/hortay-$VERSION.apk" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)
+          python3 -I scripts/release/make-update-manifest.py \
+            --apk "$OUT/hortay-$VERSION.apk" --version-name "$VERSION" --version-code "$CODE" --min-sdk "$min_sdk" \
+            --tag "$TAG" --out "$OUT/update.json"
+          ( cd "$OUT" && sha256sum hortay-*.apk hortay-*.aab > SHA256SUMS )
+          cat "$OUT/SHA256SUMS"
 
       - name: Verify 16 KB page-size alignment
         uses: ./.github/actions/verify-16kb
@@ -215,6 +294,24 @@ jobs:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play-account.json"
 
+      # Play wants whatsnew-<locale> files; the fastlane changelog of this versionCode is the
+      # same text F-Droid and the in-app "What's new" show.
+      - name: Stage Play release notes
+        id: whatsnew
+        if: steps.play.outputs.enabled == 'true'
+        env:
+          CODE: ${{ steps.apk.outputs.code }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/whatsnew"
+          mkdir -p "$dir"
+          for f in fastlane/metadata/android/*/changelogs/"$CODE".txt; do
+            [ -f "$f" ] || continue
+            loc=$(basename "$(dirname "$(dirname "$f")")")
+            head -c 500 "$f" > "$dir/whatsnew-$loc"
+          done
+          if ls "$dir"/whatsnew-* >/dev/null 2>&1; then echo "dir=$dir" >> "$GITHUB_OUTPUT"; fi
+
       - name: Upload AAB to Google Play
         if: steps.play.outputs.enabled == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
@@ -226,3 +323,4 @@ jobs:
           # inputs and fall back to internal.
           track: ${{ github.event.inputs.track || 'internal' }}
           status: completed
+          whatsNewDirectory: ${{ steps.whatsnew.outputs.dir }}

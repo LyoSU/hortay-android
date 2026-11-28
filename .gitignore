@@ -16,6 +16,8 @@ captures/
 bin/
 gen/
 release/
+# ...but not the release tooling (prepare.sh, update.json generator).
+!/scripts/release/
 
 # --- TDLib native debug symbols ---
 # Produced by scripts/update-tdlib.sh (KEEP_DEBUG=1, default). Used by AGP's

@@ -1,6 +1,7 @@
 # Beta — after CI passes on main, build a signed dev.lyo.hortay.beta APK and publish
 # it as a single rolling "beta" pre-release, so testers always fetch the latest and
-# get in-place updates (versionCode is the monotonic git commit count).
+# get in-place updates (versionCode is the monotonic git commit count). The release also
+# carries update.json, so installed betas offer each new build in-app.
 #
 # Gated on CI success via workflow_run: testers never get a build that failed the
 # detekt/test/lint gate, and CI has already warmed the TDLib cache so this doesn't
@@ -96,6 +97,23 @@ jobs:
         uses: ./.github/actions/verify-16kb
         with:
           apk-dir: app/build/outputs/apk/beta
+
+      # The beta updates itself from releases/download/beta/update.json; notes are the draft
+      # for the next release (fastlane/changelog-next), the same text its "What's new" shows.
+      - name: Write update manifest
+        env:
+          ARTIFACT_DIR: ${{ steps.apk.outputs.dir }}
+          CODE: ${{ steps.apk.outputs.code }}
+        run: |
+          set -euo pipefail
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n1)
+          apk="$ARTIFACT_DIR/hortay-beta-$CODE.apk"
+          badging=$("$aapt2" dump badging "$apk")
+          name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)
+          min_sdk=$(sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" <<<"$badging" | head -1)
+          python3 -I scripts/release/make-update-manifest.py \
+            --apk "$apk" --version-name "$name" --version-code "$CODE" --min-sdk "$min_sdk" \
+            --tag beta --allow-draft --out "$ARTIFACT_DIR/update.json"
 
       - name: Publish rolling beta pre-release
         env:
