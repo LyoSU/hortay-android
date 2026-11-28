@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Added
+- The APK from GitHub updates itself: a new version opens a sheet with its changelog in your language when the app starts (never over a post you came back to, and once more a week later if you chose Later), the download runs in the app with a progress ring, and the file is checked against the developer's signature before Android installs it. On Wi-Fi the update downloads ahead, so installing is one tap; a broken-off download resumes where it stopped. After the swap a quiet “Hortay updated — tap to open” notification brings you back. Settings shows an “Update Hortay” card until you install or skip it, and About can check on demand or stop checking.
+- After an update, a short “What's new” sheet lists the changes once; About → What's new opens it again.
 - In guest mode the Add channel sheet searches by name as you type — through the channels the app already knows, plus a live check of the text as a @username.
 - Public channels can be read without joining them — their posts join the All feed, and the Channels tab lists them under “Not joined”.
 - A post's long-press menu can share a screenshot of the post alone, without the menu or the feed around it.
@@ -19,6 +21,10 @@
 - A video or GIF playing in the feed no longer shows a sharp second copy of itself around the picture — the edges are a soft blurred backdrop instead.
 - In guest mode, edits, reactions and deletions of the comments on screen now update while the post is open, not only new comments.
 - Opening channels while the first fill-in after signing in is still running no longer risks a Telegram rate limit.
+
+### Build
+- Ready for F-Droid: store listing, screenshots and per-version changelogs in 13 languages under `fastlane/`, a draft recipe, a Docker-free TDLib build, and no Google dependency blob in the APK.
+- Releases publish one artifact per channel — Play AAB, self-updating GitHub APK, F-Droid-channel APK — plus `update.json` and `SHA256SUMS`.
 
 ## [0.14.0] — 2026-11-27
 

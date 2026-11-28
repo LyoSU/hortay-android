@@ -77,20 +77,22 @@ No analytics, no crash reporting, no ads, no third-party push. The app makes net
 - Telegram, through TDLib, when you are signed in.
 - `t.me` in guest mode, anonymously: the `t.me/s/` channel previews, and a post's comments through Telegram's public comments widget when you open the post. Like the t.me web page itself, guest mode also tells Telegram which posts you read, so they count in the channels' view counters; Settings → Privacy turns this off. With notifications turned on for some channels, the app also checks those channels' previews in the background about every 30 minutes.
 - `cdn.jsdelivr.net`, to fetch the public [list of suggested channels](suggestions.json) from this repository. No user data is sent, though the CDN sees the request's IP address.
+- `github.com`, only in the APK from the Releases page and the beta: about every six hours while the app is open, it reads the latest release's `update.json` to offer an update, and downloads the APK when you tap Update. About → Check automatically turns the background check off. The Google Play and F-Droid builds never contact GitHub; their store handles updates.
 
 The post archive, bookmarks and settings never leave the device.
 
 ## Install
 
 - **Google Play**: [dev.lyo.hortay](https://play.google.com/store/apps/details?id=dev.lyo.hortay).
-- **APK**: the latest signed build is on the [Releases](https://github.com/LyoSU/hortay-android/releases/latest) page.
-- **Beta**: the rolling [`beta`](https://github.com/LyoSU/hortay-android/releases/tag/beta) pre-release is rebuilt after every green CI run on `main`. It has its own application id, so it installs next to the Play build.
+- **APK**: the latest signed build is on the [Releases](https://github.com/LyoSU/hortay-android/releases/latest) page. It updates itself: a new version shows up as a sheet with its changelog, the download runs in the app, and the APK is checked against the developer's signature before Android installs it.
+- **F-Droid**: the store listing, changelogs and build recipe are ready in this repository (`fastlane/metadata/android/`, `scripts/fdroid/dev.lyo.hortay.yml`). The F-Droid build has no self-updater.
+- **Beta**: the rolling [`beta`](https://github.com/LyoSU/hortay-android/releases/tag/beta) pre-release is rebuilt after every green CI run on `main`. It has its own application id, so it installs next to the Play build, and it updates itself to each new beta.
 
 Android 8.0 or newer, arm64 devices.
 
 ## Building
 
-Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and Docker for the TDLib build.
+Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and Docker for the TDLib build (or, without Docker, `./scripts/build-tdlib-host.sh` with `gperf`, `php-cli`, `cmake` and `ninja`; it builds the pinned commit straight on the host, as F-Droid does).
 
 1. Get an `api_id` and `api_hash` at <https://my.telegram.org> → API development tools.
 2. Copy `local.properties.example` to `local.properties` and fill them in.
@@ -119,7 +121,9 @@ The Gradle wrapper is checked in. Both native builds are gitignored and only nee
 
 Release artifacts are built by GitHub Actions, never on a developer machine.
 
-- **Release**: pushing a `vX.Y.Z` tag builds a signed AAB and an arm64 APK and publishes a GitHub Release with the matching `CHANGELOG.md` section as notes. The tag sets `versionName`; `versionCode` is the commit count.
+- **Release**: `./scripts/release/prepare.sh X.Y.Z` makes the release commit and the `vX.Y.Z` tag; pushing the tag builds one artifact per channel — the Play AAB, the self-updating GitHub APK and an F-Droid-channel APK — and publishes a GitHub Release with the matching `CHANGELOG.md` section as notes, plus `update.json` for the in-app updater and `SHA256SUMS`. The tag sets `versionName`; `versionCode` is the commit count.
+- **User changelog**: short notes for readers, one file per language, live in `fastlane/changelog-next/` until a release; `prepare.sh` files them under the release's versionCode in `fastlane/metadata/android/<locale>/changelogs/`. That one text is what F-Droid, Google Play's release notes, the update sheet and the in-app “What's new” show. `CHANGELOG.md` stays the detailed log.
+- **Store listing**: `./scripts/release/sync-fastlane.sh` copies the Play texts in `playstore/listing/` into the fastlane layout F-Droid reads.
 - **Beta**: after CI passes on `main`, a signed `dev.lyo.hortay.beta` APK replaces the rolling `beta` pre-release.
 - **TDLib bump**: the *TDLib bump* workflow builds TDLib on a native x86_64 runner and opens a PR that changes only `scripts/tdlib-version.txt`.
 - **Gate**: detekt, unit tests and `lintRelease` (which checks that every string exists in all 13 languages) on every push and PR.

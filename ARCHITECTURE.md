@@ -78,7 +78,7 @@ DI built in `HortayApp.onCreate` as `graph: AppGraph`, accessed via `(applicatio
 | `:libwebm` / `libhortaywebm.so` / `dev.lyo.hortay.webm.WebmAlphaNative` | Vendored minimal-ffmpeg WebM(VP9+alpha) decoder. The JNI method name `Java_dev_lyo_hortay_webm_WebmAlphaNative_nativeDecode` and the `Raw` ctor signature must match the C in `libwebm/src/main/cpp`. Built by `scripts/build-ffmpeg.sh` (host NDK; libs gitignored). |
 | Release keystore (`storeFile` + `keyAlias` from `keystore.properties`) | Release signing identity. Losing it = losing the upgrade path for installed users. |
 | `HortayApp.graph` | Process-singleton DI root. |
-| `LocalMediaCache` / `LocalCustomEmoji` / `LocalExoPlayerPool` / `LocalReadCursors` / `LocalProfileAccent` / `LocalWebStaleMedia` / `LocalReactionEmojiIcons` | CompositionLocal heavy-singleton injection (`LocalWebStaleMedia` is the guest-mode stale-media reporter: null in TDLib mode, wired in `WebModeScaffold`; `LocalReactionEmojiIcons` is the Telegram reaction-artwork resolver: provided by `MainActivity` around the authenticated UI only, null in guest mode and under `EmojiStyle.System`). |
+| `LocalMediaCache` / `LocalCustomEmoji` / `LocalExoPlayerPool` / `LocalReadCursors` / `LocalProfileAccent` / `LocalWebStaleMedia` / `LocalReactionEmojiIcons` / `LocalUpdateUi` | CompositionLocal heavy-singleton injection (`LocalWebStaleMedia` is the guest-mode stale-media reporter: null in TDLib mode, wired in `WebModeScaffold`; `LocalReactionEmojiIcons` is the Telegram reaction-artwork resolver: provided by `MainActivity` around the authenticated UI only, null in guest mode and under `EmojiStyle.System`; `LocalUpdateUi` carries the updater + "What's new" sheet state from `LinkAwareScaffold` to Settings/About, null outside the post-auth scaffolds). |
 
 ## Hard rules
 
@@ -138,6 +138,8 @@ Each `❌` carries a **Revisit:** clause — the concrete condition that would j
 - ❌ `x86_64` in release `abiFilters` — +24 MB libtdjni.so for zero users.
 - ❌ Bumping `versionCode` by hand. It's auto-derived from `git rev-list --count HEAD` (the `androidComponents.onVariants` versionCode block in `app/build.gradle.kts`).
 - ❌ `bundleRelease` without a fresh commit — same versionCode → Play returns 409. Workflow: commit → bundle.
+- ❌ Building a store artifact without `-PhortayDistribution`. `play` (AAB) and `fdroid` must never carry the self-updater or `REQUEST_INSTALL_PACKAGES` (Play restricts the permission, F-Droid forbids self-updating builds); `release.yml` fails the run if one does.
+- ❌ Editing `fastlane/metadata/android/*/{title,short_description,full_description}.txt` by hand — they are generated from `playstore/listing/` by `scripts/release/sync-fastlane.sh`. Changelogs there are the exception: written once by `scripts/release/prepare.sh`.
 
 ### Workspace
 
@@ -190,6 +192,32 @@ Toolchain: JDK 17, Gradle 9.8.2, AGP 9.5.1, Kotlin 2.4.21 (K2) — `gradle/libs.
 - Beta uses the same keystore + auto-versionCode from git.
 - `gradle.properties` carries `HORTAY_CHILD_SAFETY_POLICY_URL` / `HORTAY_PRIVACY_POLICY_URL` for CSAE compliance.
 
+## Distribution channels
+
+One codebase, four kinds of build, picked by `-PhortayDistribution` (read at the top of `app/build.gradle.kts`, exposed as `BuildConfig.DISTRIBUTION`):
+
+| Channel | Who builds it | Updates | Self-updater |
+|---|---|---|---|
+| `play` | `release.yml` → AAB | Google Play | off |
+| `github` | `release.yml` → `hortay-X.apk` on the release | in-app, from `releases/latest/download/update.json` | on |
+| `fdroid` | F-Droid's build server (and `release.yml` → `hortay-X-fdroid.apk` for reproducibility checks) | F-Droid | off |
+| `source` (default) | anyone else, local builds | none | off |
+
+The beta is always GitHub (`releases/download/beta/update.json`). Debug builds can point the updater at a local manifest with `-PhortayUpdateManifestUrl=` (+ `-PhortayDebugVersionCode=`) to exercise the whole flow.
+
+Self-update wiring lives only in the channels that use it: `BuildConfig.UPDATE_MANIFEST_URL` is empty elsewhere, and `src/selfUpdate/AndroidManifest.xml` (the `REQUEST_INSTALL_PACKAGES` permission + `UpdateInstallReceiver`) is merged only when the URL is set. At runtime `AppUpdater.enabled` is also false when a store installed the copy (Play, F-Droid clients, Obtainium, Accrescent) — the store owns its updates.
+
+Updater contract (`data/update/`, class KDocs):
+
+- `update.json` is unsigned on purpose; trust comes from the APK: SHA-256 from the manifest, then package name, versionCode and **signing certificate** compared with this install before the `PackageInstaller` session is committed. Only https URLs on GitHub hosts are accepted outside debug.
+- Network: one GET per `UpdatePolicy.AUTO_CHECK_INTERVAL_MS` (6 h) on resume, never in the background, through `webMediaHttpClient` so it follows the reader's proxy; About → Check automatically turns it off. **Don't** add a WorkManager check or a notification — the reader opted into an app that is quiet in the background.
+- The sheet opens by itself once per version (`promptedVersionCode`), "Skip this version" silences the version, the Settings banner stays until install or skip. Download state is process-scoped (`AppUpdater.state`); a finished download watched in the sheet hands straight to the installer.
+- "What's new" (`WhatsNew`) reads `assets/whatsnew/`, generated by `WhatsNewAssetsTask` from the fastlane changelog of the build's versionCode (beta/debug: `fastlane/changelog-next/`). Shown once after an update, never on a fresh install; in every channel.
+
+User changelog: `fastlane/changelog-next/<locale>.txt` (≤ 500 chars, plain text, `•` bullets) → `scripts/release/prepare.sh` → `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`. One text for F-Droid, Play release notes (`whatsNewDirectory`), `update.json` notes and the in-app sheets. Write it for readers: what they will notice, in their words — CHANGELOG.md keeps the full log.
+
+F-Droid: recipe draft in `scripts/fdroid/dev.lyo.hortay.yml`. Native code is built from source there by `scripts/build-tdlib-host.sh` (the Docker builder's steps on the host) and `scripts/build-ffmpeg.sh`. `dependenciesInfo.includeInApk = false` keeps Google's encrypted dependency blob out of every APK (F-Droid's scanner rejects it). `UpdateCheckMode: HTTP` reads versionCode/versionName from `update.json`, since the commit-count versionCode is not in the build script.
+
 ## Versioning
 
 - `versionCode` for release and beta is auto-derived from `git rev-list --count HEAD` (the `androidComponents.onVariants` versionCode block in `app/build.gradle.kts`).
@@ -203,8 +231,8 @@ Toolchain: JDK 17, Gradle 9.8.2, AGP 9.5.1, Kotlin 2.4.21 (K2) — `gradle/libs.
 GitHub Actions owns the build/publish lifecycle — release artifacts are never built on a developer machine. Workflows in `.github/workflows/`:
 
 - **`ci.yml`** — push/PR gate: detekt + unit tests + `lintRelease`. No real secrets → safe on fork PRs.
-- **`release.yml`** — tag `v*` (or manual dispatch) → signed AAB + universal APK → GitHub Release (CHANGELOG section as notes). Google Play upload runs when the `PLAY_SERVICE_ACCOUNT_JSON` secret is present (internal track). (FULL native symbols for the AAB are deferred — see the KEEP_DEBUG note below.)
-- **`beta.yml`** — after a **green CI run** on `main` (`workflow_run`, so testers never get a build that failed the gate) → signed `dev.lyo.hortay.beta` APK → single rolling `beta` pre-release. Checks out the exact commit CI validated (`workflow_run.head_sha`).
+- **`release.yml`** — tag `v*` (or manual dispatch) → one build per channel (Play AAB, self-updating GitHub APK, F-Droid-channel APK) → GitHub Release (CHANGELOG section as notes) with `update.json` + `SHA256SUMS`; checks that only the GitHub APK carries `REQUEST_INSTALL_PACKAGES` and warns when the release has no user changelog. Google Play upload runs when the `PLAY_SERVICE_ACCOUNT_JSON` secret is present (internal track). (FULL native symbols for the AAB are deferred — see the KEEP_DEBUG note below.)
+- **`beta.yml`** — (also publishes `update.json` with the `fastlane/changelog-next` notes, so betas update in-app) after a **green CI run** on `main` (`workflow_run`, so testers never get a build that failed the gate) → signed `dev.lyo.hortay.beta` APK → single rolling `beta` pre-release. Checks out the exact commit CI validated (`workflow_run.head_sha`).
 - **`tdlib.yml`** — manual TDLib bump on a **native x86_64 runner** (no Rosetta; hours → ~30 min). Runs `update-tdlib.sh`, smoke-compiles `:app`, warms the CI cache, and opens a PR with only `scripts/tdlib-version.txt`. The native libs / bindings are gitignored — CI rebuilds them from the pin on a cache miss.
 
 Load-bearing:
