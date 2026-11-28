@@ -125,15 +125,17 @@ class FollowedChannels(
     }
 
     /**
-     * Join hand-off. A followed channel showing up in a chat list means the account joined
+     * Join hand-off. A followed channel showing up in a chat list (or in the supergroup
+     * member set, which can land first) means the account joined
      * it — in another client, or through a Join button here. Its LOCAL read position is
      * pushed to Telegram first and only then is the entry dropped: the server held no cursor
      * for the account while it wasn't a member, so the joined channel would otherwise open
      * with every post unread. The push is NonCancellable inside the repository.
      */
     private suspend fun watchJoins() {
-        combine(posts.mainChatIds, posts.archivedChatIds, store.ids) { main, archived, followed ->
-            followed.filterTo(HashSet()) { it in main || it in archived }
+        combine(posts.mainChatIds, posts.archivedChatIds, posts.memberChatIds, store.ids) {
+                main, archived, members, followed ->
+            followed.filterTo(HashSet()) { it in main || it in archived || it in members }
         }
             .distinctUntilChanged()
             .filter { it.isNotEmpty() }

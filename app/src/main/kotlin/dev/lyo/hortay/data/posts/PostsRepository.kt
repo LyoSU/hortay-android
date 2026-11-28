@@ -498,9 +498,10 @@ class PostsRepository(
         val archiveAuxFlow = combine(tombstonesFlow, revisionCountsFlow) { t, r -> t to r }
         // Chat-list membership, followed channels and the sync flag travel as one value for
         // the same five-flow reason.
-        val membershipFlow = combine(_mainChatIds, _archivedChatIds, followedChatIds, _initialSyncDone) {
-                main, archived, followed, syncDone ->
-            FeedMembership(main, archived, followed, syncDone)
+        val listsFlow = combine(_mainChatIds, _archivedChatIds) { main, archived -> main to archived }
+        val membershipFlow = combine(listsFlow, registry.memberChatIds, followedChatIds, _initialSyncDone) {
+                (main, archived), members, followed, syncDone ->
+            FeedMembership(main, archived, members, followed, syncDone)
         }
         combine(_posts, membershipFlow, feedFilterFlow, archiveAuxFlow) { all, membership, feedFilter, archiveAux ->
             val (ignored, muted, saved) = feedFilter
@@ -2087,7 +2088,7 @@ class PostsRepository(
             is TdApi.UpdateChatLastMessage -> handleChatLastMessage(update)
 
             // Live Main-list order for the first-sign-in backfill ranking (see
-            // [mainListOrder]). Membership itself stays on UpdateChatAddedToList below.
+            // [mainListOrder]) and list membership ([applyListPosition]).
             is TdApi.UpdateChatPosition -> {
                 val pos = update.position
                 if (pos != null && pos.list is TdApi.ChatListMain) mainListOrder[update.chatId] = pos.order
@@ -2109,6 +2110,7 @@ class PostsRepository(
             }
             else -> Unit
         }
+                if (pos != null) applyListPosition(update.chatId, pos)
     }
 
     /**
@@ -2155,6 +2157,7 @@ class PostsRepository(
         // During the cold-start drain bypass the debounce: a debounced flush
         // would land AFTER [_initialSyncDone] flips and take the NETWORKED
         // coalesce path for every album lastMessage in the storm — the
+        update.positions?.forEach { applyListPosition(update.chatId, it) }
         // GetChatHistory × N fan-out the cold-start contract forbids. The
         // message joins the [newChatIngests] queue instead, which always
         // coalesces offline (`localAlbumsOnly = true`) and is stamped with
@@ -2263,6 +2266,24 @@ class PostsRepository(
             // process (fire-and-forget launch on the app scope).
             scope.launch {
                 suspendRunCatching { ingest(message.chatId, listOf(message)) }
+    /**
+     * Main / Archive membership from one [TdApi.ChatPosition]: a non-zero order puts the chat
+     * in that list, order 0 takes it out (td_api.tl `chatPosition.order`: "0 if the chat
+     * must be removed from the chat list"). td_api.tl `updateChatPosition`: "An
+     * updateChatLastMessage or updateChatDraftMessage update might be sent instead", so the
+     * positions those carry count too. Listening to `UpdateChatAddedToList` alone left a
+     * channel whose list entry arrived as a position out of both sets — its posts were
+     * dropped from the feed and it sat under "Other" in the Channels tab.
+     */
+    private fun applyListPosition(chatId: Long, position: TdApi.ChatPosition) {
+        val target = when (position.list) {
+            is TdApi.ChatListMain -> _mainChatIds
+            is TdApi.ChatListArchive -> _archivedChatIds
+            else -> return
+        }
+        target.update { if (position.order != 0L) it + chatId else it - chatId }
+    }
+
                     .warnUnlessCancelled(TAG, "ingest(${message.chatId},${message.id})")
             }
             return
@@ -3135,11 +3156,12 @@ class PostsRepository(
     val archivedChatIds: StateFlow<Set<Long>> = _archivedChatIds.asStateFlow()
 
     // Set of chatIds in the user's main chat list. Populated incrementally by
-    // [handleNewChat] (reads `chat.positions` snapshot) and the
-    // UpdateChatAddedToList listener (catches the late-fill case where
-    // positions were empty at UpdateNewChat time — the classic cold-start
-    // race). Filter source for [ingest] — live UpdateNewMessage from a chat
-    // not in this set OR [archivedChatIds] is dropped.
+    // [handleNewChat] (reads `chat.positions` snapshot), the
+    // UpdateChatAddedToList listener and the positions carried by
+    // UpdateChatPosition / UpdateChatLastMessage ([applyListPosition]) — the
+    // late-fill paths for positions that were empty at UpdateNewChat time, the
+    // classic cold-start race. A filter source for [subscribedPosts], together
+    // with [archivedChatIds] and the supergroup member set.
     private val _mainChatIds = MutableStateFlow<Set<Long>>(emptySet())
 
     /**
@@ -3158,14 +3180,20 @@ class PostsRepository(
     fun feedChannelIds(): Set<Long> = subscribedChatIds() + followedChatIds.value
 
     /**
-     * Every CHANNEL the account is subscribed to (Main + Archive membership), whether or
+     * Every CHANNEL the account is subscribed to (Main + Archive membership, plus the
+     * supergroup member set for a channel whose list entry hasn't landed), whether or
      * not it has a post in [posts] yet — the scope of the Channels tab's "Hide all / Show
      * all in feed" so a channel whose post hasn't landed is not left out. Private chats
      * and groups in the same lists are excluded: they used to land in the hidden-channels
      * list on "Hide all".
      */
     fun subscribedChatIds(): Set<Long> =
-        (_mainChatIds.value + _archivedChatIds.value).filterTo(HashSet()) { it in channelChatIds }
+        (_mainChatIds.value + _archivedChatIds.value + registry.memberChatIds.value)
+            .filterTo(HashSet()) { it in channelChatIds }
+
+    /** Supergroups / channels the account is a member of — [ChatRegistry.memberChatIds]. */
+    val memberChatIds: StateFlow<kotlinx.collections.immutable.PersistentSet<Long>>
+        get() = registry.memberChatIds
 
     /**
      * [subscribedChatIds] in chat-list order, most relevant first — the same live rank the
@@ -3427,7 +3455,12 @@ private class FeedMembership(
 ) {
     val bypass: Boolean get() = !syncDone && main.isEmpty() && archived.isEmpty()
 
-    fun admits(chatId: Long): Boolean = chatId in main || chatId in archived || chatId in followed
+    /**
+     * Chat lists, the supergroup member set ([ChatRegistry.memberChatIds], the authoritative
+     * "joined" signal — a member channel's list entry can land late) and followed channels.
+     */
+    fun admits(chatId: Long): Boolean =
+        chatId in main || chatId in archived || chatId in members || chatId in followed
 }
 
 /** Layer-2 album repair queue item: the focused degraded album to network-rebuild. */
@@ -3440,6 +3473,7 @@ private data class AlbumRepairRequest(val chatId: Long, val anchorId: Long, val 
  * without reflection.
  *
  *   - [BACKFILL_TOP_K] = 20. With [BACKFILL_THROTTLE_MS] = 300 ms → ~6 s
+    val members: Set<Long>,
  *     background runtime plus the calls themselves. Enough to land a few
  *     historical posts per "favourite" channel a typical user reads. The call
  *     COUNT is what keeps the backfill inside the server's per-window budget

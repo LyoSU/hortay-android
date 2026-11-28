@@ -447,4 +447,83 @@ class PostsRepositoryRefreshTest {
 
         assertEquals(setOf(-7001L), harness.repo.subscribedChatIds())
     }
+
+    /**
+     * After the initial sync (bypass off) a channel whose post is in the slice but whose
+     * chat-list entry never arrived through UpdateChatAddedToList. [anchorChatId] keeps the
+     * main list non-empty so the subscription gate is live.
+     */
+    private suspend fun syncedHarnessWithStrayChannel(
+        scope: kotlinx.coroutines.test.TestScope,
+        chatId: Long,
+    ): PostsRepositoryTestHarness {
+        val harness = PostsRepositoryTestHarness(scope)
+        harness.td.onAny("LoadChats") { TdApi.Error(404, "no more") }
+        val anchorChatId = -1_000_000_009_999L
+        harness.td.emitUpdate(TdApi.UpdateNewChat(harness.fakeChannel(id = anchorChatId, mainListOrder = 5L)))
+        harness.repo.refresh()
+        harness.advanceUntilIdle()
+        harness.td.emitUpdate(
+            TdApi.UpdateNewChat(harness.fakeChannel(id = chatId, lastMessage = harness.fakeChannelMessage(chatId, 77L))),
+        )
+        harness.advanceUntilIdle()
+        assertEquals(1, harness.repo.posts.value.size)
+        assertEquals(0, harness.repo.subscribedPosts.value.size,
+            "precondition: a channel in no chat list and no member set stays out of the feed")
+        return harness
+    }
+
+    @Test
+    fun `a Main position from UpdateChatPosition admits the channel and order zero removes it`() = runTest {
+        val chatId = -1_000_000_004_242L
+        val harness = syncedHarnessWithStrayChannel(this, chatId)
+
+        harness.td.emitUpdate(TdApi.UpdateChatPosition(chatId, TdApi.ChatPosition(TdApi.ChatListMain(), 50L, false, null)))
+        harness.advanceUntilIdle()
+        assertEquals(listOf(77L), harness.repo.subscribedPosts.value.map { it.id })
+        assertTrue(chatId in harness.repo.mainChatIds.value)
+
+        harness.td.emitUpdate(TdApi.UpdateChatPosition(chatId, TdApi.ChatPosition(TdApi.ChatListMain(), 0L, false, null)))
+        harness.advanceUntilIdle()
+        assertFalse(chatId in harness.repo.mainChatIds.value)
+        assertEquals(0, harness.repo.subscribedPosts.value.size)
+    }
+
+    @Test
+    fun `positions carried by UpdateChatLastMessage file the channel under Archive`() = runTest {
+        val chatId = -1_000_000_004_243L
+        val harness = syncedHarnessWithStrayChannel(this, chatId)
+
+        harness.td.emitUpdate(
+            TdApi.UpdateChatLastMessage(
+                chatId,
+                harness.fakeChannelMessage(chatId, 78L),
+                arrayOf(TdApi.ChatPosition(TdApi.ChatListArchive(), 60L, false, null)),
+            ),
+        )
+        harness.advanceUntilIdle()
+        assertTrue(chatId in harness.repo.archivedChatIds.value)
+        assertFalse(chatId in harness.repo.mainChatIds.value)
+        assertEquals(setOf(77L, 78L), harness.repo.subscribedPosts.value.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `a member channel missing from the chat lists still reaches the feed`() = runTest {
+        val supergroupId = 4_244L
+        val chatId = -1_000_000_000_000L - supergroupId
+        val harness = syncedHarnessWithStrayChannel(this, chatId)
+
+        harness.td.emitUpdate(
+            TdApi.UpdateSupergroup(
+                TdApi.Supergroup().apply {
+                    id = supergroupId
+                    isChannel = true
+                    status = TdApi.ChatMemberStatusMember()
+                },
+            ),
+        )
+        harness.advanceUntilIdle()
+        assertEquals(listOf(77L), harness.repo.subscribedPosts.value.map { it.id })
+        assertTrue(chatId in harness.repo.subscribedChatIds())
+    }
 }
