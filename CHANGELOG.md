@@ -21,6 +21,7 @@
 - A video or GIF playing in the feed no longer shows a sharp second copy of itself around the picture — the edges are a soft blurred backdrop instead.
 - In guest mode, edits, reactions and deletions of the comments on screen now update while the post is open, not only new comments.
 - Opening channels while the first fill-in after signing in is still running no longer risks a Telegram rate limit.
+- Posts from channels you joined no longer go missing from the All feed, and such channels no longer show up under Other in the Channels tab.
 
 ### Build
 - Ready for F-Droid: store listing, screenshots and per-version changelogs in 13 languages under `fastlane/`, a draft recipe, a Docker-free TDLib build, and no Google dependency blob in the APK.
