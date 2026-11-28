@@ -22,10 +22,9 @@ concurrency:
   group: beta
   cancel-in-progress: true
 
+# Write access is granted per job, never workflow-wide.
 permissions:
-  contents: write # manage the rolling "beta" pre-release
-  id-token: write # sign the build provenance (Sigstore)
-  attestations: write # store it on the repository
+  contents: read
 
 jobs:
   beta:
@@ -34,6 +33,10 @@ jobs:
       ${{ github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.event == 'push'
       && github.event.workflow_run.head_repository.full_name == github.repository }}
+    permissions:
+      contents: write # manage the rolling "beta" pre-release
+      id-token: write # sign the build provenance (Sigstore)
+      attestations: write # store it on the repository
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

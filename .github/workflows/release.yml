@@ -35,13 +35,16 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Write access is granted per job, never workflow-wide.
 permissions:
-  contents: write # create the GitHub Release + tag
-  id-token: write # sign the build provenance (Sigstore)
-  attestations: write # store it on the repository
+  contents: read
 
 jobs:
   release:
+    permissions:
+      contents: write # create the GitHub Release + tag
+      id-token: write # sign the build provenance (Sigstore)
+      attestations: write # store it on the repository
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

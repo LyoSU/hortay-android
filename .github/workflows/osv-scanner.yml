@@ -13,13 +13,16 @@ on:
     # Mondays 06:00 UTC — same weekly rhythm as Dependabot.
     - cron: "0 6 * * 1"
 
+# Write access is granted per job, never workflow-wide.
 permissions:
   contents: read
-  security-events: write
-  actions: read
 
 jobs:
   scan:
+    permissions:
+      contents: read
+      security-events: write # upload the SARIF to code scanning
+      actions: read
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
     with:
       scan-args: |-

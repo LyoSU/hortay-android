@@ -29,12 +29,15 @@ concurrency:
   group: tdlib-bump
   cancel-in-progress: false
 
+# Write access is granted per job, never workflow-wide.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   build:
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

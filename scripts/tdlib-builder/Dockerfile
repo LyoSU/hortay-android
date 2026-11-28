@@ -17,7 +17,8 @@
 
 # -----------------------------------------------------------------------------
 ARG BUILD_PLATFORM=linux/amd64
-FROM --platform=${BUILD_PLATFORM} ubuntu:26.04 AS base
+# Pinned by digest (Dependabot's docker ecosystem bumps it); the tag is kept for readability.
+FROM --platform=${BUILD_PLATFORM} ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS base
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -yq \
         default-jdk g++ git gperf make perl php-cli unzip wget ca-certificates \
