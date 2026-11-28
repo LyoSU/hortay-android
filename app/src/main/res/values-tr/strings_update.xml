@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">Yeni sürüm</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">Yenilikler</string>
+    <string name="update_action_update">Güncelle · %1$s</string>
+    <string name="update_action_downloading">İndiriliyor… %%%1$d</string>
+    <string name="update_action_cancel">İndirmeyi iptal et</string>
+    <string name="update_action_install">Güncellemeyi yükle</string>
+    <string name="update_action_installing">Yükleniyor…</string>
+    <string name="update_action_retry">Tekrar dene</string>
+    <string name="update_action_later">Sonra</string>
+    <string name="update_action_skip">Bu sürümü atla</string>
+    <string name="update_action_release_page">GitHub’da aç</string>
+    <string name="update_permission_body">Hortay’ın kendi güncellemelerini yükleyebilmesi için Android bir kez izin isteyecek. Akışın, ayarların ve oturumun olduğu gibi kalır.</string>
+    <string name="update_permission_action">Ayarlar’da izin ver</string>
+    <string name="update_error_network">GitHub’a ulaşılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="update_error_integrity">İndirilen dosya bozuk. Tekrar dene.</string>
+    <string name="update_error_signature">Bu dosya Hortay geliştiricisi tarafından imzalanmamış, bu yüzden yüklenmedi.</string>
+    <string name="update_error_storage">Güncelleme için yeterli boş alan yok.</string>
+    <string name="update_error_install">Android güncellemeyi yükleyemedi.</string>
+    <string name="update_safe_note">GitHub’dan indirilir ve yüklenmeden önce geliştiricinin imzasıyla karşılaştırılır.</string>
+    <string name="update_banner_title">Hortay’ı güncelle</string>
+    <string name="update_banner_subtitle">Sürüm %1$s · %2$s</string>
+    <string name="update_banner_downloading">İndiriliyor · %%%1$d</string>
+    <string name="update_banner_ready">Yüklemeye hazır</string>
+    <string name="about_section_updates">Güncellemeler</string>
+    <string name="about_check_title">Güncellemeleri denetle</string>
+    <string name="about_check_checking">Denetleniyor…</string>
+    <string name="about_check_up_to_date">En yeni sürümü kullanıyorsun</string>
+    <string name="about_check_last">Güncel · %1$s denetlendi</string>
+    <string name="about_check_available">%1$s sürümü hazır</string>
+    <string name="about_check_failed">Denetlenemedi — tekrar denemek için dokun</string>
+    <string name="about_auto_check_title">Otomatik denetle</string>
+    <string name="about_auto_check_subtitle">Uygulama açıkken birkaç saatte bir GitHub’a sorar</string>
+    <string name="about_whats_new_title">Yenilikler</string>
+    <string name="about_whats_new_subtitle">%1$s sürümündeki değişiklikler</string>
+    <string name="about_updates_via_play">Güncellemeler Google Play’den gelir</string>
+    <string name="about_updates_via_fdroid">Güncellemeler F-Droid’den gelir</string>
+    <string name="about_updates_via_store">Güncellemeler Hortay’ı yüklediğin mağazadan gelir</string>
+    <string name="about_updates_source">Kaynaktan derlendi — güncellemeler sende</string>
+    <string name="whats_new_title">Hortay %1$s yenilikleri</string>
+    <string name="whats_new_done">Anladım</string>
+    <string name="update_action_hide">Gizle</string>
+    <string name="update_install_note">Hortay güncellenmek için kısa bir süre kapanacak</string>
+    <string name="update_progress_detail">%%%1$d · %2$s / %3$s</string>
+    <string name="update_banner_failed">İndirilemedi</string>
+    <string name="update_snackbar_ready">Güncelleme indirildi</string>
+    <string name="update_snackbar_install">Yükle</string>
+    <string name="update_notify_channel">Uygulama güncellemeleri</string>
+    <string name="update_notify_done_title">Hortay %1$s sürümüne güncellendi</string>
+    <string name="update_notify_done_body">Açmak için dokunun</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s indirildi</string>
+    <string name="update_snackbar_offer_available">Hortay %1$s çıktı</string>
+</resources>

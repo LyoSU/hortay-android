@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">Новая версия</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">Что нового</string>
+    <string name="update_action_update">Обновить · %1$s</string>
+    <string name="update_action_downloading">Загрузка… %1$d%%</string>
+    <string name="update_action_cancel">Отменить загрузку</string>
+    <string name="update_action_install">Установить обновление</string>
+    <string name="update_action_installing">Установка…</string>
+    <string name="update_action_retry">Повторить</string>
+    <string name="update_action_later">Позже</string>
+    <string name="update_action_skip">Пропустить эту версию</string>
+    <string name="update_action_release_page">Открыть на GitHub</string>
+    <string name="update_permission_body">Android один раз попросит разрешения, чтобы Hortay мог сам устанавливать обновления. Лента, настройки и вход останутся как есть.</string>
+    <string name="update_permission_action">Разрешить в настройках</string>
+    <string name="update_error_network">Не удалось связаться с GitHub. Проверьте сеть и попробуйте снова.</string>
+    <string name="update_error_integrity">Файл загрузился повреждённым. Попробуйте снова.</string>
+    <string name="update_error_signature">Этот файл подписан не разработчиком Hortay, поэтому он не установлен.</string>
+    <string name="update_error_storage">Недостаточно свободного места для обновления.</string>
+    <string name="update_error_install">Android не смог установить обновление.</string>
+    <string name="update_safe_note">Загружается с GitHub и перед установкой сверяется с подписью разработчика.</string>
+    <string name="update_banner_title">Обновите Hortay</string>
+    <string name="update_banner_subtitle">Версия %1$s · %2$s</string>
+    <string name="update_banner_downloading">Загрузка · %1$d%%</string>
+    <string name="update_banner_ready">Готово к установке</string>
+    <string name="about_section_updates">Обновления</string>
+    <string name="about_check_title">Проверить обновления</string>
+    <string name="about_check_checking">Проверяем…</string>
+    <string name="about_check_up_to_date">У вас последняя версия</string>
+    <string name="about_check_last">Последняя · проверено %1$s</string>
+    <string name="about_check_available">Доступна версия %1$s</string>
+    <string name="about_check_failed">Не удалось проверить — нажмите, чтобы повторить</string>
+    <string name="about_auto_check_title">Проверять автоматически</string>
+    <string name="about_auto_check_subtitle">Раз в несколько часов спрашивает GitHub, пока приложение открыто</string>
+    <string name="about_whats_new_title">Что нового</string>
+    <string name="about_whats_new_subtitle">Изменения в версии %1$s</string>
+    <string name="about_updates_via_play">Обновления приходят через Google Play</string>
+    <string name="about_updates_via_fdroid">Обновления приходят через F-Droid</string>
+    <string name="about_updates_via_store">Обновления приходят из магазина, откуда установлен Hortay</string>
+    <string name="about_updates_source">Собрано из исходников — обновления на вас</string>
+    <string name="whats_new_title">Что нового в Hortay %1$s</string>
+    <string name="whats_new_done">Понятно</string>
+    <string name="update_action_hide">Скрыть</string>
+    <string name="update_install_note">Hortay на мгновение закроется, чтобы обновиться</string>
+    <string name="update_progress_detail">%1$d%% · %2$s из %3$s</string>
+    <string name="update_banner_failed">Не удалось загрузить</string>
+    <string name="update_snackbar_ready">Обновление загружено</string>
+    <string name="update_snackbar_install">Установить</string>
+    <string name="update_notify_channel">Обновления приложения</string>
+    <string name="update_notify_done_title">Hortay обновлён до %1$s</string>
+    <string name="update_notify_done_body">Нажмите, чтобы открыть</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s загружен</string>
+    <string name="update_snackbar_offer_available">Вышел Hortay %1$s</string>
+</resources>

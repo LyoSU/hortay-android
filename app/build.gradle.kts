@@ -13,8 +13,12 @@ val telegramProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-val telegramApiId: String = telegramProps.getProperty("telegram.apiId") ?: "0"
-val telegramApiHash: String = telegramProps.getProperty("telegram.apiHash") ?: ""
+// local.properties for developers; -PhortayTelegramApiId/-PhortayTelegramApiHash for build
+// servers that can't write that file before Gradle starts (the F-Droid recipe).
+val telegramApiId: String = telegramProps.getProperty("telegram.apiId")
+    ?: (project.findProperty("hortayTelegramApiId") as? String) ?: "0"
+val telegramApiHash: String = telegramProps.getProperty("telegram.apiHash")
+    ?: (project.findProperty("hortayTelegramApiHash") as? String) ?: ""
 
 // Release signing. Drop a keystore.properties (gitignored) at the project root
 // with: storeFile=, storePassword=, keyAlias=, keyPassword=. Debug builds work
@@ -25,6 +29,19 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Distribution channel this build is made for. Decides whether the app updates itself from
+// GitHub Releases (only `github`, the APK attached to a release, and the beta) or leaves updates
+// to the store that installed it. Passed as -PhortayDistribution=… by release.yml (one build per
+// channel) and by the F-Droid recipe; anything built without it — a local or third-party build —
+// is `source` and never updates itself. See ARCHITECTURE.md → "Distribution channels".
+val hortayDistribution: String =
+    (project.findProperty("hortayDistribution") as? String)?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "source"
+val knownDistributions = setOf("github", "play", "fdroid", "source")
+require(hortayDistribution in knownDistributions) {
+    "hortayDistribution must be one of $knownDistributions, got '$hortayDistribution'"
+}
+val updateRepo = "LyoSU/hortay-android"
+
 // Fail before any work happens if a release/beta packaging task is queued
 // without signing config. AGP would otherwise produce an unsigned APK that
 // silently misses upgrade installs / Play Console rejection — far worse than a
@@ -34,7 +51,8 @@ gradle.taskGraph.whenReady {
     val needsSigning = allTasks.any { task ->
         task.name.matches(Regex("^(package|bundle)(Release|Beta).*"))
     }
-    if (needsSigning && !keystoreProps.containsKey("storeFile")) {
+    // F-Droid builds unsigned and signs with its own key; every other packaging needs ours.
+    if (needsSigning && !keystoreProps.containsKey("storeFile") && hortayDistribution != "fdroid") {
         throw GradleException(
             "Release/Beta packaging requires keystore.properties at the project root.\n" +
                 "Expected keys: storeFile, storePassword, keyAlias, keyPassword.\n" +
@@ -118,6 +136,19 @@ android {
         buildConfigField("String", "CHILD_SAFETY_POLICY_URL", "\"${childSafetyProp ?: "https://dev.lyo.hortay/child-safety"}\"")
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${privacyProp ?: "https://dev.lyo.hortay/privacy"}\"")
 
+        // Self-update wiring. Empty UPDATE_MANIFEST_URL = the updater is off; the per-variant
+        // block in androidComponents below fills it in for the channels that update themselves.
+        buildConfigField("String", "DISTRIBUTION", "\"$hortayDistribution\"")
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"\"")
+        buildConfigField("String", "UPDATE_RELEASES_URL", "\"https://github.com/$updateRepo/releases\"")
+    }
+
+    // The Play-only "dependency metadata" block is an encrypted blob only Google can read.
+    // F-Droid's scanner rejects APKs that carry it, and it breaks reproducible-build checks.
+    // Kept in the AAB, where Play Console uses it for SDK insights.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
 
     signingConfigs {
@@ -380,6 +411,53 @@ androidComponents {
             val versionName = output.versionName.orNull ?: "unversioned"
             output.outputFileName.set("hortay-$versionName-${variant.name}.apk")
         }
+
+        // Self-update: the beta always comes from GitHub (its rolling `beta` pre-release); a
+        // release only when built for the `github` channel. Play and F-Droid builds update
+        // through their store, a `source` build not at all — they get neither the manifest URL
+        // nor REQUEST_INSTALL_PACKAGES (Play restricts that permission, F-Droid forbids
+        // self-updating builds).
+        // Debug only: -PhortayUpdateManifestUrl=http://… points the updater at a local manifest
+        // (and -PhortayDebugVersionCode=N gives the build a code to update from/to), so the whole
+        // flow can be exercised against `python3 -m http.server` + `adb reverse`.
+        val debugManifestUrl = (project.findProperty("hortayUpdateManifestUrl") as? String)?.takeIf { it.isNotBlank() }
+        val manifestUrl = when {
+            isBeta -> "https://github.com/$updateRepo/releases/download/beta/update.json"
+            isRelease && hortayDistribution == "github" ->
+                "https://github.com/$updateRepo/releases/latest/download/update.json"
+            variant.buildType == "debug" -> debugManifestUrl
+            else -> null
+        }
+        if (variant.buildType == "debug") {
+            (project.findProperty("hortayDebugVersionCode") as? String)?.toIntOrNull()?.let { code ->
+                variant.outputs.forEach { it.versionCode.set(code) }
+            }
+        }
+        if (manifestUrl != null) {
+            variant.buildConfigFields?.put(
+                "UPDATE_MANIFEST_URL",
+                com.android.build.api.variant.BuildConfigField("String", "\"$manifestUrl\"", "self-update manifest"),
+            )
+            variant.sources.manifests.addStaticManifestFile("src/selfUpdate/AndroidManifest.xml")
+        }
+        if (isBeta) {
+            variant.buildConfigFields?.put(
+                "DISTRIBUTION",
+                com.android.build.api.variant.BuildConfigField("String", "\"github\"", "beta is GitHub-only"),
+            )
+        }
+
+        // User-facing "What's new": the fastlane changelog of this versionCode, one file per
+        // store locale, copied into assets/whatsnew/. The same files feed F-Droid, Play release
+        // notes and the update manifest (scripts/release/make-update-manifest.py). Beta and debug
+        // builds sit between releases, so they show the draft for the next one.
+        val whatsNew = tasks.register<WhatsNewAssetsTask>("generate${variant.name.replaceFirstChar { it.uppercase() }}WhatsNew") {
+            metadataDir.set(rootProject.layout.projectDirectory.dir("fastlane/metadata/android"))
+            draftDir.set(rootProject.layout.projectDirectory.dir("fastlane/changelog-next"))
+            versionCode.set(if (isBeta || isRelease) gitCommitCount else 0)
+            preferDraft.set(!isRelease)
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(whatsNew, WhatsNewAssetsTask::outputDir)
     }
 }
 
@@ -495,4 +573,62 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+/**
+ * Copies `fastlane/metadata/android/<locale>/changelogs/<N>.txt` into `whatsnew/<locale>.txt`
+ * and writes `whatsnew/version.txt` with N. N is this [versionCode] when a changelog for it
+ * exists; otherwise a [preferDraft] build (beta, debug) takes `fastlane/changelog-next/` and a
+ * release takes the newest changelog below its code. Nothing found: an empty dir, and the app
+ * simply has no "What's new" to show.
+ */
+abstract class WhatsNewAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val metadataDir: DirectoryProperty
+
+    @get:InputDirectory
+    @get:Optional
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val draftDir: DirectoryProperty
+
+    @get:Input
+    abstract val versionCode: Property<Int>
+
+    @get:Input
+    abstract val preferDraft: Property<Boolean>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile.resolve("whatsnew")
+        out.deleteRecursively()
+        out.mkdirs()
+        val code = versionCode.get()
+        val released: Map<String, List<Pair<Int, java.io.File>>> =
+            metadataDir.orNull?.asFile?.listFiles().orEmpty().filter { it.isDirectory }.associate { locale ->
+                locale.name to locale.resolve("changelogs").listFiles().orEmpty()
+                    .mapNotNull { f -> f.nameWithoutExtension.toIntOrNull()?.let { it to f } }
+            }
+        val drafts = draftDir.orNull?.asFile?.listFiles().orEmpty().filter { it.extension == "txt" }
+        val exact = code > 0 && released.values.any { list -> list.any { it.first == code } }
+        when {
+            exact -> released.forEach { (locale, files) ->
+                files.firstOrNull { it.first == code }?.second?.copyTo(out.resolve("$locale.txt"), overwrite = true)
+            }
+            preferDraft.get() && drafts.isNotEmpty() -> drafts.forEach { it.copyTo(out.resolve(it.name), overwrite = true) }
+            else -> {
+                val newest = released.values.flatten().map { it.first }.filter { it <= code }.maxOrNull() ?: return
+                released.forEach { (locale, files) ->
+                    files.firstOrNull { it.first == newest }?.second?.copyTo(out.resolve("$locale.txt"), overwrite = true)
+                }
+                out.resolve("version.txt").writeText(newest.toString())
+                return
+            }
+        }
+        out.resolve("version.txt").writeText(code.toString())
+    }
 }

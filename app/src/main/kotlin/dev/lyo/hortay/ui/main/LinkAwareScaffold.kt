@@ -23,6 +23,9 @@ import dev.lyo.hortay.ui.text.ExternalLinkConfirmDialog
 import dev.lyo.hortay.ui.text.LocalHashtagTap
 import dev.lyo.hortay.ui.text.LocalLinkConfirm
 import dev.lyo.hortay.ui.text.parseHashtagWithScope
+import dev.lyo.hortay.ui.update.AppUpdateHost
+import dev.lyo.hortay.ui.update.LocalUpdateUi
+import dev.lyo.hortay.ui.update.UpdateUi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -118,10 +121,12 @@ fun LinkAwareScaffold(
         }
     }
     val pendingMaskedLink by graph.linkDialogs.maskedLink.collectAsStateWithLifecycle()
+    val updateUi = remember(graph) { UpdateUi(graph.appUpdater, graph.whatsNew, graph.updateStore, graph.userMessages) }
     CompositionLocalProvider(
         LocalUriHandler provides hortayUriHandler,
         LocalLinkConfirm provides confirmMaskedLink,
         LocalHashtagTap provides hashtagTap,
+        LocalUpdateUi provides updateUi,
     ) {
         content()
         pendingMaskedLink?.let { url ->
@@ -132,6 +137,9 @@ fun LinkAwareScaffold(
         }
         FeedOrderOnboardingHost(graph, feed)
         RatePromptHost(graph, feed)
+        // Waits behind the first-run feed-order question, like the rate prompt.
+        val feedOrderChosen by graph.onboardingStore.feedOrderChosen.collectAsStateWithLifecycle(initialValue = false)
+        AppUpdateHost(updateUi, ready = feedOrderChosen)
     }
 }
 

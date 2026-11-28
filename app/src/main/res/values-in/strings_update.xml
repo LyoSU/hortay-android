@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">Versi baru</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">Yang baru</string>
+    <string name="update_action_update">Perbarui · %1$s</string>
+    <string name="update_action_downloading">Mengunduh… %1$d%%</string>
+    <string name="update_action_cancel">Batalkan unduhan</string>
+    <string name="update_action_install">Pasang pembaruan</string>
+    <string name="update_action_installing">Memasang…</string>
+    <string name="update_action_retry">Coba lagi</string>
+    <string name="update_action_later">Nanti</string>
+    <string name="update_action_skip">Lewati versi ini</string>
+    <string name="update_action_release_page">Buka di GitHub</string>
+    <string name="update_permission_body">Android akan meminta izinmu sekali agar Hortay bisa memasang pembaruannya sendiri. Feed, pengaturan, dan login tetap seperti semula.</string>
+    <string name="update_permission_action">Izinkan di Setelan</string>
+    <string name="update_error_network">Tidak bisa terhubung ke GitHub. Periksa koneksi lalu coba lagi.</string>
+    <string name="update_error_integrity">File yang diunduh rusak. Coba lagi.</string>
+    <string name="update_error_signature">File ini tidak ditandatangani oleh pengembang Hortay, jadi tidak dipasang.</string>
+    <string name="update_error_storage">Ruang kosong tidak cukup untuk pembaruan.</string>
+    <string name="update_error_install">Android gagal memasang pembaruan.</string>
+    <string name="update_safe_note">Diunduh dari GitHub dan dicocokkan dengan tanda tangan pengembang sebelum dipasang.</string>
+    <string name="update_banner_title">Perbarui Hortay</string>
+    <string name="update_banner_subtitle">Versi %1$s · %2$s</string>
+    <string name="update_banner_downloading">Mengunduh · %1$d%%</string>
+    <string name="update_banner_ready">Siap dipasang</string>
+    <string name="about_section_updates">Pembaruan</string>
+    <string name="about_check_title">Periksa pembaruan</string>
+    <string name="about_check_checking">Memeriksa…</string>
+    <string name="about_check_up_to_date">Kamu memakai versi terbaru</string>
+    <string name="about_check_last">Terbaru · diperiksa %1$s</string>
+    <string name="about_check_available">Versi %1$s tersedia</string>
+    <string name="about_check_failed">Gagal memeriksa — ketuk untuk mencoba lagi</string>
+    <string name="about_auto_check_title">Periksa otomatis</string>
+    <string name="about_auto_check_subtitle">Bertanya ke GitHub setiap beberapa jam selama aplikasi terbuka</string>
+    <string name="about_whats_new_title">Yang baru</string>
+    <string name="about_whats_new_subtitle">Perubahan di versi %1$s</string>
+    <string name="about_updates_via_play">Pembaruan datang dari Google Play</string>
+    <string name="about_updates_via_fdroid">Pembaruan datang dari F-Droid</string>
+    <string name="about_updates_via_store">Pembaruan datang dari toko tempat kamu memasang Hortay</string>
+    <string name="about_updates_source">Dibangun dari kode sumber — pembaruan jadi urusanmu</string>
+    <string name="whats_new_title">Yang baru di Hortay %1$s</string>
+    <string name="whats_new_done">Mengerti</string>
+    <string name="update_action_hide">Sembunyikan</string>
+    <string name="update_install_note">Hortay akan tertutup sebentar untuk diperbarui</string>
+    <string name="update_progress_detail">%1$d%% · %2$s dari %3$s</string>
+    <string name="update_banner_failed">Gagal mengunduh</string>
+    <string name="update_snackbar_ready">Pembaruan diunduh</string>
+    <string name="update_snackbar_install">Pasang</string>
+    <string name="update_notify_channel">Pembaruan aplikasi</string>
+    <string name="update_notify_done_title">Hortay diperbarui ke %1$s</string>
+    <string name="update_notify_done_body">Ketuk untuk membuka</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s terunduh</string>
+    <string name="update_snackbar_offer_available">Hortay %1$s sudah rilis</string>
+</resources>

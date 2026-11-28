@@ -149,6 +149,19 @@ class AppGraph(context: Context) {
         appScope.launch { onboardingStore.recordLaunchDay() }
     }
 
+    /** Updater bookkeeping + the bundled "What's new". See [dev.lyo.hortay.data.update.AppUpdater]. */
+    val updateStore: dev.lyo.hortay.data.update.UpdateStore = dev.lyo.hortay.data.update.UpdateStore(context)
+
+    /**
+     * Self-update from GitHub Releases; inert ([dev.lyo.hortay.data.update.AppUpdater.enabled]
+     * = false) in Play, F-Droid and self-built builds. Downloads go through the proxy-aware media
+     * client (defined further down — read lazily on the first check, long after construction).
+     */
+    val appUpdater: dev.lyo.hortay.data.update.AppUpdater =
+        dev.lyo.hortay.data.update.AppUpdater(context, updateStore, appScope, httpClient = { webMediaHttpClient })
+
+    val whatsNew: dev.lyo.hortay.data.update.WhatsNew = dev.lyo.hortay.data.update.WhatsNew(context, updateStore)
+
     /**
      * [SettingsStore.archiveInAllFeed], pre-warmed. It is part of the feed's scene key, so
      * a `collectAsState(initialValue = false)` flipping to `true` after the snapshot has

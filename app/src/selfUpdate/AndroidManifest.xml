@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged only into builds that update themselves from GitHub Releases (the `github` release
+     channel and the beta) — see the self-update block in app/build.gradle.kts. Play restricts
+     this permission and F-Droid forbids self-updating builds, so their manifests never get it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: without it USER_ACTION_NOT_REQUIRED is ignored and every update asks
+         "Update this app?", even once Hortay is the installer of record. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application>
+        <!-- PackageInstaller session status callback for the in-app updater. -->
+        <receiver
+            android:name=".data.update.UpdateInstallReceiver"
+            android:exported="false" />
+        <!-- "Hortay updated — tap to open" after an install the updater started. -->
+        <receiver
+            android:name=".data.update.UpdateCompletedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

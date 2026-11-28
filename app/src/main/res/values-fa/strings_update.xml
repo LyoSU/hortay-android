@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">نسخهٔ جدید</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">تازه‌ها</string>
+    <string name="update_action_update">به‌روزرسانی · %1$s</string>
+    <string name="update_action_downloading">در حال دانلود… %1$d٪</string>
+    <string name="update_action_cancel">لغو دانلود</string>
+    <string name="update_action_install">نصب به‌روزرسانی</string>
+    <string name="update_action_installing">در حال نصب…</string>
+    <string name="update_action_retry">تلاش دوباره</string>
+    <string name="update_action_later">بعداً</string>
+    <string name="update_action_skip">رد کردن این نسخه</string>
+    <string name="update_action_release_page">باز کردن در GitHub</string>
+    <string name="update_permission_body">اندروید یک بار از شما اجازه می‌خواهد تا Hortay بتواند به‌روزرسانی‌هایش را خودش نصب کند. فید، تنظیمات و ورود شما دست نمی‌خورد.</string>
+    <string name="update_permission_action">اجازه در تنظیمات</string>
+    <string name="update_error_network">اتصال به GitHub ممکن نشد. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="update_error_integrity">فایل دانلودشده خراب است. دوباره تلاش کنید.</string>
+    <string name="update_error_signature">این فایل را توسعه‌دهندهٔ Hortay امضا نکرده، برای همین نصب نشد.</string>
+    <string name="update_error_storage">فضای خالی کافی برای به‌روزرسانی نیست.</string>
+    <string name="update_error_install">اندروید نتوانست به‌روزرسانی را نصب کند.</string>
+    <string name="update_safe_note">از GitHub دانلود می‌شود و پیش از نصب با امضای توسعه‌دهنده مطابقت داده می‌شود.</string>
+    <string name="update_banner_title">Hortay را به‌روز کنید</string>
+    <string name="update_banner_subtitle">نسخهٔ %1$s · %2$s</string>
+    <string name="update_banner_downloading">در حال دانلود · %1$d٪</string>
+    <string name="update_banner_ready">آمادهٔ نصب</string>
+    <string name="about_section_updates">به‌روزرسانی‌ها</string>
+    <string name="about_check_title">بررسی به‌روزرسانی</string>
+    <string name="about_check_checking">در حال بررسی…</string>
+    <string name="about_check_up_to_date">آخرین نسخه را دارید</string>
+    <string name="about_check_last">به‌روز · بررسی‌شده %1$s</string>
+    <string name="about_check_available">نسخهٔ %1$s آماده است</string>
+    <string name="about_check_failed">بررسی ممکن نشد — برای تلاش دوباره بزنید</string>
+    <string name="about_auto_check_title">بررسی خودکار</string>
+    <string name="about_auto_check_subtitle">تا وقتی برنامه باز است هر چند ساعت از GitHub می‌پرسد</string>
+    <string name="about_whats_new_title">تازه‌ها</string>
+    <string name="about_whats_new_subtitle">تغییرات نسخهٔ %1$s</string>
+    <string name="about_updates_via_play">به‌روزرسانی‌ها از Google Play می‌آیند</string>
+    <string name="about_updates_via_fdroid">به‌روزرسانی‌ها از F-Droid می‌آیند</string>
+    <string name="about_updates_via_store">به‌روزرسانی‌ها از فروشگاهی می‌آیند که Hortay را از آن نصب کرده‌اید</string>
+    <string name="about_updates_source">از کد منبع ساخته شده — به‌روزرسانی با خودتان است</string>
+    <string name="whats_new_title">تازه‌های Hortay %1$s</string>
+    <string name="whats_new_done">فهمیدم</string>
+    <string name="update_action_hide">پنهان کردن</string>
+    <string name="update_install_note">Hortay برای به‌روزرسانی یک لحظه بسته می‌شود</string>
+    <string name="update_progress_detail">%1$d٪ · %2$s از %3$s</string>
+    <string name="update_banner_failed">دانلود نشد</string>
+    <string name="update_snackbar_ready">به‌روزرسانی دانلود شد</string>
+    <string name="update_snackbar_install">نصب</string>
+    <string name="update_notify_channel">به‌روزرسانی‌های برنامه</string>
+    <string name="update_notify_done_title">Hortay به %1$s به‌روز شد</string>
+    <string name="update_notify_done_body">برای باز کردن بزنید</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s دانلود شد</string>
+    <string name="update_snackbar_offer_available">Hortay %1$s منتشر شد</string>
+</resources>

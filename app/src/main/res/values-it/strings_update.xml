@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">Nuova versione</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">Novità</string>
+    <string name="update_action_update">Aggiorna · %1$s</string>
+    <string name="update_action_downloading">Download… %1$d%%</string>
+    <string name="update_action_cancel">Annulla download</string>
+    <string name="update_action_install">Installa aggiornamento</string>
+    <string name="update_action_installing">Installazione…</string>
+    <string name="update_action_retry">Riprova</string>
+    <string name="update_action_later">Più tardi</string>
+    <string name="update_action_skip">Salta questa versione</string>
+    <string name="update_action_release_page">Apri su GitHub</string>
+    <string name="update_permission_body">Android ti chiederà una volta il permesso perché Hortay possa installare da solo i suoi aggiornamenti. Feed, impostazioni e accesso restano come sono.</string>
+    <string name="update_permission_action">Consenti nelle Impostazioni</string>
+    <string name="update_error_network">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
+    <string name="update_error_integrity">Il file scaricato è danneggiato. Riprova.</string>
+    <string name="update_error_signature">Questo file non è firmato dallo sviluppatore di Hortay, quindi non è stato installato.</string>
+    <string name="update_error_storage">Spazio libero insufficiente per l’aggiornamento.</string>
+    <string name="update_error_install">Android non è riuscito a installare l’aggiornamento.</string>
+    <string name="update_safe_note">Scaricato da GitHub e confrontato con la firma dello sviluppatore prima dell’installazione.</string>
+    <string name="update_banner_title">Aggiorna Hortay</string>
+    <string name="update_banner_subtitle">Versione %1$s · %2$s</string>
+    <string name="update_banner_downloading">Download · %1$d%%</string>
+    <string name="update_banner_ready">Pronto da installare</string>
+    <string name="about_section_updates">Aggiornamenti</string>
+    <string name="about_check_title">Cerca aggiornamenti</string>
+    <string name="about_check_checking">Controllo in corso…</string>
+    <string name="about_check_up_to_date">Hai l’ultima versione</string>
+    <string name="about_check_last">Aggiornata · controllato %1$s</string>
+    <string name="about_check_available">È disponibile la versione %1$s</string>
+    <string name="about_check_failed">Controllo non riuscito: tocca per riprovare</string>
+    <string name="about_auto_check_title">Controlla automaticamente</string>
+    <string name="about_auto_check_subtitle">Chiede a GitHub ogni poche ore mentre l’app è aperta</string>
+    <string name="about_whats_new_title">Novità</string>
+    <string name="about_whats_new_subtitle">Modifiche nella versione %1$s</string>
+    <string name="about_updates_via_play">Gli aggiornamenti arrivano da Google Play</string>
+    <string name="about_updates_via_fdroid">Gli aggiornamenti arrivano da F-Droid</string>
+    <string name="about_updates_via_store">Gli aggiornamenti arrivano dallo store da cui hai installato Hortay</string>
+    <string name="about_updates_source">Compilata dai sorgenti: gli aggiornamenti spettano a te</string>
+    <string name="whats_new_title">Novità di Hortay %1$s</string>
+    <string name="whats_new_done">Ho capito</string>
+    <string name="update_action_hide">Nascondi</string>
+    <string name="update_install_note">Hortay si chiuderà un attimo per aggiornarsi</string>
+    <string name="update_progress_detail">%1$d%% · %2$s di %3$s</string>
+    <string name="update_banner_failed">Download non riuscito</string>
+    <string name="update_snackbar_ready">Aggiornamento scaricato</string>
+    <string name="update_snackbar_install">Installa</string>
+    <string name="update_notify_channel">Aggiornamenti dell’app</string>
+    <string name="update_notify_done_title">Hortay aggiornato alla %1$s</string>
+    <string name="update_notify_done_body">Tocca per aprire</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s scaricato</string>
+    <string name="update_snackbar_offer_available">È uscito Hortay %1$s</string>
+</resources>

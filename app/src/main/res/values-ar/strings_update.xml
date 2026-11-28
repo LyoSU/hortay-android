@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">إصدار جديد</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">ما الجديد</string>
+    <string name="update_action_update">تحديث · %1$s</string>
+    <string name="update_action_downloading">جارٍ التنزيل… %1$d٪</string>
+    <string name="update_action_cancel">إلغاء التنزيل</string>
+    <string name="update_action_install">تثبيت التحديث</string>
+    <string name="update_action_installing">جارٍ التثبيت…</string>
+    <string name="update_action_retry">إعادة المحاولة</string>
+    <string name="update_action_later">لاحقًا</string>
+    <string name="update_action_skip">تخطّي هذا الإصدار</string>
+    <string name="update_action_release_page">فتح على GitHub</string>
+    <string name="update_permission_body">سيطلب Android إذنك مرة واحدة كي يتمكن Hortay من تثبيت تحديثاته بنفسه. تبقى خلاصتك وإعداداتك وتسجيل دخولك كما هي.</string>
+    <string name="update_permission_action">السماح من الإعدادات</string>
+    <string name="update_error_network">تعذّر الوصول إلى GitHub. تحقّق من الاتصال وحاول مجددًا.</string>
+    <string name="update_error_integrity">وصل الملف تالفًا. حاول مجددًا.</string>
+    <string name="update_error_signature">هذا الملف غير موقَّع من مطوّر Hortay، لذا لم يُثبَّت.</string>
+    <string name="update_error_storage">لا توجد مساحة فارغة كافية للتحديث.</string>
+    <string name="update_error_install">تعذّر على Android تثبيت التحديث.</string>
+    <string name="update_safe_note">يُنزَّل من GitHub ويُطابَق مع توقيع المطوّر قبل تثبيته.</string>
+    <string name="update_banner_title">حدِّث Hortay</string>
+    <string name="update_banner_subtitle">الإصدار %1$s · %2$s</string>
+    <string name="update_banner_downloading">جارٍ التنزيل · %1$d٪</string>
+    <string name="update_banner_ready">جاهز للتثبيت</string>
+    <string name="about_section_updates">التحديثات</string>
+    <string name="about_check_title">البحث عن تحديثات</string>
+    <string name="about_check_checking">جارٍ التحقق…</string>
+    <string name="about_check_up_to_date">لديك أحدث إصدار</string>
+    <string name="about_check_last">محدَّث · آخر تحقق %1$s</string>
+    <string name="about_check_available">الإصدار %1$s متاح</string>
+    <string name="about_check_failed">تعذّر التحقق — انقر لإعادة المحاولة</string>
+    <string name="about_auto_check_title">التحقق تلقائيًا</string>
+    <string name="about_auto_check_subtitle">يسأل GitHub كل بضع ساعات ما دام التطبيق مفتوحًا</string>
+    <string name="about_whats_new_title">ما الجديد</string>
+    <string name="about_whats_new_subtitle">تغييرات الإصدار %1$s</string>
+    <string name="about_updates_via_play">تصل التحديثات عبر Google Play</string>
+    <string name="about_updates_via_fdroid">تصل التحديثات عبر F-Droid</string>
+    <string name="about_updates_via_store">تصل التحديثات من المتجر الذي ثبّتَّ منه Hortay</string>
+    <string name="about_updates_source">مبني من المصدر — التحديثات على عاتقك</string>
+    <string name="whats_new_title">ما الجديد في Hortay %1$s</string>
+    <string name="whats_new_done">حسنًا</string>
+    <string name="update_action_hide">إخفاء</string>
+    <string name="update_install_note">سيُغلَق Hortay لحظة ليتحدّث</string>
+    <string name="update_progress_detail">%1$d٪ · %2$s من %3$s</string>
+    <string name="update_banner_failed">تعذّر التنزيل</string>
+    <string name="update_snackbar_ready">اكتمل تنزيل التحديث</string>
+    <string name="update_snackbar_install">تثبيت</string>
+    <string name="update_notify_channel">تحديثات التطبيق</string>
+    <string name="update_notify_done_title">تم تحديث Hortay إلى %1$s</string>
+    <string name="update_notify_done_body">انقر للفتح</string>
+    <string name="update_snackbar_offer_ready">تم تنزيل Hortay %1$s</string>
+    <string name="update_snackbar_offer_available">صدر Hortay %1$s</string>
+</resources>

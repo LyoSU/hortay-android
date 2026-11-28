@@ -109,9 +109,11 @@ Compose:
     # LocalShowFullPost: lets ui.text reach the open-post action without ui.timeline dep.
     # LocalPostSummarizer: signed-in-only summary source; null in guest mode hides the action.
     # LocalReactionEmojiIcons: Telegram reaction artwork resolver; null in guest mode / System emoji style.
+    # LocalUpdateUi: updater + "What's new" sheets state for Settings/About; null outside the post-auth scaffolds.
     active: true
     allowedCompositionLocals:
       - LocalMediaCache
+      - LocalUpdateUi
       - LocalCustomEmoji
       - LocalExoPlayerPool
       - LocalReadCursors

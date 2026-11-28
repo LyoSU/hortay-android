@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app updater, update banner and "What's new" (ui/update, AboutScreen). Kept apart from
+     strings.xml so parallel string work does not conflict. -->
+<resources>
+    <string name="update_sheet_badge">New version</string>
+    <string name="update_sheet_title">Hortay %1$s</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_action_update">Update · %1$s</string>
+    <string name="update_action_downloading">Downloading… %1$d%%</string>
+    <string name="update_action_cancel">Cancel download</string>
+    <string name="update_action_install">Install update</string>
+    <string name="update_action_installing">Installing…</string>
+    <string name="update_action_retry">Try again</string>
+    <string name="update_action_later">Later</string>
+    <string name="update_action_skip">Skip this version</string>
+    <string name="update_action_release_page">Open on GitHub</string>
+    <string name="update_permission_body">Android needs your permission once to let Hortay install its own updates. Your feed, settings and sign-in stay as they are.</string>
+    <string name="update_permission_action">Allow in Settings</string>
+    <string name="update_error_network">Couldn\'t reach GitHub. Check the connection and try again.</string>
+    <string name="update_error_integrity">The download arrived damaged. Try again.</string>
+    <string name="update_error_signature">This file isn\'t signed by the Hortay developer, so it wasn\'t installed.</string>
+    <string name="update_error_storage">Not enough free space for the update.</string>
+    <string name="update_error_install">Android couldn\'t install the update.</string>
+    <string name="update_safe_note">Downloaded from GitHub and checked against the developer\'s signature before it\'s installed.</string>
+    <string name="update_banner_title">Update Hortay</string>
+    <string name="update_banner_subtitle">Version %1$s · %2$s</string>
+    <string name="update_banner_downloading">Downloading · %1$d%%</string>
+    <string name="update_banner_ready">Ready to install</string>
+    <string name="about_section_updates">Updates</string>
+    <string name="about_check_title">Check for updates</string>
+    <string name="about_check_checking">Checking…</string>
+    <string name="about_check_up_to_date">You have the latest version</string>
+    <string name="about_check_last">Up to date · checked %1$s</string>
+    <string name="about_check_available">Version %1$s is available</string>
+    <string name="about_check_failed">Couldn\'t check — tap to try again</string>
+    <string name="about_auto_check_title">Check automatically</string>
+    <string name="about_auto_check_subtitle">Asks GitHub every few hours while the app is open</string>
+    <string name="about_whats_new_title">What\'s new</string>
+    <string name="about_whats_new_subtitle">Changes in version %1$s</string>
+    <string name="about_updates_via_play">Updates come from Google Play</string>
+    <string name="about_updates_via_fdroid">Updates come from F-Droid</string>
+    <string name="about_updates_via_store">Updates come from the store you installed Hortay from</string>
+    <string name="about_updates_source">Built from source — updates are up to you</string>
+    <string name="whats_new_title">What\'s new in Hortay %1$s</string>
+    <string name="whats_new_done">Got it</string>
+    <string name="update_action_hide">Hide</string>
+    <string name="update_install_note">Hortay will close for a moment to update</string>
+    <string name="update_progress_detail">%1$d%% · %2$s of %3$s</string>
+    <string name="update_banner_failed">Couldn\'t download</string>
+    <string name="update_snackbar_ready">Update downloaded</string>
+    <string name="update_snackbar_install">Install</string>
+    <string name="update_notify_channel">App updates</string>
+    <string name="update_notify_done_title">Hortay updated to %1$s</string>
+    <string name="update_notify_done_body">Tap to open</string>
+    <string name="update_snackbar_offer_ready">Hortay %1$s downloaded</string>
+    <string name="update_snackbar_offer_available">Hortay %1$s is out</string>
+</resources>

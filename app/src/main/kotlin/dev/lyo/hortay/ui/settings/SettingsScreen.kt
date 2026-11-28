@@ -392,6 +392,9 @@ private fun SettingsMain(
                 // so the segmented controls open on the persisted choice instead of flicking.
                 val appearance by settings.appearanceState.collectAsStateWithLifecycle()
 
+                // ---- Update offer (GitHub builds only; hides itself otherwise) ----------
+                dev.lyo.hortay.ui.update.UpdateBanner()
+
                 // ---- Appearance -------------------------------------------------------
                 SectionLabel(stringResource(R.string.settings_section_appearance))
                 SettingsGroup {
