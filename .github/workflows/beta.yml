@@ -110,7 +110,7 @@ jobs:
           apk="$ARTIFACT_DIR/hortay-beta-$CODE.apk"
           badging=$("$aapt2" dump badging "$apk")
           name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)
-          min_sdk=$(sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" <<<"$badging" | head -1)
+          min_sdk=$(sed -nE "s/^(min)?[sS]dkVersion:'([0-9]+)'.*/\2/p" <<<"$badging" | head -1)
           python3 -I scripts/release/make-update-manifest.py \
             --apk "$apk" --version-name "$name" --version-code "$CODE" --min-sdk "$min_sdk" \
             --tag beta --allow-draft --out "$ARTIFACT_DIR/update.json"

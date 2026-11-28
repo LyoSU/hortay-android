@@ -55,7 +55,7 @@ def main() -> int:
     ap.add_argument("--repo", default="LyoSU/hortay-android")
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--allow-draft", action="store_true")
-    ap.add_argument("--min-sdk", required=True, type=int, help="the APK's minSdk (aapt2 dump badging: sdkVersion)")
+    ap.add_argument("--min-sdk", required=True, type=int, help="the APK's minSdk (aapt2 dump badging: minSdkVersion, sdkVersion in older aapt2)")
     args = ap.parse_args()
 
     if not args.apk.is_file():

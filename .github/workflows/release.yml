@@ -241,7 +241,7 @@ jobs:
           AAPT2: ${{ steps.apk.outputs.aapt2 }}
         run: |
           set -euo pipefail
-          min_sdk=$("$AAPT2" dump badging "$OUT/hortay-$VERSION.apk" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)
+          min_sdk=$("$AAPT2" dump badging "$OUT/hortay-$VERSION.apk" | sed -nE "s/^(min)?[sS]dkVersion:'([0-9]+)'.*/\2/p" | head -1)
           python3 -I scripts/release/make-update-manifest.py \
             --apk "$OUT/hortay-$VERSION.apk" --version-name "$VERSION" --version-code "$CODE" --min-sdk "$min_sdk" \
             --tag "$TAG" --out "$OUT/update.json"
