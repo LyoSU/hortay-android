@@ -4,7 +4,7 @@
 
 Please report security issues through one of these private channels:
 
-1. **GitHub private vulnerability advisory** — Security → Advisories → Report a vulnerability (preferred).
+1. **GitHub private vulnerability reporting** — [open a private report](https://github.com/LyoSU/hortay-android/security/advisories/new) (preferred). Only the maintainers see it, and the fix can be prepared in a private fork.
 2. **Email** — `ua.lyo.su@gmail.com` with subject prefix `[hortay-security]`.
 
 Do not file public issues for security reports.
@@ -24,6 +24,23 @@ Out of scope:
 - Vulnerabilities in TDLib itself — report upstream at https://github.com/tdlib/td.
 - Telegram MTProto server-side issues — report to Telegram via https://core.telegram.org.
 - Issues requiring a rooted device, a custom OS image, or physical access past the lock screen.
+
+## Verifying a download
+
+Every APK and AAB on the Releases page (and the rolling beta) carries signed build provenance: a Sigstore attestation that it was built by this repository's release workflow from the tagged commit, not uploaded by hand.
+
+```sh
+gh attestation verify hortay-0.15.0.apk --repo LyoSU/hortay-android
+```
+
+Releases also list `SHA256SUMS`. The signing certificate's SHA-256 fingerprint is
+`bd62059ee729702a910929a0e95f3aeef0b4e9f9eecbf4285cb3eaeabdc94b91`; check it with `apksigner verify --print-certs hortay-0.15.0.apk`. The in-app updater refuses any APK signed with another key.
+
+## Supply chain
+
+- Dependabot opens version updates weekly (after a 7-day cooldown) and security updates as soon as an advisory lands.
+- GitHub Actions are pinned to commit SHAs; [zizmor](https://docs.zizmor.sh) checks the workflows on every change to `.github/`.
+- [OSV-Scanner](https://google.github.io/osv-scanner/) scans the dependencies and [OpenSSF Scorecard](https://scorecard.dev) scores the repository weekly; both report to Security → Code scanning.
 
 ## Response
 
