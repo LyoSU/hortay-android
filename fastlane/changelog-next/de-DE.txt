@@ -1,0 +1,6 @@
+• Öffentliche Kanäle lesen, ohne beizutreten: Ihre Beiträge erscheinen im Feed „Alle“
+• Halte einen Beitrag gedrückt, um dich beim Auswählen einer Aktion auf ihn zu konzentrieren
+• Teile jeden Beitrag als Bild
+• Gastmodus: Die Kanalsuche findet Ergebnisse schon beim Tippen, Kommentare aktualisieren sich live
+• Nach jedem Update eine „Neuigkeiten“-Notiz wie diese
+• Sauberere Videoränder und weniger Pausen beim Laden des Feeds nach der Anmeldung

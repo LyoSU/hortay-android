@@ -1,0 +1,85 @@
+# Draft F-Droid recipe for Hortay — copy to fdroiddata as metadata/dev.lyo.hortay.yml and open
+# a merge request at https://gitlab.com/fdroid/fdroiddata. Store texts, icon, screenshots and
+# per-version changelogs are read from fastlane/metadata/android/ in this repository.
+#
+# Before submitting, fill the <...> placeholders and test locally with fdroidserver:
+#   fdroid readmeta && fdroid rewritemeta dev.lyo.hortay && fdroid lint dev.lyo.hortay
+#   fdroid build -v -l dev.lyo.hortay
+#
+# Notes for reviewers:
+#  * The build passes hortayDistribution=fdroid, which leaves out the GitHub self-updater
+#    (no update manifest URL, no REQUEST_INSTALL_PACKAGES) — see app/build.gradle.kts.
+#  * TDLib (BSL-1.0), OpenSSL (Apache-2.0), libvpx (BSD-3-Clause) and FFmpeg (LGPL-2.1+) are
+#    built from source by scripts/build-tdlib-host.sh and scripts/build-ffmpeg.sh; no prebuilt
+#    native code is committed (the .so/.a outputs are gitignored).
+#  * FFmpeg and libvpx come from srclibs (copied where scripts/build-ffmpeg.sh looks, so it
+#    clones nothing). Check that srclibs/FFmpeg.yml and srclibs/libvpx.yml exist in fdroiddata
+#    and point at n7.1 / v1.14.1 (scripts/ffmpeg-version.txt); add them otherwise.
+#  * TDLib's own build script downloads OpenSSL's source tarball and androidx annotation 1.4.0
+#    (compile-time only, for the generated TdApi.java); move both to srclibs if required.
+#  * versionName needs no gradle property: the release commit (scripts/release/prepare.sh)
+#    writes it into app/build.gradle.kts, so `AutoUpdateMode: Version` builds new tags as is.
+#  * Telegram API credentials are compiled in, as in every Telegram client on F-Droid.
+
+Categories:
+  - Internet
+  - Reading
+License: GPL-3.0-or-later
+AuthorName: LyoSU
+AuthorWebSite: https://t.me/lyblog
+WebSite: https://github.com/LyoSU/hortay-android
+SourceCode: https://github.com/LyoSU/hortay-android
+IssueTracker: https://github.com/LyoSU/hortay-android/issues
+Translation: https://github.com/LyoSU/hortay-android/tree/main/app/src/main/res
+Changelog: https://github.com/LyoSU/hortay-android/blob/HEAD/CHANGELOG.md
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Reads Telegram, whose servers run proprietary software.
+    uk: Читає Telegram, сервери якого працюють на закритому коді.
+
+AutoName: Hortay
+
+RepoType: git
+Repo: https://github.com/LyoSU/hortay-android.git
+# Reproducible builds: once `fdroid build` output matches hortay-%v-fdroid.apk byte for byte,
+# uncomment these two lines — F-Droid then ships the developer-signed APK, so users can move
+# between the GitHub and F-Droid builds without reinstalling.
+# Binaries: https://github.com/LyoSU/hortay-android/releases/download/v%v/hortay-%v-fdroid.apk
+# AllowedAPKSigningKeys: bd62059ee729702a910929a0e95f3aeef0b4e9f9eecbf4285cb3eaeabdc94b91
+
+Builds:
+  - versionName: <X.Y.Z>
+    versionCode: <versionCode — git rev-list --count vX.Y.Z>
+    commit: v<X.Y.Z>
+    subdir: app
+    sudo:
+      - apt-get update
+      - apt-get install -y --no-install-recommends gperf php-cli ninja-build cmake make perl unzip
+    srclibs:
+      - tdlib@1b08c83bc07888e4b0a6150d36c1364ff03cf930
+      - FFmpeg@n7.1
+      - libvpx@v1.14.1
+    gradle:
+      - yes
+    prebuild:
+      - mkdir -p ../build/ffmpeg-src
+      - cp -a $$FFmpeg$$ ../build/ffmpeg-src/ffmpeg
+      - cp -a $$libvpx$$ ../build/ffmpeg-src/libvpx
+    build:
+      - export ANDROID_NDK_HOME=$$NDK$$
+      - ../scripts/build-tdlib-host.sh $$tdlib$$
+      - ../scripts/build-ffmpeg.sh
+    gradleprops:
+      - hortayDistribution=fdroid
+      - hortayTelegramApiId=<TELEGRAM_API_ID>
+      - hortayTelegramApiHash=<TELEGRAM_API_HASH>
+    ndk: 27.2.12479018
+
+AutoUpdateMode: Version
+# versionCode is the git commit count, which checkupdates can't read from build.gradle.kts,
+# so it reads both numbers from the update.json every GitHub release carries.
+UpdateCheckMode: HTTP
+UpdateCheckData: https://github.com/LyoSU/hortay-android/releases/latest/download/update.json|"versionCode":\s*(\d+)|.|"versionName":\s*"([^"]+)"
+CurrentVersion: <X.Y.Z>
+CurrentVersionCode: <versionCode>

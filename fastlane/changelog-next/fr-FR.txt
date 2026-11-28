@@ -1,0 +1,6 @@
+• Lisez des chaînes publiques sans les rejoindre : leurs messages arrivent dans le fil Tout
+• Appui long sur un message pour vous y concentrer en choisissant une action
+• Partagez n’importe quel message en image
+• Mode invité : la recherche de chaînes trouve pendant la saisie, commentaires en direct
+• Une note « Nouveautés » comme celle-ci après chaque mise à jour
+• Bords de vidéo plus nets, moins de pauses au chargement du fil après connexion

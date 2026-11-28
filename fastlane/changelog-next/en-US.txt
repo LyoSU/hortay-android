@@ -1,0 +1,6 @@
+• Read public channels without joining: their posts show up in your All feed
+• Press and hold a post to focus on it while you pick an action
+• Share any post as an image
+• Guest mode: channel search finds results as you type, and comments update live
+• A “What’s new” note like this one after every update
+• Cleaner video edges, and fewer pauses while the feed loads after sign-in
