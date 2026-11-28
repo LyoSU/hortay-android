@@ -25,15 +25,16 @@ import java.util.ArrayDeque
  * [VideoOnlyRenderersFactory] which skips the audio renderer entirely — that drops
  * the `AudioMix` partial wakelock that AudioTrack would otherwise hold for the
  * lifetime of every player, even at volume=0. Muted callers: timeline autoplay,
- * round-video notes, and guest-mode (URL) WebM stickers. TDLib-mode WebM stickers
+ * the silent looping preview of round-video notes, and guest-mode (URL) WebM stickers. TDLib-mode WebM stickers
  * and custom emoji moved to the ffmpeg alpha path ([WebmAlphaImage]) and no longer
- * consume ExoPlayer instances. Audio-capable callers: the inline audio / voice session,
- * the fullscreen video viewer and an unmuted round-video note.
+ * consume ExoPlayer instances. Audio-capable callers: the inline audio session (voice notes,
+ * audio tracks and round-video notes played with sound — one instance, video rendered into
+ * a surface the note's bubble lends it) and the fullscreen video viewer.
  * Pool reuse only happens between callers of the same mute regime — handing an
  * audio-capable instance to a sticker would re-arm AudioMix even though we don't need it.
  *
  * **Audio focus lives on the audible sub-pool only.** Audio-capable instances (inline
- * audio / voice session, fullscreen video, unmuted round video) are built with media
+ * audio session, fullscreen video) are built with media
  * [AudioAttributes] and `handleAudioFocus = true` plus becoming-noisy handling, so they
  * pause other apps' music, duck or pause for calls, and stop when headphones are
  * unplugged. Muted instances keep the default attributes WITHOUT focus handling — a
@@ -77,7 +78,10 @@ class ExoPlayerPool(
      * the player in IDLE; `clearMediaItems()` empties the playlist; the attribute resets
      * give the next caller a known starting state. The [PlaybackParameters] reset is
      * load-bearing: the fullscreen viewer and the audio session both change the speed, and
-     * an audible instance can next serve an unmuted round video that must play at 1×.
+     * an audible instance can next serve the fullscreen viewer, which must start at 1×. So are
+     * the wake-mode reset (the session's background wake lock must not ride along) and
+     * `clearVideoSurface()`: a surface left set would make the next caller decode into a
+     * stale (possibly released) view of the previous one.
      *
      * Note: we deliberately do NOT call `setVideoEffects(emptyList())` here. The
      * implementation reflection-loads `androidx.media3.effect.SingleInputVideoGraph$Factory`
@@ -94,11 +98,19 @@ class ExoPlayerPool(
     fun release(player: ExoPlayer, muted: Boolean) {
         player.stop()
         player.clearMediaItems()
+        // A caller's TextureView must not ride into the next caller (the fullscreen viewer
+        // after the audio session's round-video bubble).
+        player.clearVideoSurface()
         player.playWhenReady = false
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.volume = 1f
         player.playbackParameters = PlaybackParameters.DEFAULT
-        if (!muted) player.setAudioAttributes(AUDIBLE_ATTRIBUTES, /* handleAudioFocus = */ true)
+        if (!muted) {
+            player.setAudioAttributes(AUDIBLE_ATTRIBUTES, /* handleAudioFocus = */ true)
+            // The audio session raises the wake mode for background playback; nobody else may
+            // inherit a wake lock from it.
+            player.setWakeMode(C.WAKE_MODE_NONE)
+        }
         val pool = if (muted) mutedAvailable else audioAvailable
         if (pool.size < maxSize) {
             pool.offerLast(player)
@@ -138,10 +150,11 @@ class ExoPlayerPool(
                 setAudioAttributes(AUDIBLE_ATTRIBUTES, /* handleAudioFocus = */ true)
                 setHandleAudioBecomingNoisy(true)
             }
-            // WAKE_MODE_NONE: we never want playback to continue while the screen is
-            // off. Compose disposal already pauses on ON_PAUSE, but disabling the
-            // wake mode entirely prevents ExoPlayer's `WakeLockManager` from acquiring
-            // its partial wakelock during the brief window between play() and pause().
+            // WAKE_MODE_NONE by default: inline / fullscreen video never plays on with the
+            // screen off, and disabling the wake mode keeps ExoPlayer's `WakeLockManager` from
+            // acquiring its partial wakelock during the brief window between play() and
+            // pause(). The one exception is the audio session, which raises it per track
+            // while its background service runs ([AudioPlaybackSession], [release] resets it).
             setWakeMode(C.WAKE_MODE_NONE)
             setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(

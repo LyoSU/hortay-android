@@ -103,6 +103,8 @@ fun WebSearchScreen(
     onDismiss: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    // The search bar is its own dialog window, covering the scaffold's mini-player: host one.
+    val audioMini = dev.lyo.hortay.ui.media.rememberAudioMiniPlayerState()
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -240,6 +242,7 @@ fun WebSearchScreen(
             results = results,
             interactions = interactions,
             outerPadding = contentPadding,
+            audioMini = audioMini,
         )
     }
 }
@@ -250,6 +253,7 @@ private fun ColumnScope.WebSearchBody(
     results: PersistentList<TimelinePost>,
     interactions: PostInteractions,
     outerPadding: PaddingValues,
+    audioMini: dev.lyo.hortay.ui.media.AudioMiniPlayerState,
 ) {
     val listState = rememberLazyListState()
     Box(
@@ -273,7 +277,8 @@ private fun ColumnScope.WebSearchBody(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    bottom = outerPadding.calculateBottomPadding(),
+                    bottom = outerPadding.calculateBottomPadding() +
+                        dev.lyo.hortay.ui.media.searchOverlayMiniPlayerClearance(audioMini),
                 ),
                 verticalArrangement = Arrangement.Top,
             ) {
@@ -282,6 +287,12 @@ private fun ColumnScope.WebSearchBody(
                 }
             }
         }
+        // Guest tracks have no source post, so the sheet has no "Open post".
+        dev.lyo.hortay.ui.media.SearchOverlayMiniPlayer(
+            state = audioMini,
+            onOpenSource = null,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 

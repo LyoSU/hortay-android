@@ -3,8 +3,9 @@ package dev.lyo.hortay.ui.media
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The process-singleton [AudioPlaybackSession] driving inline audio / voice-note playback
- * across the whole app (regular feed + rich messages). Provided in `MainActivity` from
+ * The process-singleton [AudioPlaybackSession] driving audio-track, voice-message and
+ * round-video playback across the whole app (feed, channels, comments, rich messages, the
+ * mini-player). Provided in `MainActivity` from
  * `AppGraph`; player rows read it to start / toggle playback and observe the single active
  * track.
  */

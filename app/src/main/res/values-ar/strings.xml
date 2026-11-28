@@ -564,7 +564,6 @@
     <string name="reply_kind_audio">صوت</string>
     <string name="reply_kind_voice">رسالة صوتية</string>
     <string name="reply_kind_video_note">رسالة فيديو</string>
-    <string name="content_description_video_note">رسالة فيديو دائرية. اضغط لتبديل الصوت.</string>
     <string name="reply_kind_sticker">ملصق</string>
     <string name="reply_kind_poll">استطلاع</string>
 
@@ -985,6 +984,7 @@
     <string name="media_desc_video">فيديو</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">رسالة فيديو</string>
+    <string name="video_note_play_with_sound">تشغيل مع الصوت</string>
     <string name="channel_jump_back">العودة إلى موضع القراءة</string>
     <string name="channel_jump_latest">الانتقال إلى أحدث المنشورات</string>
     <string name="channels_similar_title">قنوات مشابهة</string>
@@ -1033,6 +1033,52 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">سرعة التشغيل %1$s</string>
     <string name="audio_mini_close">إيقاف التشغيل</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s من %2$s</string>
+    <string name="audio_progress_cd">موضع التشغيل</string>
+    <string name="audio_retry">إعادة المحاولة</string>
+    <string name="audio_unlistened">لم يُستمع إليه بعد</string>
+    <string name="audio_error_download_short">تعذّر التنزيل</string>
+    <string name="audio_error_decode_short">تعذّر التشغيل</string>
+    <string name="audio_error_download">تعذّر تنزيل الصوت. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="audio_error_decode">لا يمكن تشغيل هذا الملف الصوتي.</string>
+    <string name="audio_speed_pick">اختيار سرعة التشغيل</string>
+    <string name="audio_mini_open_post">فتح المنشور</string>
+    <string name="now_playing_title">قيد التشغيل</string>
+    <string name="audio_open_player">فتح المشغّل</string>
+    <string name="audio_previous">المقطع السابق</string>
+    <string name="audio_next">المقطع التالي</string>
+    <string name="audio_repeat_one">تكرار المقطع</string>
+    <string name="audio_up_next">التالي في القائمة</string>
+    <string name="audio_play_all">تشغيل الكل</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="zero">تشغيل الكل (%d)</item>
+        <item quantity="one">تشغيل الكل (%d)</item>
+        <item quantity="two">تشغيل الكل (%d)</item>
+        <item quantity="few">تشغيل الكل (%d)</item>
+        <item quantity="many">تشغيل الكل (%d)</item>
+        <item quantity="other">تشغيل الكل (%d)</item>
+    </plurals>
+    <string name="playback_notification_channel">التشغيل</string>
+    <string name="settings_section_playback">التشغيل</string>
+    <string name="settings_lock_screen_details_title">تفاصيل المقطع على شاشة القفل</string>
+    <string name="settings_lock_screen_details_subtitle">عرض عنوان وغلاف ما يُشغَّل في الإشعار وعلى شاشة القفل.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="zero">رجوع %d ثانية</item>
+        <item quantity="one">رجوع %d ثانية</item>
+        <item quantity="two">رجوع %d ثانيتين</item>
+        <item quantity="few">رجوع %d ثوانٍ</item>
+        <item quantity="many">رجوع %d ثانية</item>
+        <item quantity="other">رجوع %d ثانية</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="zero">تقديم %d ثانية</item>
+        <item quantity="one">تقديم %d ثانية</item>
+        <item quantity="two">تقديم %d ثانيتين</item>
+        <item quantity="few">تقديم %d ثوانٍ</item>
+        <item quantity="many">تقديم %d ثانية</item>
+        <item quantity="other">تقديم %d ثانية</item>
+    </plurals>
     <string name="post_hide_channel">إخفاء القناة من الخلاصة</string>
     <string name="hide_channel_sheet_title">إخفاء %1$s من الخلاصة</string>
     <string name="hide_channel_8h">لمدة 8 ساعات</string>

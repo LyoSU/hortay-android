@@ -870,10 +870,15 @@ private fun MediaPage(
         is AlbumItem.Photo -> ZoomableImage(item, onZoomedChange)
         is AlbumItem.Video -> {
             val quality = pickedQuality ?: item.qualities.defaultPick
-            // Fullscreen video plays WITH sound once its page is active; silence an inline
-            // voice note / audio track first so the two never talk over each other.
+            // Fullscreen video plays WITH sound once its page is active; hold the inline
+            // voice note / audio track while it is, so the two never talk over each other.
+            // The hold pauses the track and keeps it from auto-advancing; releasing it (page
+            // swiped away, viewer closed) resumes it if the hold was what paused it.
             val audioSession = LocalAudioPlaybackSession.current
-            LaunchedEffect(isActive) { if (isActive) audioSession.yieldToVideo() }
+            DisposableEffect(isActive) {
+                val release = if (isActive) audioSession.holdForVideo() else null
+                onDispose { release?.invoke() }
+            }
             VideoSurfaceWithPoster(item) { onFirstFrame ->
                 TdVideoPlayer(
                     fileId = quality.fileId,

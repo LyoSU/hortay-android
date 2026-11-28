@@ -7,6 +7,12 @@
     <!-- Guest mode: new-post notifications for the channels whose bell the reader turned
          on (WebNotifyCoordinator). Asked for only when the first bell goes on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Background playback of voice messages, audio tracks and round videos
+         (ui/media/PlaybackService): a mediaPlayback foreground service that runs only while
+         a track plays with sound, and a partial wake lock held by the player while it does. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- "Save to gallery" on API 26-28 writes into the public Pictures/Movies directory,
          which needs this runtime grant. API 29+ saves through MediaStore without it. -->
     <uses-permission
@@ -119,6 +125,20 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Lock-screen / notification controls and headset buttons for the inline audio
+             session. Started by AudioPlaybackSession when a track starts playing; stops itself
+             when the track is cleared, after a long pause, or when its notification is
+             dismissed. Exported for MediaController / media-button binding (media3 requires
+             the MediaSessionService intent filter). -->
+        <service
+            android:name=".ui.media.PlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
     </application>
 </manifest>

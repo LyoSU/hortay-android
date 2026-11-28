@@ -499,7 +499,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Pesan suara</string>
     <string name="reply_kind_video_note">Pesan video</string>
-    <string name="content_description_video_note">Pesan video bulat. Ketuk untuk mengaktifkan/menonaktifkan suara.</string>
     <string name="reply_kind_sticker">Stiker</string>
     <string name="reply_kind_poll">Jajak pendapat</string>
 
@@ -866,6 +865,7 @@
     <string name="media_desc_video">Video</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Pesan video</string>
+    <string name="video_note_play_with_sound">Putar dengan suara</string>
     <string name="channel_jump_back">Kembali ke posisi terakhir</string>
     <string name="channel_jump_latest">Ke postingan terbaru</string>
     <string name="channels_similar_title">Saluran serupa</string>
@@ -914,6 +914,37 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Kecepatan pemutaran %1$s</string>
     <string name="audio_mini_close">Hentikan pemutaran</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s dari %2$s</string>
+    <string name="audio_progress_cd">Posisi pemutaran</string>
+    <string name="audio_retry">Coba lagi</string>
+    <string name="audio_unlistened">Belum didengarkan</string>
+    <string name="audio_error_download_short">Gagal mengunduh</string>
+    <string name="audio_error_decode_short">Tidak dapat diputar</string>
+    <string name="audio_error_download">Audio gagal diunduh. Periksa koneksi lalu coba lagi.</string>
+    <string name="audio_error_decode">File audio ini tidak dapat diputar.</string>
+    <string name="audio_speed_pick">Pilih kecepatan pemutaran</string>
+    <string name="audio_mini_open_post">Buka postingan</string>
+    <string name="now_playing_title">Sedang diputar</string>
+    <string name="audio_open_player">Buka pemutar</string>
+    <string name="audio_previous">Trek sebelumnya</string>
+    <string name="audio_next">Trek berikutnya</string>
+    <string name="audio_repeat_one">Ulangi trek</string>
+    <string name="audio_up_next">Berikutnya</string>
+    <string name="audio_play_all">Putar semua</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="other">Putar semua: %d trek</item>
+    </plurals>
+    <string name="playback_notification_channel">Pemutaran</string>
+    <string name="settings_section_playback">Pemutaran</string>
+    <string name="settings_lock_screen_details_title">Detail trek di layar kunci</string>
+    <string name="settings_lock_screen_details_subtitle">Tampilkan judul dan sampul yang sedang diputar di notifikasi dan layar kunci.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="other">Mundur %d detik</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="other">Maju %d detik</item>
+    </plurals>
     <string name="post_hide_channel">Sembunyikan kanal dari feed</string>
     <string name="hide_channel_sheet_title">Sembunyikan %1$s dari feed</string>
     <string name="hide_channel_8h">Selama 8 jam</string>

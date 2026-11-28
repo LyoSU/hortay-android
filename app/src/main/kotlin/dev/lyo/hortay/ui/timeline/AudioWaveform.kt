@@ -20,6 +20,12 @@ private const val WAVEFORM_BITS_PER_SAMPLE = 5
 /** Unplayed bars / track: the accent at this alpha — tinted, not grey, so a resting voice note reads alive. */
 private const val UNPLAYED_ALPHA = 0.32f
 
+/** Unplayed bars while the finger scrubs the waveform. */
+private const val SCRUB_UNPLAYED_ALPHA = 0.48f
+
+/** Dead space at each end of [AudioProgressTrack]: the largest (scrubbing) thumb radius. */
+internal val AUDIO_TRACK_INSET = 7.dp
+
 /** Quietest drawn bar as a fraction of the track height, so silence still reads as a dot row. */
 private const val MIN_BAR_FRACTION = 0.12f
 
@@ -81,15 +87,17 @@ internal fun resampleWaveform(samples: IntArray, targetCount: Int): FloatArray {
  * [progress] is read only in the draw phase: the 200 ms playback tick redraws this layer
  * without recomposing the row. The bar layout is cached per size and only rebuilt when the
  * width or [bars] change. Progress runs from the start edge, so it mirrors in RTL.
+ * [emphasis] (0..1, draw-phase) is the scrub state from
+ * [dev.lyo.hortay.ui.media.PlaybackScrubArea].
  */
 @Composable
 internal fun AudioWaveform(
     bars: IntArray,
     progress: () -> Float,
     modifier: Modifier = Modifier,
+    emphasis: () -> Float = { 0f },
 ) {
     val played = MaterialTheme.colorScheme.primary
-    val unplayed = played.copy(alpha = UNPLAYED_ALPHA)
     Spacer(
         modifier = modifier.drawWithCache {
             val barWidth = 3.dp.toPx()
@@ -99,6 +107,8 @@ internal fun AudioWaveform(
             val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
             val rtl = layoutDirection == LayoutDirection.Rtl
             onDrawBehind {
+                // Scrubbing lifts the unplayed bars a little, so the head reads against them.
+                val unplayed = played.copy(alpha = UNPLAYED_ALPHA + (SCRUB_UNPLAYED_ALPHA - UNPLAYED_ALPHA) * emphasis())
                 if (bars.isEmpty() || count == 0) {
                     val y = size.height / 2f
                     val stroke = 2.dp.toPx()
@@ -135,20 +145,23 @@ internal fun AudioProgressTrack(
     progress: () -> Float,
     showThumb: () -> Boolean,
     modifier: Modifier = Modifier,
+    emphasis: () -> Float = { 0f },
 ) {
     val played = MaterialTheme.colorScheme.primary
     val unplayed = played.copy(alpha = UNPLAYED_ALPHA)
     Spacer(
         modifier = modifier.drawWithCache {
-            val stroke = 4.dp.toPx()
-            val thumbRadius = 5.dp.toPx()
-            // Inset by the thumb radius so the thumb never clips at either end.
-            val inset = thumbRadius
+            // Inset by the largest thumb radius so the thumb never clips at either end.
+            val inset = AUDIO_TRACK_INSET.toPx()
             val y = size.height / 2f
             val rtl = layoutDirection == LayoutDirection.Rtl
             val startX = if (rtl) size.width - inset else inset
             val endX = if (rtl) inset else size.width - inset
             onDrawBehind {
+                // Thicker line and a bigger thumb under the finger while scrubbing.
+                val e = emphasis()
+                val stroke = (4.dp + 2.dp * e).toPx()
+                val thumbRadius = (5.dp + 2.dp * e).toPx()
                 drawLine(unplayed, Offset(startX, y), Offset(endX, y), stroke, StrokeCap.Round)
                 val f = progress().coerceIn(0f, 1f)
                 val headX = startX + (endX - startX) * f

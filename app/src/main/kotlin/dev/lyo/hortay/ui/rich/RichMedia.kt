@@ -145,6 +145,8 @@ internal fun RichAudio(block: RichBlock.Audio) {
             isVoice = false,
             // Rich blocks have no per-block source-post link, so no open-in-Telegram affordance.
             onOpenInSource = null,
+            // An embedded block isn't the message's own audio: no queue, resume or listened mark.
+            source = null,
         )
     }
 }
@@ -160,6 +162,7 @@ internal fun RichVoiceNote(block: RichBlock.VoiceNote) {
             waveform = block.waveform,
             isVoice = true,
             onOpenInSource = null,
+            source = null,
         )
     }
 }

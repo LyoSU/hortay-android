@@ -9,15 +9,34 @@
 - After an update, a short “What's new” sheet lists the changes once; About → What's new opens it again.
 - In guest mode the Add channel sheet searches by name as you type — through the channels the app already knows, plus a live check of the text as a @username.
 - Public channels can be read without joining them — their posts join the All feed, and the Channels tab lists them under “Not joined”.
+- Audio tracks, voice messages and round videos keep playing with the screen off or the app in the background, with controls on the lock screen, in the notification and on your headset.
+- When a voice message, round video or audio track in a channel ends, the channel's next one starts on its own, and a post with several audio files has a “Play all” button that plays the album in order.
+- Drag or tap along a waveform, a progress bar or a round video to jump to any point.
+- Audio tracks of 10 minutes or longer resume where you stopped, and the mini-player gets buttons to skip back 10 and forward 30 seconds.
+- In guest mode voice messages play in the app.
+- Voice messages and round videos you haven't played yet carry a dot, as in Telegram, and playing them marks them as listened.
+- Long-pressing the speed button picks any speed from 0.5× to 2×, and speech and music each remember their own speed.
+- Tapping the mini-player or swiping it up opens a full player with the cover, a seek bar, previous and next, repeat, speed, the list of what plays next and a button to open the post.
+- Settings → Privacy can hide the track's title and cover from the lock screen.
 - A post's long-press menu can share a screenshot of the post alone, without the menu or the feed around it.
 
 ### Changed
+- The mini-player stays on screen when the navigation bar hides as you scroll, and it shows over search too.
 - Long-pressing a post or a comment blurs the screen behind the menu and lifts the post at full size above it, with the reactions above and the actions below — a tall post scrolls together with the menu.
 - After a long-press you can slide your finger onto a menu action and lift it to choose, and the menu's rows are larger and easier to hit.
+- Tapping a round video message plays it with sound from the start, with a speed button, and while playing it grows slightly; scroll away or open another screen and it keeps playing in a small floating circle you can drag to either side, flick off the edge to stop, or long-press to return to the post, as in Telegram.
+- A track that is downloading shows its progress as a ring around the play button.
+- In guest mode round video messages show as circles and play with sound when tapped.
 - Messages at the bottom of the screen are a compact one-line card with an icon and a small action button, and Undo shows a ring counting down the seconds left, as in Telegram.
 
 ### Fixed
 - The full-screen post search no longer draws a stray line under the search field.
+- A round video message that isn't downloaded yet now downloads and plays in the app instead of opening Telegram.
+- A track that fails to download or play says so with a retry button instead of staying silent.
+- Audio paused by a fullscreen video resumes when you close the video.
+- The mini-player no longer clips its text at large font sizes, and its progress line runs right to left in Arabic and Persian.
+- The speed button next to a voice message no longer shifts the waveform when it appears.
+- Screen readers announce a track's position and can skip back and forward in it.
 - A video or GIF playing in the feed no longer shows a sharp second copy of itself around the picture — the edges are a soft blurred backdrop instead.
 - In guest mode, edits, reactions and deletions of the comments on screen now update while the post is open, not only new comments.
 - Opening channels while the first fill-in after signing in is still running no longer risks a Telegram rate limit.

@@ -85,6 +85,7 @@ internal object MessageContentMapper {
             fileId = content.voiceNote.voice?.id,
             durationSec = content.voiceNote.duration,
             waveform = content.voiceNote.waveform,
+            listened = content.isListened,
         )
         is TdApi.MessageVideoNote -> PostContent.VideoNote(
             // TDLib videoNote source is always square — `length` is the side in pixels
@@ -101,6 +102,7 @@ internal object MessageContentMapper {
                 )
             },
             durationSec = content.videoNote.duration,
+            viewed = content.isViewed,
         )
         is TdApi.MessageSticker -> {
             val s = content.sticker

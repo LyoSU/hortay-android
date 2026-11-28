@@ -535,7 +535,6 @@
     <string name="reply_kind_audio">Аудіо</string>
     <string name="reply_kind_voice">Голосове повідомлення</string>
     <string name="reply_kind_video_note">Відеоповідомлення</string>
-    <string name="content_description_video_note">Кругле відеоповідомлення. Торкнись, щоб увімкнути або вимкнути звук.</string>
     <string name="reply_kind_sticker">Стікер</string>
     <string name="reply_kind_poll">Опитування</string>
 
@@ -943,6 +942,7 @@
     <string name="media_desc_video">Відео</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Відеоповідомлення</string>
+    <string name="video_note_play_with_sound">Відтворити зі звуком</string>
     <string name="channel_jump_back">Назад до попереднього місця</string>
     <string name="channel_jump_latest">До найновіших постів</string>
     <string name="channels_similar_title">Схожі канали</string>
@@ -991,6 +991,46 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Швидкість відтворення %1$s</string>
     <string name="audio_mini_close">Зупинити відтворення</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s з %2$s</string>
+    <string name="audio_progress_cd">Позиція відтворення</string>
+    <string name="audio_retry">Спробувати ще раз</string>
+    <string name="audio_unlistened">Ще не прослухано</string>
+    <string name="audio_error_download_short">Не вдалося завантажити</string>
+    <string name="audio_error_decode_short">Не вдається відтворити</string>
+    <string name="audio_error_download">Не вдалося завантажити аудіо. Перевір зʼєднання й спробуй ще раз.</string>
+    <string name="audio_error_decode">Цей аудіофайл не вдається відтворити.</string>
+    <string name="audio_speed_pick">Вибрати швидкість відтворення</string>
+    <string name="audio_mini_open_post">Відкрити допис</string>
+    <string name="now_playing_title">Зараз грає</string>
+    <string name="audio_open_player">Відкрити плеєр</string>
+    <string name="audio_previous">Попередній трек</string>
+    <string name="audio_next">Наступний трек</string>
+    <string name="audio_repeat_one">Повторювати трек</string>
+    <string name="audio_up_next">Далі</string>
+    <string name="audio_play_all">Відтворити все</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Відтворити все: %d трек</item>
+        <item quantity="few">Відтворити все: %d треки</item>
+        <item quantity="many">Відтворити все: %d треків</item>
+        <item quantity="other">Відтворити все: %d трека</item>
+    </plurals>
+    <string name="playback_notification_channel">Відтворення</string>
+    <string name="settings_section_playback">Відтворення</string>
+    <string name="settings_lock_screen_details_title">Деталі треку на екрані блокування</string>
+    <string name="settings_lock_screen_details_subtitle">Показувати назву й обкладинку того, що грає, у сповіщенні та на екрані блокування.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Назад на %d секунду</item>
+        <item quantity="few">Назад на %d секунди</item>
+        <item quantity="many">Назад на %d секунд</item>
+        <item quantity="other">Назад на %d секунди</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Уперед на %d секунду</item>
+        <item quantity="few">Уперед на %d секунди</item>
+        <item quantity="many">Уперед на %d секунд</item>
+        <item quantity="other">Уперед на %d секунди</item>
+    </plurals>
     <string name="post_hide_channel">Сховати канал зі стрічки</string>
     <string name="hide_channel_sheet_title">Сховати «%1$s» зі стрічки</string>
     <string name="hide_channel_8h">На 8 годин</string>

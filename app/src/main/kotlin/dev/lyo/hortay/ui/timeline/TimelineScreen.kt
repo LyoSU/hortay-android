@@ -1003,6 +1003,7 @@ fun TimelineScreen(
     // that don't mount a hiding nav-bar, where this is a no-op. Reset to 0 (shown) when the feed
     // leaves composition (tab switch) so Channels / Profile never inherit a hidden bar.
     val navBarCollapse = dev.lyo.hortay.ui.main.LocalNavBarCollapse.current
+    val pinnedBottomChrome = dev.lyo.hortay.ui.main.LocalPinnedBottomChrome.current
     if (navBarCollapse != null) {
         LaunchedEffect(headerBehavior, navBarCollapse) {
             snapshotFlow {
@@ -2294,11 +2295,15 @@ fun TimelineScreen(
                     // Bottom-anchored cluster (OldestUnreadFirst) rides the collapsing
                     // nav-bar: it translates down by exactly the bottom inset the bar
                     // vacates so it rests 16.dp above the screen edge when the bar is
-                    // hidden, and rises back in lockstep on scroll-up. The top control
-                    // (Newest) stays put: there is no bottom bar beneath it.
+                    // hidden — or above the audio mini-player, which stays on screen
+                    // ([LocalPinnedBottomChrome]) — and rises back in lockstep on scroll-up.
+                    // The top control (Newest) stays put: there is no bottom bar beneath it.
                     .graphicsLayer {
-                        translationY = if (pillAtTop) 0f
-                        else (navBarCollapse?.floatValue ?: 0f) * contentPadding.calculateBottomPadding().toPx()
+                        val travel = (
+                            contentPadding.calculateBottomPadding().toPx() -
+                                (pinnedBottomChrome?.floatValue ?: 0f)
+                            ).coerceAtLeast(0f)
+                        translationY = if (pillAtTop) 0f else (navBarCollapse?.floatValue ?: 0f) * travel
                     }
                     .padding(
                         top = if (pillAtTop) pillTopPadding else 0.dp,

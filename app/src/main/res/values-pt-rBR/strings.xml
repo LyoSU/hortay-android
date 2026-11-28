@@ -527,7 +527,6 @@
     <string name="reply_kind_audio">Áudio</string>
     <string name="reply_kind_voice">Mensagem de voz</string>
     <string name="reply_kind_video_note">Mensagem de vídeo</string>
-    <string name="content_description_video_note">Mensagem de vídeo redonda. Toque para ativar/desativar o som.</string>
     <string name="reply_kind_sticker">Figurinha</string>
     <string name="reply_kind_poll">Enquete</string>
 
@@ -920,6 +919,7 @@
     <string name="media_desc_video">Vídeo</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Mensagem de vídeo</string>
+    <string name="video_note_play_with_sound">Reproduzir com som</string>
     <string name="channel_jump_back">Voltar ao ponto de leitura</string>
     <string name="channel_jump_latest">Ir para as publicações mais recentes</string>
     <string name="channels_similar_title">Canais semelhantes</string>
@@ -968,6 +968,43 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Velocidade de reprodução %1$s</string>
     <string name="audio_mini_close">Parar a reprodução</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s de %2$s</string>
+    <string name="audio_progress_cd">Posição da reprodução</string>
+    <string name="audio_retry">Tentar novamente</string>
+    <string name="audio_unlistened">Ainda não ouvido</string>
+    <string name="audio_error_download_short">Falha no download</string>
+    <string name="audio_error_decode_short">Não é possível reproduzir</string>
+    <string name="audio_error_download">Não foi possível baixar o áudio. Verifique a conexão e tente novamente.</string>
+    <string name="audio_error_decode">Este arquivo de áudio não pode ser reproduzido.</string>
+    <string name="audio_speed_pick">Escolher velocidade de reprodução</string>
+    <string name="audio_mini_open_post">Abrir publicação</string>
+    <string name="now_playing_title">Tocando agora</string>
+    <string name="audio_open_player">Abrir player</string>
+    <string name="audio_previous">Faixa anterior</string>
+    <string name="audio_next">Próxima faixa</string>
+    <string name="audio_repeat_one">Repetir faixa</string>
+    <string name="audio_up_next">A seguir</string>
+    <string name="audio_play_all">Tocar tudo</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Tocar tudo: %d faixa</item>
+        <item quantity="many">Tocar tudo: %d faixas</item>
+        <item quantity="other">Tocar tudo: %d faixas</item>
+    </plurals>
+    <string name="playback_notification_channel">Reprodução</string>
+    <string name="settings_section_playback">Reprodução</string>
+    <string name="settings_lock_screen_details_title">Detalhes da faixa na tela de bloqueio</string>
+    <string name="settings_lock_screen_details_subtitle">Mostra o título e a capa do que está tocando na notificação e na tela de bloqueio.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Voltar %d segundo</item>
+        <item quantity="many">Voltar %d segundos</item>
+        <item quantity="other">Voltar %d segundos</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Avançar %d segundo</item>
+        <item quantity="many">Avançar %d segundos</item>
+        <item quantity="other">Avançar %d segundos</item>
+    </plurals>
     <string name="post_hide_channel">Ocultar canal do feed</string>
     <string name="hide_channel_sheet_title">Ocultar %1$s do feed</string>
     <string name="hide_channel_8h">Por 8 horas</string>

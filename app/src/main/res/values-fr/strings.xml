@@ -527,7 +527,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Message vocal</string>
     <string name="reply_kind_video_note">Message vidéo</string>
-    <string name="content_description_video_note">Message vidéo rond. Appuie pour activer/désactiver le son.</string>
     <string name="reply_kind_sticker">Sticker</string>
     <string name="reply_kind_poll">Sondage</string>
 
@@ -916,6 +915,7 @@
     <string name="media_desc_video">Vidéo</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Message vidéo</string>
+    <string name="video_note_play_with_sound">Lire avec le son</string>
     <string name="channel_jump_back">Revenir à l’endroit de lecture</string>
     <string name="channel_jump_latest">Aller aux publications les plus récentes</string>
     <string name="channels_similar_title">Chaînes similaires</string>
@@ -964,6 +964,43 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Vitesse de lecture %1$s</string>
     <string name="audio_mini_close">Arrêter la lecture</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s sur %2$s</string>
+    <string name="audio_progress_cd">Position de lecture</string>
+    <string name="audio_retry">Réessayer</string>
+    <string name="audio_unlistened">Pas encore écouté</string>
+    <string name="audio_error_download_short">Échec du téléchargement</string>
+    <string name="audio_error_decode_short">Lecture impossible</string>
+    <string name="audio_error_download">Impossible de télécharger l\'audio. Vérifiez la connexion et réessayez.</string>
+    <string name="audio_error_decode">Ce fichier audio ne peut pas être lu.</string>
+    <string name="audio_speed_pick">Choisir la vitesse de lecture</string>
+    <string name="audio_mini_open_post">Ouvrir la publication</string>
+    <string name="now_playing_title">Lecture en cours</string>
+    <string name="audio_open_player">Ouvrir le lecteur</string>
+    <string name="audio_previous">Piste précédente</string>
+    <string name="audio_next">Piste suivante</string>
+    <string name="audio_repeat_one">Répéter la piste</string>
+    <string name="audio_up_next">À suivre</string>
+    <string name="audio_play_all">Tout lire</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Tout lire : %d piste</item>
+        <item quantity="many">Tout lire : %d pistes</item>
+        <item quantity="other">Tout lire : %d pistes</item>
+    </plurals>
+    <string name="playback_notification_channel">Lecture</string>
+    <string name="settings_section_playback">Lecture</string>
+    <string name="settings_lock_screen_details_title">Infos du morceau sur l\'écran de verrouillage</string>
+    <string name="settings_lock_screen_details_subtitle">Affiche le titre et la pochette de ce qui est en lecture dans la notification et sur l\'écran de verrouillage.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Reculer de %d seconde</item>
+        <item quantity="many">Reculer de %d secondes</item>
+        <item quantity="other">Reculer de %d secondes</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Avancer de %d seconde</item>
+        <item quantity="many">Avancer de %d secondes</item>
+        <item quantity="other">Avancer de %d secondes</item>
+    </plurals>
     <string name="post_hide_channel">Masquer la chaîne du fil</string>
     <string name="hide_channel_sheet_title">Masquer %1$s du fil</string>
     <string name="hide_channel_8h">Pendant 8 heures</string>

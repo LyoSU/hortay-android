@@ -538,7 +538,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Wiadomość głosowa</string>
     <string name="reply_kind_video_note">Wiadomość wideo</string>
-    <string name="content_description_video_note">Okrągła wiadomość wideo. Dotknij, żeby włączyć lub wyłączyć dźwięk.</string>
     <string name="reply_kind_sticker">Naklejka</string>
     <string name="reply_kind_poll">Ankieta</string>
 
@@ -936,6 +935,7 @@
     <string name="media_desc_video">Wideo</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Wiadomość wideo</string>
+    <string name="video_note_play_with_sound">Odtwórz z dźwiękiem</string>
     <string name="channel_jump_back">Wróć do miejsca czytania</string>
     <string name="channel_jump_latest">Przejdź do najnowszych postów</string>
     <string name="channels_similar_title">Podobne kanały</string>
@@ -984,6 +984,46 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Prędkość odtwarzania %1$s</string>
     <string name="audio_mini_close">Zatrzymaj odtwarzanie</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s z %2$s</string>
+    <string name="audio_progress_cd">Pozycja odtwarzania</string>
+    <string name="audio_retry">Spróbuj ponownie</string>
+    <string name="audio_unlistened">Jeszcze nieodsłuchane</string>
+    <string name="audio_error_download_short">Nie udało się pobrać</string>
+    <string name="audio_error_decode_short">Nie można odtworzyć</string>
+    <string name="audio_error_download">Nie udało się pobrać nagrania. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="audio_error_decode">Tego pliku audio nie można odtworzyć.</string>
+    <string name="audio_speed_pick">Wybierz prędkość odtwarzania</string>
+    <string name="audio_mini_open_post">Otwórz post</string>
+    <string name="now_playing_title">Teraz odtwarzane</string>
+    <string name="audio_open_player">Otwórz odtwarzacz</string>
+    <string name="audio_previous">Poprzedni utwór</string>
+    <string name="audio_next">Następny utwór</string>
+    <string name="audio_repeat_one">Powtarzaj utwór</string>
+    <string name="audio_up_next">Następne</string>
+    <string name="audio_play_all">Odtwórz wszystko</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Odtwórz wszystko: %d utwór</item>
+        <item quantity="few">Odtwórz wszystko: %d utwory</item>
+        <item quantity="many">Odtwórz wszystko: %d utworów</item>
+        <item quantity="other">Odtwórz wszystko: %d utworu</item>
+    </plurals>
+    <string name="playback_notification_channel">Odtwarzanie</string>
+    <string name="settings_section_playback">Odtwarzanie</string>
+    <string name="settings_lock_screen_details_title">Szczegóły utworu na ekranie blokady</string>
+    <string name="settings_lock_screen_details_subtitle">Pokazuj tytuł i okładkę tego, co gra, w powiadomieniu i na ekranie blokady.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Wstecz o %d sekundę</item>
+        <item quantity="few">Wstecz o %d sekundy</item>
+        <item quantity="many">Wstecz o %d sekund</item>
+        <item quantity="other">Wstecz o %d sekundy</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Do przodu o %d sekundę</item>
+        <item quantity="few">Do przodu o %d sekundy</item>
+        <item quantity="many">Do przodu o %d sekund</item>
+        <item quantity="other">Do przodu o %d sekundy</item>
+    </plurals>
     <string name="post_hide_channel">Ukryj kanał w feedzie</string>
     <string name="hide_channel_sheet_title">Ukryj %1$s w feedzie</string>
     <string name="hide_channel_8h">Na 8 godzin</string>

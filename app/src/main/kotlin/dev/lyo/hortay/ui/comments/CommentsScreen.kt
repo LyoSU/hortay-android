@@ -1620,8 +1620,17 @@ private fun CommentBubble(
             }
 
             Spacer(Modifier.height(HortaySpacing.sm))
+            // A comment's voice note / round video gets listened marks but no auto-next or
+            // jump back (isComment — the thread id isn't known at this level). None in guest
+            // mode or for a deleted comment.
+            val guestMode = dev.lyo.hortay.ui.media.LocalWebStaleMedia.current != null
+            val playbackSource = remember(message.chatId, message.id, message.isDeleted, guestMode) {
+                if (guestMode || message.isDeleted) null
+                else dev.lyo.hortay.ui.media.AudioPlaybackSession.MessageRef(message.chatId, message.id, isComment = true)
+            }
             CompositionLocalProvider(
                 LocalQuoteHighlight provides QuoteHighlights.forPost(message.chatId, message.albumMessageIds + message.id),
+                dev.lyo.hortay.ui.media.LocalPlaybackSource provides playbackSource,
             ) {
                 PostBody(
                     content = message.content,

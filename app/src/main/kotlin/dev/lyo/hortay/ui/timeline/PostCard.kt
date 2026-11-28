@@ -664,9 +664,22 @@ fun PostCard(
                 // [dev.lyo.hortay.ui.media.LocalMediaPassive]. Scoped to the body only; the
                 // channel avatar above stays on the normal (shared, cached) download path.
                 val quoteHighlight = QuoteHighlights.forPost(post.chatId, post.albumMessageIds + post.id)
+                // The message a voice / audio / round-video row plays from (auto-next,
+                // listened marks, resume, the mini-player's jump back). None in guest mode
+                // (no TDLib message; LocalWebStaleMedia is wired only there) or for a tombstone.
+                val guestMode = dev.lyo.hortay.ui.media.LocalWebStaleMedia.current != null
+                val playbackSource = remember(post.chatId, post.id, post.isDeleted, guestMode) {
+                    if (guestMode || post.isDeleted) null
+                    else dev.lyo.hortay.ui.media.AudioPlaybackSession.MessageRef(post.chatId, post.id)
+                }
+                val guestTrackId = remember(guestMode, post.chatId, post.id) {
+                    if (guestMode) dev.lyo.hortay.ui.media.GuestTrackId(post.chatId, post.id) else null
+                }
                 CompositionLocalProvider(
                     LocalMediaPassive provides post.isDeleted,
                     LocalQuoteHighlight provides quoteHighlight,
+                    dev.lyo.hortay.ui.media.LocalPlaybackSource provides playbackSource,
+                    dev.lyo.hortay.ui.media.LocalGuestTrackId provides guestTrackId,
                 ) {
                     val body: @Composable () -> Unit = {
                         PostBody(

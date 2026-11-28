@@ -514,7 +514,6 @@
     <string name="reply_kind_audio">Ses</string>
     <string name="reply_kind_voice">Sesli mesaj</string>
     <string name="reply_kind_video_note">Video mesaj</string>
-    <string name="content_description_video_note">Yuvarlak video mesaj. Sesi açıp kapatmak için tıkla.</string>
     <string name="reply_kind_sticker">Çıkartma</string>
     <string name="reply_kind_poll">Anket</string>
 
@@ -888,6 +887,7 @@
     <string name="media_desc_video">Video</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Görüntülü mesaj</string>
+    <string name="video_note_play_with_sound">Sesli oynat</string>
     <string name="channel_jump_back">Okuduğun yere dön</string>
     <string name="channel_jump_latest">En yeni gönderilere git</string>
     <string name="channels_similar_title">Benzer kanallar</string>
@@ -936,6 +936,40 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Oynatma hızı %1$s</string>
     <string name="audio_mini_close">Oynatmayı durdur</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s / %2$s</string>
+    <string name="audio_progress_cd">Oynatma konumu</string>
+    <string name="audio_retry">Tekrar dene</string>
+    <string name="audio_unlistened">Henüz dinlenmedi</string>
+    <string name="audio_error_download_short">İndirilemedi</string>
+    <string name="audio_error_decode_short">Oynatılamıyor</string>
+    <string name="audio_error_download">Ses indirilemedi. Bağlantıyı kontrol edip tekrar dene.</string>
+    <string name="audio_error_decode">Bu ses dosyası oynatılamıyor.</string>
+    <string name="audio_speed_pick">Oynatma hızını seç</string>
+    <string name="audio_mini_open_post">Gönderiyi aç</string>
+    <string name="now_playing_title">Şimdi çalıyor</string>
+    <string name="audio_open_player">Oynatıcıyı aç</string>
+    <string name="audio_previous">Önceki parça</string>
+    <string name="audio_next">Sonraki parça</string>
+    <string name="audio_repeat_one">Parçayı tekrarla</string>
+    <string name="audio_up_next">Sıradaki</string>
+    <string name="audio_play_all">Tümünü çal</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Tümünü çal: %d parça</item>
+        <item quantity="other">Tümünü çal: %d parça</item>
+    </plurals>
+    <string name="playback_notification_channel">Oynatma</string>
+    <string name="settings_section_playback">Oynatma</string>
+    <string name="settings_lock_screen_details_title">Kilit ekranında parça bilgileri</string>
+    <string name="settings_lock_screen_details_subtitle">Çalan içeriğin adını ve kapağını bildirimde ve kilit ekranında göster.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">%d saniye geri</item>
+        <item quantity="other">%d saniye geri</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">%d saniye ileri</item>
+        <item quantity="other">%d saniye ileri</item>
+    </plurals>
     <string name="post_hide_channel">Kanalı akıştan gizle</string>
     <string name="hide_channel_sheet_title">%1$s kanalını akıştan gizle</string>
     <string name="hide_channel_8h">8 saatliğine</string>

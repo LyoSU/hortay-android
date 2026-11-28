@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -58,10 +61,10 @@ import kotlin.math.abs
  * and drawn by the same [ViewerPillChip]: "1×", "1.5×", … Tap opens [SpeedPickerPopup], a
  * compact strip of connected segments ([VIDEO_PLAYBACK_SPEEDS]) anchored just above the chip.
  *
- * A picker, not the cycle the inline audio chip ([AudioSpeedChip]) uses: the audio cycle
- * only ever speeds up (1 → 1.5 → 2), while video adds a slower-than-normal step, so a cycle
- * would have to pass through 2× to reach 0.5× — mid-watch, every intermediate tap plays
- * audibly. The strip reaches any step in one tap. It replaced a half-screen bottom sheet
+ * A picker, not the cycle the inline audio chip ([PlaybackSpeedChip]) uses on tap: the audio
+ * cycle only ever speeds up (1 → 1.5 → 2), while video adds a slower-than-normal step, so a
+ * cycle would have to pass through 2× to reach 0.5× — mid-watch, every intermediate tap plays
+ * audibly. The audio chip opens this same strip on long-press, with its six steps. The strip reaches any step in one tap. It replaced a half-screen bottom sheet
  * that covered the video for a four-option choice; the strip leaves the frame visible so
  * the new speed can be judged the moment it applies.
  *
@@ -123,11 +126,13 @@ internal fun SpeedChip(
  * "Remove animations".
  */
 @Composable
-private fun SpeedPickerPopup(
+internal fun SpeedPickerPopup(
     current: Float,
     locale: Locale,
     onPick: (Float) -> Unit,
     onDismiss: () -> Unit,
+    speeds: List<Float> = VIDEO_PLAYBACK_SPEEDS,
+    segmentMinWidth: Dp = SEGMENT_MIN_WIDTH,
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
@@ -166,16 +171,19 @@ private fun SpeedPickerPopup(
                 Row(
                     modifier = Modifier
                         .selectableGroup()
+                        // Six audio steps at font scale 2.0 can outgrow a narrow phone.
+                        .horizontalScroll(rememberScrollState())
                         .padding(POPUP_INNER_PADDING),
                     horizontalArrangement = Arrangement.spacedBy(SEGMENT_GAP),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    VIDEO_PLAYBACK_SPEEDS.forEachIndexed { index, speed ->
+                    speeds.forEachIndexed { index, speed ->
                         val selected = abs(speed - current) < VIDEO_SPEED_EPSILON
                         SpeedSegment(
                             label = stringResource(R.string.audio_speed_value, formatPlaybackSpeed(speed, locale)),
                             selected = selected,
-                            shape = segmentShape(index, VIDEO_PLAYBACK_SPEEDS.size, selected),
+                            shape = segmentShape(index, speeds.size, selected),
+                            minWidth = segmentMinWidth,
                             onClick = {
                                 if (!selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 onPick(speed)
@@ -193,13 +201,14 @@ private fun SpeedSegment(
     label: String,
     selected: Boolean,
     shape: Shape,
+    minWidth: Dp,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .heightIn(min = SEGMENT_MIN_HEIGHT)
-            .widthIn(min = SEGMENT_MIN_WIDTH)
+            .widthIn(min = minWidth)
             .clip(shape)
             .background(if (selected) colors.secondaryContainer else colors.surfaceContainerHighest)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)

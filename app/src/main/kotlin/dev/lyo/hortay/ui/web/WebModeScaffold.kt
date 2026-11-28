@@ -10,18 +10,14 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,8 +69,8 @@ import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.web.WebPostAdapter
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.AudioMiniPlayer
-import dev.lyo.hortay.ui.media.AudioMiniPlayerClearance
-import dev.lyo.hortay.ui.media.audioMiniPlayerWanted
+import dev.lyo.hortay.ui.media.FloatingVideoNote
+import dev.lyo.hortay.ui.media.rememberAudioMiniPlayerState
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.main.FloatingNavBar
 import dev.lyo.hortay.ui.main.LinkAwareScaffold
@@ -416,9 +412,10 @@ fun WebModeScaffold(graph: AppGraph) {
     // a detail only needs to clear the system navigation bar. CommentsScreen is a full Scaffold
     // and ignores this. While the audio mini-player shows it floats above the system bar on
     // details, so its height joins this inset (same contract as MainScaffold).
-    val audioMiniWanted = audioMiniPlayerWanted()
+    val audioMini = rememberAudioMiniPlayerState()
+    val audioMiniWanted = audioMini.wanted
     val detailContentPadding = (
-        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = AudioMiniPlayerClearance))
+        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
         else WindowInsets.navigationBars
         ).asPaddingValues()
 
@@ -443,7 +440,7 @@ fun WebModeScaffold(graph: AppGraph) {
                         .imePadding()
                         .padding(
                             bottom = (if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE) +
-                                (if (audioMiniWanted) AudioMiniPlayerClearance else 0.dp),
+                                (if (audioMiniWanted) audioMini.clearance else 0.dp),
                         ),
                 )
             },
@@ -491,36 +488,32 @@ fun WebModeScaffold(graph: AppGraph) {
                             // vacates and stays fully on-screen, instead of sliding off the bottom with
                             // the bar.
                             val navBarHeightPx = remember { mutableIntStateOf(0) }
+                            val pinnedBottomChrome = remember { mutableFloatStateOf(0f) }
                             val glassBackdrop = rememberHazeState()
                             CompositionLocalProvider(
                                 LocalNavBarCollapse provides navBarCollapse,
+                                dev.lyo.hortay.ui.main.LocalPinnedBottomChrome provides pinnedBottomChrome,
                                 LocalGlassBackdrop provides glassBackdrop,
                             ) {
                             Scaffold(
                                 modifier = Modifier.fillMaxSize(),
                                 bottomBar = {
                                     // Audio mini-player stacked above the nav bar in one slot (see
-                                    // MainScaffold): content padding and the FAB clear both, and both
-                                    // slide away together. The FAB's collapse distance is the whole
-                                    // slot's height — the row the pair vacates.
-                                    Column(
-                                        modifier = Modifier
-                                            .onSizeChanged { navBarHeightPx.intValue = it.height }
-                                            .graphicsLayer {
-                                                translationY =
-                                                    navBarCollapse.floatValue * (size.height + 24.dp.toPx())
-                                            },
-                                    ) {
-                                        AudioMiniPlayer(
-                                            visible = audioMiniWanted && !hasOverlay,
-                                            stripModifier = Modifier
-                                                .windowInsetsPadding(
-                                                    WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
-                                                )
-                                                .padding(horizontal = HortaySpacing.lg)
-                                                .padding(top = HortaySpacing.sm),
-                                        )
+                                    // [dev.lyo.hortay.ui.main.HomeBottomChrome]): content padding and
+                                    // the FAB clear both; on scroll the bar slides away and the strip
+                                    // stays above the system bar. The FAB's collapse distance is the
+                                    // slot's height minus what stays on screen.
+                                    dev.lyo.hortay.ui.main.HomeBottomChrome(
+                                        navBarCollapse = navBarCollapse,
+                                        miniPlayerVisible = audioMiniWanted && !hasOverlay,
+                                        miniPlayer = audioMini,
+                                        pinned = pinnedBottomChrome,
+                                        // Guest tracks have no source post to open.
+                                        onOpenSource = null,
+                                        modifier = Modifier.onSizeChanged { navBarHeightPx.intValue = it.height },
+                                    ) { navBarModifier ->
                                         FloatingNavBar(
+                                            modifier = navBarModifier,
                                             selected = selectedTab,
                                             onSelect = { tab ->
                                                 val reselectingActiveFeed =
@@ -557,10 +550,11 @@ fun WebModeScaffold(graph: AppGraph) {
                                             // Ride the same nav-bar collapse fraction: descend by the
                                             // nav-bar's height as it hides so the FAB drops into the
                                             // vacated row. Capped at the bar height (not its full hide
-                                            // distance) so the FAB lowers but never slides off-screen.
+                                            // distance) so the FAB lowers but never slides off-screen,
+                                            // and less what stays on screen (a resting mini-player).
                                             modifier = Modifier.graphicsLayer {
-                                                translationY =
-                                                    navBarCollapse.floatValue * navBarHeightPx.intValue
+                                                translationY = navBarCollapse.floatValue *
+                                                    (navBarHeightPx.intValue - pinnedBottomChrome.floatValue).coerceAtLeast(0f)
                                             },
                                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -757,11 +751,19 @@ fun WebModeScaffold(graph: AppGraph) {
                 // already reserves its height.
                 AudioMiniPlayer(
                     visible = audioMiniWanted && hasOverlay,
+                    state = audioMini,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     stripModifier = Modifier
                         .navigationBarsPadding()
                         .padding(horizontal = HortaySpacing.lg)
                         .padding(bottom = HortaySpacing.sm),
+                )
+
+                // A round video playing with its bubble off screen floats here, over every
+                // scene; on Home it rests above the floating tab bar. Guest tracks have no
+                // source post, so there is no jump to it.
+                FloatingVideoNote(
+                    bottomReserved = if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE,
                 )
             }
         }

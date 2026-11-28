@@ -512,7 +512,6 @@
     <string name="reply_kind_audio">صدا</string>
     <string name="reply_kind_voice">پیام صوتی</string>
     <string name="reply_kind_video_note">پیام ویدیویی</string>
-    <string name="content_description_video_note">پیام ویدیویی دایره‌ای. برای روشن/خاموش کردن صدا ضربه بزنید.</string>
     <string name="reply_kind_sticker">استیکر</string>
     <string name="reply_kind_poll">نظرسنجی</string>
 
@@ -887,6 +886,7 @@
     <string name="media_desc_video">ویدیو</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">پیام ویدیویی</string>
+    <string name="video_note_play_with_sound">پخش با صدا</string>
     <string name="channel_jump_back">بازگشت به جای قبلی</string>
     <string name="channel_jump_latest">رفتن به تازه‌ترین پست‌ها</string>
     <string name="channels_similar_title">کانال‌های مشابه</string>
@@ -935,6 +935,40 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">سرعت پخش %1$s</string>
     <string name="audio_mini_close">توقف پخش</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s از %2$s</string>
+    <string name="audio_progress_cd">موقعیت پخش</string>
+    <string name="audio_retry">تلاش دوباره</string>
+    <string name="audio_unlistened">هنوز شنیده نشده</string>
+    <string name="audio_error_download_short">دانلود نشد</string>
+    <string name="audio_error_decode_short">قابل پخش نیست</string>
+    <string name="audio_error_download">صدا دانلود نشد. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="audio_error_decode">این فایل صوتی قابل پخش نیست.</string>
+    <string name="audio_speed_pick">انتخاب سرعت پخش</string>
+    <string name="audio_mini_open_post">باز کردن پست</string>
+    <string name="now_playing_title">در حال پخش</string>
+    <string name="audio_open_player">باز کردن پخش‌کننده</string>
+    <string name="audio_previous">قطعهٔ قبلی</string>
+    <string name="audio_next">قطعهٔ بعدی</string>
+    <string name="audio_repeat_one">تکرار قطعه</string>
+    <string name="audio_up_next">بعدی</string>
+    <string name="audio_play_all">پخش همه</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">پخش همه: %d قطعه</item>
+        <item quantity="other">پخش همه: %d قطعه</item>
+    </plurals>
+    <string name="playback_notification_channel">پخش</string>
+    <string name="settings_section_playback">پخش</string>
+    <string name="settings_lock_screen_details_title">جزئیات آهنگ روی صفحه قفل</string>
+    <string name="settings_lock_screen_details_subtitle">عنوان و جلد آنچه در حال پخش است را در اعلان و صفحه قفل نشان بده.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">%d ثانیه به عقب</item>
+        <item quantity="other">%d ثانیه به عقب</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">%d ثانیه به جلو</item>
+        <item quantity="other">%d ثانیه به جلو</item>
+    </plurals>
     <string name="post_hide_channel">پنهان کردن کانال از فید</string>
     <string name="hide_channel_sheet_title">پنهان کردن %1$s از فید</string>
     <string name="hide_channel_8h">برای ۸ ساعت</string>

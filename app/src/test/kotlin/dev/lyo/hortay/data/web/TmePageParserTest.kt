@@ -230,6 +230,34 @@ class TmePageParserTest {
     }
 
     @Test
+    fun `round video player parses as a playable round video, not unsupported`() {
+        val html = pageWith(
+            """
+            <div class="tgme_widget_message_wrap">
+              <div class="tgme_widget_message text_not_supported_wrap roundvideo_media" data-post="test/9">
+                <div class="tgme_widget_message_roundvideo_player js-message_roundvideo_player">
+                  <div class="tgme_widget_message_roundvideo_wrap">
+                    <i class="tgme_widget_message_roundvideo_thumb" style="background-image:url('https://cdn.example/r.jpg')"></i>
+                    <video class="tgme_widget_message_roundvideo js-message_roundvideo" src="https://cdn.example/r.mp4?token=x" muted autoplay loop playsinline></video>
+                  </div>
+                  <div class="message_media_not_supported_wrap js-message_roundvideo_not_supported">
+                    <a href="https://t.me/test/9" class="message_media_view_in_telegram">VIEW IN TELEGRAM</a>
+                  </div>
+                  <time class="tgme_widget_message_roundvideo_duration js-message_roundvideo_duration">0:30</time>
+                </div>
+                <a class="tgme_widget_message_date" href=""><time datetime="2025-01-01T00:00:00+00:00"></time></a>
+              </div>
+            </div>
+            """,
+        )
+        val round = TmePageParser.parse(html, "test")!!.posts.single().media.single()
+        assertEquals(WebMedia.Kind.RoundVideo, round.kind)
+        assertEquals("https://cdn.example/r.mp4?token=x", round.url)
+        assertEquals("https://cdn.example/r.jpg", round.thumbnailUrl)
+        assertEquals(30, round.durationSec)
+    }
+
+    @Test
     fun `a page with only a service row is an empty channel, not a parse failure`() {
         val html = pageWith(
             """

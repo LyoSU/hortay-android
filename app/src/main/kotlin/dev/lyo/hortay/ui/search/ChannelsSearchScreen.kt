@@ -65,6 +65,10 @@ import kotlinx.coroutines.launch
  * [textFieldState] is hoisted to the scaffold so reopening search keeps the last query.
  * A result tap closes search and opens its channel AT the post ([onOpenPost]): the
  * search bar is a full-screen dialog, so a pushed screen would otherwise sit under it.
+ *
+ * Being its own window, the dialog also covers the scaffold's audio mini-player; it hosts one
+ * of its own ([SearchOverlayMiniPlayer]) so playback stays controllable while searching, and
+ * [onOpenAudioSource] (its "Open post") closes search first, like a result tap.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -76,7 +80,9 @@ fun ChannelsSearchScreen(
     onOpenPost: (chatId: Long, messageId: Long) -> Unit,
     onDismiss: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpenAudioSource: ((dev.lyo.hortay.ui.media.AudioPlaybackSession.MessageRef) -> Unit)? = null,
 ) {
+    val audioMini = dev.lyo.hortay.ui.media.rememberAudioMiniPlayerState()
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
@@ -170,13 +176,21 @@ fun ChannelsSearchScreen(
                 results.isEmpty() -> SearchHint(stringResource(R.string.web_search_no_results, query))
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                    contentPadding = PaddingValues(
+                        bottom = contentPadding.calculateBottomPadding() +
+                            dev.lyo.hortay.ui.media.searchOverlayMiniPlayerClearance(audioMini),
+                    ),
                 ) {
                     items(results, key = { "${it.chatId}/${it.id}" }, contentType = { "post" }) { post ->
                         PostCard(post = post, interactions = interactions)
                     }
                 }
             }
+            dev.lyo.hortay.ui.media.SearchOverlayMiniPlayer(
+                state = audioMini,
+                onOpenSource = onOpenAudioSource,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }

@@ -540,7 +540,6 @@
     <string name="reply_kind_audio">Аудио</string>
     <string name="reply_kind_voice">Голосовое сообщение</string>
     <string name="reply_kind_video_note">Видеосообщение</string>
-    <string name="content_description_video_note">Круглое видеосообщение. Нажмите, чтобы включить или выключить звук.</string>
     <string name="reply_kind_sticker">Стикер</string>
     <string name="reply_kind_poll">Опрос</string>
 
@@ -939,6 +938,7 @@
     <string name="media_desc_video">Видео</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Видеосообщение</string>
+    <string name="video_note_play_with_sound">Воспроизвести со звуком</string>
     <string name="channel_jump_back">Вернуться к месту чтения</string>
     <string name="channel_jump_latest">К последним постам</string>
     <string name="channels_similar_title">Похожие каналы</string>
@@ -987,6 +987,46 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Скорость воспроизведения %1$s</string>
     <string name="audio_mini_close">Остановить воспроизведение</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s из %2$s</string>
+    <string name="audio_progress_cd">Позиция воспроизведения</string>
+    <string name="audio_retry">Повторить</string>
+    <string name="audio_unlistened">Ещё не прослушано</string>
+    <string name="audio_error_download_short">Не удалось загрузить</string>
+    <string name="audio_error_decode_short">Не удаётся воспроизвести</string>
+    <string name="audio_error_download">Не удалось загрузить аудио. Проверьте соединение и попробуйте ещё раз.</string>
+    <string name="audio_error_decode">Этот аудиофайл не удаётся воспроизвести.</string>
+    <string name="audio_speed_pick">Выбрать скорость воспроизведения</string>
+    <string name="audio_mini_open_post">Открыть пост</string>
+    <string name="now_playing_title">Сейчас играет</string>
+    <string name="audio_open_player">Открыть плеер</string>
+    <string name="audio_previous">Предыдущий трек</string>
+    <string name="audio_next">Следующий трек</string>
+    <string name="audio_repeat_one">Повторять трек</string>
+    <string name="audio_up_next">Далее</string>
+    <string name="audio_play_all">Воспроизвести все</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Воспроизвести все: %d трек</item>
+        <item quantity="few">Воспроизвести все: %d трека</item>
+        <item quantity="many">Воспроизвести все: %d треков</item>
+        <item quantity="other">Воспроизвести все: %d трека</item>
+    </plurals>
+    <string name="playback_notification_channel">Воспроизведение</string>
+    <string name="settings_section_playback">Воспроизведение</string>
+    <string name="settings_lock_screen_details_title">Сведения о треке на экране блокировки</string>
+    <string name="settings_lock_screen_details_subtitle">Показывать название и обложку того, что играет, в уведомлении и на экране блокировки.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Назад на %d секунду</item>
+        <item quantity="few">Назад на %d секунды</item>
+        <item quantity="many">Назад на %d секунд</item>
+        <item quantity="other">Назад на %d секунды</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Вперёд на %d секунду</item>
+        <item quantity="few">Вперёд на %d секунды</item>
+        <item quantity="many">Вперёд на %d секунд</item>
+        <item quantity="other">Вперёд на %d секунды</item>
+    </plurals>
     <string name="post_hide_channel">Скрыть канал из ленты</string>
     <string name="hide_channel_sheet_title">Скрыть «%1$s» из ленты</string>
     <string name="hide_channel_8h">На 8 часов</string>

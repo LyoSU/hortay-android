@@ -172,6 +172,12 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "search" -> R.drawable.sym_search
         "search_off" -> R.drawable.sym_search_off
         "share" -> R.drawable.sym_share
+        "skip_back" -> R.drawable.sym_skip_back
+        "skip_forward" -> R.drawable.sym_skip_forward
+        "skip_next" -> R.drawable.sym_skip_next
+        "skip_previous" -> R.drawable.sym_skip_previous
+        "music_note" -> R.drawable.sym_music_note
+        "repeat_one" -> R.drawable.sym_repeat_one
         "shield" -> R.drawable.sym_shield
         "signal_cellular_alt" -> R.drawable.sym_signal_cellular_alt
         "smart_display" -> R.drawable.sym_smart_display

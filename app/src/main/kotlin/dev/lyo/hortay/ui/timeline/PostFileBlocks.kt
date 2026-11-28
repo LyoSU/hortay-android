@@ -9,18 +9,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.FormattedText
+import dev.lyo.hortay.data.MediaState
 import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay
+import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalMediaPassive
 import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.theme.mediaFrame
@@ -79,62 +86,71 @@ internal fun VoiceNoteBlock(content: PostContent.VoiceNote, onOpenInSource: () -
         waveform = content.waveform,
         isVoice = true,
         onOpenInSource = onOpenInSource,
+        remoteUrl = content.remoteUrl,
+        listened = content.listened,
     )
 }
 
 /**
  * Telegram "round video message" — dispatcher.
  *
- * Two render paths:
- *   • Playback file is on disk *and* the user's autoplay toggle is on →
- *     delegate to [VideoNotePlayerBubble], which owns its own [androidx.media3.exoplayer.ExoPlayer]
- *     for the progress ring, remaining-time chip, pause / play tap and
- *     mute toggle.
- *   • Otherwise → static poster + centred play glyph; tap routes to
- *     Telegram via [onOpenInSource]. Same affordance the rest of the feed
- *     uses for "not yet cache-ready" inline video.
- *
- * The cache-ready gate is the same [isCachedReady] inline short videos use,
- * so we never side-step the user's auto-download policy by stealth-pulling
- * the playback file just because the post entered the viewport.
+ *   • A playable note (TDLib playback file, or a guest-mode stream URL) renders
+ *     [VideoNoteBubble]: tap plays it WITH SOUND through the shared audio session, downloading
+ *     it in-app first when needed. The muted autoplay loop runs only when the file is already
+ *     on disk ([isCachedReady], the same gate inline short videos use — scrolling never
+ *     stealth-downloads past the user's auto-download policy) and inline autoplay is on; in
+ *     guest mode the master autoplay flag alone decides, as for guest inline video.
+ *   • Tombstone (deleted post, [LocalMediaPassive]): never probe / resync / download. Only a
+ *     TDLib file already on disk stays playable (on tap, no loop); anything else degrades to
+ *     the static bubble.
+ *   • No playback file at all (thumbnail-only hydration) → [VideoNoteStaticBubble]: camera
+ *     glyph, tap opens the post in Telegram ([onOpenInSource]).
  */
 @Composable
 internal fun VideoNoteBlock(content: PostContent.VideoNote, onOpenInSource: () -> Unit) {
-    val videoFileId = content.video?.fileId
-    val hasPlayback = videoFileId != null && videoFileId != 0
-    val inlineAutoplayEnabled = LocalInlineVideoAutoplay.current
-    // Tombstone (deleted post): never probe/resync the cache or spin up playback — same
-    // `!passive` gate PostMediaBlocks applies to inline video. The static poster still renders.
-    val passive = LocalMediaPassive.current
-    val cacheReady = hasPlayback && inlineAutoplayEnabled && !passive &&
-        isCachedReady(fileId = videoFileId, remoteUrl = null)
-
-    // [cacheReady] is `true` only when [videoFileId] is non-null and non-zero
-    // (via the [hasPlayback] guard); K2 propagates the smart-cast here.
-    if (cacheReady) {
-        VideoNotePlayerBubble(content = content, fileId = videoFileId)
-    } else {
-        VideoNoteStaticBubble(
-            content = content,
-            hasPlayback = hasPlayback,
-            onOpenInSource = onOpenInSource,
-        )
+    val fileId = content.video?.fileId?.takeIf { it != 0 }
+    val remoteUrl = content.remoteVideoUrl?.takeIf { it.isNotBlank() }
+    if (fileId == null && remoteUrl == null) {
+        VideoNoteStaticBubble(content = content, onOpenInSource = onOpenInSource)
+        return
     }
+    if (LocalMediaPassive.current) {
+        // Observe-only: a tombstone's file can't be fetched any more.
+        val onDisk = if (fileId != null) {
+            val cache = LocalMediaCache.current
+            val state by remember(fileId) { cache.observe(fileId) }.collectAsStateWithLifecycle()
+            state is MediaState.Ready
+        } else {
+            false
+        }
+        if (onDisk) {
+            VideoNoteBubble(content = content, fileId = fileId, remoteUrl = null, autoplayMuted = false)
+        } else {
+            VideoNoteStaticBubble(content = content, onOpenInSource = onOpenInSource)
+        }
+        return
+    }
+    val autoplay = LocalInlineVideoAutoplay.current
+    val autoplayMuted = autoplay && isCachedReady(fileId = fileId, remoteUrl = remoteUrl)
+    VideoNoteBubble(
+        content = content,
+        fileId = fileId,
+        remoteUrl = if (fileId == null) remoteUrl else null,
+        autoplayMuted = autoplayMuted,
+    )
 }
 
 /**
- * Static round-poster fallback when the playback file isn't on disk yet
- * (autoplay disabled in Settings, auto-download skipped this file, or it's
- * mid-prefetch) or unavailable entirely (rare hydration path where TDLib
- * delivered only the thumbnail).
+ * Round poster for a note with no playback file (rare hydration path where TDLib delivered
+ * only the thumbnail, or a tombstone whose file is gone): the camera glyph on the tonal disc
+ * says "video message" without promising playback, and a tap opens the post in Telegram.
  */
 @Composable
 private fun VideoNoteStaticBubble(
     content: PostContent.VideoNote,
-    hasPlayback: Boolean,
     onOpenInSource: () -> Unit,
 ) {
-    val a11y = stringResource(R.string.content_description_video_note)
+    val a11y = stringResource(R.string.media_desc_video_note)
     Box(
         modifier = Modifier
             .size(VIDEO_NOTE_DIAMETER)
@@ -144,10 +160,11 @@ private fun VideoNoteStaticBubble(
             .mediaFrame(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
-                onClickLabel = a11y,
+                onClickLabel = stringResource(R.string.content_open_in_telegram),
                 role = Role.Button,
                 onClick = onOpenInSource,
-            ),
+            )
+            .semantics(mergeDescendants = true) { contentDescription = a11y },
     ) {
         content.thumb?.let {
             TdMediaImage(
@@ -156,17 +173,7 @@ private fun VideoNoteStaticBubble(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (hasPlayback) {
-            PlayDisc(
-                glyph = PlayGlyph.Play,
-                overMedia = true,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        } else {
-            // No playback file (thumbnail-only hydration): the camera glyph on the same
-            // tonal disc says "video message" without promising inline playback.
-            GlyphDisc(modifier = Modifier.align(Alignment.Center))
-        }
+        GlyphDisc(modifier = Modifier.align(Alignment.Center))
         if (content.durationSec > 0) {
             DurationChip(
                 text = formatDuration(content.durationSec),

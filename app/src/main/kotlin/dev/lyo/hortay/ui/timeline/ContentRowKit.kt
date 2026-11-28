@@ -332,8 +332,8 @@ internal fun formatInvoicePrice(price: InvoicePrice, locale: Locale): String {
     return format.format(BigDecimal.valueOf(price.totalAmount, digits))
 }
 
-/** What a [PlayDisc] shows. */
-internal enum class PlayGlyph { Play, Pause, Loading }
+/** What a [PlayDisc] shows. [Error]: the last attempt failed, a tap retries. */
+internal enum class PlayGlyph { Play, Pause, Loading, Error }
 
 /**
  * The one play / pause disc shared by voice, audio and the video note: a 48 dp tonal
@@ -342,6 +342,10 @@ internal enum class PlayGlyph { Play, Pause, Loading }
  *
  * [cover] (album art) paints under the glyph with a dark scrim when present. [overMedia]
  * keeps the tonal look but lifts it off a video frame with a little transparency.
+ *
+ * Loading shows a determinate ring when [loadingProgress] is known (a TDLib download's
+ * fraction — a long track's download used to spin indefinitely with no sense of how long),
+ * an indeterminate one otherwise. [PlayGlyph.Error] swaps to the error-container colours.
  */
 @Composable
 internal fun PlayDisc(
@@ -350,11 +354,21 @@ internal fun PlayDisc(
     cover: TdMedia? = null,
     overMedia: Boolean = false,
     size: Dp = PlayDiscSize,
+    loadingProgress: Float? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val onCover = cover != null
-    val container = if (overMedia) cs.primaryContainer.copy(alpha = 0.92f) else cs.primaryContainer
-    val tint = if (onCover) Color.White else cs.onPrimaryContainer
+    val error = glyph == PlayGlyph.Error
+    val container = when {
+        error -> cs.errorContainer
+        overMedia -> cs.primaryContainer.copy(alpha = 0.92f)
+        else -> cs.primaryContainer
+    }
+    val tint = when {
+        error -> cs.onErrorContainer
+        onCover -> Color.White
+        else -> cs.onPrimaryContainer
+    }
     Box(
         modifier = modifier
             .size(size)
@@ -362,16 +376,27 @@ internal fun PlayDisc(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        if (cover != null) {
+        if (cover != null && !error) {
             TdMediaImage(media = cover, contentDescription = null, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
         }
         when (glyph) {
-            PlayGlyph.Loading -> CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                strokeWidth = 2.dp,
-                color = tint,
-            )
+            PlayGlyph.Loading -> if (loadingProgress != null) {
+                CircularProgressIndicator(
+                    progress = { loadingProgress.coerceIn(0f, 1f) },
+                    modifier = Modifier.size(size - 8.dp),
+                    strokeWidth = 2.5.dp,
+                    color = tint,
+                    trackColor = tint.copy(alpha = 0.24f),
+                )
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp,
+                    color = tint,
+                )
+            }
+            PlayGlyph.Error -> Symbol(name = "error", tint = tint, size = 24.dp)
             PlayGlyph.Pause -> Symbol(name = "pause", tint = tint, size = 24.dp, filled = true)
             // A play triangle is heavier on its left edge; a 1 dp nudge centres it optically.
             // The triangle never mirrors in RTL (media transport glyphs are direction-neutral).

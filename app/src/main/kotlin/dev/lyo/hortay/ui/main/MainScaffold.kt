@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,8 +48,8 @@ import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.UserMessageBus
 import dev.lyo.hortay.data.report.ReportTarget
 import dev.lyo.hortay.ui.media.AudioMiniPlayer
-import dev.lyo.hortay.ui.media.AudioMiniPlayerClearance
-import dev.lyo.hortay.ui.media.audioMiniPlayerWanted
+import dev.lyo.hortay.ui.media.FloatingVideoNote
+import dev.lyo.hortay.ui.media.rememberAudioMiniPlayerState
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.timeline.LocalReadCursors
 import dev.lyo.hortay.ui.users.LocalUserProfileOpener
@@ -349,12 +348,17 @@ fun MainScaffold(graph: AppGraph) {
     // the system navigation bar. CommentsScreen / ArchiveScreen are full Scaffolds and ignore it.
     //
     // Audio mini-player: while it shows (a track is loaded, its row is off screen) it floats
-    // above the nav bar on Home and above the system bar inset on details. Details get its
-    // height added to this bottom inset so lists and corner buttons clear it; on Home it is
-    // part of the bottomBar slot, so the tab content's padding already includes it.
-    val audioMiniWanted = audioMiniPlayerWanted()
+    // above the nav bar on Home and above the system bar inset on details and over the search
+    // overlay. Details get its height added to this bottom inset so lists and corner buttons
+    // clear it; on Home it is part of the bottomBar slot ([HomeBottomChrome]), so the tab
+    // content's padding already includes it, and it stays on screen when the nav bar collapses.
+    val audioMini = rememberAudioMiniPlayerState()
+    val audioMiniWanted = audioMini.wanted
+    val openAudioSource: (dev.lyo.hortay.ui.media.AudioPlaybackSession.MessageRef) -> Unit = remember(safelyOpenChannel) {
+        { ref -> safelyOpenChannel(ref.chatId, ref.messageId) }
+    }
     val detailContentPadding = (
-        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = AudioMiniPlayerClearance))
+        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
         else WindowInsets.navigationBars
         ).asPaddingValues()
 
@@ -482,7 +486,7 @@ fun MainScaffold(graph: AppGraph) {
                             .imePadding()
                             .padding(
                                 bottom = (if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE) +
-                                    (if (audioMiniWanted) AudioMiniPlayerClearance else 0.dp),
+                                    (if (audioMiniWanted) audioMini.clearance else 0.dp),
                             ),
                     )
                 },
@@ -537,10 +541,12 @@ fun MainScaffold(graph: AppGraph) {
                                 // when the feed leaves composition (tab switch) via TimelineScreen's
                                 // DisposableEffect.
                                 val navBarCollapse = remember { mutableFloatStateOf(0f) }
+                                val pinnedBottomChrome = remember { mutableFloatStateOf(0f) }
                                 // The tab content is the backdrop the glass nav bar blurs.
                                 val glassBackdrop = rememberHazeState()
                                 CompositionLocalProvider(
                                     LocalNavBarCollapse provides navBarCollapse,
+                                    LocalPinnedBottomChrome provides pinnedBottomChrome,
                                     LocalGlassBackdrop provides glassBackdrop,
                                 ) {
                                 Scaffold(
@@ -549,22 +555,16 @@ fun MainScaffold(graph: AppGraph) {
                                         // The audio mini-player stacks above the nav bar in the
                                         // same slot, so the tab content's bottom padding (and the
                                         // feed's floating split button, which sits on it) clears
-                                        // both, and both slide away together on scroll.
-                                        Column(
-                                            modifier = Modifier.graphicsLayer {
-                                                translationY = navBarCollapse.floatValue * (size.height + 24.dp.toPx())
-                                            },
-                                        ) {
-                                            AudioMiniPlayer(
-                                                visible = audioMiniWanted && !hasOverlay,
-                                                stripModifier = Modifier
-                                                    .windowInsetsPadding(
-                                                        WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
-                                                    )
-                                                    .padding(horizontal = HortaySpacing.lg)
-                                                    .padding(top = HortaySpacing.sm),
-                                            )
+                                        // both; on scroll the bar slides away and the strip stays.
+                                        HomeBottomChrome(
+                                            navBarCollapse = navBarCollapse,
+                                            miniPlayerVisible = audioMiniWanted && !hasOverlay,
+                                            miniPlayer = audioMini,
+                                            pinned = pinnedBottomChrome,
+                                            onOpenSource = openAudioSource,
+                                        ) { navBarModifier ->
                                             FloatingNavBar(
+                                                modifier = navBarModifier,
                                                 selected = selectedTab,
                                                 onSelect = { tab ->
                                                     // Re-tapping the active Feed pill bumps
@@ -658,11 +658,20 @@ fun MainScaffold(graph: AppGraph) {
                     // [detailContentPadding] already reserves its height.
                     AudioMiniPlayer(
                         visible = audioMiniWanted && hasOverlay,
+                        state = audioMini,
+                        onOpenSource = openAudioSource,
                         modifier = Modifier.align(Alignment.BottomCenter),
                         stripModifier = Modifier
                             .navigationBarsPadding()
                             .padding(horizontal = HortaySpacing.lg)
                             .padding(bottom = HortaySpacing.sm),
+                    )
+
+                    // A round video playing with its bubble off screen floats here, over every
+                    // scene; on Home it rests above the floating tab bar.
+                    FloatingVideoNote(
+                        bottomReserved = if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE,
+                        onOpenSource = openAudioSource,
                     )
 
                     ConnectionBanner(
@@ -686,6 +695,11 @@ fun MainScaffold(graph: AppGraph) {
                         pushChannel(chatId, messageId)
                     },
                     onDismiss = { searchOpen = false },
+                    // The search bar is a full-screen dialog: a pushed channel would sit under it.
+                    onOpenAudioSource = { ref ->
+                        searchOpen = false
+                        openAudioSource(ref)
+                    },
                 )
             }
 

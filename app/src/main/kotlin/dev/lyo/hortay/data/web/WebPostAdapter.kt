@@ -246,6 +246,31 @@ object WebPostAdapter {
             }
             return PostContent.Text(formatted = text, webPreview = webPreview)
         }
+        // A lone round video ("кружок") renders as the round bubble, as in TDLib mode. With
+        // a caption (t.me never attaches one, but the page could) the album path keeps it.
+        val single = media.singleOrNull()
+        if (single != null && single.kind == WebMedia.Kind.RoundVideo && text.text.isBlank() &&
+            single.url.isNotBlank()
+        ) {
+            return PostContent.VideoNote(
+                thumb = single.toTdMedia(thumbnailFallback = true),
+                video = null,
+                durationSec = single.durationSec ?: 0,
+                remoteVideoUrl = single.url,
+            )
+        }
+        // A lone voice message plays inline from its CDN stream, as in TDLib mode (it used to
+        // be a "[voice message]" badge line). With a caption the badge path keeps the text.
+        if (single != null && single.kind == WebMedia.Kind.Voice && text.text.isBlank() &&
+            single.url.isNotBlank()
+        ) {
+            return PostContent.VoiceNote(
+                fileId = null,
+                durationSec = single.durationSec ?: 0,
+                waveform = null,
+                remoteUrl = single.url,
+            )
+        }
         val photoVideoItems = media.mapNotNull { it.toAlbumItem() }
         if (photoVideoItems.isNotEmpty()) {
             return PostContent.PhotoAlbum(items = photoVideoItems, caption = text)

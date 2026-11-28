@@ -529,7 +529,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Voice message</string>
     <string name="reply_kind_video_note">Video message</string>
-    <string name="content_description_video_note">Round video message. Tap to toggle sound.</string>
     <string name="reply_kind_sticker">Sticker</string>
     <string name="reply_kind_poll">Poll</string>
 
@@ -929,6 +928,7 @@
     <string name="media_desc_video">Video</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Video message</string>
+    <string name="video_note_play_with_sound">Play with sound</string>
     <string name="channel_jump_back">Back to where you were</string>
     <string name="channel_jump_latest">Jump to the latest posts</string>
     <string name="channels_similar_title">Similar channels</string>
@@ -977,6 +977,40 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Playback speed %1$s</string>
     <string name="audio_mini_close">Stop playback</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s of %2$s</string>
+    <string name="audio_progress_cd">Playback position</string>
+    <string name="audio_retry">Try again</string>
+    <string name="audio_unlistened">Not listened yet</string>
+    <string name="audio_error_download_short">Couldn\'t download</string>
+    <string name="audio_error_decode_short">Can\'t play this file</string>
+    <string name="audio_error_download">Couldn\'t download the audio. Check the connection and try again.</string>
+    <string name="audio_error_decode">This audio file can\'t be played.</string>
+    <string name="audio_speed_pick">Choose playback speed</string>
+    <string name="audio_mini_open_post">Open post</string>
+    <string name="now_playing_title">Now playing</string>
+    <string name="audio_open_player">Open player</string>
+    <string name="audio_previous">Previous track</string>
+    <string name="audio_next">Next track</string>
+    <string name="audio_repeat_one">Repeat track</string>
+    <string name="audio_up_next">Up next</string>
+    <string name="audio_play_all">Play all</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Play all, %d track</item>
+        <item quantity="other">Play all, %d tracks</item>
+    </plurals>
+    <string name="playback_notification_channel">Playback</string>
+    <string name="settings_section_playback">Playback</string>
+    <string name="settings_lock_screen_details_title">Track details on the lock screen</string>
+    <string name="settings_lock_screen_details_subtitle">Show the title and cover of what\'s playing in the notification and on the lock screen.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
+    </plurals>
     <string name="post_hide_channel">Hide channel from feed</string>
     <string name="hide_channel_sheet_title">Hide %1$s from the feed</string>
     <string name="hide_channel_8h">For 8 hours</string>

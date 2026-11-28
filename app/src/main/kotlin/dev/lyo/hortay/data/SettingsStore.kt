@@ -6,6 +6,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -392,6 +393,39 @@ class SettingsStore(context: Context) {
     }
 
     /**
+     * Playback speed of the inline audio session, one per bucket: [speechPlaybackSpeed] for
+     * voice messages and round videos, [musicPlaybackSpeed] for audio tracks — a voice note
+     * at 2× must not make the next song play at 2×. A reading preference like the text size,
+     * so it is kept across sign-outs. Default 1×.
+     */
+    val speechPlaybackSpeed: Flow<Float> = dataStore.data.map { prefs ->
+        prefs[KEY_SPEECH_SPEED] ?: 1f
+    }
+
+    val musicPlaybackSpeed: Flow<Float> = dataStore.data.map { prefs ->
+        prefs[KEY_MUSIC_SPEED] ?: 1f
+    }
+
+    suspend fun setPlaybackSpeed(speech: Boolean, speed: Float) {
+        dataStore.edit { it[if (speech) KEY_SPEECH_SPEED else KEY_MUSIC_SPEED] = speed }
+    }
+
+    /**
+     * Whether the playback notification and lock screen show what is playing — the track
+     * title, performer and cover — instead of only "Hortay" and the kind of recording
+     * ("Voice message", "Audio track", "Video message"). Default true (Telegram shows details too);
+     * Settings → Privacy turns it off for readers who don't want a channel's audio titles on
+     * the lock screen.
+     */
+    val lockScreenTrackDetails: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_LOCK_SCREEN_DETAILS] ?: true
+    }
+
+    suspend fun setLockScreenTrackDetails(enabled: Boolean) {
+        dataStore.edit { it[KEY_LOCK_SCREEN_DETAILS] = enabled }
+    }
+
+    /**
      * Epoch-ms of the last successful TDLib [TdApi.OptimizeStorage] sweep. Read by
      * [TdClient] to throttle the cleanup to once per [STORAGE_OPTIMIZE_INTERVAL_MS] —
      * scanning a multi-GB tdlib-files directory on every cold start used to add real
@@ -421,6 +455,9 @@ class SettingsStore(context: Context) {
         val KEY_TEXT_SCALE = stringPreferencesKey("text_scale")
         val KEY_EMOJI_STYLE = stringPreferencesKey("emoji_style")
         val KEY_QUICK_REACTION = stringPreferencesKey("quick_reaction")
+        val KEY_SPEECH_SPEED = floatPreferencesKey("playback_speed_speech")
+        val KEY_MUSIC_SPEED = floatPreferencesKey("playback_speed_music")
+        val KEY_LOCK_SCREEN_DETAILS = booleanPreferencesKey("lock_screen_track_details")
     }
 }
 

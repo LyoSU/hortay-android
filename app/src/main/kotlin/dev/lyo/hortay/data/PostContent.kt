@@ -144,14 +144,39 @@ sealed interface PostContent {
                 .ifBlank { items.joinToString("\n") { it.file.captionPlain } }
     }
 
+    /**
+     * Voice message. [listened] is TDLib's `is_listened` (the unlistened dot clears once it is
+     * played — see `OpenMessageContent`); `true` where the flag isn't known (guest mode,
+     * rich blocks), so no dot is drawn there. Guest mode (t.me/s/) has no TDLib file:
+     * [fileId] is null and [remoteUrl] carries the CDN stream.
+     *
+     * Equality covers every field (the waveform by content): it used to compare [fileId]
+     * only, which made a `listened` flip look like no change and Compose skipped the card.
+     */
     @Immutable
     data class VoiceNote(
         val fileId: Int?,
         val durationSec: Int,
         val waveform: ByteArray?,
+        val listened: Boolean = true,
+        val remoteUrl: String? = null,
     ) : PostContent {
-        override fun equals(other: Any?): Boolean = other is VoiceNote && other.fileId == fileId
-        override fun hashCode(): Int = fileId.hashCode()
+        override fun equals(other: Any?): Boolean =
+            other is VoiceNote &&
+                other.fileId == fileId &&
+                other.durationSec == durationSec &&
+                other.listened == listened &&
+                other.remoteUrl == remoteUrl &&
+                (other.waveform?.contentEquals(waveform) ?: (waveform == null))
+
+        override fun hashCode(): Int {
+            var h = fileId.hashCode()
+            h = 31 * h + durationSec
+            h = 31 * h + listened.hashCode()
+            h = 31 * h + (remoteUrl?.hashCode() ?: 0)
+            h = 31 * h + (waveform?.contentHashCode() ?: 0)
+            return h
+        }
     }
 
     /**
@@ -160,12 +185,18 @@ sealed interface PostContent {
      * circle. [video] is the playable MP4 — separate TDLib fileId from [thumb] (the
      * poster). [video] may be null on rare hydration paths that only saw the thumbnail;
      * the mapper always populates it when TDLib delivered the message normally.
+     *
+     * Guest mode (t.me/s/) has no TDLib file: [video] is null and [remoteVideoUrl] carries
+     * the CDN stream instead, with [thumb] holding the poster URL.
      */
     @Immutable
     data class VideoNote(
         val thumb: TdMedia?,
         val video: TdMedia?,
         val durationSec: Int,
+        val remoteVideoUrl: String? = null,
+        /** TDLib's `is_viewed`; `true` where unknown (guest mode). No dot is drawn for notes. */
+        val viewed: Boolean = true,
     ) : PostContent
 
     @Immutable
@@ -1012,3 +1043,10 @@ fun ReactionItem.showsSenderFaces(): Boolean =
     count in 1..MAX_REACTION_FACES &&
         recentSenders.size == count &&
         recentSenders.all { it.face != null }
+
+/** This content after its message was opened (`UpdateMessageContentOpened`): voice / round video read as played. */
+internal fun PostContent.markOpened(): PostContent = when (this) {
+    is PostContent.VoiceNote -> if (listened) this else copy(listened = true)
+    is PostContent.VideoNote -> if (viewed) this else copy(viewed = true)
+    else -> this
+}

@@ -34,11 +34,13 @@ class HortayApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         if (BuildConfig.DEBUG) enableStrictMode()
         graph = AppGraph(this)
-        // No media service / notification / wake lock backs inline audio, so it must not
-        // keep playing once the app leaves the foreground (incl. screen off). Pause only —
-        // returning to the app never auto-resumes.
+        // Audible playback continues in the background through PlaybackService (media
+        // session + mediaPlayback foreground service); the session only needs to know the
+        // foreground state to drop a round video's surface, cancel a download nobody would
+        // see start, and pause when no service is attached. Returning never auto-resumes.
         val audio = graph.audioPlaybackSession
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = audio.onAppForegrounded()
             override fun onStop(owner: LifecycleOwner) = audio.onAppBackgrounded()
         })
     }

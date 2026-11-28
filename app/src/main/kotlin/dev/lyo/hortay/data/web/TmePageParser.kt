@@ -318,6 +318,29 @@ object TmePageParser {
             if (wrap !in handledWraps) parseVideo(player = null, wrap = wrap)?.let { out += it }
         }
 
+        // Round video messages have their own player, outside the `video_player` anchor:
+        // `<div class="tgme_widget_message_roundvideo_player">` holding the poster
+        // (`<i class="tgme_widget_message_roundvideo_thumb">`, a CSS background), the
+        // `<video class="tgme_widget_message_roundvideo" src>` and the duration
+        // (`<time class="tgme_widget_message_roundvideo_duration">`). The sibling
+        // `.message_media_not_supported_wrap` is only the page's fallback for browsers
+        // without video — it does NOT mean the clip is missing. Without this pass every
+        // round video fell through to the "view it in Telegram" placeholder.
+        msg.select(".tgme_widget_message_roundvideo_player").forEach { player ->
+            val src = safeSrc(player.selectFirst("video")) ?: return@forEach
+            out += WebMedia(
+                kind = WebMedia.Kind.RoundVideo,
+                url = src,
+                aspectRatio = 1f,
+                durationSec = player.selectFirst(".tgme_widget_message_roundvideo_duration")
+                    ?.text()
+                    ?.let(::parseDurationToSeconds),
+                thumbnailUrl = player.selectFirst(".tgme_widget_message_roundvideo_thumb")
+                    ?.attr("style")
+                    ?.let(::extractCssBackgroundUrl),
+            )
+        }
+
         // Voice notes — `.tgme_widget_message_voice` with an `<audio>` source.
         msg.select(".tgme_widget_message_voice").forEach { voice ->
             val src = safeSrc(voice.selectFirst("audio")) ?: safeSrc(voice, "data-src")

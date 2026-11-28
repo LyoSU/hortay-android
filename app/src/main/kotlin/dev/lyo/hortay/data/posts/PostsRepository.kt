@@ -12,6 +12,7 @@ import dev.lyo.hortay.data.MessageContentMapper
 import dev.lyo.hortay.data.MessageMapper
 import dev.lyo.hortay.data.InlineKeyboardMapper
 import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.markOpened
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.data.PostFilterStrategy
 import dev.lyo.hortay.data.rich.RichPlainText
@@ -1756,6 +1757,19 @@ class PostsRepository(
      * feed. This mirrors guest mode (`WebRepository.markChannelRead` writes the cursor
      * locally) and the optimistic reaction flips elsewhere in the app.
      */
+    /**
+     * The user played voice message / round video [messageId] in [chatId]: tell TDLib, which
+     * marks it listened (`is_listened` / `is_viewed`) for every client and echoes
+     * `UpdateMessageContentOpened`, folded in by [onUpdate]. Called once per message by the
+     * audio session on the first Playing of that message — a user action, one call, never a
+     * sweep. A failure is logged, never thrown; the session's optimistic mark keeps the dot
+     * off for this run either way.
+     */
+    suspend fun openMessageContent(chatId: Long, messageId: Long) {
+        runCatching { td.send(TdApi.OpenMessageContent(chatId, messageId)) }
+            .warnUnlessCancelled(TAG, "openMessageContent($chatId, $messageId)")
+    }
+
     suspend fun viewMessages(chatId: Long, messageIds: List<Long>) {
         messageIds.maxOrNull()?.let { newest ->
             advanceReadCursor(chatId, newest)
@@ -2043,6 +2057,10 @@ class PostsRepository(
             is TdApi.UpdateMessageContent -> handleContentChanged(update)
             // Pin / unpin badge changes on a channel post.
             is TdApi.UpdateMessageIsPinned -> handleIsPinnedChanged(update)
+            // A voice message / round video was played (here or in another client): clear its
+            // unlistened dot. TDLib also flips is_listened in its own database.
+            is TdApi.UpdateMessageContentOpened ->
+                updateOnePost(update.chatId, update.messageId) { it.copy(content = it.content.markOpened()) }
             is TdApi.UpdateMessageFactCheck -> {
                 val note = update.factCheck?.text?.text?.takeIf { it.isNotBlank() }
                 updateOnePostByAnyMemberId(update.chatId, update.messageId) { it.copy(factCheck = note) }

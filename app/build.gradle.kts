@@ -511,6 +511,9 @@ dependencies {
     // URL media (guest-mode WebM / video) streams through the shared web OkHttp client so it
     // honours the user's proxy — DefaultHttpDataSource (HttpURLConnection) would bypass it.
     implementation(libs.media3.datasource.okhttp)
+    // Background playback of the inline audio session: lock-screen / notification controls
+    // and headset buttons through a mediaPlayback foreground service (ui/media/PlaybackService).
+    implementation(libs.media3.session)
 
     implementation(libs.kotlinx.collections.immutable)
 

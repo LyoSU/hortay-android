@@ -514,7 +514,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Sprachnachricht</string>
     <string name="reply_kind_video_note">Videonachricht</string>
-    <string name="content_description_video_note">Runde Videonachricht. Tippen zum Ton ein-/ausschalten.</string>
     <string name="reply_kind_sticker">Sticker</string>
     <string name="reply_kind_poll">Umfrage</string>
 
@@ -893,6 +892,7 @@
     <string name="media_desc_video">Video</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Videonachricht</string>
+    <string name="video_note_play_with_sound">Mit Ton abspielen</string>
     <string name="channel_jump_back">Zurück zur Lesestelle</string>
     <string name="channel_jump_latest">Zu den neuesten Beiträgen</string>
     <string name="channels_similar_title">Ähnliche Kanäle</string>
@@ -941,6 +941,40 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Wiedergabegeschwindigkeit %1$s</string>
     <string name="audio_mini_close">Wiedergabe beenden</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s von %2$s</string>
+    <string name="audio_progress_cd">Wiedergabeposition</string>
+    <string name="audio_retry">Erneut versuchen</string>
+    <string name="audio_unlistened">Noch nicht angehört</string>
+    <string name="audio_error_download_short">Download fehlgeschlagen</string>
+    <string name="audio_error_decode_short">Nicht abspielbar</string>
+    <string name="audio_error_download">Audio konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="audio_error_decode">Diese Audiodatei kann nicht abgespielt werden.</string>
+    <string name="audio_speed_pick">Wiedergabegeschwindigkeit wählen</string>
+    <string name="audio_mini_open_post">Beitrag öffnen</string>
+    <string name="now_playing_title">Wird abgespielt</string>
+    <string name="audio_open_player">Player öffnen</string>
+    <string name="audio_previous">Vorheriger Titel</string>
+    <string name="audio_next">Nächster Titel</string>
+    <string name="audio_repeat_one">Titel wiederholen</string>
+    <string name="audio_up_next">Als Nächstes</string>
+    <string name="audio_play_all">Alle abspielen</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Alle abspielen: %d Titel</item>
+        <item quantity="other">Alle abspielen: %d Titel</item>
+    </plurals>
+    <string name="playback_notification_channel">Wiedergabe</string>
+    <string name="settings_section_playback">Wiedergabe</string>
+    <string name="settings_lock_screen_details_title">Titeldetails auf dem Sperrbildschirm</string>
+    <string name="settings_lock_screen_details_subtitle">Zeigt Titel und Cover der laufenden Wiedergabe in der Benachrichtigung und auf dem Sperrbildschirm.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">%d Sekunde zurück</item>
+        <item quantity="other">%d Sekunden zurück</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">%d Sekunde vor</item>
+        <item quantity="other">%d Sekunden vor</item>
+    </plurals>
     <string name="post_hide_channel">Kanal aus dem Feed ausblenden</string>
     <string name="hide_channel_sheet_title">%1$s aus dem Feed ausblenden</string>
     <string name="hide_channel_8h">Für 8 Stunden</string>

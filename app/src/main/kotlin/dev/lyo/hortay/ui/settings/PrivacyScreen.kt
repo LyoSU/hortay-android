@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Privacy & safety sub-screen. "Invisible reading" toggle (TDLib mode only), "Count my
- * views for channels" (guest mode only) + the two
+ * views for channels" (guest mode only), "Track details on the lock screen" (both modes) + the two
  * CSAE policy links (kept discoverable for Play review). Pushed from the Main page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,6 +111,17 @@ internal fun PrivacyScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
+            val lockScreenDetails by settings.lockScreenTrackDetails.collectAsStateWithLifecycle(true)
+            SectionLabel(stringResource(R.string.settings_section_playback))
+            SettingsGroup {
+                LockScreenTrackDetailsRow(
+                    enabled = lockScreenDetails,
+                    onToggle = { next ->
+                        if (next != lockScreenDetails) scope.launch { settings.setLockScreenTrackDetails(next) }
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             onOpenProxy?.let { open ->
                 SectionLabel(stringResource(R.string.proxy_section))
                 SettingsRow(

@@ -614,14 +614,83 @@ class AppGraph(context: Context) {
         })
     }
 
-    // App-wide single-active-source session for inline audio / voice-note playback, shared
-    // by the regular feed's Audio/VoiceNote posts and the rich audio/voice blocks. Owns one
-    // pooled audio ExoPlayer that outlives the player rows, so playback survives scrolling;
-    // cleared on logout (session-scoped state hard rule).
+    // Resume points of long audio tracks (≥ 10 min), keyed by message. Account-bound:
+    // wiped on logout.
+    val playbackPositions: dev.lyo.hortay.data.PlaybackPositionStore =
+        dev.lyo.hortay.data.PlaybackPositionStore(File(context.filesDir, "playback_positions"), appScope).also { store ->
+            session.onEnd("playbackPositions") { store.clear() }
+        }
+
+    // Queue lookups for the playback session (auto-next, previous / next, "Up next"): one
+    // on-demand SearchChatMessages returns a window of tracks the session caches, through
+    // TdClient's FLOOD_WAIT gate — never a fan-out or a prefetch.
+    val audioQueue: dev.lyo.hortay.data.AudioQueueRepository = dev.lyo.hortay.data.AudioQueueRepository(tdClient)
+
+    private val lockScreenTrackDetails: StateFlow<Boolean> =
+        settingsStore.lockScreenTrackDetails.stateIn(appScope, SharingStarted.Eagerly, initialValue = true)
+
+    // App-wide single-active-source session for audio tracks, voice messages and round
+    // videos, shared by the feed, channels, comments and rich blocks. Owns one pooled audible
+    // ExoPlayer that outlives the player rows, so playback survives scrolling; PlaybackService
+    // publishes it as a media session so it also survives the app going to the background
+    // (see the class KDoc and ARCHITECTURE.md → "Playback session"). Cleared on logout
+    // (session-scoped state hard rule), which also stops the service.
     val audioPlaybackSession: dev.lyo.hortay.ui.media.AudioPlaybackSession =
-        dev.lyo.hortay.ui.media.AudioPlaybackSession(exoPlayerPool, mediaCache).also { audio ->
+        dev.lyo.hortay.ui.media.AudioPlaybackSession(
+            pool = exoPlayerPool,
+            cache = mediaCache,
+            deps = dev.lyo.hortay.ui.media.AudioPlaybackSession.Dependencies(
+                speeds = object : dev.lyo.hortay.ui.media.AudioPlaybackSession.SpeedPrefs {
+                    override val speech = settingsStore.speechPlaybackSpeed
+                    override val music = settingsStore.musicPlaybackSpeed
+                    override suspend fun save(bucket: dev.lyo.hortay.ui.media.SpeedBucket, speed: Float) =
+                        settingsStore.setPlaybackSpeed(
+                            speech = bucket == dev.lyo.hortay.ui.media.SpeedBucket.Speech,
+                            speed = speed,
+                        )
+                },
+                positions = playbackPositions,
+                queue = audioQueue,
+                openContent = { ref -> postsRepository.openMessageContent(ref.chatId, ref.messageId) },
+                reportError = { error ->
+                    userMessages.post(
+                        context.getString(
+                            when (error) {
+                                dev.lyo.hortay.ui.media.AudioPlaybackSession.PlaybackError.Download ->
+                                    R.string.audio_error_download
+                                dev.lyo.hortay.ui.media.AudioPlaybackSession.PlaybackError.Decode ->
+                                    R.string.audio_error_decode
+                            },
+                        ),
+                    )
+                },
+                startService = {
+                    // Called from a foreground interaction (a tap) or from the running
+                    // service's own auto-advance, so the start is allowed on API 31+; a
+                    // refused start just leaves playback foreground-only.
+                    runCatching {
+                        context.startService(
+                            android.content.Intent(context, dev.lyo.hortay.ui.media.PlaybackService::class.java),
+                        ) != null
+                    }.getOrDefault(false)
+                },
+                floodGateArmed = { tdClient.floodWaitUntilMs.value > android.os.SystemClock.elapsedRealtime() },
+                lockScreenDetails = { lockScreenTrackDetails.value },
+                chatTitle = { chatId -> channelDirectory.chatTitle(chatId) },
+                kindLabel = { kind ->
+                    context.getString(
+                        when (kind) {
+                            dev.lyo.hortay.ui.media.AudioPlaybackSession.TrackKind.Voice -> R.string.voice_message
+                            dev.lyo.hortay.ui.media.AudioPlaybackSession.TrackKind.VideoNote -> R.string.media_desc_video_note
+                            dev.lyo.hortay.ui.media.AudioPlaybackSession.TrackKind.Audio -> R.string.content_audio_fallback
+                        },
+                    )
+                },
+                appName = context.getString(R.string.app_name),
+            ),
+        ).also { audio ->
             // ExoPlayer must be touched on its application (main) thread.
-            session.onEnd("audioPlayback") { withContext(Dispatchers.Main) { audio.clear() } }
+            session.onEnd("audioPlayback") { withContext(Dispatchers.Main) { audio.endSession() } }
         }
 
     // Decoded-frame LRU cache for VP9+alpha WebM animations (stickers, custom emoji).

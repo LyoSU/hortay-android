@@ -657,3 +657,42 @@ internal fun CountWebViewsRow(
         },
     )
 }
+
+/**
+ * Privacy → "Track details on the lock screen". ON (default): the playback notification and
+ * lock screen show the track's title, performer and cover. OFF: they show only the kind of
+ * track ("Voice message", "Audio track") and the app name — for readers who don't want a
+ * channel's audio announced on a shared or visible screen. Applies from the next track.
+ */
+@Composable
+internal fun LockScreenTrackDetailsRow(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    val shapes = settingsGroupedShapes()
+    SegmentedListItem(
+        onClick = { onToggle(!enabled) },
+        shapes = shapes,
+        colors = settingsRowColors(),
+        leadingContent = {
+            SettingsIconTile(symbol = "lock", active = enabled)
+        },
+        supportingContent = {
+            Text(
+                text = stringResource(R.string.settings_lock_screen_details_subtitle),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        trailingContent = {
+            Switch(checked = enabled, onCheckedChange = onToggle)
+        },
+        content = {
+            Text(
+                text = stringResource(R.string.settings_lock_screen_details_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+    )
+}

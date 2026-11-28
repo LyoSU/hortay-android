@@ -523,7 +523,6 @@
     <string name="reply_kind_audio">Audio</string>
     <string name="reply_kind_voice">Messaggio vocale</string>
     <string name="reply_kind_video_note">Videomessaggio</string>
-    <string name="content_description_video_note">Videomessaggio rotondo. Tocca per attivare o disattivare l\'audio.</string>
     <string name="reply_kind_sticker">Sticker</string>
     <string name="reply_kind_poll">Sondaggio</string>
 
@@ -910,6 +909,7 @@
     <string name="media_desc_video">Video</string>
     <string name="media_desc_gif">GIF</string>
     <string name="media_desc_video_note">Videomessaggio</string>
+    <string name="video_note_play_with_sound">Riproduci con audio</string>
     <string name="channel_jump_back">Torna al punto di lettura</string>
     <string name="channel_jump_latest">Vai ai post più recenti</string>
     <string name="channels_similar_title">Canali simili</string>
@@ -958,6 +958,40 @@
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Velocità di riproduzione %1$s</string>
     <string name="audio_mini_close">Interrompi la riproduzione</string>
+    <string name="audio_time_elapsed_total">%1$s / %2$s</string>
+    <string name="audio_time_of">%1$s di %2$s</string>
+    <string name="audio_progress_cd">Posizione di riproduzione</string>
+    <string name="audio_retry">Riprova</string>
+    <string name="audio_unlistened">Non ancora ascoltato</string>
+    <string name="audio_error_download_short">Download non riuscito</string>
+    <string name="audio_error_decode_short">Impossibile riprodurre</string>
+    <string name="audio_error_download">Impossibile scaricare l\'audio. Controlla la connessione e riprova.</string>
+    <string name="audio_error_decode">Questo file audio non può essere riprodotto.</string>
+    <string name="audio_speed_pick">Scegli la velocità di riproduzione</string>
+    <string name="audio_mini_open_post">Apri il post</string>
+    <string name="now_playing_title">In riproduzione</string>
+    <string name="audio_open_player">Apri il lettore</string>
+    <string name="audio_previous">Brano precedente</string>
+    <string name="audio_next">Brano successivo</string>
+    <string name="audio_repeat_one">Ripeti il brano</string>
+    <string name="audio_up_next">A seguire</string>
+    <string name="audio_play_all">Riproduci tutto</string>
+    <plurals name="audio_play_all_cd">
+        <item quantity="one">Riproduci tutto: %d brano</item>
+        <item quantity="other">Riproduci tutto: %d brani</item>
+    </plurals>
+    <string name="playback_notification_channel">Riproduzione</string>
+    <string name="settings_section_playback">Riproduzione</string>
+    <string name="settings_lock_screen_details_title">Dettagli del brano nella schermata di blocco</string>
+    <string name="settings_lock_screen_details_subtitle">Mostra titolo e copertina di ciò che è in riproduzione nella notifica e nella schermata di blocco.</string>
+    <plurals name="audio_skip_back">
+        <item quantity="one">Indietro di %d secondo</item>
+        <item quantity="other">Indietro di %d secondi</item>
+    </plurals>
+    <plurals name="audio_skip_forward">
+        <item quantity="one">Avanti di %d secondo</item>
+        <item quantity="other">Avanti di %d secondi</item>
+    </plurals>
     <string name="post_hide_channel">Nascondi canale dal feed</string>
     <string name="hide_channel_sheet_title">Nascondi %1$s dal feed</string>
     <string name="hide_channel_8h">Per 8 ore</string>
