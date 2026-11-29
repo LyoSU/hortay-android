@@ -13,11 +13,17 @@
 # Needs (Debian/Ubuntu): build-essential cmake ninja-build gperf php-cli perl default-jdk-headless
 # git unzip curl. Linux x86_64 or macOS — the NDK ships no other host toolchains.
 # Takes ~30-60 min: OpenSSL, then TDLib, for each ABI in the pin (arm64-v8a).
+#
+# Reproducible: release CI (setup-tdlib) and F-Droid both build with this script, and F-Droid
+# compares its APK with ours byte for byte. TDLib embeds __FILE__ paths and OpenSSL a build
+# date, so the build always runs from the same absolute directory (NATIVE_ROOT, never under
+# the checkout) with SOURCE_DATE_EPOCH set to the TDLib commit time.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null && pwd -P)"
 PIN="$ROOT/scripts/tdlib-version.txt"
-WORK="$ROOT/build/tdlib-host"
+NATIVE_ROOT="/tmp/hortay-native"
+WORK="$NATIVE_ROOT/tdlib"
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m==> error:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -41,7 +47,7 @@ mkdir -p "$WORK"
 # TDLib source at the pinned commit.
 TD_SRC="${1:-}"
 if [ -z "$TD_SRC" ]; then
-  TD_SRC="$WORK/td"
+  TD_SRC="$ROOT/build/tdlib-host/td"   # kept across runs: a full clone is slow
   if [ ! -d "$TD_SRC/.git" ]; then
     log "Cloning tdlib/td"
     git clone --quiet https://github.com/tdlib/td.git "$TD_SRC"
@@ -50,11 +56,19 @@ if [ -z "$TD_SRC" ]; then
   git -C "$TD_SRC" checkout --quiet --force "$TDLIB_SHA"
 fi
 TD_SRC="$(cd "$TD_SRC" && pwd -P)"
-if [ -d "$TD_SRC/.git" ]; then
-  head_sha="$(git -C "$TD_SRC" rev-parse HEAD)"
-  [ "$head_sha" = "$TDLIB_SHA" ] || die "TDLib checkout is at $head_sha, pin is $TDLIB_SHA"
-fi
-log "TDLib $TDLIB_SHA · NDK $NDK_VERSION · $OPENSSL_VERSION · ABIs: $ABIS"
+[ -d "$TD_SRC/.git" ] || die "$TD_SRC is not a git checkout (TDLib embeds its commit hash)"
+head_sha="$(git -C "$TD_SRC" rev-parse HEAD)"
+[ "$head_sha" = "$TDLIB_SHA" ] || die "TDLib checkout is at $head_sha, pin is $TDLIB_SHA"
+
+# A clean tree at the fixed path: a local clone is quick, leaves out any earlier in-place
+# build output, and keeps .git for TDLib's GitCommitHash.
+export SOURCE_DATE_EPOCH
+SOURCE_DATE_EPOCH="$(git -C "$TD_SRC" log -1 --format=%ct "$TDLIB_SHA")"
+rm -rf "$WORK/td"
+git clone --quiet --no-checkout "$TD_SRC" "$WORK/td"
+git -C "$WORK/td" checkout --quiet --detach "$TDLIB_SHA"
+TD_SRC="$WORK/td"
+log "TDLib $TDLIB_SHA · NDK $NDK_VERSION · $OPENSSL_VERSION · ABIs: $ABIS · built in $TD_SRC"
 
 # The upstream helpers want an SDK-shaped dir: <sdk>/ndk/<version> (and optionally
 # <sdk>/cmake/3.22.1). Point a throwaway one at the real NDK; cmake comes from PATH.

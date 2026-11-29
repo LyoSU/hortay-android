@@ -29,10 +29,17 @@ TOOL="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
 NPROC="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
 echo "Using NDK: $NDK ($HOST_TAG)"
 
-WORK="$ROOT/build/ffmpeg-src"
-mkdir -p "$WORK"
-[ -d "$WORK/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$WORK/libvpx"
-[ -d "$WORK/ffmpeg/.git" ] || git clone --depth 1 --branch "$FFMPEG_REF" https://github.com/FFmpeg/FFmpeg.git "$WORK/ffmpeg"
+# Sources live in build/ffmpeg-src/ (cloned here, or copied there by the F-Droid recipe from
+# its srclibs). The build itself runs from a fixed absolute directory outside the checkout:
+# libvpx embeds its configure line (with --prefix) in the library, so the path must be the
+# same on every machine for F-Droid's build to match the release byte for byte.
+SRC="$ROOT/build/ffmpeg-src"
+mkdir -p "$SRC"
+[ -d "$SRC/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$SRC/libvpx"
+[ -d "$SRC/ffmpeg/.git" ] || git clone --depth 1 --branch "$FFMPEG_REF" https://github.com/FFmpeg/FFmpeg.git "$SRC/ffmpeg"
+WORK="/tmp/hortay-native/ffmpeg"
+rm -rf "$WORK"; mkdir -p "$WORK"
+cp -a "$SRC/libvpx" "$SRC/ffmpeg" "$WORK/"
 
 build_abi() {
   local ABI="$1" TRIPLE="$2" FF_ARCH="$3" VPX_TARGET="$4"

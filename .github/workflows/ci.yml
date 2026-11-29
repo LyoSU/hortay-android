@@ -3,8 +3,8 @@
 # JVM unit tests), enforced on every push/PR to main so nothing merges unchecked.
 #
 # TDLib (org.drinkless.tdlib.{TdApi,Client}.java + native libs) is gitignored and
-# produced by scripts/update-tdlib.sh; the setup-tdlib composite restores it from
-# cache or builds it on a miss (only on a TDLib bump). Runs with no real secrets so
+# built from the pin by scripts/build-tdlib-host.sh; the setup-tdlib composite restores
+# it from cache or builds it on a miss (only on a TDLib bump or a build-script change). Runs with no real secrets so
 # it is safe on fork PRs — release signing lives in release.yml / beta.yml.
 name: CI
 

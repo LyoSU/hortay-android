@@ -1,0 +1,134 @@
+# Native reproducibility — F-Droid rebuilds Hortay from source and ships our signed APK only
+# if its build matches the release byte for byte. Everything Gradle produces already matches;
+# the native libraries are the fragile part (embedded paths, build dates, toolchain drift).
+#
+# This builds TDLib (scripts/build-tdlib-host.sh) and the libvpx/ffmpeg static libs
+# (scripts/build-ffmpeg.sh) twice: on the GitHub runner, as release.yml does, and in F-Droid's
+# buildserver image from a different checkout path, as F-Droid does. Then it compares the
+# outputs. Runs when a native build input changes, and on demand.
+name: Native reproducibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build-tdlib-host.sh
+      - scripts/build-ffmpeg.sh
+      - scripts/tdlib-version.txt
+      - scripts/tdlib-builder/build-tdlib-parallel.sh
+      - scripts/native-hashes.sh
+      - .github/workflows/native-repro.yml
+  pull_request:
+    paths:
+      - scripts/build-tdlib-host.sh
+      - scripts/build-ffmpeg.sh
+      - scripts/tdlib-version.txt
+      - scripts/tdlib-builder/build-tdlib-parallel.sh
+      - scripts/native-hashes.sh
+      - .github/workflows/native-repro.yml
+
+concurrency:
+  group: native-repro-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    name: GitHub runner (as release.yml)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Build native libraries
+        run: |
+          set -euo pipefail
+          ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q --no-install-recommends gperf php-cli ninja-build cmake >/dev/null
+          { yes || :; } | sdkmanager --install "ndk;$ndk" >/dev/null
+          export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ndk"
+          ./scripts/build-tdlib-host.sh
+          ./scripts/build-ffmpeg.sh
+
+      - name: Hash outputs
+        run: ./scripts/native-hashes.sh > native-runner.sha256
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-runner
+          path: native-runner.sha256
+
+  fdroid:
+    name: F-Droid buildserver image
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      # buildserver-trixie, the image fdroiddata's CI builds apps in.
+      image: registry.gitlab.com/fdroid/fdroidserver@sha256:1ea8bef1820bff06c2974e31b4fc4c79c364cd24231b86e71fa4b926797e0dac
+    steps:
+      - name: Install build tools
+        run: |
+          set -eu
+          apt-get update -q >/dev/null
+          apt-get install -y -q --no-install-recommends build-essential gperf php-cli ninja-build \
+            cmake perl unzip git ca-certificates openjdk-21-jdk-headless >/dev/null
+
+      # A different checkout path than the runner job, as on F-Droid's server.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: elsewhere/dev.lyo.hortay
+
+      - name: Build native libraries
+        working-directory: elsewhere/dev.lyo.hortay
+        run: |
+          set -eu
+          git config --global --add safe.directory "$PWD"
+          ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
+          sdkmanager "ndk;$ndk" >/dev/null
+          export ANDROID_NDK_HOME="/opt/android-sdk/ndk/$ndk"
+          ./scripts/build-tdlib-host.sh
+          ./scripts/build-ffmpeg.sh
+
+      - name: Hash outputs
+        working-directory: elsewhere/dev.lyo.hortay
+        run: ./scripts/native-hashes.sh > "$GITHUB_WORKSPACE/native-fdroid.sha256"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-fdroid
+          path: native-fdroid.sha256
+
+  compare:
+    needs: [runner, fdroid]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - name: Compare
+        run: |
+          set -euo pipefail
+          cat native-runner.sha256
+          if diff -u native-runner.sha256 native-fdroid.sha256; then
+            echo "Native libraries are reproducible."
+          else
+            echo "::error::Native libraries differ between the release build and F-Droid's build."
+            exit 1
+          fi

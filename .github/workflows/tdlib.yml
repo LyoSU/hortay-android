@@ -93,17 +93,13 @@ jobs:
           echo "--- regenerated scripts/tdlib-version.txt ---"
           cat scripts/tdlib-version.txt
 
-      # Warm the single pipeline cache under the exact key the setup-tdlib composite
-      # computes, so the follow-up ci/release/beta runs on the merged bump hit it
-      # instead of each rebuilding TDLib.
+      # Warm the pipeline cache the follow-up ci/release/beta runs read, under the exact
+      # key the setup-tdlib composite computes. Releases ship the reproducible host build
+      # (the one F-Droid compares against), not the Docker one above, so build that here.
       - name: Warm the CI cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-tdlib
         with:
-          path: |
-            libtdlib/src/main/java/org/drinkless/tdlib/TdApi.java
-            libtdlib/src/main/java/org/drinkless/tdlib/Client.java
-            libtdlib/src/main/jniLibs
-          key: tdlib-v3-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/update-tdlib.sh', 'scripts/tdlib-builder/**') }}
+          abis: arm64-v8a
 
       # Compile-only: catches TdApi binding incompatibilities the bump might introduce
       # without triggering :libwebm's native CMake (which needs ffmpeg static libs not
