@@ -16,23 +16,23 @@
     <string name="update_action_release_page">Відкрити на GitHub</string>
     <string name="update_permission_body">Android один раз попросить дозволу, щоб Hortay міг сам встановлювати оновлення. Стрічка, налаштування й вхід лишаться як є.</string>
     <string name="update_permission_action">Дозволити в налаштуваннях</string>
-    <string name="update_error_network">Не вдалося зʼєднатися з GitHub. Перевірте мережу й спробуйте ще.</string>
-    <string name="update_error_integrity">Файл завантажився пошкодженим. Спробуйте ще.</string>
+    <string name="update_error_network">Не вдалося зʼєднатися з GitHub. Перевір мережу й спробуй ще.</string>
+    <string name="update_error_integrity">Файл завантажився пошкодженим. Спробуй ще.</string>
     <string name="update_error_signature">Цей файл підписав не розробник Hortay, тому його не встановлено.</string>
     <string name="update_error_storage">Замало вільного місця для оновлення.</string>
     <string name="update_error_install">Android не зміг встановити оновлення.</string>
     <string name="update_safe_note">Завантажується з GitHub і перед встановленням звіряється з підписом розробника.</string>
-    <string name="update_banner_title">Оновіть Hortay</string>
+    <string name="update_banner_title">Онови Hortay</string>
     <string name="update_banner_subtitle">Версія %1$s · %2$s</string>
     <string name="update_banner_downloading">Завантаження · %1$d%%</string>
     <string name="update_banner_ready">Готово до встановлення</string>
     <string name="about_section_updates">Оновлення</string>
     <string name="about_check_title">Перевірити оновлення</string>
     <string name="about_check_checking">Перевіряємо…</string>
-    <string name="about_check_up_to_date">У вас найновіша версія</string>
+    <string name="about_check_up_to_date">У тебе найновіша версія</string>
     <string name="about_check_last">Найновіша · перевірено %1$s</string>
     <string name="about_check_available">Доступна версія %1$s</string>
-    <string name="about_check_failed">Не вдалося перевірити — торкніться, щоб повторити</string>
+    <string name="about_check_failed">Не вдалося перевірити — торкнись, щоб повторити</string>
     <string name="about_auto_check_title">Перевіряти автоматично</string>
     <string name="about_auto_check_subtitle">Раз на кілька годин питає GitHub, поки застосунок відкритий</string>
     <string name="about_whats_new_title">Що нового</string>
@@ -40,7 +40,7 @@
     <string name="about_updates_via_play">Оновлення надходять через Google Play</string>
     <string name="about_updates_via_fdroid">Оновлення надходять через F-Droid</string>
     <string name="about_updates_via_store">Оновлення надходять з магазину, звідки встановлено Hortay</string>
-    <string name="about_updates_source">Зібрано з коду — оновлення на вас</string>
+    <string name="about_updates_source">Зібрано з коду — оновлення на тобі</string>
     <string name="whats_new_title">Що нового в Hortay %1$s</string>
     <string name="whats_new_done">Зрозуміло</string>
     <string name="update_action_hide">Сховати</string>
@@ -51,7 +51,7 @@
     <string name="update_snackbar_install">Встановити</string>
     <string name="update_notify_channel">Оновлення застосунку</string>
     <string name="update_notify_done_title">Hortay оновлено до %1$s</string>
-    <string name="update_notify_done_body">Торкніться, щоб відкрити</string>
+    <string name="update_notify_done_body">Торкнись, щоб відкрити</string>
     <string name="update_snackbar_offer_ready">Hortay %1$s завантажено</string>
     <string name="update_snackbar_offer_available">Вийшов Hortay %1$s</string>
 </resources>
