@@ -12,7 +12,7 @@
 #
 # Needs (Debian/Ubuntu): build-essential cmake ninja-build gperf php-cli perl default-jdk-headless
 # git unzip curl. Linux x86_64 or macOS — the NDK ships no other host toolchains.
-# Takes ~30-60 min: OpenSSL for every Android ABI (upstream script), then TDLib per ABI.
+# Takes ~30-60 min: OpenSSL, then TDLib, for each ABI in the pin (arm64-v8a).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null && pwd -P)"
@@ -66,12 +66,21 @@ ANDROID_DIR="$TD_SRC/example/android"
 [ -f "$ANDROID_DIR/build-openssl.sh" ] || die "$ANDROID_DIR/build-openssl.sh missing — not a TDLib checkout?"
 
 # ---------------------------------------------------------------------------
-# OpenSSL (static, per ABI) via TDLib's own script.
+# OpenSSL (static, per ABI) via TDLib's own script. Upstream hardcodes all four Android ABIs;
+# a copy limited to $ABIS saves three full OpenSSL builds (hours on a slow build server).
 OPENSSL_DIR="$WORK/openssl-$OPENSSL_VERSION"
-if [ ! -d "$OPENSSL_DIR/arm64-v8a" ]; then
+openssl_done=1
+for ABI in $ABIS; do [ -d "$OPENSSL_DIR/$ABI" ] || openssl_done=0; done
+if [ "$openssl_done" = 0 ]; then
   rm -rf "$OPENSSL_DIR"
   log "Building $OPENSSL_VERSION"
-  ( cd "$ANDROID_DIR" && ./build-openssl.sh "$SDK" "$NDK_VERSION" "$OPENSSL_DIR" "$OPENSSL_VERSION" )
+  abi_loop='^for ABI in arm64-v8a armeabi-v7a x86_64 x86 ; do$'
+  grep -q "$abi_loop" "$ANDROID_DIR/build-openssl.sh" \
+    || die "build-openssl.sh changed upstream: ABI loop not found"
+  sed "s/$abi_loop/for ABI in $ABIS ; do/" "$ANDROID_DIR/build-openssl.sh" \
+    > "$ANDROID_DIR/build-openssl-abis.sh"
+  chmod +x "$ANDROID_DIR/build-openssl-abis.sh"
+  ( cd "$ANDROID_DIR" && ./build-openssl-abis.sh "$SDK" "$NDK_VERSION" "$OPENSSL_DIR" "$OPENSSL_VERSION" )
 fi
 
 # ---------------------------------------------------------------------------

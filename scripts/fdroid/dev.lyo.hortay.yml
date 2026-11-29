@@ -57,8 +57,8 @@ Builds:
     subdir: app
     sudo:
       - apt-get update
-      - apt-get install -y --no-install-recommends gperf php-cli ninja-build cmake
-        make perl unzip
+      - apt-get install -y --no-install-recommends build-essential gperf php-cli
+        ninja-build cmake perl unzip
     gradle:
       - yes
     srclibs:
