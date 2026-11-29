@@ -73,6 +73,17 @@ jobs:
           name: native-runner
           path: native-runner.sha256
 
+      # What a mismatch is traced with: ffmpeg's resolved configuration and the libraries.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: details-runner
+          retention-days: 7
+          path: |
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/config.h
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/ffbuild/config.mak
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/ffbuild/config.log
+            libwebm/src/main/jniLibs/arm64-v8a/*.a
+
   fdroid:
     name: F-Droid buildserver image
     runs-on: ubuntu-latest
@@ -114,6 +125,17 @@ jobs:
           name: native-fdroid
           path: native-fdroid.sha256
 
+      # What a mismatch is traced with: ffmpeg's resolved configuration and the libraries.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: details-fdroid
+          retention-days: 7
+          path: |
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/config.h
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/ffbuild/config.mak
+            /tmp/hortay-native/ffmpeg/fbld-arm64-v8a/ffbuild/config.log
+            elsewhere/dev.lyo.hortay/libwebm/src/main/jniLibs/arm64-v8a/*.a
+
   compare:
     needs: [runner, fdroid]
     runs-on: ubuntu-latest
@@ -121,6 +143,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: native-*
           merge-multiple: true
       - name: Compare
         run: |
