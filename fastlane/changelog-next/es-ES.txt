@@ -1,6 +1,6 @@
 • Lee canales públicos sin unirte: sus publicaciones aparecen en tu feed Todo
+• El audio, los mensajes de voz y los videomensajes siguen sonando en segundo plano, con controles en la pantalla de bloqueo
 • Mantén pulsada una publicación para centrarte en ella mientras eliges una acción
 • Comparte cualquier publicación como imagen
 • Modo invitado: la búsqueda de canales encuentra resultados mientras escribes y los comentarios se actualizan en vivo
 • Una nota de «Novedades» como esta tras cada actualización
-• Bordes de vídeo más limpios y menos pausas al cargar el feed tras iniciar sesión

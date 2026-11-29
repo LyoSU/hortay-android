@@ -1,6 +1,6 @@
 • Herkese açık kanalları katılmadan okuyun: gönderileri Tümü akışında görünür
+• Ses dosyaları, sesli ve görüntülü mesajlar arka planda çalmaya devam eder; kilit ekranında kontroller
 • Bir eylem seçerken odaklanmak için gönderiye basılı tutun
 • Herhangi bir gönderiyi görsel olarak paylaşın
 • Misafir modu: kanal araması siz yazarken sonuç bulur, yorumlar canlı güncellenir
 • Her güncellemeden sonra bunun gibi bir “Yenilikler” notu
-• Daha temiz video kenarları ve oturum açtıktan sonra akış yüklenirken daha az bekleme

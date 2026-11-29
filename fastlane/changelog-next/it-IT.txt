@@ -1,6 +1,6 @@
 • Leggi i canali pubblici senza iscriverti: i loro post compaiono nel feed Tutti
+• Audio, messaggi vocali e videomessaggi continuano in background, con i controlli nella schermata di blocco
 • Tieni premuto un post per concentrarti su di esso mentre scegli un’azione
 • Condividi qualsiasi post come immagine
 • Modalità ospite: la ricerca dei canali trova risultati mentre scrivi e i commenti si aggiornano dal vivo
 • Una nota «Novità» come questa dopo ogni aggiornamento
-• Bordi dei video più puliti e meno pause mentre il feed si carica dopo l’accesso

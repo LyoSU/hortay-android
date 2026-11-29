@@ -1,6 +1,6 @@
 • Czytaj kanały publiczne bez dołączania: ich posty pojawiają się w kanale „Wszystko”
+• Audio, wiadomości głosowe i wideowiadomości grają dalej w tle, ze sterowaniem na ekranie blokady
 • Przytrzymaj post, by skupić się na nim, gdy wybierasz akcję
 • Udostępniaj dowolny post jako obraz
 • Tryb gościa: wyszukiwarka kanałów znajduje wyniki już podczas pisania, a komentarze odświeżają się na żywo
 • Po każdej aktualizacji taka notka „Co nowego”
-• Czystsze krawędzie wideo i mniej przerw podczas ładowania kanału po zalogowaniu

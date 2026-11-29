@@ -1,6 +1,6 @@
 • Baca kanal publik tanpa bergabung: postingannya muncul di feed Semua
+• Audio, pesan suara, dan pesan video tetap diputar di latar belakang, dengan kontrol di layar kunci
 • Tekan lama postingan untuk fokus padanya saat memilih tindakan
 • Bagikan postingan apa pun sebagai gambar
 • Mode tamu: pencarian kanal menemukan hasil saat kamu mengetik, dan komentar diperbarui langsung
 • Catatan “Yang baru” seperti ini setelah setiap pembaruan
-• Tepi video lebih rapi dan lebih sedikit jeda saat feed dimuat setelah masuk

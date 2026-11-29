@@ -1,6 +1,6 @@
 • Leia canais públicos sem entrar neles: os posts aparecem no seu feed Todos
+• Áudios, mensagens de voz e de vídeo continuam tocando em segundo plano, com controles na tela de bloqueio
 • Toque e segure um post para focar nele enquanto escolhe uma ação
 • Compartilhe qualquer post como imagem
 • Modo visitante: a busca de canais encontra resultados enquanto você digita, e os comentários se atualizam ao vivo
 • Uma nota de “Novidades” como esta após cada atualização
-• Bordas de vídeo mais limpas e menos pausas no carregamento do feed após o login
