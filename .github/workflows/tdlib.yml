@@ -1,12 +1,10 @@
-# TDLib bump — build TDLib on a native x86_64 runner (no Rosetta → ~30 min, vs
-# hours emulated on Apple Silicon) and open a PR with the regenerated pin. This is
-# how TDLib / OpenSSL / NDK are refreshed without a local build.
+# TDLib bump — move the pin (scripts/bump-tdlib.sh), build it the way every other job
+# does (the setup-tdlib composite, which also warms the cache the follow-up runs read),
+# smoke-compile :app and open a PR. This is how TDLib / OpenSSL / NDK are refreshed
+# without a local build.
 #
 # The native libs + bindings are gitignored (see libtdlib/.gitignore) — the only
-# tracked artifact is scripts/tdlib-version.txt. So the PR commits just that file;
-# every CI/release/beta run then rebuilds the libs from the pin on a cache miss.
-# This job also warms that cache (arm64-v8a, stripped) so the follow-up runs are
-# instant, and smoke-compiles :app so the PR is pre-validated.
+# tracked artifact is scripts/tdlib-version.txt, so the PR commits just that file.
 name: TDLib bump
 
 on:
@@ -54,7 +52,7 @@ jobs:
           set -euo pipefail
           ref="$IN_REF"
           [ -n "$ref" ] || ref=$(grep '^TDLIB_SHA=' scripts/tdlib-version.txt | cut -d= -f2)
-          # Strict allowlists — these feed a shell script + docker build-args.
+          # Strict allowlists — these feed a shell script and the pin file.
           # Whole-string bash matches: `printf | grep -E '^…$'` is line-based and let a
           # multi-line input through if any one line matched — and the value is then
           # written to GITHUB_OUTPUT, where an extra line forges another output.
@@ -78,25 +76,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Build TDLib (native, arm64-v8a)
+      - name: Move the pin
         env:
-          ABIS: arm64-v8a
-          KEEP_DEBUG: "0"
           OPENSSL_VERSION: ${{ steps.in.outputs.openssl }}
           ANDROID_NDK_VERSION: ${{ steps.in.outputs.ndk }}
           TDLIB_REF: ${{ steps.in.outputs.ref }}
-        run: |
-          set -euo pipefail
-          echo "::group::TDLib build ($TDLIB_REF, $OPENSSL_VERSION, NDK $ANDROID_NDK_VERSION)"
-          ./scripts/update-tdlib.sh "$TDLIB_REF"
-          echo "::endgroup::"
-          echo "--- regenerated scripts/tdlib-version.txt ---"
-          cat scripts/tdlib-version.txt
+        run: ./scripts/bump-tdlib.sh "$TDLIB_REF"
 
-      # Warm the pipeline cache the follow-up ci/release/beta runs read, under the exact
-      # key the setup-tdlib composite computes. Releases ship the reproducible host build
-      # (the one F-Droid compares against), not the Docker one above, so build that here.
-      - name: Warm the CI cache
+      # Builds the new pin and saves it under the key ci/release/beta compute.
+      - name: Build TDLib
         uses: ./.github/actions/setup-tdlib
         with:
           abis: arm64-v8a
@@ -131,4 +119,4 @@ jobs:
             --base main \
             --head "$branch" \
             --title "chore(tdlib): bump to ${short} (${OPENSSL}, NDK ${NDK})" \
-            --body "Automated by the \`TDLib bump\` workflow. Built natively on an x86_64 runner and smoke-compiled against \`:app\`. Only \`scripts/tdlib-version.txt\` changes — the native libs are gitignored and rebuilt from this pin on the first CI run (cache already warmed by this job)."
+            --body "Automated by the \`TDLib bump\` workflow. Built with \`scripts/build-tdlib-host.sh\` and smoke-compiled against \`:app\`. Only \`scripts/tdlib-version.txt\` changes — the native libs are gitignored and rebuilt from this pin on the first CI run (cache already warmed by this job)."

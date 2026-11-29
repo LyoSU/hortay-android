@@ -26,7 +26,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Backstop against a runaway build (Docker TDLib) or a hung test — runTest's
+    # Backstop against a runaway build (TDLib on a cache miss) or a hung test — runTest's
     # own 60 s timeout normally fires first, this just caps the worst case.
     timeout-minutes: 75
     steps:

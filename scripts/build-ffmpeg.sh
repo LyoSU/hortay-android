@@ -5,7 +5,7 @@
 # yuva420p (ffmpeg's native vp9 decoder drops it -> opaque square). So we must build libvpx and
 # enable ffmpeg's libvpx_vp9 decoder.
 #
-# Builds on the HOST via the Android NDK (no Docker): the official NDK ships host-native
+# Builds on the HOST via the Android NDK: the official NDK ships host-native
 # toolchains only, so a host cross-compile avoids the qemu emulation a Linux-x86_64 NDK needs in
 # an arm64 container. Output: static .a in libwebm/src/main/jniLibs/<abi>/ + headers in
 # libwebm/src/main/cpp/include-<abi>/ (both gitignored). Pins written to ffmpeg-version.txt.

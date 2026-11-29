@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 #
-# Build the pinned TDLib (scripts/tdlib-version.txt) on the HOST — no Docker — and install it
-# into :libtdlib, exactly where scripts/update-tdlib.sh puts it. For build servers that compile
-# everything from source and can't run containers: F-Droid (scripts/fdroid/dev.lyo.hortay.yml)
-# and anyone reproducing a release.
+# Build the pinned TDLib (scripts/tdlib-version.txt) and install it into :libtdlib. The one
+# TDLib build: local development, CI (.github/actions/setup-tdlib) and F-Droid
+# (scripts/fdroid/dev.lyo.hortay.yml) all run it. scripts/bump-tdlib.sh moves the pin.
 #
 #   ANDROID_NDK_HOME=/path/to/ndk/27.2.12479018 ./scripts/build-tdlib-host.sh [TD_SOURCE_DIR]
 #
@@ -98,9 +97,9 @@ if [ "$openssl_done" = 0 ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# TDLib — the same parallel per-ABI script the Docker builder runs.
+# TDLib — upstream build-tdlib.sh, reworked to build the ABIs in parallel.
 log "Building TDLib"
-cp "$ROOT/scripts/tdlib-builder/build-tdlib-parallel.sh" "$ANDROID_DIR/build-tdlib-parallel.sh"
+cp "$ROOT/scripts/build-tdlib-parallel.sh" "$ANDROID_DIR/build-tdlib-parallel.sh"
 chmod +x "$ANDROID_DIR/build-tdlib-parallel.sh"
 ( cd "$ANDROID_DIR" && ABIS="$ABIS" ./build-tdlib-parallel.sh "$SDK" "$NDK_VERSION" "$OPENSSL_DIR" c++_static )
 
@@ -108,7 +107,7 @@ ZIP="$ANDROID_DIR/tdlib/tdlib.zip"
 [ -f "$ZIP" ] || die "tdlib.zip missing after the build"
 
 # ---------------------------------------------------------------------------
-# Install into :libtdlib (same layout as scripts/update-tdlib.sh).
+# Install into :libtdlib.
 EXTRACT="$WORK/extracted"
 rm -rf "$EXTRACT"; mkdir -p "$EXTRACT"
 unzip -qq "$ZIP" -d "$EXTRACT"

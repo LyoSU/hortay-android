@@ -16,7 +16,7 @@ on:
       - scripts/build-tdlib-host.sh
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
-      - scripts/tdlib-builder/build-tdlib-parallel.sh
+      - scripts/build-tdlib-parallel.sh
       - scripts/native-hashes.sh
       - .github/workflows/native-repro.yml
   pull_request:
@@ -24,7 +24,7 @@ on:
       - scripts/build-tdlib-host.sh
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
-      - scripts/tdlib-builder/build-tdlib-parallel.sh
+      - scripts/build-tdlib-parallel.sh
       - scripts/native-hashes.sh
       - .github/workflows/native-repro.yml
 

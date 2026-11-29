@@ -6,13 +6,6 @@ description: >
   and :app cannot compile without them, so every job that touches :app needs this.
   Cache misses only on a TDLib bump or a build-recipe change.
 
-  Built stripped (KEEP_DEBUG=0): the unstripped overlay is deliberately NOT staged.
-  Under AGP 9.3 the two jniLibs srcDirs (:libtdlib src/main/jniLibs +
-  build/tdlib-unstripped) with the same libtdjni.so trip MergeSourceSetFolders
-  "Duplicate resources" instead of the old last-srcDir-wins override. Packaging FULL
-  native symbols into the release AAB needs that overlay reworked to a single srcDir
-  first; until then releases ship without rich libtdjni.so symbolication.
-
 inputs:
   abis:
     description: Space-separated ABI list to unpack (arm64-v8a is the release ABI).
@@ -33,7 +26,7 @@ runs:
         # Keyed on the pin AND the build recipe — a script change that alters the
         # output (compiler flags, ABI logic, paths) must invalidate the cache, not just
         # a version bump. (v4: host build from a fixed path, reproducible.)
-        key: tdlib-v4-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/build-tdlib-host.sh', 'scripts/tdlib-builder/build-tdlib-parallel.sh') }}
+        key: tdlib-v4-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/build-tdlib-host.sh', 'scripts/build-tdlib-parallel.sh') }}
 
     - name: Build TDLib (cache miss only)
       if: steps.restore.outputs.cache-hit != 'true'

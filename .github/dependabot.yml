@@ -6,8 +6,8 @@
 #
 # NOTE: the version catalog (gradle/libs.versions.toml) is the source of truth for
 # most versions; Dependabot's gradle ecosystem understands version catalogs and
-# opens PRs against it. A few entries are still declared inline in build.gradle.kts
-# under the Docker-built :libtdlib — those are not Dependabot-managed.
+# opens PRs against it. TDLib itself is pinned in scripts/tdlib-version.txt and bumped
+# by the TDLib bump workflow, not by Dependabot.
 version: 2
 updates:
   - package-ecosystem: "gradle"
@@ -44,15 +44,6 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/playstore"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: "docker"
-    # TDLib builder image (ubuntu base). Pinned base image bumps arrive as PRs.
-    directory: "/scripts/tdlib-builder"
     schedule:
       interval: "weekly"
     cooldown:
