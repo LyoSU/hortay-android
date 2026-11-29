@@ -24,15 +24,19 @@ find_ndk() {
 NDK="$(find_ndk)"
 [ -n "$NDK" ] && [ -d "$NDK" ] || { echo "ERROR: Android NDK not found. Install: sdkmanager \"ndk;27.2.12479018\""; exit 1; }
 case "$(uname -s)" in Darwin) HOST_TAG=darwin-x86_64 ;; Linux) HOST_TAG=linux-x86_64 ;; *) echo "unsupported host"; exit 1 ;; esac
-TOOL="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
-[ -x "$TOOL/clang" ] || { echo "ERROR: NDK toolchain missing at $TOOL"; exit 1; }
 NPROC="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
 echo "Using NDK: $NDK ($HOST_TAG)"
 
 # Sources live in build/ffmpeg-src/ (cloned here, or copied there by the F-Droid recipe from
-# its srclibs). The build itself runs from a fixed absolute directory outside the checkout:
-# libvpx embeds its configure line (with --prefix) in the library, so the path must be the
+# its srclibs). The build itself runs from a fixed absolute directory outside the checkout,
+# and reaches the NDK through a fixed symlink: libvpx and ffmpeg embed their configure line
+# (--prefix, --cc and the other tool paths) in the libraries, so every path in it must be the
 # same on every machine for F-Droid's build to match the release byte for byte.
+NDK_LINK="/tmp/hortay-native/ndk"
+mkdir -p "$(dirname "$NDK_LINK")"
+ln -sfn "$NDK" "$NDK_LINK"
+TOOL="$NDK_LINK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
+[ -x "$TOOL/clang" ] || { echo "ERROR: NDK toolchain missing at $TOOL"; exit 1; }
 SRC="$ROOT/build/ffmpeg-src"
 mkdir -p "$SRC"
 [ -d "$SRC/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$SRC/libvpx"
