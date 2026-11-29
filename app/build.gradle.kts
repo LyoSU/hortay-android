@@ -101,12 +101,18 @@ android {
     // to strip the merged native libs, does not find it ("missing strip tool ...
     // Packaging it as is") and ships libhortaywebm.so with ~7 MB of debug sections.
     ndkVersion = "27.2.12479018"
-    // compileSdk = 37 is forced by the Compose UI line pulled in transitively by
-    // material3 1.5.0-rc01 (pinned in libs.versions.toml for M3 Expressive). targetSdk
-    // stays at 36 — runtime behaviour we tested + Play certified — bumping just the
-    // compile-time API surface is the canonical Google-recommended way to opt into a
-    // new compose track without flipping app behaviour at runtime.
-    compileSdk = 37
+    // compileSdk 37.2 is forced by the Compose UI line in the Compose BOM: Compose 1.13
+    // (BOM 2026.11.01, with material3 1.5.0 pinned in libs.versions.toml for M3
+    // Expressive) declares minCompileSdk 37.2 in its AAR metadata, so
+    // checkDebugAarMetadata fails on 37.0. targetSdk stays at 36 — runtime behaviour we
+    // tested + Play certified — bumping just the compile-time API surface is the
+    // canonical Google-recommended way to opt into a new compose track without flipping
+    // app behaviour at runtime. Only :app consumes Compose; the library modules stay on 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "dev.lyo.hortay"
