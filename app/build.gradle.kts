@@ -462,8 +462,13 @@ androidComponents {
         // notes and the update manifest (scripts/release/make-update-manifest.py). Beta and debug
         // builds sit between releases, so they show the draft for the next one.
         val whatsNew = tasks.register<WhatsNewAssetsTask>("generate${variant.name.replaceFirstChar { it.uppercase() }}WhatsNew") {
-            metadataDir.set(rootProject.layout.projectDirectory.dir("fastlane/metadata/android"))
-            draftDir.set(rootProject.layout.projectDirectory.dir("fastlane/changelog-next"))
+            // Set only when present: a release commit has moved every draft out, so
+            // fastlane/changelog-next/ no longer exists, and Gradle rejects a missing
+            // @InputDirectory even when it is @Optional.
+            rootProject.layout.projectDirectory.dir("fastlane/metadata/android")
+                .takeIf { it.asFile.isDirectory }?.let { metadataDir.set(it) }
+            rootProject.layout.projectDirectory.dir("fastlane/changelog-next")
+                .takeIf { it.asFile.isDirectory }?.let { draftDir.set(it) }
             versionCode.set(if (isBeta || isRelease) gitCommitCount else 0)
             preferDraft.set(!isRelease)
         }
