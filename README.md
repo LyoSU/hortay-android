@@ -133,7 +133,7 @@ Signing keys and Telegram credentials live in repository secrets (`KEYSTORE_BASE
 
 ## Stack
 
-AGP 9.5.1 · Gradle 9.8.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.09.00 · Material 3 1.5.0-rc01 · minSdk 26 / targetSdk 36 · TDLib pinned in `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
+AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib pinned in `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
 
 Single Activity, Compose only, four modules: `:app`, `:libtdlib` (vendored TDLib JNI), `:libwebm` (a minimal ffmpeg build that decodes transparent WebM stickers), `:baselineprofile`. Dependency injection is done by hand in `AppGraph`. No Hilt, no Retrofit, no Firebase.
 

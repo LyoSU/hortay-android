@@ -128,7 +128,7 @@ Gradle wrapper лежить у репозиторії. Обидві нативн
 
 ## Стек
 
-AGP 9.5.1 · Gradle 9.8.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.09.00 · Material 3 1.5.0-rc01 · minSdk 26 / targetSdk 36 · TDLib зафіксована в `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
+AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib зафіксована в `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
 
 Одна Activity, тільки Compose, чотири модулі: `:app`, `:libtdlib` (JNI-обгортка TDLib), `:libwebm` (мінімальна збірка ffmpeg, що декодує прозорі WebM-стікери), `:baselineprofile`. Залежності збираються вручну в `AppGraph`. Без Hilt, без Retrofit, без Firebase.
 
