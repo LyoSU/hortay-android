@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-11-29
+
 ### Added
 - The APK from GitHub updates itself: a new version opens a sheet with its changelog in your language when the app starts (never over a post you came back to, and once more a week later if you chose Later), the download runs in the app with a progress ring, and the file is checked against the developer's signature before Android installs it. On Wi-Fi the update downloads ahead, so installing is one tap; a broken-off download resumes where it stopped. After the swap a quiet “Hortay updated — tap to open” notification brings you back. Settings shows an “Update Hortay” card until you install or skip it, and About can check on demand or stop checking.
 - After an update, a short “What's new” sheet lists the changes once; About → What's new opens it again.
