@@ -1,147 +1,243 @@
 /*
  * Hortay — Play Store screenshot styles.
- * Canvas: 1080×1920 (Google Play phone screenshot, 9:16).
- * Design: Material 3 Expressive lavender + bold typography.
+ * Phone screenshots: 1080×1920 (9:16). Feature graphic: 1024×500.
+ *
+ * Two canvases, picked per screen in screens.json (`canvas`):
+ *   light — lavender wash, ink text (screens showing the app's light theme)
+ *   dark  — deep slate-indigo, light text (screens showing the dark theme)
+ * Both carry the brand periwinkle (app Seed #5A5BA8 / dark primary #C2C0FF).
+ * Never Telegram blue, never the Telegram logo.
+ *
+ * Geometry that layout.js reads lives in the custom properties below, so the
+ * script and the stylesheet can't drift apart.
  */
 
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('fonts/plus_jakarta_sans_variable.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: block;
+}
+
 :root {
-  --ink:        #1A1330;
-  --ink-soft:   rgba(26, 19, 48, 0.62);
-  --grad-from:  #ECE6FB;
-  --grad-to:    #C9BEF0;
-  --accent:     #7E6BD9;
-  --accent-glow: rgba(126, 107, 217, 0.42);
-  --frame:      #14102A;
-  --frame-edge: rgba(255, 255, 255, 0.06);
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --brand: #5A5BA8;
+  --brand-soft: #8C8DE0;
+  --frame: #0E0D16;
+}
+
+.canvas-light {
+  --bg-from: #F4F2FF;
+  --bg-to: #D6D3F8;
+  --ink: #17152E;
+  --ink-soft: rgba(23, 21, 46, 0.64);
+  --accent: #5A5BA8;
+  --glow: rgba(110, 111, 214, 0.40);
+  --wash: rgba(255, 255, 255, 0.70);
+  --phone-shadow:
+    0 90px 160px rgba(38, 30, 110, 0.30),
+    0 30px 60px rgba(38, 30, 110, 0.20);
+  --phone-rim: rgba(255, 255, 255, 0.10);
+  --loupe-shadow:
+    0 44px 80px rgba(38, 30, 110, 0.30),
+    0 12px 28px rgba(38, 30, 110, 0.18),
+    0 0 0 1.5px rgba(90, 91, 168, 0.22);
+  --grain: 0.05;
+}
+
+.canvas-dark {
+  --bg-from: #1B1A3A;
+  --bg-to: #0C0B1C;
+  --ink: #F2F0FF;
+  --ink-soft: rgba(226, 223, 248, 0.70);
+  --accent: #C2C0FF;
+  --glow: rgba(110, 111, 214, 0.50);
+  --wash: rgba(140, 141, 224, 0.16);
+  --phone-shadow:
+    0 90px 160px rgba(0, 0, 0, 0.55),
+    0 30px 60px rgba(0, 0, 0, 0.40);
+  --phone-rim: rgba(194, 192, 255, 0.30);
+  --loupe-shadow:
+    0 44px 90px rgba(0, 0, 0, 0.55),
+    0 12px 28px rgba(0, 0, 0, 0.35),
+    0 0 0 1.5px rgba(194, 192, 255, 0.30);
+  --grain: 0.07;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body {
-  width: 1080px;
-  height: 1920px;
-}
-
 body {
-  font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: linear-gradient(165deg, var(--grad-from) 0%, var(--grad-to) 100%);
+  font-family: var(--font);
+  background: var(--bg-to);
   color: var(--ink);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-.canvas {
-  position: relative;
-  width: 1080px;
-  height: 1920px;
-  padding: 140px 96px 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
+/* ---------- Shared decoration ---------- */
 
-/* Soft accent halo behind the phone. */
-.glow {
+.wash, .glow, .grain {
   position: absolute;
-  width: 980px;
-  height: 980px;
-  bottom: -120px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side, var(--accent-glow), transparent 72%);
-  filter: blur(28px);
-  z-index: 0;
   pointer-events: none;
+  z-index: 0;
 }
 
-/* Subtle film grain to kill flat-gradient banding on Play Store JPEG re-encode. */
-.grain {
-  position: absolute;
+.wash {
   inset: 0;
-  z-index: 0;
-  opacity: 0.06;
+  background: radial-gradient(120% 70% at 0% 0%, var(--wash), transparent 60%);
+}
+
+.glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent 75%);
+  filter: blur(30px);
+}
+
+/* Film grain: kills gradient banding after Play's JPEG re-encode. */
+.grain {
+  inset: 0;
+  opacity: var(--grain);
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  pointer-events: none;
 }
 
-.text {
-  position: relative;
-  z-index: 2;
-  max-width: 880px;
-}
-
-.title {
-  font-size: 108px;
-  font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  font-feature-settings: "ss01", "cv11";
-}
-
-.divider {
-  display: block;
-  width: 88px;
-  height: 5px;
-  background: var(--accent);
-  border-radius: 3px;
-  margin: 36px 0 30px;
-}
-
-.subtitle {
-  font-size: 38px;
-  font-weight: 400;
-  line-height: 1.32;
-  color: var(--ink-soft);
-  letter-spacing: -0.005em;
-  max-width: 760px;
-}
-
-/* Phone — closed-bezel modern Android look, intentionally device-neutral. */
-.phone-wrap {
-  position: relative;
-  z-index: 1;
-  margin-top: auto;
-  margin-bottom: -180px;
-  display: flex;
-  justify-content: center;
-}
+/* ---------- Phone frame (device-neutral, punch-hole Android) ----------
+ * Width-driven: the screenshot scales to the screen width and keeps its own
+ * aspect ratio, so 1080×2340 captures (or anything else) never distort.
+ * The frame bleeds off the bottom of the canvas; `crop` in screens.json picks
+ * which part of a tall capture sits in the window. */
 
 .phone {
-  width: 720px;
+  position: absolute;
+  z-index: 1;
   background: var(--frame);
-  border-radius: 68px;
-  padding: 16px;
-  box-shadow:
-    0 80px 140px rgba(30, 15, 80, 0.35),
-    0 28px 56px rgba(30, 15, 80, 0.22),
-    inset 0 0 0 1.5px var(--frame-edge);
+  padding: var(--bezel);
+  border-radius: var(--phone-radius);
+  box-shadow: var(--phone-shadow), inset 0 0 0 2px var(--phone-rim);
 }
 
 .phone-screen {
   position: relative;
-  background: #0b0820;
-  border-radius: 52px;
+  height: 100%;
   overflow: hidden;
-  /* Phone-screen aspect is enforced by image natural ratio.
-     Screenshots come from a real device (~1080×~2340 px) so this stays correct. */
+  border-radius: calc(var(--phone-radius) - var(--bezel));
+  background: #FCFAFF;
 }
 
-.phone-screen img {
-  display: block;
+.shot-img {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
   height: auto;
-  border-radius: 52px;
+  display: block;
 }
 
-/* Per-screen tweaks: reserved hook (data-screen) for future divergence. */
-.canvas[data-screen="02-storage"] .divider { background: #B07BD9; }
-.canvas[data-screen="03-formats"] .divider { background: #6B89E0; }
-.canvas[data-screen="04-comments"] .divider { background: #E0A86B; }
+.camera {
+  position: absolute;
+  top: var(--camera-top);
+  left: 50%;
+  width: var(--camera-size);
+  height: var(--camera-size);
+  margin-left: calc(var(--camera-size) / -2);
+  border-radius: 50%;
+  background: #050409;
+  box-shadow: inset 0 0 0 3px #15131F;
+  display: none;
+}
+.phone.with-camera .camera { display: block; }
 
-/* ---------- Feature graphic (1024×500, Play Store store-listing banner) ---------- */
+/* ---------- Phone screenshot (1080×1920) ---------- */
+
+body.shot {
+  width: 1080px;
+  height: 1920px;
+}
+
+.shot .canvas {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: linear-gradient(168deg, var(--bg-from) 0%, var(--bg-to) 100%);
+
+  /* Read by layout.js. */
+  --pad-top: 124px;
+  --pad-x: 92px;
+  --phone-top: 612px;
+  --phone-width: 784px;
+  --text-gap: 56px;      /* minimum air between caption and frame */
+  --bezel: 14px;
+  --phone-radius: 76px;
+  --camera-top: 26px;
+  --camera-size: 30px;
+}
+
+.shot .glow {
+  width: 1300px;
+  height: 1300px;
+  left: 50%;
+  top: 760px;
+  transform: translateX(-50%);
+}
+
+.shot .text {
+  position: absolute;
+  z-index: 2;
+  top: var(--pad-top);
+  left: var(--pad-x);
+  right: var(--pad-x);
+}
+
+.shot .title {
+  font-size: 112px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.shot .subtitle {
+  margin-top: 34px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.26;
+  letter-spacing: -0.012em;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.shot .phone {
+  left: calc((1080px - var(--phone-width)) / 2);
+  top: var(--phone-top);
+  width: var(--phone-width);
+  height: calc(1920px - var(--phone-top) + 200px);
+}
+
+/* ---------- Loupe: an enlarged cutout of the screenshot ---------- */
+
+.loupe {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #FCFAFF;
+  box-shadow: var(--loupe-shadow);
+}
+
+.loupe img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+/* ---------- Feature graphic (1024×500) ----------
+ * Left ~46%: wordmark, headline, subtitle.
+ * Centre ~16% (x 471–635): deliberately empty — Play overlays the video
+ * play button there.
+ * Right ~38%: top of the phone frame with the hero capture. */
 
 body.feature {
   width: 1024px;
@@ -152,83 +248,79 @@ body.feature {
   position: relative;
   width: 1024px;
   height: 500px;
-  padding: 60px 80px;
-  display: flex;
-  align-items: center;
-  gap: 72px;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--grad-from) 0%, var(--grad-to) 100%);
+  background: linear-gradient(150deg, var(--bg-from) 0%, var(--bg-to) 100%);
+
+  --bezel: 9px;
+  --phone-radius: 46px;
+  --camera-top: 15px;
+  --camera-size: 17px;
 }
 
-.feature-glow {
-  position: absolute;
+.feature .glow {
   width: 760px;
   height: 760px;
-  bottom: -260px;
-  right: -200px;
-  background: radial-gradient(closest-side, var(--accent-glow), transparent 72%);
-  filter: blur(32px);
-  z-index: 0;
-  pointer-events: none;
-}
-
-.feature-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  pointer-events: none;
-}
-
-.feature-icon {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  width: 380px;
-  height: 380px;
-}
-
-.feature-icon img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: 88px;
-  box-shadow:
-    0 44px 88px rgba(30, 15, 80, 0.32),
-    0 18px 36px rgba(30, 15, 80, 0.20);
+  left: 460px;
+  top: 40px;
 }
 
 .feature-text {
-  position: relative;
+  position: absolute;
   z-index: 2;
-  flex: 1;
-  min-width: 0;
+  left: 64px;
+  top: 0;
+  bottom: 0;
+  width: 400px;           /* ends at x=464, before the 471 safe zone */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 6px;    /* optical centre: the cap height sits high */
 }
 
-.feature-title {
-  font-size: 88px;
-  font-weight: 600;
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wordmark img {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  box-shadow: 0 4px 12px rgba(38, 30, 110, 0.22);
+}
+
+.wordmark span {
+  font-family: 'Plus Jakarta Sans', var(--font);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  font-feature-settings: "ss01", "cv11";
 }
 
-.feature-divider {
-  display: block;
-  width: 80px;
-  height: 4px;
-  background: var(--accent);
-  border-radius: 2px;
-  margin: 26px 0 22px;
+.feature .title {
+  margin-top: 34px;
+  font-size: 66px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-wrap: balance;
 }
 
-.feature-subtitle {
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1.32;
+.feature .subtitle {
+  margin-top: 20px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--ink-soft);
-  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.feature .phone {
+  left: 680px;           /* centred in the right zone (635–1024) */
+  top: 52px;
+  width: 300px;
+  height: 560px;
 }

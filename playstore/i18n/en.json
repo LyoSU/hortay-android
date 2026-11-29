@@ -1,23 +1,26 @@
 {
-  "_review": "Draft. Newline in title = line break on the screen.",
-  "hero": {
-    "title": "Telegram channels,\nTwitter-style.",
-    "subtitle": "A clean feed — none of the chat noise"
+  "feed": {
+    "title": "All your channels,\none calm feed",
+    "subtitle": "Telegram channels as a feed, without chat noise"
   },
-  "storage": {
-    "title": "Keeps storage\nunder control.",
-    "subtitle": "Traffic and cache at a glance"
+  "quiet": {
+    "title": "No repost loops.\nNo post floods.",
+    "subtitle": "Duplicates collapse, bursts fold"
   },
-  "formats": {
-    "title": "Posts as\nwritten.",
-    "subtitle": "Quotes, infographics, reactions — shown as written"
+  "guest": {
+    "title": "Works without\nan account",
+    "subtitle": "Read public channels with no sign-in"
   },
   "comments": {
-    "title": "Discussions,\nnot avalanches.",
-    "subtitle": "Threaded comments instead of endless scroll"
+    "title": "Discussions,\nnot chat chaos",
+    "subtitle": "Threaded replies you can follow"
+  },
+  "hide": {
+    "title": "Mute for a day,\nstay subscribed",
+    "subtitle": "Snooze noisy channels, filter words"
   },
   "feature": {
     "title": "Channels as a feed.",
-    "subtitle": "An independent reader for Telegram channels."
+    "subtitle": "Independent reader for Telegram channels"
   }
 }

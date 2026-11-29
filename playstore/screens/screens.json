@@ -1,6 +1,45 @@
-[
-  { "id": "01-hero",     "key": "hero",     "photo": "01-hero.jpg",     "accent": "primary" },
-  { "id": "02-storage",  "key": "storage",  "photo": "02-storage.jpg",  "accent": "primary" },
-  { "id": "03-formats",  "key": "formats",  "photo": "03-formats.jpg",  "accent": "primary" },
-  { "id": "04-comments", "key": "comments", "photo": "04-comments.jpg", "accent": "primary" }
-]
+{
+  "screens": [
+    {
+      "id": "01-feed",
+      "key": "feed",
+      "photo": "01-hero.jpg",
+      "canvas": "light"
+    },
+    {
+      "id": "02-quiet",
+      "key": "quiet",
+      "photo": "03-formats.jpg",
+      "canvas": "light",
+      "crop": { "offset": 96 },
+      "loupe": { "rect": [96, 336, 480, 104], "zoom": 1.4 }
+    },
+    {
+      "id": "03-guest",
+      "key": "guest",
+      "photo": "01-hero.jpg",
+      "canvas": "dark",
+      "crop": { "offset": 160 }
+    },
+    {
+      "id": "04-comments",
+      "key": "comments",
+      "photo": "04-comments.jpg",
+      "canvas": "light",
+      "crop": { "offset": 120 },
+      "loupe": { "rect": [16, 256, 560, 160], "zoom": 1.4 }
+    },
+    {
+      "id": "05-hide",
+      "key": "hide",
+      "photo": "02-storage.jpg",
+      "canvas": "dark",
+      "crop": "top"
+    }
+  ],
+  "feature": {
+    "key": "feature",
+    "photo": "01-hero.jpg",
+    "crop": "top"
+  }
+}
