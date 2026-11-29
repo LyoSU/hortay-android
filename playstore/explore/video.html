@@ -1,0 +1,595 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hortay promo video</title>
+<!--
+  Promo video, one master timeline. build-video.mjs calls window.init(data, layout) once, then
+  window.seek(tMs) for every frame and screenshots it. Nothing here runs on wall time: no CSS
+  animations or transitions, no requestAnimationFrame. seek() rebuilds every animated property
+  from t (tracks are applied in start order, a later track overrides an earlier one), sets every
+  Lottie to the frame computed from t, and redraws the dissolve particles.
+  Content and components come from the store-art kit (fan-kit.css / fan-kit.js) and the same
+  data as the screenshots (a-fan.copy.json + demo manifests), so another language is a re-run.
+  Layouts: 'land' 1920×1080 and 'vert' 1080×1920 share the timeline; only the caption box and
+  the stage placement differ. The stage is the card stack in slot pixels (front card 960×1000).
+-->
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;800&family=Noto+Color+Emoji&family=Roboto:wght@500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="fan-kit.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+<style>
+body { width: auto; height: auto; background: #3C389E; }
+#cv { position: relative; overflow: hidden; background: #4A45C2; }
+#bg { position: absolute; inset: 0; background: linear-gradient(160deg, #5A55D6 0%, #4A45C2 50%, #3C389E 100%); }
+.blob { position: absolute; border-radius: 50%; }
+.vcap { position: absolute; color: #fff; }
+.vcap .ln { display: block; overflow: hidden; padding: 0.16em 0 0.2em; margin: -0.16em 0 -0.2em; }
+.vcap .li { display: inline-block; white-space: pre; font-family: 'Geologica', sans-serif; font-weight: 800; line-height: 1.0; letter-spacing: -0.042em; will-change: transform; }
+.vcap .csub { margin-top: 30px; font-family: 'Geologica', sans-serif; font-weight: 500; line-height: 1.25; letter-spacing: -0.012em; color: rgba(232, 230, 255, 0.85); text-wrap: balance; }
+.vcap .wm { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; font: 800 52px/1 'Jakarta', 'Roboto', sans-serif; letter-spacing: -0.02em; }
+.ibox { position: relative; overflow: hidden; border-radius: 23%; flex: none; box-shadow: 0 10px 28px rgba(14, 8, 64, 0.35); }
+.ibox img { position: absolute; }
+#stage { position: absolute; left: 0; top: 0; width: 960px; height: 1000px; transform-origin: 0 0; }
+#stage .leaf { left: 0; top: 0; width: 960px; height: 1000px; border-radius: 56px; }
+#stage .leaf.peri, #stage .leaf.orange { box-shadow: 0 30px 60px rgba(14, 8, 64, 0.28); }
+#stage .leaf.white { box-shadow: 0 50px 100px rgba(14, 8, 64, 0.40), 0 14px 28px rgba(14, 8, 64, 0.22); }
+.pg { position: absolute; inset: 0; overflow: hidden; }
+.pg > .hk { position: absolute; left: 0; top: 0; width: 960px; min-height: 1000px; }
+.row { overflow: hidden; }
+.stk2 { position: absolute; z-index: 36; }
+.stk2 .lw { position: absolute; inset: 0; filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 18px 20px rgba(14, 8, 64, 0.38)); }
+.lot { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.lot svg { overflow: visible; }
+.cloud { position: absolute; width: 120px; height: 120px; z-index: 30; }
+.cloud .av { width: 120px; height: 120px; box-shadow: 0 12px 26px rgba(14, 8, 64, 0.35), 0 0 0 5px #fff; }
+.callout { z-index: 40; }
+.chip .g { position: relative; }
+.chip .g .lot { pointer-events: none; }
+.field .typed { flex: 1; margin-left: calc(16 * var(--u)); font-size: calc(16 * var(--u)); line-height: calc(24 * var(--u)); color: var(--on); white-space: pre; }
+.field .caret { display: inline-block; width: calc(2 * var(--u)); height: calc(22 * var(--u)); background: var(--prim); vertical-align: middle; margin-left: 1px; }
+.sub .ic2 { position: absolute; }
+.sub { position: relative; }
+.ripple { position: absolute; border-radius: 50%; background: rgba(27, 27, 35, 0.10); pointer-events: none; }
+.scrim2 { position: absolute; inset: 0; background: #000; }
+.qh { position: absolute; inset: 0; background: rgba(90, 91, 168, 0.16); }
+#dust { position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none; }
+#end { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
+#end .wmk { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font: 800 96px/1 'Jakarta', 'Roboto', sans-serif; letter-spacing: -0.03em; }
+#end .tag { position: absolute; left: 0; right: 0; text-align: center; color: rgba(232, 230, 255, 0.9); font: 600 44px/1.2 'Geologica', sans-serif; letter-spacing: -0.015em; }
+#end .ln { display: block; overflow: hidden; padding: 0.16em 0 0.2em; margin: -0.16em 0 -0.2em; }
+#end .li { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="cv"></div>
+<script src="fan-kit.js"></script>
+<script>
+// ---------- virtual-clock animation engine ----------
+const tracks = [];
+const lotties = [];
+const touched = new Set();
+let state = new Map();
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+// One easing family: a cubic back-out with 5 % overshoot for arrivals, cubic in for exits,
+// cubic in-out for camera moves.
+const BO = (p) => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
+const CO = (p) => 1 - (1 - p) ** 3;
+const CI = (p) => p ** 3;
+const CIO = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+const LIN = (p) => p;
+function st(el) { let s = state.get(el); if (!s) { s = {}; state.set(el, s); } touched.add(el); return s; }
+/** A track: from `start` for `dur` ms, apply(easedProgress, t). Applied only once t >= start. */
+function tw(start, dur, apply, ease = LIN) { tracks.push({ start, dur, apply, ease, i: tracks.length }); }
+/** Animate transform/opacity/height props of el between two prop sets. */
+function A(el, start, dur, from, to, ease = BO) {
+  tw(start, dur, (p) => { const s = st(el); for (const k in to) s[k] = lerp(from[k] ?? DEF[k], to[k], p); }, ease);
+}
+/** Set props from the very start (initial state). */
+function S(el, props) { tw(-1e9, 0, () => Object.assign(st(el), props)); }
+const DEF = { x: 0, y: 0, s: 1, sx: 1, sy: 1, r: 0, o: 1 };
+function commit() {
+  for (const el of touched) {
+    const s = { ...DEF, ...state.get(el) };
+    el.style.transform = `translate(${s.x}px,${s.y}px) rotate(${s.r}deg) scale(${s.s * s.sx},${s.s * s.sy})`;
+    el.style.opacity = clamp(s.o);
+    // height / radius are only written while a track drives them; seeking back before that
+    // track clears them again, so any seek order renders the same frame
+    if (s.h != null) { el.style.height = Math.max(0, s.h) + 'px'; el.__h = 1; } else if (el.__h) el.style.height = '';
+    if (s.rad != null) { el.style.borderRadius = s.rad + 'px'; el.__rad = 1; } else if (el.__rad) el.style.borderRadius = '';
+  }
+}
+/** A Lottie that plays (looping) from `start`; before that it rests on frame 0. */
+function playLottie(anim, start, { loop = true, speed = 1 } = {}) { lotties.push({ anim, start, loop, speed }); }
+let dustFn = null;
+window.seek = function (t) {
+  state = new Map();
+  for (const tr of tracks) {
+    if (t < tr.start) continue;
+    const p = tr.dur > 0 ? clamp((t - tr.start) / tr.dur) : 1;
+    tr.apply(tr.ease(p), t);
+  }
+  commit();
+  for (const L of lotties) {
+    const total = L.anim.totalFrames;
+    let f = t < L.start ? 0 : ((t - L.start) / 1000) * L.anim.frameRate * L.speed;
+    f = L.loop ? f % total : Math.min(f, total - 1);
+    L.anim.goToAndStop(f, true);
+  }
+  if (dustFn) dustFn(t);
+};
+
+// ---------- builders ----------
+const $ = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+let CV, STAGE, LY;
+/** Loads a Lottie into `box` (px) and fits its frame-0 artwork into the box. */
+function lottieIn(parent, json, box, pad = 1.06) {
+  const el = document.createElement('div'); el.className = 'lot';
+  Object.assign(el.style, { width: box + 'px', height: box + 'px' });
+  parent.appendChild(el);
+  const anim = lottie.loadAnimation({ container: el, renderer: 'svg', loop: false, autoplay: false, animationData: JSON.parse(JSON.stringify(json)) });
+  anim.goToAndStop(0, true);
+  const svg = el.querySelector('svg');
+  const g = svg.querySelector('g');
+  const bb = g.getBBox();
+  const W = json.w, m = Math.max(bb.width, bb.height) * pad;
+  const S = W / m, u = box / W;
+  const tx = box / 2 - (bb.x + bb.width / 2) * u * S, ty = box / 2 - (bb.y + bb.height / 2) * u * S;
+  el.style.transform = `translate(${tx}px,${ty}px) scale(${S})`;
+  return anim;
+}
+/** First line of a post's text, trimmed to whole words (the video shows short excerpts). */
+function excerpt(p, max = 96) {
+  let s = (D.text[p.id] || p.text || '').split('\n')[0].trim();
+  const plain = s.replace(/<\/?b>/g, '');
+  if (plain.length <= max) return s;
+  const bold = s.startsWith('<b>');
+  let cut = plain.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  cut = end > 40 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' '));
+  return bold ? `<b>${cut}</b>` : cut;
+}
+function makeCaption(lines, sub, wm) {
+  const c = $(`<div class="vcap"></div>`);
+  if (wm) c.appendChild($(`<div class="wm"><div class="ibox" style="width:64px;height:64px">${iconImg(64)}</div><span>Hortay</span></div>`));
+  for (const l of lines) c.appendChild($(`<div class="ln"><span class="li">${esc(l)}</span></div>`));
+  if (sub) c.appendChild($(`<div class="csub">${esc(sub)}</div>`));
+  CV.appendChild(c);
+  return c;
+}
+/** The adaptive icon (master listing/icon.svg = res ic_launcher_*), cropped like the Play PNG. */
+function iconImg(box) { const k = box / 84; return `<img src="../listing/icon.svg" style="width:${108 * k}px;height:${108 * k}px;left:${-12 * k}px;top:${-12 * k}px">`; }
+function capIn(c, t0) {
+  const lis = [...c.querySelectorAll('.li')], sub = c.querySelector('.csub'), wm = c.querySelector('.wm');
+  // parked well below the clip so accents above the line box (й, ї, і) never peek in early
+  lis.forEach((li, i) => { const h = li.offsetHeight * 1.6; S(li, { y: h }); A(li, t0 + (wm ? 160 : 0) + i * 110, 720, { y: h }, { y: 0 }); });
+  if (wm) { S(wm, { o: 0 }); A(wm, t0, 600, { o: 0, y: 24 }, { o: 1, y: 0 }, CO); }
+  if (sub) { S(sub, { o: 0 }); A(sub, t0 + 300 + lis.length * 80, 600, { o: 0, y: 26 }, { o: 1, y: 0 }, CO); }
+}
+function capOut(c, t0) {
+  S(c, { o: 1 });
+  A(c, t0, 280, { o: 1, y: 0 }, { o: 0, y: -28 }, CI);
+}
+function page(html, u, bg, fixed) {
+  const pg = $(`<div class="pg"><div class="hk" style="--u:${u}px${bg ? ';background:' + bg : ''}${fixed ? ';height:1000px;overflow:hidden' : ''}">${html}</div></div>`);
+  document.getElementById('front').appendChild(pg);
+  return pg;
+}
+function pageSwap(out, inn, t0) {
+  if (out) A(out, t0, 380, { y: 0, o: 1 }, { y: -170, o: 0 }, CI);
+  if (inn) { S(inn, { o: 0, y: 170 }); A(inn, t0 + 300, 620, { y: 170, o: 0 }, { y: 0, o: 1 }, BO); }
+  // The stack breathes as the page changes: back cards leaf apart a little and settle.
+  breathe(t0);
+}
+let LEAVES;
+function breathe(t0) {
+  const [pe, or] = LEAVES;
+  A(pe, t0, 380, { r: -8 }, { r: -12.5 }, CO); A(pe, t0 + 380, 700, { r: -12.5 }, { r: -8 }, BO);
+  A(or, t0 + 40, 380, { r: -4 }, { r: -6.5 }, CO); A(or, t0 + 420, 700, { r: -6.5 }, { r: -4 }, BO);
+}
+/** A sticker on a top corner of the stack: size in stage px, bite = overlap into the card. */
+function sticker(name, side, tIn, tOut, { size = 230, bite = 34, rot = 7 } = {}) {
+  const el = $(`<div class="stk2" style="width:${size}px;height:${size}px"><div class="lw"></div></div>`);
+  STAGE.appendChild(el);
+  const anim = lottieIn(el.firstChild, D.lottie.stickers[name], size, 1.0);
+  const x = side === 'right' ? 960 - size * 0.62 : -size * 0.38, y = -size + bite;
+  const r = side === 'right' ? rot : -rot;
+  S(el, { x, y, o: 0, s: 0.2, r: r * 3 });
+  A(el, tIn, 700, { x, y: y + 60, o: 0, s: 0.2, r: r * 3 }, { x, y, o: 1, s: 1, r }, BO);
+  if (tOut) A(el, tOut, 320, { x, y, o: 1, s: 1, r }, { x, y: y + 30, o: 0, s: 0.3, r }, CI);
+  playLottie(anim, tIn);
+  return { el, x, y, r };
+}
+function rowWrap(article) {
+  const w = document.createElement('div'); w.className = 'row';
+  article.parentNode.insertBefore(w, article); w.appendChild(article);
+  return w;
+}
+function wrapEl(el) { const w = document.createElement('div'); w.className = 'row'; el.parentNode.insertBefore(w, el); w.appendChild(el); return w; }
+function chipCount(chipEl) {
+  const last = chipEl.lastChild;
+  if (last.nodeType === 3) { const s = document.createElement('span'); s.textContent = last.textContent; chipEl.replaceChild(s, last); return s; }
+  return last;
+}
+function rollCount(el, start, dur, a, b) { tw(-1e9, 0, () => { el.textContent = fmt(a); }); tw(start, dur, (p) => { el.textContent = fmt(Math.round(lerp(a, b, p))); }, CO); }
+function badge(text, dir) {
+  const c = $(`<div class="callout ${dir}">${icon('dynamic_feed', '')}${text.split('→').map(esc).join('<svg class="arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>')}</div>`);
+  STAGE.appendChild(c);
+  return c;
+}
+
+window.init = async function (data, layout) {
+  D = data; LY = layout;
+  const PS = D.postsById;
+  const land = layout === 'land';
+  const W = land ? 1920 : 1080, H = land ? 1080 : 1920;
+  CV = document.getElementById('cv');
+  Object.assign(CV.style, { width: W + 'px', height: H + 'px' });
+  document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+  CV.innerHTML = `<div id="bg"></div>`;
+  // Slow drifting light: three large soft shapes on the indigo field.
+  const bg = document.getElementById('bg');
+  const blobs = [['rgba(158,154,242,0.55)', 1.15], ['rgba(255,126,71,0.16)', 0.8], ['rgba(110,104,240,0.5)', 1.0]].map(([c, k]) => {
+    const b = $(`<div class="blob" style="width:${1300 * k}px;height:${1300 * k}px;background:radial-gradient(circle, ${c}, transparent 66%)"></div>`); bg.appendChild(b); return b;
+  });
+  tw(-1e9, 0, (p, t) => {
+    const s = t / 1000;
+    const pos = [[0.72 + 0.08 * Math.sin(s * 0.35), 0.62 + 0.10 * Math.cos(s * 0.28)], [0.18 + 0.10 * Math.cos(s * 0.31), 0.85 + 0.06 * Math.sin(s * 0.4)], [0.35 + 0.12 * Math.sin(s * 0.22 + 2), 0.12 + 0.08 * Math.cos(s * 0.3)]];
+    blobs.forEach((b, i) => { const o = st(b); o.x = pos[i][0] * W - b.offsetWidth / 2; o.y = pos[i][1] * H - b.offsetHeight / 2; });
+  });
+
+  // ---------- stage ----------
+  const SG = land ? { x: 1112, y: 190, k: 0.7 } : { x: 108, y: 790, k: 0.9 };
+  STAGE = $(`<div id="stage"></div>`); CV.appendChild(STAGE);
+  S(STAGE, { x: SG.x, y: SG.y, s: SG.k });
+  const pe = $(`<div class="leaf peri"></div>`), or = $(`<div class="leaf orange"></div>`), fr = $(`<div class="leaf white" id="front"></div>`);
+  STAGE.append(pe, or, fr);
+  LEAVES = [pe, or, fr];
+
+  // ---------- captions ----------
+  const capW = land ? 860 : 904;
+  const caps = [makeCaption(D.copy.feature.title.split('\n'), D.copy.feature.subtitle, true), ...D.copy.slots.map((s) => makeCaption(s.title.split('\n'), s.subtitle))];
+  let size = land ? 104 : 116;
+  const subSize = land ? 36 : 40;
+  for (; size > 64; size -= 2) {
+    caps.forEach((c) => { c.querySelectorAll('.li').forEach((l) => (l.style.fontSize = size + 'px')); c.querySelector('.csub').style.fontSize = subSize + 'px'; c.style.width = capW + 'px'; });
+    if (caps.every((c) => [...c.querySelectorAll('.li')].every((l) => l.offsetWidth <= capW))) break;
+  }
+  caps.forEach((c) => {
+    c.style.left = (land ? 130 : 88) + 'px';
+    c.style.top = (land ? Math.round((H - c.offsetHeight) / 2) : 150) + 'px';
+  });
+
+  // ---------- 1 · brand open (0–3 s) ----------
+  const FAN = [[pe, -8, 250], [or, -4, 400], [fr, 0, 550]];
+  for (const [el, r, t0] of FAN) { S(el, { y: 760, r: r + 14, o: 0, s: 0.86 }); A(el, t0, 950, { y: 760, r: r + 14, o: 0, s: 0.86 }, { y: 0, r, o: 1, s: 1 }, BO); }
+  capIn(caps[0], 650);
+  capOut(caps[0], 2750);
+  const s1 = sticker('utya-hearts', 'right', 1450, 7650);
+
+  // ---------- 2 · one feed (3–8 s) ----------
+  capIn(caps[1], 3000);
+  capOut(caps[1], 7750);
+  // The ten channels gather as a cloud, then drop into the feed card.
+  const keys = Object.keys(D.channels);
+  const spots = [[-60, 120], [300, -80], [700, -40], [1020, 180], [880, 470], [1040, 760], [620, 930], [240, 860], [-80, 640], [430, 400]];
+  keys.forEach((k, i) => {
+    const c = $(`<div class="cloud">${av(k)}</div>`); STAGE.appendChild(c);
+    // the vertical frame is only as wide as the card stack, so the cloud tucks in sideways
+    const tx = land ? spots[i][0] : -20 + (spots[i][0] + 80) * (900 / 1120), ty = spots[i][1];
+    const fromX = i % 2 ? 1500 + (i % 3) * 120 : 1300 + (i % 4) * 90, fromY = ty + (i % 2 ? -380 : 380);
+    const t0 = 3150 + i * 70;
+    S(c, { x: fromX, y: fromY, o: 0, s: 0.6 });
+    A(c, t0, 760, { x: fromX, y: fromY, o: 0, s: 0.6 }, { x: tx, y: ty, o: 1, s: 1 }, BO);
+    const tc = 4350 + i * 40;
+    A(c, tc, 560, { x: tx, y: ty, o: 1, s: 1 }, { x: 16 * 2.12 - 22, y: 16 * 2.12 - 22, o: 0, s: 0.63 }, CIO);
+  });
+  D.text['p33-design-notebook-photo'] = D.text['p33-design-notebook-photo'] || excerpt(PS['p33-design-notebook-photo'], 120);
+  // Until the channels land, the card holds a quiet loading skeleton instead of a blank sheet.
+  const bar = (x, y, w, h, c = '#EEEBF6', r = h / 2) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${r}px;background:${c}"></div>`;
+  const skelBlock = (y, img) => bar(34, y + 34, 84, 84) + bar(140, y + 48, 300, 24) + bar(140, y + 86, 150, 18, '#F3F1F9')
+    + bar(34, y + 150, 892, 24) + bar(34, y + 190, 640, 24) + (img ? bar(34, y + 240, 892, 380, '#F1EEF8', 28) : '');
+  const pgSkel = page(skelBlock(0, true) + skelBlock(660, false), 2.12);
+  A(pgSkel, 4450, 300, { o: 1 }, { o: 0 }, CI);
+  const pgFeed = page(post(PS['p01-walks-hero-embankment']) + post(PS['p02-bread-cardamom-spoiler'], { captionAbove: true }) + post(PS['p33-design-notebook-photo'], { last: true }), 2.12);
+  S(pgFeed, { o: 0, y: 140 });
+  A(pgFeed, 4600, 700, { o: 0, y: 140 }, { o: 1, y: 0 }, BO);
+  breathe(4600);
+  const feedIn = pgFeed.firstChild, arts = feedIn.querySelectorAll('article');
+  // ❤ is tapped: the chip turns chosen and Telegram's animation plays; the counts roll.
+  const heart = arts[0].querySelectorAll('.chip')[0];
+  const hg = heart.querySelector('.g');
+  const heartAnim = lottieIn(hg, D.lottie.reactions['2764'], 20 * 2.12, 1.0);
+  hg.style.backgroundImage = 'none';
+  playLottie(heartAnim, 5150, { loop: false });
+  tw(-1e9, 0, () => heart.classList.remove('on'));
+  tw(5150, 0, () => heart.classList.add('on'));
+  A(heart, 5150, 520, { s: 0.86 }, { s: 1 }, BO);
+  const d1 = PS['p01-walks-hero-embankment'].display;
+  rollCount(chipCount(heart), 5150, 900, d1.reactions['❤️'], d1.reactions['❤️'] + 1);
+  const c2 = arts[0].querySelectorAll('.chip')[1];
+  rollCount(chipCount(c2), 5300, 1600, d1.reactions['😍'], d1.reactions['😍'] + 9);
+  const scrollTo = arts[2].offsetTop - 40;
+  A(feedIn, 5700, 1800, { y: 0 }, { y: -scrollTo }, CIO);
+  const d33 = PS['p33-design-notebook-photo'].display;
+  const c33 = arts[2].querySelectorAll('.chip')[0];
+  rollCount(chipCount(c33), 7100, 600, d33.reactions[Object.keys(d33.reactions)[0]], d33.reactions[Object.keys(d33.reactions)[0]] + 6);
+
+  // ---------- 3 · no duplicates (8–13 s) ----------
+  capIn(caps[2], 8000);
+  capOut(caps[2], 12750);
+  for (const id of ['p10-morning-footbridge', 'p11-alerts-footbridge', 'p13-alerts-burst-4', 'p14-alerts-burst-3', 'p15-alerts-burst-2']) D.text[id] = D.text[id] || excerpt(PS[id], 90);
+  D.text['p09-explainer-footbridge'] = D.text['p09-explainer-footbridge'] || excerpt(PS['p09-explainer-footbridge'], 110);
+  const dupIds = ['p09-explainer-footbridge', 'p10-morning-footbridge', 'p11-alerts-footbridge', 'p16-alerts-burst-1', 'p15-alerts-burst-2', 'p14-alerts-burst-3', 'p13-alerts-burst-4', 'p12-alerts-burst-5'];
+  const pgDup = page(dupIds.map((id, i) => post(PS[id], {
+    covered: i === 0 ? ['morning_digest', 'city_alerts'] : null,
+    series: i === 3 ? { count: 4, latest: D.text['p12-alerts-burst-5'] } : null,
+  })).join(''), 2.2);
+  pageSwap(pgFeed, pgDup, 7800);
+  const dupArts = [...pgDup.querySelectorAll('article')];
+  const rows = dupArts.map(rowWrap);
+  const hs = rows.map((r) => r.offsetHeight);
+  const cov = wrapEl(dupArts[0].querySelector('.cov')); const covH = cov.offsetHeight + 8 * 2.2;
+  const ser = wrapEl(dupArts[3].querySelector('.series')); const serH = ser.offsetHeight + 10 * 2.2;
+  cov.style.marginBottom = '0'; dupArts[0].querySelector('.cov').style.marginBottom = 8 * 2.2 + 'px';
+  S(cov, { h: 0, o: 0 }); S(ser, { h: 0, o: 0 });
+  // three near-identical posts slide in, then fold into one
+  [0, 1, 2].forEach((i) => { S(rows[i], { x: 520, o: 0 }); A(rows[i], 8150 + i * 150, 700, { x: 520, o: 0 }, { x: 0, o: 1 }, BO); });
+  for (const i of [1, 2]) {
+    A(rows[i], 9300 + (i - 1) * 60, 420, { o: 1, s: 1 }, { o: 0, s: 0.94 }, CI);
+    A(rows[i], 9420 + (i - 1) * 60, 520, { h: hs[i] }, { h: 0 }, CIO);
+  }
+  A(cov, 9550, 520, { h: 0, o: 0 }, { h: covH, o: 1 }, CIO);
+  const b1 = badge(D.ui.pillCovered, 'down');
+  const b1x = 960 - b1.offsetWidth - 28, b1y = -b1.offsetHeight - 22;
+  S(b1, { x: b1x, y: b1y, o: 0, s: 0.3 });
+  A(b1, 9950, 650, { x: b1x, y: b1y + 30, o: 0, s: 0.3 }, { x: b1x, y: b1y, o: 1, s: 1 }, BO);
+  A(b1, 10900, 300, { x: b1x, y: b1y, o: 1, s: 1 }, { x: b1x, y: b1y - 20, o: 0, s: 0.9 }, CI);
+  // a burst of five from one channel, then the accordion fold
+  for (let i = 3; i < 8; i++) { S(rows[i], { o: 0, y: 160 }); A(rows[i], 10350 + (i - 3) * 90, 620, { o: 0, y: 160 }, { o: 1, y: 0 }, BO); }
+  for (let i = 4; i < 8; i++) {
+    A(rows[i], 11350 + (i - 4) * 90, 420, { o: 1 }, { o: 0 }, CI);
+    A(rows[i], 11350 + (i - 4) * 90, 560, { h: hs[i] }, { h: 0 }, CIO);
+  }
+  A(ser, 11600, 560, { h: 0, o: 0 }, { h: serH, o: 1 }, CIO);
+  const b2 = badge(D.ui.pillSeries, 'up');
+  const b2x = 960 - b2.offsetWidth - 28;
+  // anchor the second badge to the fold row's bottom once the accordion has settled
+  // hs[] were measured with the cover row and series plate laid out, so they already include them
+  const foldBottom = () => rows[0].offsetTop + hs[0] + hs[3];
+  const b2h = b2.offsetHeight, shift = Math.max(0, foldBottom() + 26 + b2h + 40 - 1000);
+  if (shift) A(pgDup.firstChild, 11600, 560, { y: 0 }, { y: -shift }, CIO);
+  const b2y = foldBottom() - shift + 26;
+  S(b2, { x: b2x, y: b2y, o: 0, s: 0.3 });
+  A(b2, 12050, 650, { x: b2x, y: b2y - 30, o: 0, s: 0.3 }, { x: b2x, y: b2y, o: 1, s: 1 }, BO);
+  A(b2, 12700, 300, { x: b2x, y: b2y, o: 1, s: 1 }, { x: b2x, y: b2y + 20, o: 0, s: 0.9 }, CI);
+  const s3 = sticker('utya-cool', 'left', 8350, 12850, { rot: 6 });
+  // the duck reacts to the merge with a little hop
+  A(s3.el, 9950, 520, { x: s3.x, y: s3.y - 36, o: 1, s: 1.08, r: s3.r }, { x: s3.x, y: s3.y, o: 1, s: 1, r: s3.r }, BO);
+  A(s3.el, 12050, 520, { x: s3.x, y: s3.y - 30, o: 1, s: 1.06, r: s3.r }, { x: s3.x, y: s3.y, o: 1, s: 1, r: s3.r }, BO);
+
+  // ---------- 4 · no account (13–17 s) ----------
+  capIn(caps[3], 13000);
+  capOut(caps[3], 16750);
+  const walks = 'walks_books';
+  const typedText = '@' + D.channels[walks].username;
+  // three suggestions fit the sheet inside the card; the one that gets typed is always among them
+  const popular = [walks, ...D.ui.popular.filter((k) => k !== walks)].slice(0, 3)
+    .sort((a, b) => D.ui.popular.indexOf(a) - D.ui.popular.indexOf(b));
+  D.text['p26-walks-novel-spoiler'] = D.text['p26-walks-novel-spoiler'] || excerpt(PS['p26-walks-novel-spoiler'], 120);
+  const sheetRows = popular.map((k) => `<div class="row" data-k="${k}"><div class="drow">${av(k)}<div class="t"><div class="n">${esc(title(k))}</div><div class="s">@${esc(D.channels[k].username)}</div></div><div class="sub"><span class="ic2 i-add">${icon('add', 'u24')}</span><span class="ic2 i-ok"${k === walks ? '' : ' style="opacity:0"'}>${icon('check_circle', 'u24')}</span></div></div></div>`).join('');
+  const pgGuest = page(`<div class="gfeed">${post(PS['p26-walks-novel-spoiler'])}${post(PS['p01-walks-hero-embankment'], { last: true })}</div>
+    <div class="scrim2"></div>
+    <div class="sheet gsheet" style="position:absolute;left:0;right:0;bottom:0"><div class="grab"></div><div class="add">
+    <h3>${esc(D.ui.addChannel)}</h3><div class="hint">${esc(D.ui.hint)}</div>
+    <div class="field">${icon('search', 'u24')}<span class="ph">${esc(D.ui.field)}</span><span class="typed" style="display:none"></span><span class="btn">${esc(D.ui.find)}</span></div>
+    <div class="sec">${esc(D.ui.popularTitle)}</div>${sheetRows}</div></div>`, 2.3, 'var(--bg)', true);
+  pageSwap(pgDup, pgGuest, 12800);
+  const gs = pgGuest.querySelector('.gsheet'), gsH = gs.offsetHeight;
+  const gscrim = pgGuest.querySelector('.scrim2');
+  S(gs, { y: gsH + 40 }); A(gs, 13250, 650, { y: gsH + 40 }, { y: 0 }, CO);
+  S(gscrim, { o: 0 }); A(gscrim, 13250, 400, { o: 0 }, { o: 0.32 }, CO);
+  const ph = gs.querySelector('.ph'), typed = gs.querySelector('.typed'), find = gs.querySelector('.field .btn');
+  tw(-1e9, 0, () => { ph.style.display = ''; typed.style.display = 'none'; find.style.color = ''; });
+  tw(13950, 850, (p) => {
+    const n = Math.round(p * typedText.length);
+    ph.style.display = 'none'; typed.style.display = '';
+    typed.innerHTML = esc(typedText.slice(0, n)) + (p < 1 ? '<span class="caret"></span>' : '');
+    find.style.color = n ? 'var(--prim)' : '';
+  });
+  const grows = [...gs.querySelectorAll('.row')];
+  grows.forEach((r) => {
+    if (r.dataset.k === walks) return;
+    const h = r.offsetHeight;
+    A(r, 14900, 300, { o: 1 }, { o: 0 }, CI);
+    A(r, 14950, 480, { h }, { h: 0 }, CIO);
+  });
+  const sec = gs.querySelector('.sec');
+  A(sec, 14900, 300, { o: 1 }, { o: 0 }, CI);
+  wrapEl(sec); const secW = sec.parentNode, secH = secW.offsetHeight;
+  A(secW, 14950, 480, { h: secH }, { h: 0 }, CIO);
+  const wr = grows.find((r) => r.dataset.k === walks);
+  const sb = wr.querySelector('.sub'), iAdd = wr.querySelector('.i-add'), iOk = wr.querySelector('.i-ok');
+  tw(-1e9, 0, () => sb.classList.remove('ok'));
+  tw(15500, 0, () => sb.classList.add('ok'));
+  S(iOk, { s: 0, o: 0 });
+  A(iAdd, 15500, 260, { r: 0, s: 1, o: 1 }, { r: 90, s: 0.2, o: 0 }, CI);
+  A(iOk, 15560, 520, { s: 0.2, o: 0 }, { s: 1, o: 1 }, BO);
+  A(sb, 15500, 520, { s: 0.88 }, { s: 1 }, BO);
+  A(gs, 15950, 420, { y: 0 }, { y: gsH + 40 }, CI);
+  A(gscrim, 15950, 380, { o: 0.32 }, { o: 0 }, CI);
+  const gArts = [...pgGuest.querySelectorAll('.gfeed article')];
+  gArts.forEach((a, i) => { S(a, { o: 0, y: -80 }); A(a, 16150 + i * 140, 620, { o: 0, y: -80 }, { o: 1, y: 0 }, BO); });
+  sticker('cherry-wave', 'right', 13300, 16850, { rot: 8 });
+
+  // ---------- 5 · comments (17–21 s) ----------
+  capIn(caps[4], 17000);
+  capOut(caps[4], 20750);
+  const post18 = PS['p18-design-confirm-dialogs'];
+  const cms = D.comments.map((c) => {
+    const depth = c.reply_to ? 1 : 0;
+    const q = c.quote ? `<div class="quote"><div class="qh"></div><div class="qa">${esc(title(post18.channel))}</div><div class="qx">${esc(c.quote)}</div><span class="qg">${icon('format_quote', 'u12')}</span></div>` : '';
+    const body = c.sticker ? `<div class="stk" data-st="${c.sticker}"></div>` : `<div class="ctx">${esc(c.text)}</div>`;
+    const rx = Object.entries(c.reactions || {}).map(([e, by]) => chip(e, by.length, { faces: by.length <= 3 ? by : null })).join('');
+    return `<div class="cm d${depth}" data-id="${c.id}" data-parent="${c.reply_to || ''}">${av(c.author)}<div class="cb"><div class="who"><b>${esc(D.commenters[c.author])}</b><span>${ago(post18.minutes_ago - c.after)}</span></div>${q}${body}${rx ? `<div class="cr">${rx}</div>` : ''}</div></div>`;
+  }).join('');
+  const pgCm = page(`<div class="tbar">${icon('arrow_back', 'u24')}<span class="tt">${esc(fill(D.ui.comments, post18.comments.length))}</span></div><div class="thread">${cms}</div>`, 2.05);
+  pageSwap(pgGuest, pgCm, 16800);
+  const u5 = 2.05;
+  const thread = pgCm.querySelector('.thread');
+  const rails = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  rails.setAttribute('class', 'rails'); rails.setAttribute('width', thread.offsetWidth); rails.setAttribute('height', thread.offsetHeight);
+  thread.prepend(rails);
+  const cmEls = [...thread.querySelectorAll('.cm')];
+  cmEls.forEach((c, i) => {
+    S(c, { o: 0, y: -50 });
+    A(c, 17400 + i * 650, 620, { o: 0, y: -50 }, { o: 1, y: 0 }, BO);
+    if (c.dataset.parent) {
+      const pa = thread.querySelector(`.cm[data-id="${c.dataset.parent}"]`);
+      const colX = (16 + 18) * u5, startY = pa.offsetTop + (10 + 36) * u5;
+      const cy = c.offsetTop + (10 + 14) * u5, r = 6 * u5, endX = 40 * u5;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${colX} ${startY} V${cy - r} Q${colX} ${cy} ${colX + r} ${cy} H${endX}`);
+      Object.assign(path.style, { fill: 'none', stroke: '#C9C5D7', strokeWidth: 1.5 * u5 + 'px', strokeLinecap: 'round' });
+      rails.appendChild(path);
+      const len = path.getTotalLength();
+      path.style.strokeDasharray = `${len} ${len}`;
+      tw(-1e9, 0, () => (path.style.strokeDashoffset = len));
+      tw(17700 + i * 300, 650, (p) => (path.style.strokeDashoffset = len * (1 - p)), CIO);
+    }
+    const sk = c.querySelector('.stk');
+    if (sk) { sk.style.position = 'relative'; const an = lottieIn(sk, D.lottie.stickers[sk.dataset.st], 140 * u5, 1.0); playLottie(an, 17400 + i * 650 + 150); }
+  });
+  const qh = thread.querySelector('.qh');
+  if (qh) { S(qh, { o: 0 }); A(qh, 19450, 380, { o: 0 }, { o: 1 }, CO); A(qh, 20050, 600, { o: 1 }, { o: 0 }, CIO); A(qh.parentNode, 19450, 520, { s: 0.97 }, { s: 1 }, BO); }
+  const cmIn = pgCm.firstChild, over = cmIn.offsetHeight - 1000 + 30;
+  if (over > 0) A(cmIn, 18700, 900, { y: 0 }, { y: -over }, CIO);
+  sticker('cherry-grin', 'right', 17300, 20850, { rot: 7, bite: 60 });
+
+  // ---------- 6 · hide for a day (21–24 s) ----------
+  capIn(caps[5], 21000);
+  capOut(caps[5], 23750);
+  const p30 = PS['p30-alerts-weather-fog'];
+  D.text['p03-morning-market-hours'] = D.text['p03-morning-market-hours'] || excerpt(PS['p03-morning-market-hours'], 100);
+  const opts = D.ui.hide.map((t, i) => `<div class="ho${i === 1 ? ' hp' : ''}" style="position:relative;overflow:hidden">${esc(t)}</div>`).join('');
+  const pgHide = page(`<div class="hfeed">${post(p30)}${post(PS['p03-morning-market-hours'], { last: true })}</div><div class="scrim2"></div>
+    <div class="sheet hide hsheet" style="position:absolute;left:0;right:0;bottom:0"><div class="grab"></div><div class="ht">${esc(fill(D.ui.hideTitle, title(p30.channel)))}</div>${opts}</div>`, 2.3, 'var(--bg)', true);
+  pageSwap(pgCm, pgHide, 20800);
+  const hs6 = pgHide.querySelector('.hsheet'), hsH = hs6.offsetHeight, hscrim = pgHide.querySelector('.scrim2');
+  S(hs6, { y: hsH + 40 }); A(hs6, 21500, 620, { y: hsH + 40 }, { y: 0 }, CO);
+  S(hscrim, { o: 0 }); A(hscrim, 21450, 400, { o: 0 }, { o: 0.32 }, CO);
+  const hp = hs6.querySelector('.hp');
+  const layer = $(`<div class="scrim2" style="background:rgba(27,27,35,0.10)"></div>`); hp.prepend(layer);
+  const rip = $(`<div class="ripple"></div>`); hp.prepend(rip);
+  const rw = hp.offsetWidth * 1.3; Object.assign(rip.style, { width: rw + 'px', height: rw + 'px', left: 240 - rw / 2 + 'px', top: hp.offsetHeight / 2 - rw / 2 + 'px' });
+  S(layer, { o: 0 }); S(rip, { o: 0, s: 0 });
+  A(layer, 22250, 200, { o: 0 }, { o: 1 }, CO);
+  A(rip, 22250, 450, { o: 1, s: 0.05 }, { o: 1, s: 1 }, CO);
+  A(rip, 22700, 200, { o: 1, s: 1 }, { o: 0, s: 1 }, CO);
+  A(hs6, 22850, 420, { y: 0 }, { y: hsH + 40 }, CI);
+  A(hscrim, 22850, 380, { o: 0.32 }, { o: 0 }, CI);
+  const hArts = [...pgHide.querySelectorAll('.hfeed article')];
+  const victim = hArts[0];
+  window.__victim = victim;
+  // dissolve: a wipe crosses the post while its pixels fly off as dust
+  const DIS0 = 23350, DISW = 650, LIFE = 760;
+  tw(-1e9, 0, () => { victim.style.webkitMaskImage = ''; });
+  tw(DIS0, DISW + 50, (p) => {
+    const x = lerp(-6, 106, p);
+    victim.style.webkitMaskImage = `linear-gradient(90deg, transparent ${x - 6}%, #000 ${x}%)`;
+  });
+  tw(DIS0 + DISW + 50, 0, () => { victim.style.webkitMaskImage = 'linear-gradient(#0000,#0000)'; });
+  A(hArts[1], DIS0 + 600, 650, { y: 0 }, { y: -victim.offsetHeight }, CIO);
+  window.__dissolve = { start: DIS0, wipe: DISW, life: LIFE };
+  sticker('utya-sleep', 'left', 21300, 23850, { rot: 5, size: 250 });
+
+  // ---------- 7 · end card (24–26 s) ----------
+  const END = 23950;
+  for (const pg of [pgHide]) A(pg, END, 300, { o: 1 }, { o: 0 }, CI);
+  const ICON = land ? { cx: 960, cy: 400, box: 250 } : { cx: 540, cy: 820, box: 300 };
+  const kT = (ICON.box / 84) * 27.22 / 960; // icon card width / our card width
+  // stage moves so the card centre lands on the icon centre, scaled to the icon's card size
+  const sx = ICON.cx - 480 * kT, sy = ICON.cy - 500 * kT;
+  A(STAGE, END, 700, { x: SG.x, y: SG.y, s: SG.k }, { x: sx, y: sy, s: kT }, CIO);
+  const u2s = (v) => (v * ICON.box) / 84 / kT; // icon units → stage px at the end scale
+  const ICARDS = [[pe, -22, 43.21, 55.95], [or, -7, 52.67, 53.51], [fr, 9, 63.08, 53.68]];
+  ICARDS.forEach(([el, r, cx, cy], i) => {
+    const r0 = [-8, -4, 0][i];
+    A(el, END + 60, 760, { x: 0, y: 0, r: r0, sy: 1, rad: 56 }, { x: u2s(cx - 54), y: u2s(cy - 54), r, sy: 32.32 / 27.22 * 960 / 1000, rad: u2s(7.66) }, CIO);
+    A(el, END + 650, 260, { o: 1 }, { o: 0 }, LIN);
+  });
+  const end = $(`<div id="end"></div>`); CV.appendChild(end);
+  const ib = $(`<div class="ibox" style="position:absolute;width:${ICON.box}px;height:${ICON.box}px;left:${ICON.cx - ICON.box / 2}px;top:${ICON.cy - ICON.box / 2}px">${iconImg(ICON.box)}</div>`);
+  end.appendChild(ib);
+  S(ib, { o: 0, s: 0.9 }); A(ib, END + 560, 380, { o: 0, s: 0.9 }, { o: 1, s: 1 }, BO);
+  const wmk = $(`<div class="wmk" style="top:${ICON.cy + ICON.box / 2 + (land ? 44 : 60)}px"><span class="ln"><span class="li">Hortay</span></span></div>`);
+  const tag = $(`<div class="tag" style="top:${ICON.cy + ICON.box / 2 + (land ? 160 : 190)}px"><span class="ln"><span class="li">${esc(D.copy.feature.title.replace('\n', ' '))}</span></span></div>`);
+  end.append(wmk, tag);
+  for (const [e, t0] of [[wmk, END + 760], [tag, END + 900]]) { const li = e.querySelector('.li'), h = li.offsetHeight * 1.6; S(li, { y: h }); A(li, t0, 720, { y: h }, { y: 0 }, BO); }
+  // the heart-eyed cherry hops onto the icon's corner
+  const ce = $(`<div class="stk2" style="width:${ICON.box * 0.62}px;height:${ICON.box * 0.62}px;z-index:75"><div class="lw"></div></div>`); end.appendChild(ce);
+  const can = lottieIn(ce.firstChild, D.lottie.stickers['cherry-hearteyes'], ICON.box * 0.62, 1.0);
+  const cx0 = ICON.cx + ICON.box * 0.28, cy0 = ICON.cy - ICON.box * 0.78;
+  S(ce, { x: cx0, y: cy0 + 60, o: 0, s: 0.2, r: 24 });
+  A(ce, END + 1050, 700, { x: cx0, y: cy0 + 60, o: 0, s: 0.2, r: 24 }, { x: cx0, y: cy0, o: 1, s: 1, r: 10 }, BO);
+  playLottie(can, END + 1050);
+
+  // the dissolve particles live on a full-frame canvas
+  const dust = $(`<canvas id="dust" width="${W}" height="${H}"></canvas>`); CV.appendChild(dust);
+  tracks.sort((a, b) => a.start - b.start || a.i - b.i);
+  window.seek(0);
+  return { duration: 26000, W, H };
+};
+
+/** build-video.mjs passes a screenshot of the post (screen rect) to sample the dust colours from. */
+window.prepDissolve = function () {
+  window.seek(window.__dissolve.start - 10);
+  document.querySelectorAll('.stk2, .callout, .cloud').forEach((e) => (e.style.visibility = 'hidden'));
+  const r = window.__victim.getBoundingClientRect();
+  return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+};
+window.setDissolve = function (b64, rect) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = rect.w; c.height = rect.h;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, rect.w, rect.h);
+      const px = g.getImageData(0, 0, rect.w, rect.h).data;
+      const STEP = 5, cells = [];
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let y = 0; y < rect.h; y += STEP) for (let x = 0; x < rect.w; x += STEP) {
+        const i = ((y + 2) * rect.w + (x + 2)) * 4;
+        const R = px[i], G = px[i + 1], B = px[i + 2];
+        if (R > 238 && G > 236 && B > 238) continue; // card background stays behind
+        cells.push({ x: rect.x + x, y: rect.y + y, c: `rgb(${R},${G},${B})`, vx: 0.25 + rnd() * 0.55, vy: -0.35 - rnd() * 0.5, d: rnd() * 120, sp: rnd() });
+      }
+      const { start, wipe, life } = window.__dissolve;
+      const ctx = document.getElementById('dust').getContext('2d');
+      window.dustFnSet((t) => {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        if (t < start || t > start + wipe + life + 200) return;
+        for (const k of cells) {
+          const rel = (k.x - rect.x) / rect.w;
+          const t0 = start + (rel * 112 - 6) / 112 * wipe + k.d;
+          const a = t - t0;
+          if (a < 0 || a > life) continue;
+          const q = a / life;
+          const ease = q * q;
+          ctx.globalAlpha = 1 - q;
+          const s = STEP * (1 - 0.6 * q);
+          ctx.fillStyle = k.c;
+          ctx.fillRect(k.x + k.vx * a * (0.6 + ease), k.y + k.vy * a * (0.5 + ease) + Math.sin(a / 90 + k.sp * 6) * 6 * q, s, s);
+        }
+        ctx.globalAlpha = 1;
+      });
+      document.querySelectorAll('.stk2, .callout, .cloud').forEach((e) => (e.style.visibility = ''));
+      res(cells.length);
+    };
+    im.src = 'data:image/png;base64,' + b64;
+  });
+};
+window.dustFnSet = (f) => { dustFn = f; };
+</script>
+</body>
+</html>

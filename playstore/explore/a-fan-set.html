@@ -1,0 +1,210 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hortay store set · Віяло</title>
+<!--
+  Production set for direction A ("Віяло"): five 1080×1920 screenshots side by side
+  (x = 0, 1080, … 4320) and the 1024×500 feature graphic below them (y = 2000).
+  build-a-fan.mjs loads this page, calls window.render(data) and clips each frame.
+
+  Every UI fragment is drawn in dp through --u (CSS px per dp) with the tokens of the
+  Compose source it mocks:
+    post card      ui/timeline/PostCard.kt (PostCard, HeaderRow/NameAndMetaLayout, PostMoreButton,
+                   ForwardedByRow, SeriesMoreButton, ActionRow/ActionItem, ReactionChip)
+    media          ui/timeline/PostMediaBlocks.kt + PostBody.kt (shapes.medium, 12 dp caption gap)
+    comments       ui/comments/CommentsScreen.kt (CommentBubble, ReplyBlock, drawThreadRails)
+    add channel    ui/web/AddChannelSheet.kt + ui/discover/DiscoverChannels.kt
+    hide sheet     ui/timeline/HideChannelSheet.kt (M3 ModalBottomSheet)
+    tokens         ui/theme/{Color,Type,Shape,Spacing}.kt; icons are the app's own vector
+                   drawables (res/drawable/sym_*.xml)
+  The leaves are the app icon's three cards: a straight white front card and two plain
+  cards fanned behind it at the same angles in every frame. Each upper leaf cuts a real
+  seam out of the leaves under it by carrying a slice of the canvas gradient (addSeams).
+-->
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;800&family=Noto+Color+Emoji&family=Roboto:wght@500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="fan-kit.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="fan-kit.js"></script>
+<script>
+function frame(cls, x, caption) {
+  const f = document.createElement('section');
+  f.className = `frame ${cls}`;
+  if (cls === 'slot') f.style.left = x + 'px';
+  f.innerHTML = `<div class="bg"></div><div class="grain"></div>${caption || ''}`;
+  document.getElementById('root').appendChild(f);
+  return f;
+}
+function leaf(f, g) {
+  const el = document.createElement('div');
+  el.className = `leaf ${g.kind}`;
+  Object.assign(el.style, { left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', borderRadius: (g.radius || 56) + 'px', transform: `rotate(${g.r || 0}deg)`, zIndex: g.z });
+  if (g.h) el.style.height = g.h + 'px';
+  el.innerHTML = g.html || '';
+  el.dataset.r = g.r || 0;
+  f.appendChild(el);
+  return el;
+}
+/** The fan: two plain cards with the front card's outline, turned −4° and −8° about its centre. */
+function fan(f, front) {
+  const g = { x: front.offsetLeft, y: front.offsetTop, w: front.offsetWidth, h: front.offsetHeight, radius: parseFloat(front.style.borderRadius) };
+  leaf(f, { ...g, r: -4, kind: 'orange', z: 2 });
+  leaf(f, { ...g, r: -8, kind: 'peri', z: 1 });
+}
+function addSeams(f, s = 16) {
+  const leaves = [...f.querySelectorAll(':scope > .leaf')].sort((a, b) => a.style.zIndex - b.style.zIndex);
+  leaves.forEach((el, i) => {
+    if (i === 0) return;
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight, r = +el.dataset.r;
+    const sm = document.createElement('div');
+    sm.className = 'seam' + (i === leaves.length - 1 ? ' lift' : '');
+    Object.assign(sm.style, { left: x - s + 'px', top: y - s + 'px', width: w + 2 * s + 'px', height: h + 2 * s + 'px', borderRadius: parseFloat(el.style.borderRadius) + s + 'px', transform: `rotate(${r}deg)`, zIndex: el.style.zIndex - 0.5 });
+    const cx = x + w / 2, cy = y + h / 2;
+    sm.innerHTML = `<div class="bgfill" style="left:${-(x - s)}px;top:${-(y - s)}px;transform-origin:${cx}px ${cy}px;transform:rotate(${-r}deg)"></div>`;
+    f.insertBefore(sm, el);
+  });
+}
+const caption = (i) => `<div class="cap"><h1>${esc(D.copy.slots[i].title)}</h1><p>${esc(D.copy.slots[i].subtitle)}</p></div>`;
+const U = (u) => `--u:${u}px`;
+const FRONT = { x: 60, w: 960 };
+/**
+ * Seats a Telegram sticker on the stack's top corner (side 'left' | 'right'): fully inside the
+ * frame, its foot biting `bite` px into the card's empty top padding, clear of the caption. When
+ * the band under the caption is too short for it, the front card moves down. Call before fan().
+ */
+function stick(f, front, name, side, size, rot, bite = 30) {
+  if (!D.decor || !D.stickers[name]) return;
+  const capBottom = f.querySelector('.cap').getBoundingClientRect().bottom - f.getBoundingClientRect().top;
+  const need = Math.ceil(capBottom + 22 + size - bite);
+  if (front.offsetTop < need) front.style.top = need + 'px';
+  place(f, name, side === 'right' ? 1080 - 22 - size : 22, front.offsetTop + bite - size, size, rot);
+}
+function place(f, name, x, y, size, rot) {
+  const el = document.createElement('div'); el.className = 'decor';
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px', backgroundImage: `url('${D.stickers[name]}')`, transform: `rotate(${rot}deg)` });
+  f.appendChild(el);
+}
+
+window.render = function (data) {
+  D = data;
+  const PS = D.postsById;
+  // Captions first, so the title size is settled before stickers measure the band under it.
+  const F = [0, 1, 2, 3, 4].map((i) => frame('slot', i * 1080, caption(i)));
+  window.fitTitles();
+
+  // 1 — the feed: the hero post, then the top of the next one (cut inside its photo).
+  {
+    const f = F[0];
+    const front = leaf(f, { ...FRONT, y: 560, h: 1500, kind: 'white', z: 3, html: `<div class="hk" style="${U(2.12)}">${post(PS['p01-walks-hero-embankment'], { reacted: true })}${post(PS['p02-bread-cardamom-spoiler'], { captionAbove: true, last: true })}</div>` });
+    stick(f, front, 'utya-hearts', 'right', 290, 7);
+    fan(f, front); addSeams(f);
+  }
+  // 2 — a story three channels covered, and a folded burst; callouts point at both rows.
+  {
+    const f = F[1];
+    const front = leaf(f, { ...FRONT, y: 640, kind: 'white', z: 3, html: `<div class="hk" style="${U(2.2)}">
+      ${post(PS['p09-explainer-footbridge'], { covered: ['morning_digest', 'city_alerts'] })}
+      ${post(PS['p16-alerts-burst-1'], { last: true, series: { count: 4, latest: D.text['p12-alerts-burst-5'] } })}</div>` });
+    stick(f, front, 'utya-cool', 'left', 270, -6, 6);
+    fan(f, front); addSeams(f);
+    const fr = f.getBoundingClientRect();
+    const pill = (text, dir, anchorY) => {
+      const c = document.createElement('div'); c.className = `callout ${dir}`;
+      c.innerHTML = icon('dynamic_feed', '') + text.split('→').map(esc).join('<svg class="arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>');
+      f.appendChild(c);
+      c.style.left = FRONT.x + FRONT.w - c.offsetWidth - 28 + 'px';
+      c.style.top = (dir === 'down' ? anchorY - c.offsetHeight - 22 : anchorY + 22) + 'px';
+    };
+    pill(D.ui.pillCovered, 'down', front.offsetTop);
+    pill(D.ui.pillSeries, 'up', front.offsetTop + front.offsetHeight);
+  }
+  // 3 — guest mode: the add-channel sheet is the front card.
+  {
+    const f = F[2];
+    const rows = D.ui.popular.slice(0, D.decor ? 3 : 4).map((k, i) => `<div class="drow">${av(k)}<div class="t"><div class="n">${esc(title(k))}</div><div class="s">@${esc(D.channels[k].username)}</div></div><div class="sub${i === 0 ? ' ok' : ''}">${i === 0 ? icon('check_circle', 'u24') : icon('add', 'u24')}</div></div>`).join('');
+    const front = leaf(f, { ...FRONT, y: 600, kind: 'white', z: 3, html: `<div class="hk" style="${U(2.3)};background:var(--scl)"><div class="sheet"><div class="grab"></div><div class="add">
+      <h3>${esc(D.ui.addChannel)}</h3><div class="hint">${esc(D.ui.hint)}</div>
+      <div class="field">${icon('search', 'u24')}<span class="ph">${esc(D.ui.field)}</span><span class="btn">${esc(D.ui.find)}</span></div>
+      <div class="sec">${esc(D.ui.popularTitle)}</div>${rows}</div></div></div>` });
+    front.style.top = Math.round(560 + (1920 - 560 - 60 - front.offsetHeight) / 2) + 'px';
+    stick(f, front, 'cherry-wave', 'left', 270, -8);
+    fan(f, front); addSeams(f);
+  }
+  // 4 — a comment thread: rails, a quote card, a sticker reply.
+  {
+    const f = F[3];
+    const post18 = PS['p18-design-confirm-dialogs'];
+    const rows = D.comments.map((c) => {
+      const depth = c.reply_to ? 1 : 0;
+      const q = c.quote ? `<div class="quote"><div class="qa">${esc(title(post18.channel))}</div><div class="qx">${esc(c.quote)}</div><span class="qg">${icon('format_quote', 'u12')}</span></div>` : '';
+      const body = c.sticker ? `<div class="stk" style="background-image:url('${D.stickers[c.sticker]}')"></div>` : `<div class="ctx">${esc(c.text)}</div>`;
+      const rx = Object.entries(c.reactions || {}).map(([e, by]) => chip(e, by.length, { faces: by.length <= 3 ? by : null })).join('');
+      return `<div class="cm d${depth}" data-id="${c.id}" data-parent="${c.reply_to || ''}">${av(c.author)}<div class="cb"><div class="who"><b>${esc(D.commenters[c.author])}</b><span>${ago(post18.minutes_ago - c.after)}</span></div>${q}${body}${rx ? `<div class="cr">${rx}</div>` : ''}</div></div>`;
+    }).join('');
+    const front = leaf(f, { ...FRONT, y: 600, kind: 'white', z: 3, html: `<div class="hk" style="${U(2.05)}"><div class="tbar">${icon('arrow_back', 'u24')}<span class="tt">${esc(fill(D.ui.comments, post18.comments.length))}</span></div><div class="thread">${rows}</div></div>` });
+    // The top bar's right side is empty (the title sits left), so the sticker may sit deep in it.
+    stick(f, front, 'cherry-grin', 'right', 270, 7, 104);
+    fan(f, front); addSeams(f);
+  }
+  // 5 — the hide sheet over the post it was opened from.
+  {
+    const f = F[4];
+    const p = PS['p30-alerts-weather-fog'];
+    const opts = D.ui.hide.map((t, i) => `<div class="ho${i === 1 ? ' pressed' : ''}">${esc(t)}</div>`).join('');
+    const front = leaf(f, { ...FRONT, y: 620, kind: 'white', z: 3, html: `<div class="hk" style="${U(2.3)}"><div class="scrimmed">${post(p, { last: true })}<div style="height:calc(28 * var(--u))"></div></div><div class="sheet hide" style="margin-top:calc(-28 * var(--u));position:relative;z-index:2"><div class="grab"></div><div class="ht">${esc(fill(D.ui.hideTitle, title(p.channel)))}</div>${opts}</div></div>` });
+    stick(f, front, 'utya-sleep', 'left', 300, -5);
+    fan(f, front); addSeams(f);
+  }
+  // Feature graphic: text left of the play-button zone, the stack right of it, all inside the 15 % margins.
+  {
+    const f = frame('feature', 0, `<div class="fcap"><div class="wm"><img src="../listing/icon-512.png">Hortay</div><h1>${esc(D.copy.feature.title)}</h1><p>${esc(D.copy.feature.subtitle)}</p></div>`);
+    const front = leaf(f, { x: 560, y: 0, w: 300, kind: 'white', z: 3, radius: 22, html: `<div class="hk" style="${U(0.78)}">${post(PS['p01-walks-hero-embankment'], { last: true, mediaAspect: '16/10' })}</div>` });
+    front.style.top = Math.round((500 - front.offsetHeight) / 2) + 'px';
+    fan(f, front); addSeams(f, 7);
+    // The sticker leans on the card's right side, biting only into its empty side padding.
+    if (D.decor) place(f, 'cherry-hearteyes', front.offsetLeft + front.offsetWidth - 10, front.offsetTop + front.offsetHeight - 200, 160, 9);
+  }
+
+  // Thread rails (drawThreadRails): column x = 16 + depth·24 + avatar/2; a parent's rail runs from
+  // its avatar's bottom; a child's elbow (radius 6) lands on its avatar's left edge at the avatar centre.
+  document.querySelectorAll('.thread').forEach((t) => {
+    const u = parseFloat(getComputedStyle(t.closest('.hk')).getPropertyValue('--u'));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rails'); svg.setAttribute('width', t.offsetWidth); svg.setAttribute('height', t.offsetHeight);
+    t.querySelectorAll('.cm').forEach((c) => {
+      if (!c.dataset.parent) return;
+      const pa = t.querySelector(`.cm[data-id="${c.dataset.parent}"]`);
+      const colX = (16 + 18) * u, startY = pa.offsetTop + (10 + 36) * u;
+      const cy = c.offsetTop + (10 + 14) * u, r = 6 * u, endX = 40 * u;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${colX} ${startY} V${cy - r} Q${colX} ${cy} ${colX + r} ${cy} H${endX}`);
+      Object.assign(path.style, { fill: 'none', stroke: '#C9C5D7', strokeWidth: 1.5 * u + 'px', strokeLinecap: 'round' });
+      svg.appendChild(path);
+    });
+    t.prepend(svg);
+  });
+};
+
+window.fitTitles = function (max = 118, min = 78) {
+  const hs = [...document.querySelectorAll('.slot .cap h1')];
+  let size = max;
+  for (; size > min; size -= 2) {
+    hs.forEach((h) => (h.style.fontSize = size + 'px'));
+    if (hs.every((h) => h.scrollWidth <= h.clientWidth)) break;
+  }
+  return size;
+};
+/** Overflow audit: any text box whose content is wider than its box (would clip or ellipsize). */
+window.audit = function () {
+  const bad = [];
+  document.querySelectorAll('.hk *').forEach((el) => {
+    if (el.children.length || !el.textContent.trim()) return;
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') bad.push(el.textContent.trim().slice(0, 40));
+  });
+  return bad;
+};
+</script>
+</body>
+</html>

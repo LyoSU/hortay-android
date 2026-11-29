@@ -1,0 +1,1673 @@
+{
+  "$schema": "./schema.json",
+  "schema_version": 1,
+  "locale": "uk",
+  "time_base": "minutes_ago = minutes before T0 (start of shooting). Publish oldest first (descending minutes_ago) with real pauses; fresh posts last, right before shooting.",
+  "notes": [
+    "Source: Gemini Neon content v2 (scratchpad/neon/content2_out.txt), converted 1:1 except the changes listed in the delivery report.",
+    "Dates in text assume T0 = evening of Wednesday 25 Nov 2026 (p03 says tomorrow is 26 Nov; p09/p10/p11 say Saturday 28 Nov; p20 says 4/6 Dec; p32/p50 are dated 25/24 Nov). If shooting on another day, shift these dates together and keep Saturday on the footbridge date.",
+    "Story coverage ('Also covered by'): p09, p10 and p11 must keep sharing the same rare tokens (Склярів/Glassmakers, 28, 09:00, 11 weeks, 420 oak planks, 3,4 m, 4,8 / 110,000, Петро Гнатюк). StoryClustering.kt links two posts of different channels within 24 h when weighted Jaccard over rare-token IDF >= 0.18 and shared weight >= 12; peers within two hops; >= 3 channels. Simulated on this manifest: all three link.",
+    "Series ('N more posts in this series'): p16..p12 are 5 consecutive city_alerts posts <= 15 min apart with no other channel's post between them (FeedClustering.kt: SERIES_GAP_MS 15 min, SERIES_MIN_POSTS 4). Do not publish anything else between them.",
+    "Forward card ('Also forwarded by'): the feed keeps the EARLIEST copy (the original p45) and hides p07/p08, so the card appears at p45's time. Forward with forwardMessage (not copyMessage) so the copies carry the channel origin + message id.",
+    "Comments: Bot API cannot post as the fictional commenters. Use 5 real demo user accounts (MTProto) named as in `commenters`, or the comments will come from the bot/channel. `quote` maps to reply_parameters.quote on the discussion-group copy of the post.",
+    "Location p24 uses real coordinates: Telegram's map preview will show the real surroundings. Pick coordinates in an unlabelled area if real place names must not appear.",
+    "Media files: avatars at media/avatars/<key>.png, post images at media/posts/<filename>; voice (.ogg), audio (.mp3) and PDF are not produced by the image generator and must be made separately.",
+    "Polls/quizzes: bots can't vote; display_results/display counts are only for a local demo overlay.",
+    "Channel titles are affectionate winks at real channels (approved by the owner): uk Непозбувний книгочитун, Telegraf.Design, a pragmatic dev mentor, a celebrity home cook, Ukrainian Modernism, The Village Україна, Київ Цифровий, Хмарочос, ПроПоходи, СЛУХ; en The Marginalian, Refactoring UI, a TIL dev blog, a specialty-coffee creator, 35mm film street photographers, Morning Brew, London transit alerts, Not Just Bikes, minimalist day-hike vlogs, one-take live sessions. No original's own distinctive word, name, logo, mascot, slogan or rubric is reused; the city is invented and every description says the channel is a demo.",
+    "Avatars (channel): kind 'photo' = generate from the prompt (candid phone-gallery style for people); kind 'svg' = draw from the spec as SVG/HTML and export to the same PNG path. SVG avatars carry locale-specific letters, so render them per locale right before that locale's run (uk and en share the file path). Photo: walks_books, solo_dev, bread_coffee (people), street_photo (building detail). SVG: design_notes, morning_digest, city_alerts, city_explainer, day_hikes, music_notes."
+  ],
+  "shoot_prep": [
+    "Publish posts oldest first (descending minutes_ago) with real pauses, except fresh posts. Apply the p20 edit 25 min after it is published; delete p06 8 min after it is published.",
+    "Post comments cm1-cm8 under p18-design-confirm-dialogs and cn1-cn7 under p09-explainer-footbridge (minutes_after_post, reply_to, quote) from the commenter accounts.",
+    "On the signed-in demo account (Telegram folders: Усі/All, Блоги/Blogs, Місто/City) mark every non-fresh post as read.",
+    "Right before shooting, publish the fresh posts p05, p04, p03, p02, p01 in that order so p01 is the newest and all five stay unread.",
+    "App settings: reactions with Telegram artwork, Feed order = Newest first, Settings → Feed → 'Group reposts and series' = on (story coverage has no switch). Shoot the Ukrainian set with app language Ukrainian, then the English channels with app language English."
+  ],
+  "channels": [
+    {
+      "key": "walks_books",
+      "kind": "blog",
+      "title": "Непосидючий книгочитун",
+      "description": "Читаю на лавках Кленограда, гуляю з тер'єром Кефіром і не веду резервних каналів. Можна читати мовчки, навіть без акаунта. Демо-канал: усе тут вигадане.",
+      "username": "knyhochytun_k",
+      "niche": "books and city walks",
+      "avatar": {
+        "file": "media/avatars/walks_books.png",
+        "prompt": "Candid phone-gallery photo of a woman in her late 20s with wavy honey-brown hair under a mustard knit beanie, sitting on a park bench by a river embankment with an open paperback on her knee, a small fluffy white-and-caramel terrier pushing its head into the frame; she glances sideways mid-laugh, slightly off-centre framing as a friend would take it, natural afternoon daylight, real trees and railings softly blurred behind, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Соломія"
+    },
+    {
+      "key": "design_notes",
+      "kind": "blog",
+      "title": "Семафор.Design",
+      "description": "Короткі нотатки про інтерфейси для живих людей: очевидні кнопки, чесні відступи і жодних квестів у додатках. Перевіряю все о сьомій ранку в трамваї №2. Демо-канал: усе тут вигадане.",
+      "username": "semafor_design",
+      "niche": "product design",
+      "avatar": {
+        "file": "media/avatars/design_notes.png",
+        "prompt": "SVG: circle, solid cobalt #2F5BFF background; centred text \"С.D\" in heavy geometric grotesk, white #FFFFFF, tight tracking; one small coral #FF6B4A dot after the C. Flat, no gradient, no outline.",
+        "aspect": "1:1",
+        "kind": "svg"
+      },
+      "author_first_name": "Данило",
+      "has_discussion_group": true
+    },
+    {
+      "key": "solo_dev",
+      "kind": "blog",
+      "title": "Код без пафосу",
+      "description": "Майструю швидкі утиліти, полюю на баги й запиваю їх м'ятним чаєм. Реклами нуль, усі опечатки ручної роботи. Демо-канал: усе тут вигадане.",
+      "username": "kod_bez_pafosu",
+      "niche": "solo software developer",
+      "avatar": {
+        "file": "media/avatars/solo_dev.png",
+        "prompt": "Candid phone selfie of a man around 28 with messy dark curly hair and two-day stubble in a faded emerald hoodie, holding a mint-green mug at a cluttered desk by a window, the edge of a laptop in frame with no readable screen, tired lopsided half-smile, head slightly tilted, natural window daylight, real home room behind him, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Тарас"
+    },
+    {
+      "key": "bread_coffee",
+      "kind": "blog",
+      "title": "Обійняла і спекла",
+      "description": "Закваска Шустрик, кардамонові вузлики, українське борошно й фільтр-кава без снобізму. Пекти смачно простіше, ніж здається! Демо-канал: усе тут вигадане.",
+      "username": "obiiniala_spekla",
+      "niche": "home baking and coffee",
+      "avatar": {
+        "file": "media/avatars/bread_coffee.png",
+        "prompt": "Candid phone photo of a freckled woman in her mid-30s with light hair tied back in a turquoise headscarf, flour on one forearm, laughing while she holds up a braided cardamom bun in a small home kitchen, baking tray and gooseneck kettle blurred behind, morning window light, slightly off-centre framing, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Оксана"
+    },
+    {
+      "key": "street_photo",
+      "kind": "blog",
+      "title": "Кленоградський модернізм",
+      "description": "Сонячна геометрія Кленограда: фасади, мозаїки, бірюзові двері й жовті трамваї на плівку 200 ISO. Кіт Бублик краде кожен кадр. Демо-канал: усе тут вигадане.",
+      "username": "klenohrad_modernism",
+      "niche": "street photography",
+      "avatar": {
+        "file": "media/avatars/street_photo.png",
+        "prompt": "Phone photo taken from the pavement looking up at the corner of a sunlit 1970s modernist apartment block with a large abstract mosaic panel of interlocking circles and waves in coral, ochre and teal, crisp blue sky, strong diagonal shadow, weathered real concrete texture, bold simple shape readable at 40 px, an invented building that resembles no real landmark or known mosaic, no people, no text, no letters, no numbers, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Максим"
+    },
+    {
+      "key": "morning_digest",
+      "kind": "news",
+      "title": "Хутір Кленоград",
+      "description": "Ранковий гід Кленоградом до першої кави: ярмарки, парки, велопарковки, бібліотеки й погода без зайвого шуму. Демо-канал: усе тут вигадане.",
+      "username": "khutir_klenohrad",
+      "niche": "calm morning digest",
+      "avatar": {
+        "file": "media/avatars/morning_digest.png",
+        "prompt": "SVG: circle, flat sunflower yellow #FFC83D background; centred text \"ХУТІР\" in bold rounded sans, dark forest green #1F4D2B, small maple-leaf glyph above it in the same green. No gradient.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "city_alerts",
+      "kind": "news",
+      "title": "Кленоград Цифровий",
+      "description": "Живий пульс міста: трамвай №4, велодоріжки й швидкі апдейти комунальників. Не ображаємося, якщо ховаєте нас на день. Демо-канал: усе тут вигадане.",
+      "username": "klenohrad_tsyfrovyi",
+      "niche": "high-frequency city alerts",
+      "avatar": {
+        "file": "media/avatars/city_alerts.png",
+        "prompt": "SVG: rounded square (corner radius 28%) in mint green #1DB98A; centred text \"КЦ\" in bold condensed sans, white; thin white underline bar under the letters. No blue, no yellow, no crest.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "city_explainer",
+      "kind": "news",
+      "title": "Хмародряп",
+      "description": "Пояснюємо Кленоград просто і з секундоміром: велосмуги, виділені смуги для автобусів, тепле світло 2700K і чесна міська математика. Демо-канал: усе тут вигадане.",
+      "username": "khmarodriap",
+      "niche": "explainer / analysis",
+      "avatar": {
+        "file": "media/avatars/city_explainer.png",
+        "prompt": "SVG: circle, terracotta #C65D3B background; two stacked lines \"ХМАРО\" / \"ДРЯП\" in extra-bold condensed sans, cream #FFF4E0, left-aligned in the centre block. No building silhouette.",
+        "aspect": "1:1",
+        "kind": "svg"
+      },
+      "has_discussion_group": true
+    },
+    {
+      "key": "day_hikes",
+      "kind": "niche",
+      "title": "ПроСтежки",
+      "description": "Маршрути на один день біля Кленограда: PDF-шпаргалки, живі джерела, чесний стан глини й останній автобус назад. Демо-канал: усе тут вигадане.",
+      "username": "prostezhky",
+      "niche": "day hikes",
+      "avatar": {
+        "file": "media/avatars/day_hikes.png",
+        "prompt": "SVG: circle, deep forest green #2E6B3F background; centred white square trail blaze with one horizontal red #E5483B stripe through the middle, and a thin dotted white loop line around it. No mountains, no letters.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "music_notes",
+      "kind": "niche",
+      "title": "ВУХО",
+      "description": "Камерні лайви, вініл від першого до останнього треку й музика, під яку приємно варити пасту або їхати вечірнім трамваєм. Демо-канал: усе тут вигадане.",
+      "username": "vukho_media",
+      "niche": "music notes",
+      "avatar": {
+        "file": "media/avatars/music_notes.png",
+        "prompt": "SVG: circle, hot pink #FF4FA0 background; centred text \"ВУХО\" in black #111111 ultra-bold extended sans, slightly rotated -6°. No ear drawing, no red.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    }
+  ],
+  "commenters": [
+    {
+      "key": "c_ira",
+      "display_name": "Іра 🥐",
+      "avatar": {
+        "file": "media/avatars/c_ira.png",
+        "prompt": "Bright high-key close-up portrait of a cheerful fictional woman in her early 30s with a bright smile, round gold-rim glasses, and a vibrant emerald-green knit sweater, clean sunlit turquoise-mint background, sharp focus, joyful lifestyle stock portrait, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_bohdan",
+      "display_name": "Богдан (не бот)",
+      "avatar": {
+        "file": "media/avatars/c_bohdan.png",
+        "prompt": "Bright high-key close-up portrait of a friendly fictional man in his mid-30s with a neat short beard, warm grin, and a light sky-blue denim shirt against a clean sunlit coral-peach background, crisp natural daylight, cheerful stock photography, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_nadiia",
+      "display_name": "надія є",
+      "avatar": {
+        "file": "media/avatars/c_nadiia.png",
+        "prompt": "Bright high-key close-up portrait of a smiling fictional woman in her late 20s with bouncy auburn wavy hair wearing a sunny lemon-yellow cardigan against a clean crisp sky-blue background, radiant daylight, sharp focus, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_roman",
+      "display_name": "Роман у трьох томах",
+      "avatar": {
+        "file": "media/avatars/c_roman.png",
+        "prompt": "Bright high-key close-up portrait of a warm amused fictional man in his early 40s with short salt-and-pepper hair wearing a crisp cobalt jacket and a cheerful ochre-yellow scarf against a clean light mint background, bright daylight focus, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_kateryna",
+      "display_name": "kate --force",
+      "avatar": {
+        "file": "media/avatars/c_kateryna.png",
+        "prompt": "Bright high-key close-up portrait of an energetic fictional woman in her mid-20s with a sleek dark bob haircut, big grin, and a bright tangerine rain jacket against a clean clear periwinkle-blue background, crisp cheerful daylight photography, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    }
+  ],
+  "posts": [
+    {
+      "id": "p01-walks-hero-embankment",
+      "channel": "walks_books",
+      "minutes_ago": 2,
+      "fresh": true,
+      "type": "photo",
+      "text": "<b>Вийшли на 10 хвилин по хліб, повернулися за годину і без хліба ☀️</b>\n\nЗахопила з собою \"Зошит кондуктора\", а Кефір урочисто зайняв нашу лавку біля Травниці й приймав компліменти від пасажирів трамвая №2. Прочитала три розділи, випила какао і забула, навіщо взагалі виходила. Якщо бачили в парку тер'єра з виразом обличчя \"я тут мер\", то це він.\n\nПроміжна оцінка книжки: дві проїхані зупинки з трьох 🚋",
+      "media": [
+        {
+          "file": "media/posts/hero-embankment-book.jpg",
+          "prompt": "Bright high-key sunlit lifestyle photograph along a clean cheerful river promenade on a crisp sunny morning: a freshly painted turquoise wooden park bench in the foreground holding a colorful open paperback book with vibrant yellow edges beside a cheerful coral ceramic coffee cup and a cute fluffy white-and-caramel small terrier sitting happily next to them looking up, sparkling blue river water, bright golden autumn trees, and pastel-colored townhouses in crisp clear daylight behind, saturated cheerful colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. Tucked halfway out of the open paperback book are three small colorful blank matte paper cards (coral, sunny yellow and sky blue, strictly no text or numbers) fanned neatly open like a three-card hand; far across the sunlit river embankment a tiny glossy yellow vintage tram curves past the trees.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "hero",
+        "blog_photo",
+        "fresh"
+      ],
+      "display": {
+        "views": 2480,
+        "reactions": {
+          "❤️": 164,
+          "😍": 78,
+          "🔥": 42
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p02-bread-cardamom-spoiler",
+      "channel": "bread_coffee",
+      "minutes_ago": 6,
+      "fresh": true,
+      "type": "photo",
+      "text": "Голодним краще гортати далі й не тиснути на фото, попереджаю чесно 🥐\n\nТретя партія кардамонових вузликів пахне на весь під'їзд. У чаті будинку тиша, тільки пані Леся з п'ятого написала одне слово: \"Залиш\" і поставила 🫡. (Ні, це не реклама булочок. І резервного каналу теж не буде.)",
+      "media": [
+        {
+          "file": "media/posts/cardamom-buns-tray.jpg",
+          "prompt": "Bright high-key overhead lifestyle food photograph of six freshly baked glossy golden braided cardamom buns sparkling with pearl sugar and crushed vibrant green cardamom pods on crisp white parchment over a pastel mint baking tray, bright airy sunlit kitchen countertop with a sprig of fresh mint beside it, clean saturated appetizing colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. At the top-right edge of the frame, one warm braided bun has already been set aside on a tiny coral ceramic saucer beside a pastel napkin folded into three overlapping fan pleats.",
+          "aspect": "4:5",
+          "spoiler": true
+        }
+      ],
+      "features": [
+        "blog_photo",
+        "media_spoiler",
+        "fresh"
+      ],
+      "display": {
+        "views": 3120,
+        "reactions": {
+          "🤩": 185,
+          "❤️": 112,
+          "🔥": 69
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p03-morning-market-hours",
+      "channel": "morning_digest",
+      "minutes_ago": 10,
+      "fresh": true,
+      "type": "text",
+      "text": "<b>План на завтра, 26 листопада (без паніки, усе працює) 🌤</b>\n\n• Ярмарок на площі Годинникарів відкривається о 07:30. Яблука й мед переїхали під арку пошти, бо на старому місці оселився гусак Валерій і виграв суперечку.\n• В оранжереї парку Верболози до 18:00 тепло, зелено і вхід вільний (ідеальне місце, щоб \"вийти на п'ять хвилин\").\n• Вранці -1°C, удень сонячні +4°C. Шапку вдягати ще соромно, але вухам уже треба.\n\nГарного ранку, хуторяни ☕",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 5640,
+        "reactions": {
+          "👍": 214,
+          "❤️": 89,
+          "🎉": 43
+        },
+        "comments": 2
+      }
+    },
+    {
+      "id": "p04-music-vinyl-evening",
+      "channel": "music_notes",
+      "minutes_ago": 14,
+      "fresh": true,
+      "type": "text",
+      "text": "Поставив о восьмій джазову платівку 1983 року: контрабас, щітки і тепле фортепіано 🎷\n\nСторона Б триває рівно 16 хвилин, якраз щоб закипіла вода й зварилася паста. Найкращий кухонний таймер у світі, ще й не пищить. А на дев'ятій хвилині голка ледь чутно тріщить, і без цього тріску платівка звучала б неправильно.",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 1940,
+        "reactions": {
+          "❤️": 128,
+          "👌": 54,
+          "🥰": 37
+        },
+        "comments": 1
+      }
+    },
+    {
+      "id": "p05-solo-dev-css-bug",
+      "channel": "solo_dev",
+      "minutes_ago": 18,
+      "fresh": true,
+      "type": "text",
+      "text": "50 хвилин дебажив, чому бокова панель у моєму додатку підстрибує на 2 пікселі тільки на сторінці \"Архів\". Встиг засумніватися і в законах фізики, і у виборі професії.\n\nВиявилося, в архіві 21 рядок замість 18, і там просто з'являвся скролбар 🙈 Додав <code>scrollbar-gutter: stable</code>, закрив тикет із гордим \"стабілізація верстки\" і пішов заварювати м'ятний чай.",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 3890,
+        "reactions": {
+          "🤣": 196,
+          "👨‍💻": 84,
+          "👍": 62
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p06-alerts-lantern-deleted",
+      "channel": "city_alerts",
+      "minutes_ago": 35,
+      "type": "text",
+      "text": "🚨 ТЕРМІНОВО: на зупинці \"Ліхтарна\" квитковий термінал перестав приймати картки! Уточнюємо з диспетчером... UPD: відбій, перепрошуємо, наш кореспондент прикладав бонусну картку пекарні. Видалимо цей пост за хвилину, зробіть вигляд, що нас тут не було 🙈",
+      "delete_after_publish": {
+        "minutes_after_post": 8
+      },
+      "features": [
+        "deleted"
+      ],
+      "display": {
+        "views": 6120,
+        "reactions": {
+          "👀": 76,
+          "🤔": 29
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p07-morning-fwd-mills",
+      "channel": "morning_digest",
+      "minutes_ago": 52,
+      "type": "forward",
+      "forward_of": "p45-bread-rye-mills",
+      "features": [
+        "forward_copy"
+      ],
+      "display": {
+        "views": 9420,
+        "reactions": {
+          "👍": 264,
+          "❤️": 118,
+          "🙏": 53
+        },
+        "comments": 3
+      }
+    },
+    {
+      "id": "p08-walks-fwd-mills",
+      "channel": "walks_books",
+      "minutes_ago": 58,
+      "type": "forward",
+      "forward_of": "p45-bread-rye-mills",
+      "features": [
+        "forward_copy"
+      ],
+      "display": {
+        "views": 3180,
+        "reactions": {
+          "❤️": 109,
+          "👍": 64
+        },
+        "comments": 2
+      }
+    },
+    {
+      "id": "p45-bread-rye-mills",
+      "channel": "bread_coffee",
+      "minutes_ago": 66,
+      "type": "text",
+      "text": "<b>Де в суботу на площі Годинникарів брати свіже борошно (перешліть сусідам, щоб не питали в чаті) 🌾</b>\n\nТри перевірені млини, які точно будуть (не реклама, мені навіть знижки на висівки не дають):\n1. <b>Степан Рудик (ряд Б, місце 4)</b> - ароматне темне житнє, 42 грн/кг.\n2. <b>\"Колос-Долина\" (ряд А, місце 11)</b> - ніжна спельта, 78 грн/кг.\n3. <b>Млинівка з Крутоярів (ряд В, місце 2)</b> - зелене гречане без гіркоти, 85 грн/кг.\n\nПідказка: житнє в Рудика змітають до 10:00 швидше, ніж місця біля вікна в трамваї №2!",
+      "features": [
+        "forward_source"
+      ],
+      "display": {
+        "views": 5480,
+        "reactions": {
+          "❤️": 248,
+          "👍": 174,
+          "🙏": 92
+        },
+        "comments": 15
+      }
+    },
+    {
+      "id": "p09-explainer-footbridge",
+      "channel": "city_explainer",
+      "minutes_ago": 72,
+      "type": "text",
+      "text": "<b>Міст Склярів відкривають у суботу: так, про це вже написали всі, але тільки ми пояснимо, чому дуб 🪵</b>\n\nУ суботу, 28 листопада, о 09:00 пішохідний міст через Травницю нарешті відкриється після 11 тижнів оновлення. Головний інженер Петро Гнатюк поділився цифрами: <b>420 нових дубових дощок</b>, широка <b>велосмуга 3,4 м залишилася без змін</b>, а весь ремонт вклався у <b>4,8 млн грн</b>.\n\nЧому не пластиковий композит? Над річкою дешевий композит узимку працює як безкоштовна ковзанка, а морозостійкий на 40% дорожчий. Дуб прослужить 12-14 років, і будь-яку дошку можна замінити за годину без нового квесту через старий причал.",
+      "comments": [
+        {
+          "id": "cn1",
+          "author": "c_roman",
+          "minutes_after_post": 6,
+          "text": "перший) ну нарешті, пів року обходив через старий причал",
+          "reactions_by": {
+            "👍": [
+              "c_ira",
+              "c_bohdan",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 3
+            }
+          }
+        },
+        {
+          "id": "cn2",
+          "author": "c_kateryna",
+          "minutes_after_post": 10,
+          "text": "фух а я вже думала звузять",
+          "quote": "велосмуга 3,4 м залишилася без змін",
+          "reactions_by": {
+            "❤️": [
+              "c_bohdan",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "❤️": 2
+            }
+          }
+        },
+        {
+          "id": "cn3",
+          "author": "c_bohdan",
+          "minutes_after_post": 15,
+          "text": "вчора ввечері проїжджав, заїзд тепер рівний без того бордюра",
+          "reply_to": "cn2",
+          "reactions_by": {
+            "👍": [
+              "c_kateryna",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cn4",
+          "author": "c_nadiia",
+          "minutes_after_post": 19,
+          "text": "а ліхтарі посередині полагодили? взимку два блимали як азбука морзе",
+          "reactions_by": {
+            "🤔": [
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🤔": 1
+            }
+          }
+        },
+        {
+          "id": "cn5",
+          "author": "c_ira",
+          "minutes_after_post": 23,
+          "text": "вчора всі світили",
+          "reply_to": "cn4",
+          "reactions_by": {
+            "👍": [
+              "c_nadiia",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cn6",
+          "author": "c_roman",
+          "minutes_after_post": 28,
+          "text": "з візочком теж нарешті можна буде. бублик до речі вже ходив по нових дошках, схвалив",
+          "reply_to": "cn3",
+          "reactions_by": {
+            "😁": [
+              "c_bohdan",
+              "c_ira"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "😁": 2
+            }
+          }
+        },
+        {
+          "id": "cn7",
+          "author": "c_kateryna",
+          "minutes_after_post": 33,
+          "text": "в суботу там буде пів заріччя з кавою і валерій на вході збиратиме плату 😄",
+          "reply_to": "cn1",
+          "reactions_by": {
+            "🔥": [
+              "c_roman",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🔥": 2
+            }
+          }
+        }
+      ],
+      "features": [
+        "story_cluster",
+        "comments"
+      ],
+      "display": {
+        "views": 12400,
+        "reactions": {
+          "🎉": 318,
+          "👍": 224,
+          "🔥": 96
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p10-morning-footbridge",
+      "channel": "morning_digest",
+      "minutes_ago": 80,
+      "type": "text",
+      "text": "<b>Ура, пішохідний міст Склярів через Травницю повертається вже 28 листопада! 🌉</b>\n\nПрогулянки із Заріччя в центр знову короткі: після 11 тижнів оновлення міст відкриють у суботу о 09:00. Головний інженер Петро Гнатюк розповів, що поклали 420 нових дубових дощок, велосмуга 3,4 м залишилася без змін, а ремонт вклався у 4,8 млн грн. Можна планувати суботню прогулянку з кавою!",
+      "features": [
+        "story_cluster"
+      ],
+      "display": {
+        "views": 15200,
+        "reactions": {
+          "❤️": 412,
+          "👏": 176,
+          "🎉": 94
+        },
+        "comments": 11
+      }
+    },
+    {
+      "id": "p11-alerts-footbridge",
+      "channel": "city_alerts",
+      "minutes_ago": 88,
+      "type": "text",
+      "text": "<b>Пішохідний міст Склярів відкрито з 28 листопада о 09:00 🚲</b>\n\n11 тижнів оновлення позаду: 420 нових дубових дощок, велосмуга 3,4 м відкрита в обидва боки, ремонт вклався у 4,8 млн грн (підтвердив головний інженер Петро Гнатюк). Обхід через старий причал нарешті йде на пенсію, крокоміри Кленограда вже сумують!",
+      "features": [
+        "story_cluster"
+      ],
+      "display": {
+        "views": 19800,
+        "reactions": {
+          "👍": 342,
+          "⚡": 128,
+          "🔥": 85
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p12-alerts-burst-5",
+      "channel": "city_alerts",
+      "minutes_ago": 114,
+      "type": "text",
+      "text": "Обіцяємо, це останній апдейт за 6 хвилин: трамвай №4 поїхав! 🚋\nПерший вагон рушив із Гончарного узвозу о 18:32, інтервал знову 7 хв.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 16400,
+        "reactions": {
+          "🎉": 215,
+          "👍": 148
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p13-alerts-burst-4",
+      "channel": "city_alerts",
+      "minutes_ago": 115,
+      "type": "text",
+      "text": "Трамвай №4: тестовий вагон бадьоро проскочив Тополиний проспект без жодного скрипу. Ось-ось пустять пасажирів.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 15100,
+        "reactions": {
+          "👀": 89,
+          "👍": 54
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p14-alerts-burst-3",
+      "channel": "city_alerts",
+      "minutes_ago": 117,
+      "type": "text",
+      "text": "Бригада підтягнула дріт на перехресті Тополиного за рекордні п'ять хвилин під суворим наглядом кота Бублика. Смуги для авто в бік Заріччя вже вільні.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 15600,
+        "reactions": {
+          "👏": 94,
+          "👍": 61
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p15-alerts-burst-2",
+      "channel": "city_alerts",
+      "minutes_ago": 118,
+      "type": "text",
+      "text": "Пасажирів трамвая №4 безкоштовно бере автобус №19: просто покажіть щойно пробитий квиток, картку або сумний погляд людини, яка майже встигла.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 16900,
+        "reactions": {
+          "🙏": 142,
+          "❤️": 78
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p16-alerts-burst-1",
+      "channel": "city_alerts",
+      "minutes_ago": 120,
+      "type": "text",
+      "text": "Трамвай №4 взяв короткий тайм-аут біля Гончарного узвозу: бригада підтягує контактний дріт. Затримка хвилин на 10 (ні, цього разу не через кота на рейках).",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 18200,
+        "reactions": {
+          "👀": 164,
+          "🫡": 52
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p17-street-rain-album",
+      "channel": "street_photo",
+      "minutes_ago": 155,
+      "type": "album",
+      "text": "<b>Ліхтарна через 5 хвилин після сонячного дощу 🌦</b>\n\nХмара вже втекла, а калюжі працюють безкоштовним дзеркалом для трамвая №2. На четвертому кадрі хотів зняти лише велосипедистку під аркою, але рудий кіт Бублик знову зайшов у кадр без гонорару. Здається, це вже його канал, а я просто ношу камеру.\n\nЛіхтарна, 16:05 · плівка 200 ISO · кадри 1-4",
+      "media": [
+        {
+          "file": "media/posts/street-rain-01.jpg",
+          "prompt": "Bright high-key sunlit street photograph on a freshly rained-on cobblestone corner of a charming pastel European town right after a quick passing sunshower: a glossy sunny-yellow vintage tram rounding the bend with sparkling puddles mirroring the bright blue sky and white clouds, a smiling pedestrian folding a bright coral umbrella, crisp vivid daylight, saturated cheerful colors, polished lifestyle stock look, no text, no letters, no numbers, no signs, no logos, no watermarks. In the left foreground on a dry pale stone doorstep, a plump ginger cat sits unbothered watching the tram pass, while a small fluffy white-and-caramel terrier peeks happily out from beside a pedestrian's boots.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-02.jpg",
+          "prompt": "Bright high-key sunlit street photograph in the same freshly rained-on cobblestone square and crisp afternoon sunshower light: looking past sparkling raindrops on a clean glass bus shelter toward a cheerful pastel-mint corner bakery window glowing with golden pastries and flowers in window boxes, vibrant blue sky reflected on wet stone, crisp clean focus, no text, no letters, no numbers, no logos, no watermarks. Propped inside the sunlit bakery window beside golden braided buns are three blank pastel cardstock coasters (coral, mint and yellow, no text) arranged in a clean three-card fan.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-03.jpg",
+          "prompt": "Bright high-key low-angle sunlit street photograph in the same freshly rained-on cobblestone corner and bright post-rain sunshine: a crystal-clear puddle reflecting bright yellow autumn leaves and turquoise sky while two pairs of colorful sneakers (cobalt blue and sunny yellow) hop playfully across the edge of the water, sharp crisp focus, cheerful vivid colors, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-04.jpg",
+          "prompt": "Bright high-key sunlit street photograph in the same freshly rained-on cobblestone street and crisp golden post-rain sunlight: a cheerful cyclist in a bright mustard raincoat with a basket of yellow flowers coasting through a pastel brick archway while a plump ginger cat sits dry and unbothered on a sunlit windowsill beside the arch, sparkling wet cobbles, crisp clean colors, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "album"
+      ],
+      "display": {
+        "views": 4820,
+        "reactions": {
+          "🔥": 264,
+          "❤️": 218,
+          "🤩": 112
+        },
+        "comments": 14
+      }
+    },
+    {
+      "id": "p18-design-confirm-dialogs",
+      "channel": "design_notes",
+      "minutes_ago": 195,
+      "type": "text",
+      "text": "<b>Чому вікно \"Ви точно впевнені?\" нікого не рятує 😅</b>\n\nСпостерігав, як шестеро людей чистять старі чернетки: п'ятеро тиснули \"Так\" за пів секунди, навіть не читаючи питання. Палець просто вивчив рух \"закрити табличку й бігти далі\".\n\nНабагато приємніше видалити одразу і показати внизу спокійну плашку <b>\"Видалено · Скасувати\"</b> на 5 секунд. Вікно підтвердження варто берегти тільки для справді серйозних речей, як-от видалення акаунта або спроба відписатися від каналу з булочками.",
+      "comments": [
+        {
+          "id": "cm1",
+          "author": "c_ira",
+          "minutes_after_post": 11,
+          "text": "ой знайомо, в суботу так стерла весь список покупок прямо на ринку 😅",
+          "reactions_by": {
+            "👍": [
+              "c_bohdan",
+              "c_nadiia",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 3
+            }
+          }
+        },
+        {
+          "id": "cm2",
+          "author": "c_bohdan",
+          "minutes_after_post": 16,
+          "text": "класика. мене скасувати в пошті рятувало вже разів сорок",
+          "reply_to": "cm1",
+          "reactions_by": {
+            "😁": [
+              "c_ira",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "😁": 2
+            }
+          }
+        },
+        {
+          "id": "cm3",
+          "author": "c_nadiia",
+          "minutes_after_post": 23,
+          "text": "і для позначити все прочитаним теж!! там 404 непрочитаних хай питає двічі",
+          "reply_to": "cm2",
+          "quote": "Вікно підтвердження варто берегти тільки для справді серйозних речей, як-от видалення акаунта або спроба відписатися від каналу з булочками.",
+          "reactions_by": {
+            "👍": [
+              "c_bohdan",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cm4",
+          "author": "c_roman",
+          "minutes_after_post": 29,
+          "text": "а якщо я за ці 5 секунд відволікся на каву? тоді ще кошик на тиждень давайте",
+          "reply_to": "cm1",
+          "reactions_by": {
+            "🤔": [
+              "c_ira"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🤔": 1
+            }
+          }
+        },
+        {
+          "id": "cm5",
+          "author": "c_kateryna",
+          "minutes_after_post": 37,
+          "text": "як розробниця скажу що скасувати це на 15 рядків більше ніж віконце. в пятницю ввечері віконце перемагає завжди",
+          "reactions_by": {
+            "❤️": [
+              "c_ira",
+              "c_nadiia",
+              "c_bohdan"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "❤️": 3
+            }
+          }
+        },
+        {
+          "id": "cm6",
+          "author": "c_bohdan",
+          "minutes_after_post": 44,
+          "text": "стоп тобто ви реально чекаєте 5 сек чи просто ховаєте запис",
+          "reply_to": "cm5",
+          "reactions_by": {
+            "👍": [
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 1
+            }
+          }
+        },
+        {
+          "id": "cm7",
+          "author": "c_kateryna",
+          "minutes_after_post": 49,
+          "text": "ховаємо) колонка в базі досі називається temp_v2_final 🤫",
+          "reply_to": "cm6",
+          "reactions_by": {
+            "🔥": [
+              "c_bohdan",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🔥": 2
+            }
+          }
+        },
+        {
+          "id": "cm8",
+          "author": "c_ira",
+          "minutes_after_post": 57,
+          "text": "скасувати + кошик на тиждень і я щаслива",
+          "reply_to": "cm4",
+          "reactions_by": {
+            "👏": [
+              "c_roman",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👏": 2
+            }
+          }
+        }
+      ],
+      "features": [
+        "comments"
+      ],
+      "display": {
+        "views": 5940,
+        "reactions": {
+          "👍": 248,
+          "🤣": 114,
+          "🔥": 79
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p19-bread-sourdough-crumb",
+      "channel": "bread_coffee",
+      "minutes_ago": 230,
+      "type": "photo",
+      "text": "Закваска Шустрик сьогодні перевершила сама себе 🍞 (Ні, окремого каналу для Шустрика не буде, хоч він і просить.)\n\nТісто любить сміливих: 16 годин у холодильнику, 20% житнього борошна, і м'якуш пружинить, як подушка. Скоринка так весело хрустіла на решітці, що половину буханця з маслом ми з'їли ще теплим. Обіймаю, ставте чайник 🫖",
+      "media": [
+        {
+          "file": "media/posts/sourdough-crumb-cut.jpg",
+          "prompt": "Bright high-key sunlit food photograph of a freshly sliced golden country sourdough loaf on a pale maple wood board showing a bouncy airy honeycombed crumb and crisp golden crust, beside a cheerful butter dish with creamy yellow butter and a bright blue-striped linen napkin on a white sunlit table, vivid appetizing daylight colors, crisp focus, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:5"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4380,
+        "reactions": {
+          "❤️": 216,
+          "🔥": 108,
+          "👏": 67
+        },
+        "comments": 12
+      }
+    },
+    {
+      "id": "p20-morning-library-edited",
+      "channel": "morning_digest",
+      "minutes_ago": 265,
+      "type": "text",
+      "text": "<b>Тиждень повернення у бібліотеці на Цегельній: нуль штрафів до 4 грудня 📚</b>\n\nЗабули повернути книжку ще з весни? До 4 грудня бібліотека приймає все без пені й без докірливих поглядів. Бібліотекарка Галина Верес нарахувала близько 1 200 томів \"у відпустці\", здати їх можна навіть уночі через бокс біля входу.",
+      "edit": {
+        "text": "<b>Тиждень повернення у бібліотеці на Цегельній: нуль штрафів до 6 грудня 📚</b>\n\nЗабули повернути книжку ще з весни? До 6 грудня бібліотека приймає все без пені й без докірливих поглядів. Після звірки філій (і тумбочки нашого редактора) Галина Верес оновила цифру: 1 450 томів. А якщо ваш читач показує історію правок, зробіть вигляд, що 6 грудня тут було одразу 😉",
+        "minutes_after_post": 25
+      },
+      "features": [
+        "edited"
+      ],
+      "display": {
+        "views": 14600,
+        "reactions": {
+          "👏": 294,
+          "❤️": 162,
+          "😁": 88
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p21-walks-voice-bookshop",
+      "channel": "walks_books",
+      "minutes_ago": 305,
+      "type": "voice",
+      "text": "Вибачте за голосове, воно чесно на 15 секунд, а не на 7 хвилин! В одній руці повідець Кефіра, в іншій скарб із Гончарного узвозу 🎧",
+      "voice": {
+        "file": "media/posts/solomiia-bookshop-note.ogg",
+        "transcript": "Обіцяю вкластися в п'ятнадцять секунд! Щойно з букіністичної на Гончарному: збірка 1978 року за шістдесят гривень, а на полях хтось олівцем намалював сонечка. Кефір хотів лишитися там працювати. Все, встигла!",
+        "duration_s": 15,
+        "voice_hint": "Bright cheerful natural female Ukrainian voice recorded outdoors on a sunny lively street with faint cheerful sparrows and a distant tram bell, 15 seconds, upbeat, warm, smiling tone."
+      },
+      "features": [
+        "voice"
+      ],
+      "display": {
+        "views": 2890,
+        "reactions": {
+          "❤️": 134,
+          "🤩": 58,
+          "🥰": 41
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p22-music-audio-track",
+      "channel": "music_notes",
+      "minutes_ago": 345,
+      "type": "audio",
+      "text": "<b>Марта Озерна - Дощовий трамвай (Акустика) 🎻</b>\n\nЗаписали за один дубль у Старій консерваторії. Прошу не вмикати на 2x: на 1:18 під віолончеллю так душевно скрипить стілець, що його ледь не вписали в титри як співавтора.",
+      "audio": {
+        "file": "media/posts/marta-ozerna-rain-tram.mp3",
+        "performer": "Марта Озерна",
+        "title": "Дощовий трамвай (Акустика)",
+        "duration_s": 222,
+        "cover": {
+          "file": "media/posts/marta-ozerna-cover.jpg",
+          "prompt": "Bright high-key minimalist square album cover photograph: sparkling sun-lit water droplets on a clean tram window looking out onto a cheerful sunny-yellow tram and vibrant blue sky with golden maple leaves, crisp vivid joyful colors, clean modern lifestyle aesthetic, no text, no letters, no numbers, no titles, no logos, no watermarks.",
+          "aspect": "1:1"
+        }
+      },
+      "features": [
+        "audio"
+      ],
+      "display": {
+        "views": 3420,
+        "reactions": {
+          "❤️": 196,
+          "🔥": 82,
+          "👏": 49
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p23-hikes-trail-pdf",
+      "channel": "day_hikes",
+      "minutes_ago": 390,
+      "type": "document",
+      "text": "<b>Шпаргалка на суботній похід на Вересовий хребет (так, у закріпі вона теж є, але туди ніхто не заглядає) 🗺</b>\n\nСклали все кільце на один охайний аркуш A4: шість орієнтирів, робоче джерело, найкращий камінь для термоса й розклад автобусів. Зберігайте офлайн, бо в Борсучому яру ловить лише натхнення.\n\nКільце 11,4 км · набір 340 м · глина 400 м, весела.",
+      "document": {
+        "file": "media/posts/veresovyi-khrebet-loop.pdf",
+        "title": "Вересовий хребет: легке кільце 11,4 км від Стежківців",
+        "outline": [
+          "Зведена картка зверху: довжина 11,4 км, набір висоти 340 м, прогулянковий темп 3 год 45 хв, жовто-білі мітки на деревах.",
+          "Таблиця 6 веселих зупинок: 0,0 км Старий місток у Стежківцях -> 2,3 км Джерело під грабами -> 5,1 км Вересовий хребет (камінь для фото і чаю) -> 7,4 км Борсучий яр -> 9,2 км Кам'яна Комора -> 11,4 км Автобусна зупинка \"Стежківці-Центр\".",
+          "Коротко про воду й стежку: джерело на 2,3 км дзюрчить бадьоро; після 7,4 км є 400 м веселої глини, беріть зручні черевики.",
+          "Суботні автобуси назад до Кленограда: 15:20, 16:40, 17:55 (38 хв у дорозі).",
+          "Порада: захід сонця о 16:25, тож стартуйте до 11:00 і киньте в рюкзак ліхтарик."
+        ]
+      },
+      "features": [
+        "document"
+      ],
+      "display": {
+        "views": 4890,
+        "reactions": {
+          "👍": 234,
+          "🔥": 112,
+          "🙏": 86
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p24-hikes-trailhead-loc",
+      "channel": "day_hikes",
+      "minutes_ago": 420,
+      "type": "location",
+      "text": "Точка старту для суботньої прогулянки 📍 Від автобуса всього 180 метрів до дерев'яного містка, а жовта мітка на вільсі одразу підкаже напрямок.\n\nСтан стежки: 400 м веселої глини біля струмка. Останній автобус назад о 17:55.",
+      "location": {
+        "latitude": 49.1842,
+        "longitude": 25.7106,
+        "venue_title": "Старт стежки на Вересовий хребет (старий місток, Стежківці)",
+        "venue_address": "Стежківці, біля північного краю луки"
+      },
+      "features": [
+        "location"
+      ],
+      "display": {
+        "views": 3640,
+        "reactions": {
+          "👍": 128,
+          "❤️": 54
+        },
+        "comments": 3
+      }
+    },
+    {
+      "id": "p25-solo-dev-kladka-long",
+      "channel": "solo_dev",
+      "minutes_ago": 470,
+      "type": "text",
+      "text": "<b>Як мій домашній пошуковик Kladka скинув 748 мс без героїчного переписування з нуля ⚡</b>\n\nОстанні пів року <code>kladka-idx</code> відкривався з такою поважною паузою, ніби спочатку заварював собі каву й перечитував документацію. Нотаток назбиралося 50 000, і майже цілу секунду я щоранку дивився в порожній рядок пошуку.\n\nЯ вже створив гілку <code>rewrite-v3-final</code>, але вчасно згадав наліпку на моніторі колишнього тімліда:\n\n<blockquote>Перш ніж вигадувати хитрий алгоритм, порахуй, скільки разів твоя програма стукає в диск. У дев'яти випадках із десяти гальмує не процесор, а тисяча ввічливих відкриттів дрібних файлів.</blockquote>\n\nЗапустив профайлер і засміявся вголос. На кожному старті мій код відкривав 50 000 крихітних JSON-файликів по 180 байтів! Комп'ютер чесно стукав у 50 000 дверей просто щоб привітатися. Замінив цю дискотеку на один компактний бінарний файл і читання блоками по 64 КБ:\n\n<pre><code>fn load_index(path: &amp;str) -&gt; Index {\n    let buf = read_all_sequential(path, 65536);\n    let header = parse_header(&amp;buf[0..32]); // magic: 0x1337\n    let mut out = Index::with_capacity(header.count);\n\n    for chunk in buf[32..].chunks(header.stride) {\n        out.push_entry(decode_entry(chunk));\n    }\n    return out;\n}</code></pre>\n\nОсь чесні заміри на тому самому ноутбуці з холодним кешем (середнє з 10 запусків на 50 000 нотаток):\n\n<pre>Стратегія           | Старт  | Пам'ять | Файлів\n--------------------+--------+---------+-------\nОкремі JSON-файли   | 840 мс |  68 МБ  | 50 000\nСтиснутий архів     | 310 мс |  52 МБ  |      1\nТекстовий список    | 185 мс |  44 МБ  |      1\nБінарні блоки 64 КБ |  92 мс |  31 МБ  |      1</pre>\n\nЖодної чорної магії й жодної нової бібліотеки, просто мінус 49 999 зайвих системних викликів. Перевірив не лише на своїй машині, а й на маминому ноутбуці 2017 року: літає. Тож м'ятний чай сьогодні особливо переможний.",
+      "features": [
+        "rich_long"
+      ],
+      "display": {
+        "views": 7840,
+        "reactions": {
+          "🔥": 312,
+          "🤯": 148,
+          "👍": 194,
+          "🏆": 87
+        },
+        "comments": 19
+      }
+    },
+    {
+      "id": "p26-walks-novel-spoiler",
+      "channel": "walks_books",
+      "minutes_ago": 515,
+      "type": "text",
+      "text": "Дочитала \"Зошит кондуктора\" Іванни Росохи, і яка ж це затишна книжка! 📖\n\nХто ще читає, НЕ тисніть на розмитий текст (хоча ми обоє знаємо, що палець уже тягнеться). Я пискнула від захвату, коли виявилося, що <tg-spoiler>квиток №0042 із 1969 року належав старшій сестрі кондуктора. Вона жила в сусідньому під'їзді й усе життя таємно підкладала йому нові зошити в поштову скриньку</tg-spoiler>. Хтось вгадав раніше за сьомий розділ?\n\nМоя оцінка: три проїхані зупинки з трьох 🚋",
+      "features": [
+        "text_spoiler"
+      ],
+      "display": {
+        "views": 3640,
+        "reactions": {
+          "❤️": 148,
+          "🤩": 74,
+          "👀": 52
+        },
+        "comments": 11
+      }
+    },
+    {
+      "id": "p27-explainer-tram-quiz",
+      "channel": "city_explainer",
+      "minutes_ago": 560,
+      "type": "quiz",
+      "poll": {
+        "question": "Який трамвай Кленограда досі катається своєю першою одноколійною петлею 1924 року біля ботанічного схилу?",
+        "options": [
+          "Трамвай №1",
+          "Трамвай №2",
+          "Трамвай №4 (коли не підтягують дріт)",
+          "Трамвай №6"
+        ],
+        "allows_multiple_answers": false,
+        "is_anonymous": true,
+        "correct_option_id": 1,
+        "explanation": "Легендарна \"двійка\" 1924 року! На 420 м уздовж схилу досі працює старий світлофор, водії дзенькають двічі на щастя, а тер'єр Кефір вважає це привітанням для себе."
+      },
+      "features": [
+        "quiz"
+      ],
+      "display": {
+        "views": 13400,
+        "reactions": {
+          "🤓": 168,
+          "😁": 112,
+          "👍": 94
+        },
+        "comments": 15
+      }
+    },
+    {
+      "id": "p28-bread-sunday-poll",
+      "channel": "bread_coffee",
+      "minutes_ago": 610,
+      "type": "poll",
+      "poll": {
+        "question": "Що будемо пекти цієї неділі? 🥐",
+        "options": [
+          "Хрусткий хліб на заквасці (привіт, Шустрику)",
+          "Кардамонові вузлики, щоб сусіди заздрили",
+          "Швидку галету з яблуками з ярмарку",
+          "Нічого, я просто підписаний на 42 канали про їжу і гортаю їх голодним"
+        ],
+        "allows_multiple_answers": false,
+        "is_anonymous": true
+      },
+      "features": [
+        "poll"
+      ],
+      "display": {
+        "views": 4920,
+        "reactions": {
+          "🤩": 118,
+          "❤️": 94,
+          "🤣": 63
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p29-design-long-plain",
+      "channel": "design_notes",
+      "minutes_ago": 670,
+      "type": "text",
+      "text": "У моєму під'їзді досі працює сорокарічний ліфт із круглими латунними кнопками. Натискаєш цифру, вона бадьоро клацає, загоряється тепла лампочка, і ти вже їдеш додому. За сорок років жоден гість не стояв перед нею з очима, повними філософських питань.\n\nА за два квартали в поштовому відділенні після ремонту поставили сяючий сенсорний термінал. На стартовому екрані крутяться три акційні банери, зверху біжить рядок із прогнозом погоди, а кнопка \"Забрати посилку\" сором'язливо ховається в нижньому кутку блідим сірим кольором. Щоразу, коли я туди заходжу, черга дружно грає в командну вікторину \"Знайди кнопку за 30 секунд\".\n\nМи часто плутаємо феєрверки з якістю. Неоновий градієнт, скляні картки й три анімації підряд справді збирають оплески на презентації, коли на них дивляться п'ять секунд із дивана. Та реальним додатком користуються о сьомій ранку з кавою в одній руці, у трамваї на повороті або під час прогулянки з собакою.\n\nДобрий інтерфейс поводиться як хороший друг: не перебиває рекламними віконцями, тримає речі на звичних місцях і говорить простими людськими словами. Ти заходиш, за три секунди робиш свою справу і виходиш у гарному настрої.\n\nСаме такі штуки хочеться відкривати щодня. Через п'ять років ніхто не згадає модну тінь під карткою, зате всі з теплом згадають кнопку, яку було видно з першого погляду.",
+      "features": [
+        "long_plain"
+      ],
+      "display": {
+        "views": 6480,
+        "reactions": {
+          "❤️": 264,
+          "😂": 142,
+          "👏": 118
+        },
+        "comments": 16
+      }
+    },
+    {
+      "id": "p30-alerts-weather-fog",
+      "channel": "city_alerts",
+      "minutes_ago": 725,
+      "type": "text",
+      "text": "УВАГА! Над Травницею ранковий туман до 09:30, видимість на мостах 200-300 м. Якщо з набережної не видно Заріччя, не хвилюйтеся: його не сховали, воно повернеться після сніданку. Вмикайте ближнє світло, наступний апдейт про відтінок туману за 5 хвилин!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 21400,
+        "reactions": {
+          "👀": 148,
+          "👍": 96,
+          "🫡": 42
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p31-hikes-ridge-photo",
+      "channel": "day_hikes",
+      "minutes_ago": 780,
+      "type": "photo",
+      "text": "Офіційна листопадова інструкція, як відклеїтися від екрана: о 08:15 на Вересовому хребті іній блищав, як цукрова пудра 🏔\n\nНа суботу взувайте черевики з протектором: після 11:00 глина біля струмка влаштовує позаплановий іспит для білих кросівок.",
+      "media": [
+        {
+          "file": "media/posts/heather-ridge-frost.jpg",
+          "prompt": "Bright high-key wide sunlit landscape photograph of a cheerful winding dirt hiking trail across a vibrant sunlit heather ridge dusted with sparkling crisp white morning frost, vivid turquoise-blue clear sky with bright golden morning sunlight illuminating lush evergreen pines below, optimistic crisp outdoor lifestyle photography, saturated clean colors, no text, no people, no logos, no watermarks. In the lower-right foreground along the frosted trail edge, a neat line of tiny dog paw prints runs alongside boot tracks toward a flat sunlit boulder holding a glossy yellow enamel thermos and a folded coral bandana.",
+          "aspect": "16:10"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 5180,
+        "reactions": {
+          "❤️": 284,
+          "🔥": 146,
+          "🤩": 92
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p32-morning-digest-thu",
+      "channel": "morning_digest",
+      "minutes_ago": 840,
+      "type": "text",
+      "text": "<b>Хутір зранку · 25 листопада ☕</b>\n\n• <b>Велопарковки:</b> на площі Годинникарів додали 22 стійки під навісом, тепер є 40 місць.\n• <b>Парк Верболози:</b> о 19:00 увімкнуть тест теплої підсвітки алеї біля ставка, буде гарно.\n• <b>Погода:</b> сонячно з легкими хмаринками, +3°C і жодної краплі дощу. Каву навиніс, рукавички за бажанням.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 16800,
+        "reactions": {
+          "👍": 286,
+          "❤️": 134,
+          "🚲": 71
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p33-design-notebook-photo",
+      "channel": "design_notes",
+      "minutes_ago": 905,
+      "type": "photo",
+      "text": "Десять хвилин із ручкою на папері щоразу рятують дві години життя (і одну зустріч \"на п'ять хвилин\") ✏️\n\nНамалював три варіанти екрана налаштувань віялом на одному аркуші і вже на другому побачив, що два блоки кажуть одне й те саме. Викреслити зайве на папері легко, а коли вже вилизав кожен піксель, шкода видаляти навіть відверту дурницю.\n\nТест сьомої ранку пройдено: кава в одній руці, трамвай №2 трусить, а екран усе одно зрозумілий. До зв'язку ✌️",
+      "media": [
+        {
+          "file": "media/posts/dotgrid-wireframe-sketch.jpg",
+          "prompt": "Bright high-key overhead lifestyle photograph of a crisp white open dot-grid sketchbook on a sunny pale oak desk with neat colorful hand-drawn wireframe boxes sketched in cobalt blue and coral fineliners, beside a cheerful bright yellow ceramic espresso cup and two colorful pens, airy morning sunlight, crisp sharp focus, strictly no legible text, no letters, no numbers, no logos, no watermarks. On the right page of the sketchbook, one neat minimalist hand-drawn geometric motif of three overlapping rounded blank cards fanned open in cobalt blue ink (no text), with a tiny glossy mint enamel pin shaped like a ginger cat head resting beside the fineliners.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4620,
+        "reactions": {
+          "👍": 198,
+          "❤️": 112,
+          "🔥": 64
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p34-street-shadow-photo",
+      "channel": "street_photo",
+      "minutes_ago": 960,
+      "type": "photo",
+      "text": "Цегельна, 14:20. Стояв навпроти десять хвилин і ловив геометрію, аж тут у сонячний трикутник ідеально зайшли синій піджак і підозріло знайомий тер'єр 📸 Соломіє, якщо це Кефір утік подивитися на бібліотеку, не хвилюйся: позував він професійно!",
+      "media": [
+        {
+          "file": "media/posts/ochre-wall-shadow.jpg",
+          "prompt": "Bright high-key vertical sunlit street photograph of a bold crisp diagonal shadow cutting across a vibrant warm sunny-ochre painted wall in bright afternoon sunshine, a cheerful passerby in a saturated cobalt-blue jacket walking a small terrier stepping right into the bright golden triangle of light, clean vivid colors, sharp crisp focus, optimistic modern lifestyle street photography, no text, no letters, no numbers, no signs, no logos, no watermarks. The small terrier is specifically a fluffy white-and-caramel terrier, proudly trotting with a small bright yellow autumn maple leaf in its mouth, while the passerby in the cobalt-blue jacket wears a sunny yellow knit beanie.",
+          "aspect": "3:4"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 3940,
+        "reactions": {
+          "🔥": 189,
+          "😍": 146,
+          "👌": 62
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p35-music-headphones-note",
+      "channel": "music_notes",
+      "minutes_ago": 1020,
+      "type": "text",
+      "text": "Челендж на витримку: їхав трамваєм 38 хвилин і прослухав альбом \"Сім кімнат\" гурту \"Сонячна Платформа\" цілком, жодного разу не натиснувши \"Далі\" й не відкривши стрічку.\n\nНа четвертому треку палець уже сам шукав, що б погортати, але я втримався, і плавний перехід у п'ятий трек того вартий!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 2840,
+        "reactions": {
+          "❤️": 136,
+          "👍": 72,
+          "🎧": 44
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p36-alerts-water-park",
+      "channel": "city_alerts",
+      "minutes_ago": 1085,
+      "type": "text",
+      "text": "💧 9 питних фонтанчиків у парку Верболози та на набережній пішли в зимову сплячку, гусак Валерій особисто перевірив кожен. Прокинуться 15 квітня, а поки беремо термоси!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 14900,
+        "reactions": {
+          "👍": 114,
+          "☃️": 48
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p37-explainer-bus-lanes",
+      "channel": "city_explainer",
+      "minutes_ago": 1140,
+      "type": "text",
+      "text": "<b>60 днів виділеної смуги на Тополиному: дивимося на секундомір 🚌</b>\n\nУ жовтні всі боялися великих заторів, а вийшло ось так:\n• Автобус №19 тепер долітає за <b>17 хвилин замість 24</b>.\n• Запізнення понад 5 хвилин впали з 14 на тиждень до 3.\n• Автомобілі витрачають усього на <b>75 секунд</b> більше.\n\nОдин повний автобус замінює 45 машин, і коли він їде швидко, пересідати справді хочеться. А ще саме №19 рятує пасажирів трамвая №4, коли той бере тайм-аут.\n\n<b>Рахуємо місто далі в Хмародряпі</b>",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 13800,
+        "reactions": {
+          "👍": 314,
+          "🔥": 142,
+          "🎉": 88
+        },
+        "comments": 23
+      }
+    },
+    {
+      "id": "p38-bread-pourover-photo",
+      "channel": "bread_coffee",
+      "minutes_ago": 1205,
+      "type": "photo",
+      "text": "Маленький трюк для світлої фільтр-кави: якщо чашка раптом здається сухою, не крутіть кавомолку, просто зменшіть воду з 93°C до 89°C ☕\n\nЩойно перевірила на двох однакових чашках, і на 89 градусах вискочила солодка печена груша. Чотири градуси, а смак наче з іншої пачки! Обіймаю, ставте чайник ☕",
+      "media": [
+        {
+          "file": "media/posts/pourover-morning-sill.jpg",
+          "prompt": "Bright high-key morning lifestyle photograph of hot water pouring in a graceful sparkling stream from a sleek pastel-mint gooseneck kettle into a crisp white ceramic pour-over dripper on a clear glass coffee server, bright sunlit white wooden kitchen table with a cheerful yellow mug and fresh sliced pear beside it, clean sunlit backdrop, vibrant airy colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. Just outside the sunny kitchen windowpane in the soft background, a plump ginger cat peers curiously inside with wide round eyes at the steaming coffee, and three blank pastel tasting cards (coral, yellow, sky blue, no text) lie fanned neatly beside the mug.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4120,
+        "reactions": {
+          "❤️": 184,
+          "🔥": 96,
+          "👌": 62
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p39-solo-dev-backup-check",
+      "channel": "solo_dev",
+      "minutes_ago": 1260,
+      "type": "text",
+      "text": "Раз на квартал влаштовую дорослий екстрим: пробую реально розгорнути свій бекап на порожній диск. Бо неперевірений бекап це просто самозаспокоєння з прогрес-баром.\n\n14 ГБ розпакувалися за 9 хвилин ідеально, зате зловив нічний скрипт для фото, який тихо сидів у \"творчій відпустці\" з 12 жовтня 😅 Краще дізнатися сьогодні, ніж у п'ятницю ввечері.\n\nМораль та сама, що й завжди: спершу перевір, потім героїзм.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 6340,
+        "reactions": {
+          "👍": 248,
+          "🤣": 112,
+          "🙏": 76
+        },
+        "comments": 13
+      }
+    },
+    {
+      "id": "p40-walks-courtyard-cats",
+      "channel": "walks_books",
+      "minutes_ago": 1320,
+      "type": "text",
+      "text": "В арці на Гончарному узвозі знову відкрився солярій кота Бублика 🐈\n\nЩолистопада цей рудий джентльмен знаходить теплу решітку вентиляції від пекарні, згортається ідеальним калачиком і суворо ігнорує всіх перехожих: на компліменти в нього 0 реакцій. Навіть Кефір проходить повз навшпиньки, щоб не заважати начальнику.\n\nСьогодні проїхала дві зупинки, бо задивилася на Бублика.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3860,
+        "reactions": {
+          "❤️": 242,
+          "🥰": 118,
+          "🤣": 64
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p41-alerts-library-wifi",
+      "channel": "city_alerts",
+      "minutes_ago": 1375,
+      "type": "text",
+      "text": "📶 Читальна зала на Цегельній сьогодні без Wi-Fi з 13:00 до 14:00, ставлять швидший інтернет. Паперові книжки на першому поверсі працюють офлайн, без помилки 404 і не питають пароль.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 13200,
+        "reactions": {
+          "👍": 89,
+          "👌": 34
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p42-music-concert-hall",
+      "channel": "music_notes",
+      "minutes_ago": 1430,
+      "type": "text",
+      "text": "У неділю о 18:00 у Старій консерваторії грають Олексій Дзвін і Марта Озерна: віолончель, фортепіано, 90 місць, квитки по 180 грн 🎶\n\nСекрет для своїх: беріть четвертий-шостий ряди по центру, там звук огортає найкраще.\n\nІ послухайте, як віолончеліст тихенько вдихає перед першою нотою: це і є живий звук.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3150,
+        "reactions": {
+          "❤️": 124,
+          "🔥": 56,
+          "👏": 41
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p43-hikes-thermos-gear",
+      "channel": "day_hikes",
+      "minutes_ago": 1475,
+      "type": "text",
+      "text": "<b>5 речей, які зроблять суботній похід казкою 🎒</b>\n\n1. Термос гарячого чаю (на хребті вітерець, чай заходить на ура).\n2. Запасні теплі шкарпетки в сухому пакеті.\n3. Маленький ліхтарик про запас (темніє о 16:25).\n4. Легка вітрівка поверх флісу.\n5. Паперова шпаргалка маршруту, щоб не витрачати батарею телефона.\n\nОстанній автобус зі Стежківців о 17:55, плануйте спуск до темряви.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 4720,
+        "reactions": {
+          "👍": 186,
+          "❤️": 94,
+          "🔥": 48
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p44-design-empty-states",
+      "channel": "design_notes",
+      "minutes_ago": 1500,
+      "type": "text",
+      "text": "Порожній екран у додатку не обов'язково прикрашати котом у скафандрі на пів телефона 🚀 (Вибач, Бублику, нічого особистого.)\n\nДва спокійні рядки про те, що тут з'явиться, і одна зрозуміла кнопка \"Додати канал\". Не кожен порожній список мусить прикидатися космічною місією.\n\nПеревірка в трамваї №2 о 7 ранку: одна кнопка, нуль сумнівів 🫶",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 5120,
+        "reactions": {
+          "👍": 214,
+          "😁": 108,
+          "🔥": 67
+        },
+        "comments": 10
+      }
+    },
+    {
+      "id": "p46-street-film-scan",
+      "channel": "street_photo",
+      "minutes_ago": 1600,
+      "type": "text",
+      "text": "Забрав зі сканування дві свіжі кольорові плівки з яскравого вівторка 🎞\n\nНа 200 ISO жовті трамваї й бірюзові двері на Цегельній вийшли такими соковитими, що здається, ніби в Кленограді знову квітень.\n\nЦегельна, 11:40 · 200 ISO · бірюза і трамвайний жовтий",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3280,
+        "reactions": {
+          "🔥": 134,
+          "👍": 92,
+          "😎": 48
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p47-explainer-streetlights",
+      "channel": "city_explainer",
+      "minutes_ago": 1650,
+      "type": "text",
+      "text": "<b>640 дворових ліхтарів перевели на тепле світло 2700K ✨</b>\n\nУ трьох старих кварталах холодні прожектори замінили на м'яке бурштинове світло. Електрики беруть стільки ж (38 Вт), видно так само чітко, а скарг мешканців других поверхів стало вчетверо менше. Двори знову виглядають затишно, а не як паркінг.\n\n<b>Рахуємо місто далі в Хмародряпі</b>",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 12900,
+        "reactions": {
+          "❤️": 298,
+          "👏": 164,
+          "👍": 138
+        },
+        "comments": 14
+      }
+    },
+    {
+      "id": "p48-solo-dev-naming",
+      "channel": "solo_dev",
+      "minutes_ago": 1700,
+      "type": "text",
+      "text": "Три роки дивився в базі на таблицю <code>items_v2_final_real</code> і переконував себе, що це тимчасово (друга найбільша брехня в ІТ після \"тести допишемо потім\").\n\nСьогодні зібрався з духом, прогнав міграцію за 20 хвилин, і тепер вона гордо зветься <code>bookmarks</code> 🎉 Відчуття, ніби нарешті розібрав балкон і викинув пакет із пакетами!\n\nПорядок той самий: спершу тести, потім перейменування, потім м'ятний чай.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 5760,
+        "reactions": {
+          "🤣": 264,
+          "👏": 118,
+          "👍": 92
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p49-alerts-farmers-parking",
+      "channel": "city_alerts",
+      "minutes_ago": 1740,
+      "type": "text",
+      "text": "🅿️ Нагадуємо: північний бік площі Годинникарів віддають фермерському ярмарку з п'ятниці 22:00 до суботи 16:00. Для авто відкрили 60 безкоштовних місць за головною поштою. Площа бере вихідний від машин, а ярмарок береться до роботи 🍎",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 19400,
+        "reactions": {
+          "👍": 164,
+          "🍎": 52
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p50-morning-digest-wed",
+      "channel": "morning_digest",
+      "minutes_ago": 1785,
+      "type": "text",
+      "text": "<b>Хутір зранку · 24 листопада ☀️</b>\n\n• <b>Набережна Травниці:</b> чиста й суха по всій довжині, ідеально для пробіжки.\n• <b>Ботанічний схил:</b> опале листя цього року перетворюють на мульчу для молодих кущів. Жодного конкретного тер'єра не називаємо, але просимо не розгрібати.\n• <b>Трамвай №6:</b> у будні додали зручний пізній рейс від вокзалу о 22:15.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 17200,
+        "reactions": {
+          "👍": 312,
+          "❤️": 148,
+          "🌿": 64
+        },
+        "comments": 5
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "s1-feed-hero",
+      "title": "Усі канали в одній стрічці / All your channels in one feed",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, light theme, scrolled to top",
+      "on_screen": [
+        {
+          "post": "p01-walks-hero-embankment",
+          "state": "unread (fresh), full photo + text, ❤ reaction tapped by the account"
+        },
+        {
+          "post": "p02-bread-cardamom-spoiler",
+          "state": "unread (fresh), top half visible, media spoiler not revealed"
+        }
+      ],
+      "setup": [
+        "Neon also asks for the corner '↓ N' unread button; it is shown in the chat-order feed mode, verify it appears in Newest first before relying on it."
+      ]
+    },
+    {
+      "id": "s2-no-repeats-no-floods",
+      "title": "Без повторів і флуду / No repeats, no floods",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, scrolled to the 66-120 min zone (p06 already deleted)",
+      "on_screen": [
+        {
+          "post": "p45-bread-rye-mills",
+          "state": "read; one card for the original with 'Also forwarded by' Хутір Кленоград + Непосидючий книгочитун (p07/p08 hidden)"
+        },
+        {
+          "post": "p09-explainer-footbridge",
+          "state": "read; 'Also covered by' the other two channels"
+        },
+        {
+          "post": "p10-morning-footbridge",
+          "state": "read; also annotated 'Also covered by' (story posts are not hidden)"
+        },
+        {
+          "post": "p11-alerts-footbridge",
+          "state": "read; also annotated"
+        },
+        {
+          "post": "p16-alerts-burst-1",
+          "state": "read; kept oldest post of the burst with '4 more posts in this series' and the excerpt of p12"
+        }
+      ]
+    },
+    {
+      "id": "s3-guest-mode",
+      "title": "Читай без акаунта / Read without an account",
+      "mode": "guest",
+      "screen": "Feed in guest mode following street_photo, morning_digest, music_notes, day_hikes, walks_books (public usernames); scrolled to p17",
+      "on_screen": [
+        {
+          "post": "p17-street-rain-album",
+          "state": "read, bookmarked; album on photo 1 with photo 2 peeking, position dots"
+        },
+        {
+          "post": "p20-morning-library-edited",
+          "state": "read; edited text (6 грудня / December 6, 1 450 / 1,450) with the edited mark"
+        }
+      ]
+    },
+    {
+      "id": "s4-threaded-comments",
+      "title": "Коментарі з гілками / Threaded comments",
+      "mode": "signed_in",
+      "screen": "Comments of p18-design-confirm-dialogs, post scrolled mostly off screen",
+      "on_screen": [
+        {
+          "post": "p18-design-confirm-dialogs",
+          "state": "comments open: cm1 (👍 faces), cm2 reply to cm1, cm3 reply to cm2 with quote card, cm4 reply to cm1, cm5 top-level (❤ faces), cm6 reply to cm5, top of cm7 peeking"
+        }
+      ]
+    },
+    {
+      "id": "s5-hide-for-a-day",
+      "title": "Сховай канал на день / Hide a channel for a day",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, scrolled to p30/p31",
+      "on_screen": [
+        {
+          "post": "p30-alerts-weather-fog",
+          "state": "read; ⋯ menu open, hide-from-feed durations shown with '1 day' focused"
+        },
+        {
+          "post": "p31-hikes-ridge-photo",
+          "state": "read; dimmed under the menu, photo recognisable"
+        }
+      ]
+    }
+  ]
+}

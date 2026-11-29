@@ -1,0 +1,861 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hortay.invalid/playstore/demo/schema.json",
+  "title": "Hortay demo-channel manifest",
+  "description": "Fictional content a publishing script posts into demo Telegram channels before Google Play screenshots are shot. One manifest per locale (manifest.<locale>.json); every locale has the same channel keys, commenter keys, post ids and comment ids. Times are relative: `minutes_ago` is how long before T0 (the moment shooting starts) a post should appear. The script publishes posts in DESCENDING `minutes_ago` order (oldest first) with real pauses, so Telegram's own message dates reproduce the spacing. Text fields are Telegram Bot API HTML (parse_mode=HTML): only b, strong, i, em, u, ins, s, strike, del, a href, code, pre, pre><code class=\"language-x\", blockquote, blockquote expandable, tg-spoiler / span class=\"tg-spoiler\"; escape <, > and & as entities elsewhere; newlines are literal \\n.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "locale",
+    "time_base",
+    "channels",
+    "commenters",
+    "posts",
+    "shots",
+    "shoot_prep"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "locale": {
+      "enum": [
+        "uk",
+        "en"
+      ],
+      "description": "Language of every user-visible string in this file."
+    },
+    "time_base": {
+      "type": "string",
+      "description": "Human note restating the time convention (minutes before T0, publish oldest first)."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Free-form notes for the publishing script author; never published."
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/channel"
+      }
+    },
+    "commenters": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/commenter"
+      }
+    },
+    "posts": {
+      "type": "array",
+      "minItems": 45,
+      "maxItems": 60,
+      "items": {
+        "$ref": "#/$defs/post"
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/shot"
+      }
+    },
+    "shoot_prep": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Global steps before any screenshot (publishing, read state, settings)."
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{1,63}$",
+      "description": "Stable machine id, identical across locales."
+    },
+    "html": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Bot API HTML. Publishing must use parse_mode=HTML."
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "prompt",
+        "aspect"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^media/(avatars|posts)/[A-Za-z0-9_.-]+\\.(jpg|jpeg|png|webp)$",
+          "description": "Path relative to playstore/demo/: media/avatars/<key>.png for avatars, media/posts/<filename> for post images."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 20,
+          "description": "Image-generation prompt, or the SVG spec when kind is svg. A photo prompt must not ask for text, logos, real people or real places; an svg spec must not reproduce any real channel's logo, mascot or lettering."
+        },
+        "aspect": {
+          "type": "string",
+          "pattern": "^[0-9]+:[0-9]+$",
+          "description": "Aspect ratio of the generated image, e.g. 4:5, 1:1, 16:9."
+        },
+        "spoiler": {
+          "type": "boolean",
+          "default": false,
+          "description": "Send with has_spoiler=true (media spoiler)."
+        },
+        "kind": {
+          "enum": [
+            "photo",
+            "svg"
+          ],
+          "default": "photo",
+          "description": "photo: generate the image from `prompt` (people in a candid phone-gallery style). svg: `prompt` is a drawing spec (shape, colours, text, type style) rendered as SVG/HTML and exported to `file`; letters are allowed only here."
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Plausible counts for an optional local demo overlay. Bots cannot produce them; never sent to Telegram.",
+      "properties": {
+        "views": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reactions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "Emoji -> count."
+        },
+        "comments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forwards": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "kind",
+        "title",
+        "description",
+        "username",
+        "niche",
+        "avatar"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "kind": {
+          "enum": [
+            "blog",
+            "news",
+            "niche"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "Channel 'about' text. Ends by saying it is a demo channel with invented content."
+        },
+        "username": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{4,31}$",
+          "description": "Suggested public @username (without @). May be taken at creation time; the script may append a suffix."
+        },
+        "niche": {
+          "type": "string",
+          "description": "Short topic label, e.g. 'street photography'."
+        },
+        "author_first_name": {
+          "type": "string",
+          "description": "Invented author's first name; required for kind=blog."
+        },
+        "avatar": {
+          "$ref": "#/$defs/image"
+        },
+        "has_discussion_group": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when a post of this channel carries comments: the script must link a discussion group."
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "blog"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "author_first_name"
+        ]
+      }
+    },
+    "commenter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "display_name",
+        "avatar"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "avatar": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    },
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "author",
+        "minutes_after_post",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key",
+          "description": "Unique across the whole manifest."
+        },
+        "author": {
+          "type": "string",
+          "description": "A commenter key, or the literal 'channel' for a reply posted as the channel itself."
+        },
+        "minutes_after_post": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reply_to": {
+          "$ref": "#/$defs/key",
+          "description": "Id of an earlier comment in the same thread; absent = replies to the post."
+        },
+        "text": {
+          "$ref": "#/$defs/html"
+        },
+        "display": {
+          "$ref": "#/$defs/display"
+        },
+        "quote": {
+          "type": "string",
+          "description": "Exact fragment of the post's text to quote (Bot API reply_parameters.quote). Must match the published text verbatim."
+        },
+        "reactions_by": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/key"
+            }
+          },
+          "description": "Emoji -> commenter keys who react with it (possible when commenters are real demo user accounts)."
+        }
+      }
+    },
+    "poll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "options"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "allows_multiple_answers": {
+          "type": "boolean",
+          "default": false
+        },
+        "is_anonymous": {
+          "type": "boolean",
+          "default": true
+        },
+        "correct_option_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quiz only: zero-based index into options."
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Quiz only."
+        },
+        "display_results": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Plausible vote counts per option for a demo overlay; not sent."
+        }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "transcript",
+        "duration_s"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^media/posts/[A-Za-z0-9_.-]+\\.ogg$",
+          "description": "Path relative to playstore/demo/ (media/posts/<filename>); produced separately, not by the image generator."
+        },
+        "transcript": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is spoken."
+        },
+        "duration_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "voice_hint": {
+          "type": "string",
+          "description": "Who speaks and how (for TTS or a human recording)."
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "performer",
+        "title",
+        "duration_s"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^media/posts/[A-Za-z0-9_.-]+\\.(mp3|m4a|ogg)$",
+          "description": "Path relative to playstore/demo/ (media/posts/<filename>); produced separately, not by the image generator."
+        },
+        "performer": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "duration_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "music_prompt": {
+          "type": "string",
+          "description": "How to produce the track (generated or royalty-free)."
+        },
+        "cover": {
+          "$ref": "#/$defs/image"
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "title",
+        "outline"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^media/posts/[A-Za-z0-9_.-]+\\.pdf$",
+          "description": "Path relative to playstore/demo/ (media/posts/<filename>); produced separately, not by the image generator."
+        },
+        "title": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Content of the single page, one line or block per item, in order."
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "venue_title": {
+          "type": "string",
+          "description": "When present, send as a venue (sendVenue) with this title."
+        },
+        "venue_address": {
+          "type": "string"
+        }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "minutes_after_post"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/html",
+          "description": "Replacement text/caption (editMessageText/Caption)."
+        },
+        "minutes_after_post": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "post": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "channel",
+        "minutes_ago",
+        "type",
+        "features"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "channel": {
+          "$ref": "#/$defs/key",
+          "description": "Channel key that publishes (or forwards into) this post."
+        },
+        "minutes_ago": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "Minutes before T0. Ties are published in array order."
+        },
+        "fresh": {
+          "type": "boolean",
+          "default": false,
+          "description": "Publish right before shooting (after everything else is read on the device), so it stays unread."
+        },
+        "type": {
+          "enum": [
+            "text",
+            "photo",
+            "album",
+            "poll",
+            "quiz",
+            "voice",
+            "audio",
+            "document",
+            "location",
+            "forward"
+          ],
+          "description": "Bot API method: text=sendMessage, photo=sendPhoto, album=sendMediaGroup (caption on first item), poll/quiz=sendPoll, voice=sendVoice, audio=sendAudio, document=sendDocument, location=sendLocation or sendVenue, forward=forwardMessage of `forward_of`."
+        },
+        "text": {
+          "$ref": "#/$defs/html",
+          "description": "Message text, or the caption for media types (max 1024 chars for captions)."
+        },
+        "media": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/image"
+          },
+          "description": "photo: exactly 1 item; album: 2-10 items."
+        },
+        "poll": {
+          "$ref": "#/$defs/poll"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "audio": {
+          "$ref": "#/$defs/audio"
+        },
+        "document": {
+          "$ref": "#/$defs/document"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "forward_of": {
+          "$ref": "#/$defs/key",
+          "description": "type=forward only: id of the post to forward (it must be published earlier)."
+        },
+        "edit": {
+          "$ref": "#/$defs/edit"
+        },
+        "delete_after_publish": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minutes_after_post"
+          ],
+          "properties": {
+            "minutes_after_post": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "description": "Delete this post this long after it was published (shows the dissolve / archive tombstone)."
+        },
+        "disable_link_preview": {
+          "type": "boolean",
+          "default": true
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comment"
+          },
+          "description": "Discussion thread under this post (the channel needs a linked discussion group)."
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hero",
+              "blog_photo",
+              "album",
+              "series_burst",
+              "forward_source",
+              "forward_copy",
+              "story_cluster",
+              "poll",
+              "quiz",
+              "voice",
+              "audio",
+              "document",
+              "location",
+              "text_spoiler",
+              "media_spoiler",
+              "rich_long",
+              "long_plain",
+              "edited",
+              "deleted",
+              "comments",
+              "fresh",
+              "filler"
+            ]
+          },
+          "description": "Which demo feature(s) this post exists for."
+        },
+        "display": {
+          "$ref": "#/$defs/display"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "photo"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "media"
+            ],
+            "properties": {
+              "media": {
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "album"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "media"
+            ],
+            "properties": {
+              "media": {
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "poll"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "poll"
+            ],
+            "properties": {
+              "poll": {
+                "not": {
+                  "required": [
+                    "correct_option_id"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "quiz"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "poll"
+            ],
+            "properties": {
+              "poll": {
+                "required": [
+                  "correct_option_id"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "voice"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "voice"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "audio"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "audio"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "document"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "document"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "location"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "location"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "forward"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "forward_of"
+            ],
+            "not": {
+              "required": [
+                "text"
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "forward_of"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "on_screen"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "title": {
+          "type": "string",
+          "description": "Store caption idea for this screenshot."
+        },
+        "mode": {
+          "enum": [
+            "signed_in",
+            "guest"
+          ]
+        },
+        "screen": {
+          "type": "string",
+          "description": "Which app screen (Feed, Channel, Comments, menu…)."
+        },
+        "setup": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Steps to reach the state before capture."
+        },
+        "on_screen": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "post",
+              "state"
+            ],
+            "properties": {
+              "post": {
+                "$ref": "#/$defs/key",
+                "description": "Post id, top to bottom."
+              },
+              "state": {
+                "type": "string",
+                "description": "e.g. read, unread, folded series, comments open."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

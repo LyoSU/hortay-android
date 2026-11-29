@@ -1,0 +1,255 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hortay store set · Віяло · tablet</title>
+<!--
+  Landscape tablet set for direction A ("Віяло"): five 2560×1440 frames side by side
+  (x = 0, 2560, … 10240). build-a-fan-tablet.mjs renders this page twice — at device scale 1
+  for the 10-inch set (2560×1440) and at 0.75 for the 7-inch set (1920×1080) — so both sizes
+  share one layout.
+
+  Same kit as a-fan-set.html (fan-kit.css / fan-kit.js / fan-data.mjs, same copy). What changes
+  for landscape: the caption sits in the left column, vertically centred; the fan sits on the
+  right. The front card is READING_WIDTH_CAP wide (640 dp, ui/timeline/TimelineFeedColumn.kt) —
+  the width the feed column, ChannelScreen and the M3 bottom sheets keep on a tablet — instead
+  of a phone card blown up.
+    1 feed       two feed posts, the card running off the bottom edge
+    2 dedupe     coverage + series posts, callouts above and below the card
+    3 guest      the guest feed (a post read without an account) behind, the add-channel sheet in
+                 front: two separate screens, not one split view (the app has none; in guest mode
+                 the add button lives on the Channels tab)
+    4 comments   CommentsScreen as it is: top bar, the pinned anchor PostCard, then the thread
+    5 hide       the hide sheet over the scrimmed posts of the channel it was opened from
+-->
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;800&family=Noto+Color+Emoji&family=Roboto:wght@500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="fan-kit.css">
+<style>
+  body { width: 12800px; height: 1440px; }
+  .tab { top: 0; width: 2560px; height: 1440px; }
+  .tab .bg, .tab .bgfill { width: 2560px; height: 1440px; }
+  .tab .bg, .tab .bgfill {
+    background:
+      radial-gradient(ellipse 42% 62% at 71% 60%, rgba(158, 154, 242, 0.42), transparent 70%),
+      linear-gradient(160deg, #5A55D6 0%, #4A45C2 45%, #3C389E 100%);
+  }
+  .tab .cap { left: 160px; right: auto; width: 1000px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 40px; }
+  .tab .cap p { margin-top: 40px; max-width: 900px; font-size: 52px; line-height: 1.24; text-wrap: balance; }
+  .tab .callout { font-size: 52px; padding: 22px 34px 22px 28px; }
+  .tab .callout svg { width: 50px; height: 50px; }
+  .tab .callout svg.arr { width: 44px; height: 44px; }
+  .tab .leaf.solo { box-shadow: 0 50px 100px rgba(14, 8, 64, 0.38), 0 14px 28px rgba(14, 8, 64, 0.2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="fan-kit.js"></script>
+<script>
+const W = 2560, H = 1440;
+function frame(x, caption) {
+  const f = document.createElement('section');
+  f.className = 'frame tab';
+  f.style.left = x + 'px';
+  f.innerHTML = `<div class="bg"></div><div class="grain"></div>${caption}`;
+  document.getElementById('root').appendChild(f);
+  return f;
+}
+function leaf(f, g) {
+  const el = document.createElement('div');
+  el.className = `leaf ${g.kind}`;
+  Object.assign(el.style, { left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', borderRadius: (g.radius || 48) + 'px', transform: `rotate(${g.r || 0}deg)`, zIndex: g.z });
+  if (g.h) el.style.height = g.h + 'px';
+  el.innerHTML = g.html || '';
+  el.dataset.r = g.r || 0;
+  f.appendChild(el);
+  return el;
+}
+/** The fan: two plain cards with the front card's outline, turned −4° and −8° about its centre. */
+function fan(f, front) {
+  const g = { x: front.offsetLeft, y: front.offsetTop, w: front.offsetWidth, h: front.offsetHeight, radius: parseFloat(front.style.borderRadius) };
+  const z = +front.style.zIndex;
+  leaf(f, { ...g, r: -4, kind: 'orange', z: z - 1 });
+  leaf(f, { ...g, r: -8, kind: 'peri', z: z - 2 });
+}
+function addSeams(f, s = 16) {
+  const leaves = [...f.querySelectorAll(':scope > .leaf')].sort((a, b) => a.style.zIndex - b.style.zIndex);
+  leaves.forEach((el, i) => {
+    if (i === 0) return;
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight, r = +el.dataset.r;
+    const sm = document.createElement('div');
+    sm.className = 'seam' + (i === leaves.length - 1 ? ' lift' : '');
+    Object.assign(sm.style, { left: x - s + 'px', top: y - s + 'px', width: w + 2 * s + 'px', height: h + 2 * s + 'px', borderRadius: parseFloat(el.style.borderRadius) + s + 'px', transform: `rotate(${r}deg)`, zIndex: el.style.zIndex - 0.5 });
+    const cx = x + w / 2, cy = y + h / 2;
+    sm.innerHTML = `<div class="bgfill" style="left:${-(x - s)}px;top:${-(y - s)}px;transform-origin:${cx}px ${cy}px;transform:rotate(${-r}deg)"></div>`;
+    f.insertBefore(sm, el);
+  });
+}
+const caption = (i) => `<div class="cap"><h1>${esc(D.copy.slots[i].title)}</h1><p>${esc(D.copy.slots[i].subtitle)}</p></div>`;
+// dp scale of every app fragment: 640 dp reading column = 1120 px.
+const UT = 1.75, CARD = Math.round(640 * UT);
+const U = `--u:${UT}px`;
+// The fan's column: centred between the caption column and the right edge.
+const FX = 1290;
+const capRect = (f) => { const r = f.querySelector('.cap h1').getBoundingClientRect(), p = f.querySelector('.cap p').getBoundingClientRect(), fr = f.getBoundingClientRect(); return { l: r.left - fr.left, t: r.top - fr.top, r: Math.max(r.right, p.right) - fr.left, b: p.bottom - fr.top }; };
+/**
+ * Seats a Telegram sticker on a top corner of `card`, its foot biting `bite` px into the card's
+ * empty top padding and its body hanging past the card's side, fully inside the frame and clear
+ * of the caption. Moves the card down when the band above it is too short. Call before fan().
+ */
+function stick(f, card, name, side, size, rot, bite = 30, out = 0.55) {
+  if (!D.decor || !D.stickers[name]) return;
+  const need = 44 + size - bite;
+  if (card.offsetTop < need) card.style.top = need + 'px';
+  let x = side === 'right' ? card.offsetLeft + card.offsetWidth - size * (1 - out) : card.offsetLeft - size * out;
+  x = Math.max(capRect(f).r + 30, Math.min(W - 40 - size, x));
+  place(f, name, Math.round(x), card.offsetTop + bite - size, size, rot);
+}
+function place(f, name, x, y, size, rot) {
+  const el = document.createElement('div'); el.className = 'decor';
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px', backgroundImage: `url('${D.stickers[name]}')`, transform: `rotate(${rot}deg)` });
+  f.appendChild(el);
+}
+const centreY = (el, extra = 0) => { el.style.top = Math.round((H - el.offsetHeight) / 2 + extra) + 'px'; };
+
+window.render = function (data) {
+  D = data;
+  const PS = D.postsById;
+  const F = [0, 1, 2, 3, 4].map((i) => frame(i * W, caption(i)));
+  window.fitTitles();
+  // A sub-line that needs two lines breaks after its comma, when it has one, rather than
+  // wherever the measure runs out ("… as a feed, / without chat noise").
+  F.forEach((f, i) => {
+    const p = f.querySelector('.cap p'), s = D.copy.slots[i].subtitle, k = s.indexOf(', ');
+    if (k > 0 && p.offsetHeight > parseFloat(getComputedStyle(p).lineHeight) * 1.5) p.innerHTML = esc(s.slice(0, k + 1)) + '<br>' + esc(s.slice(k + 2));
+  });
+
+  // 1 — the feed: the hero post, then the next one running off the bottom edge.
+  {
+    const f = F[0];
+    const front = leaf(f, { x: FX, y: 300, w: CARD, kind: 'white', z: 3, html: `<div class="hk" style="${U}">${post(PS['p01-walks-hero-embankment'], { reacted: true })}${post(PS['p02-bread-cardamom-spoiler'], { captionAbove: true, last: true })}</div>` });
+    stick(f, front, 'utya-hearts', 'right', 300, 7);
+    front.style.height = H - front.offsetTop + 90 + 'px';
+    fan(f, front); addSeams(f);
+  }
+  // 2 — a story three channels covered, and a folded burst; callouts point at both rows.
+  {
+    const f = F[1];
+    const front = leaf(f, { x: FX, y: 0, w: CARD, kind: 'white', z: 3, html: `<div class="hk" style="${U}">
+      ${post(PS['p09-explainer-footbridge'], { covered: ['morning_digest', 'city_alerts'] })}
+      ${post(PS['p16-alerts-burst-1'], { last: true, series: { count: 4, latest: D.text['p12-alerts-burst-5'] } })}</div>` });
+    centreY(front, 20);
+    const pill = (text, dir, anchorY) => {
+      const c = document.createElement('div'); c.className = `callout ${dir}`;
+      c.innerHTML = icon('dynamic_feed', '') + text.split('→').map(esc).join('<svg class="arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>');
+      f.appendChild(c);
+      c.style.left = FX + CARD - c.offsetWidth - 36 + 'px';
+      c.style.top = (dir === 'down' ? anchorY - c.offsetHeight - 24 : anchorY + 24) + 'px';
+      return c;
+    };
+    // The sticker sits on the card's left corner: the callout owns the right one.
+    stick(f, front, 'utya-cool', 'left', 280, -6, 6, 0.62);
+    fan(f, front); addSeams(f);
+    pill(D.ui.pillCovered, 'down', front.offsetTop);
+    pill(D.ui.pillSeries, 'up', front.offsetTop + front.offsetHeight);
+  }
+  // 3 — guest mode: the guest feed behind, the add-channel sheet in front.
+  {
+    const f = F[2];
+    const back = leaf(f, { x: 1420, y: 0, w: Math.round(470 * UT), r: 4, kind: 'white solo', z: 1, html: `<div class="hk" style="${U}">${post(PS['p38-bread-pourover-photo'], { last: true })}</div>` });
+    const rows = D.ui.popular.slice(0, 4).map((k, i) => `<div class="drow">${av(k)}<div class="t"><div class="n">${esc(title(k))}</div><div class="s">@${esc(D.channels[k].username)}</div></div><div class="sub${i === 0 ? ' ok' : ''}">${i === 0 ? icon('check_circle', 'u24') : icon('add', 'u24')}</div></div>`).join('');
+    const front = leaf(f, { x: 1250, y: 0, w: CARD, kind: 'white', z: 4, html: `<div class="hk" style="${U};background:var(--scl)"><div class="sheet"><div class="grab"></div><div class="add">
+      <h3>${esc(D.ui.addChannel)}</h3><div class="hint">${esc(D.ui.hint)}</div>
+      <div class="field">${icon('search', 'u24')}<span class="ph">${esc(D.ui.field)}</span><span class="btn">${esc(D.ui.find)}</span></div>
+      <div class="sec">${esc(D.ui.popularTitle)}</div>${rows}</div></div></div>` });
+    back.style.top = '130px';
+    // The sheet covers the guest post from its photo down: only its header and picture show,
+    // never a column of text cut by the sheet's edge.
+    front.style.top = H - 110 - front.offsetHeight + 'px';
+    stick(f, back, 'cherry-wave', 'left', 250, -8, 46, 0.8);
+    fan(f, front); addSeams(f);
+  }
+  // 4 — CommentsScreen: top bar, the pinned anchor post, then the thread (rails, a quote card, a sticker reply).
+  {
+    const f = F[3];
+    const post18 = PS['p18-design-confirm-dialogs'];
+    const rows = D.comments.map((c) => {
+      const depth = c.reply_to ? 1 : 0;
+      const q = c.quote ? `<div class="quote"><div class="qa">${esc(title(post18.channel))}</div><div class="qx">${esc(c.quote)}</div><span class="qg">${icon('format_quote', 'u12')}</span></div>` : '';
+      const body = c.sticker ? `<div class="stk" style="background-image:url('${D.stickers[c.sticker]}')"></div>` : `<div class="ctx">${esc(c.text)}</div>`;
+      const rx = Object.entries(c.reactions || {}).map(([e, by]) => chip(e, by.length, { faces: by.length <= 3 ? by : null })).join('');
+      return `<div class="cm d${depth}" data-id="${c.id}" data-parent="${c.reply_to || ''}">${av(c.author)}<div class="cb"><div class="who"><b>${esc(D.commenters[c.author])}</b><span>${ago(post18.minutes_ago - c.after)}</span></div>${q}${body}${rx ? `<div class="cr">${rx}</div>` : ''}</div></div>`;
+    }).join('');
+    const front = leaf(f, { x: FX, y: 0, w: CARD, kind: 'white', z: 3, html: `<div class="hk" style="${U}"><div class="tbar">${icon('arrow_back', 'u24')}<span class="tt">${esc(fill(D.ui.comments, post18.comments.length))}</span></div>${post(post18, { chips: 3 })}<div class="thread">${rows}</div></div>` });
+    // The top bar's right side is empty (the title sits left), so the sticker may sit deep in it.
+    stick(f, front, 'cherry-grin', 'right', 270, 7, 136);
+    front.style.height = H - front.offsetTop + 90 + 'px';
+    fan(f, front); addSeams(f);
+  }
+  // 5 — the hide sheet over the posts of the channel it was opened from.
+  {
+    const f = F[4];
+    const p = PS['p30-alerts-weather-fog'];
+    const opts = D.ui.hide.map((t, i) => `<div class="ho${i === 1 ? ' pressed' : ''}">${esc(t)}</div>`).join('');
+    const front = leaf(f, { x: FX, y: 0, w: CARD, kind: 'white', z: 3, html: `<div class="hk" style="${U}"><div class="scrimmed">${post(PS['p36-alerts-water-park'])}${post(p, { last: true })}<div style="height:calc(28 * var(--u))"></div></div><div class="sheet hide" style="margin-top:calc(-28 * var(--u));position:relative;z-index:2"><div class="grab"></div><div class="ht">${esc(fill(D.ui.hideTitle, title(p.channel)))}</div>${opts}</div></div>` });
+    centreY(front, 60);
+    stick(f, front, 'utya-sleep', 'left', 300, -5, 30, 0.6);
+    fan(f, front); addSeams(f);
+  }
+
+  // Thread rails (drawThreadRails), as in a-fan-set.html.
+  document.querySelectorAll('.thread').forEach((t) => {
+    const u = parseFloat(getComputedStyle(t.closest('.hk')).getPropertyValue('--u'));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'rails'); svg.setAttribute('width', t.offsetWidth); svg.setAttribute('height', t.offsetHeight);
+    t.querySelectorAll('.cm').forEach((c) => {
+      if (!c.dataset.parent) return;
+      const pa = t.querySelector(`.cm[data-id="${c.dataset.parent}"]`);
+      const colX = (16 + 18) * u, startY = pa.offsetTop + (10 + 36) * u;
+      const cy = c.offsetTop + (10 + 14) * u, r = 6 * u, endX = 40 * u;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${colX} ${startY} V${cy - r} Q${colX} ${cy} ${colX + r} ${cy} H${endX}`);
+      Object.assign(path.style, { fill: 'none', stroke: '#C9C5D7', strokeWidth: 1.5 * u + 'px', strokeLinecap: 'round' });
+      svg.appendChild(path);
+    });
+    t.prepend(svg);
+  });
+};
+
+window.fitTitles = function (max = 136, min = 84) {
+  const hs = [...document.querySelectorAll('.tab .cap h1')];
+  let size = max;
+  for (; size > min; size -= 2) {
+    hs.forEach((h) => (h.style.fontSize = size + 'px'));
+    if (hs.every((h) => h.scrollWidth <= h.clientWidth)) break;
+  }
+  return size;
+};
+/**
+ * Overflow audit: text boxes whose content is wider than their box, cards whose content is cut
+ * by their own bottom edge where it should not be (all but the bleeding slots 1 and 4), and
+ * stickers / callouts that touch the caption or leave the frame.
+ */
+window.audit = function () {
+  const bad = [];
+  document.querySelectorAll('.hk *').forEach((el) => {
+    if (el.children.length || !el.textContent.trim()) return;
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') bad.push('clip: ' + el.textContent.trim().slice(0, 40));
+  });
+  document.querySelectorAll('.tab').forEach((f, i) => {
+    const fr = f.getBoundingClientRect(), c = capRect(f);
+    f.querySelectorAll('.decor, .callout').forEach((d) => {
+      const r = d.getBoundingClientRect(), x = r.left - fr.left, y = r.top - fr.top;
+      if (x < 0 || y < 0 || x + r.width > W || y + r.height > H) bad.push(`slot ${i + 1}: ${d.className} leaves the frame`);
+      if (x < c.r && x + r.width > c.l && y < c.b && y + r.height > c.t) bad.push(`slot ${i + 1}: ${d.className} hits the caption`);
+    });
+    if (c.r > FX - 40) bad.push(`slot ${i + 1}: caption runs into the fan`);
+    if (i !== 0 && i !== 3) f.querySelectorAll('.leaf.white').forEach((l) => {
+      const r = l.getBoundingClientRect();
+      if (r.top < fr.top || r.bottom > fr.bottom) bad.push(`slot ${i + 1}: card leaves the frame`);
+    });
+  });
+  return bad;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+{
+  "uk": {
+    "slots": [
+      {
+        "title": "100 каналів.\nОдна стрічка.",
+        "subtitle": "Telegram-канали як стрічка, без шуму чатів"
+      },
+      {
+        "title": "Без повторів\nі лавин постів",
+        "subtitle": "Дублі й серії згортаються самі"
+      },
+      {
+        "title": "Працює\nі без акаунта",
+        "subtitle": "Читай публічні канали без входу"
+      },
+      {
+        "title": "Обговорення,\nа не хаос чату",
+        "subtitle": "Коментарі гілками"
+      },
+      {
+        "title": "Сховай на день,\nне відписуйся",
+        "subtitle": "Пауза для гучних каналів і фільтр слів"
+      }
+    ],
+    "feature": {
+      "title": "Канали\nяк стрічка.",
+      "subtitle": "Без повторів, без акаунта, без шуму"
+    },
+    "ui": {
+      "min": "%d хв",
+      "hour": "%d год",
+      "coveredBy": "Про це також пишуть %s",
+      "and": "%s і %s",
+      "seriesMore": "Ще %d пости цієї серії",
+      "addChannel": "Додати канал",
+      "comments": "%d коментарів",
+      "hideTitle": "Сховати «%s» зі стрічки",
+      "hide": [
+        "На 8 годин",
+        "На добу",
+        "На тиждень",
+        "Поки не поверну"
+      ],
+      "tabs": [
+        "Усі",
+        "Блоги",
+        "Місто",
+        "Архів"
+      ],
+      "pillCovered": "3 канали → 1",
+      "pillSeries": "5 постів → 1",
+      "hint": "@username, посилання t.me/username або текст із буфера обміну",
+      "popularTitle": "Популярні канали",
+      "popular": [
+        "city_explainer",
+        "walks_books",
+        "music_notes",
+        "design_notes"
+      ],
+      "field": "Канал",
+      "find": "Знайти"
+    },
+    "text": {
+      "p01-walks-hero-embankment": "<b>Вийшли на 10 хвилин по хліб, повернулися за годину і без хліба ☀️</b>",
+      "p02-bread-cardamom-spoiler": "Голодним краще гортати далі й не тиснути на фото, попереджаю чесно 🥐",
+      "p09-explainer-footbridge": "<b>Міст Склярів відкривають у суботу: так, про це вже написали всі, але тільки ми пояснимо, чому дуб 🪵</b>",
+      "p16-alerts-burst-1": "Трамвай №4 взяв короткий тайм-аут біля Гончарного узвозу. Ні, цього разу не через кота на рейках.",
+      "p12-alerts-burst-5": "Обіцяємо, це останній апдейт за 6 хвилин",
+      "p30-alerts-weather-fog": "УВАГА! Над Травницею ранковий туман до 09:30, видимість на мостах 200-300 м."
+    },
+    "comments": [
+      {
+        "id": "cm1",
+        "author": "c_ira",
+        "after": 11,
+        "text": "ой знайомо, палець тисне так швидше ніж я встигаю прочитати 😅",
+        "reactions": {
+          "👍": [
+            "c_bohdan",
+            "c_nadiia",
+            "c_kateryna"
+          ]
+        }
+      },
+      {
+        "id": "cm2",
+        "author": "c_bohdan",
+        "after": 16,
+        "reply_to": "cm1",
+        "sticker": "utya-thumbsup"
+      },
+      {
+        "id": "cm3",
+        "author": "c_nadiia",
+        "after": 23,
+        "quote": "Вікно підтвердження варто берегти тільки для справді серйозних речей.",
+        "text": "і для позначити все прочитаним теж, там 404 непрочитаних хай питає двічі",
+        "reactions": {
+          "👍": [
+            "c_bohdan",
+            "c_kateryna"
+          ]
+        }
+      }
+    ]
+  },
+  "en": {
+    "slots": [
+      {
+        "title": "100 channels.\nOne feed.",
+        "subtitle": "Telegram channels as a feed, without chat noise"
+      },
+      {
+        "title": "No repost loops.\nNo post floods.",
+        "subtitle": "Duplicates collapse, bursts fold"
+      },
+      {
+        "title": "Works without\nan account",
+        "subtitle": "Read public channels with no sign-in"
+      },
+      {
+        "title": "Discussions,\nnot chat chaos",
+        "subtitle": "Threaded replies you can follow"
+      },
+      {
+        "title": "Mute for a day,\nstay subscribed",
+        "subtitle": "Snooze noisy channels, filter words"
+      }
+    ],
+    "feature": {
+      "title": "Channels\nas a feed.",
+      "subtitle": "No reposts, no sign-in, no noise"
+    },
+    "ui": {
+      "min": "%d m",
+      "hour": "%d h",
+      "coveredBy": "Also covered by %s",
+      "and": "%s and %s",
+      "seriesMore": "%d more posts in this series",
+      "addChannel": "Add channel",
+      "comments": "%d comments",
+      "hideTitle": "Hide %s from the feed",
+      "hide": [
+        "For 8 hours",
+        "For a day",
+        "For a week",
+        "Until I show it again"
+      ],
+      "tabs": [
+        "All",
+        "Blogs",
+        "City",
+        "Archive"
+      ],
+      "pillCovered": "3 channels → 1",
+      "pillSeries": "5 posts → 1",
+      "hint": "@username, t.me/username link, or paste from clipboard",
+      "popularTitle": "Popular channels",
+      "popular": [
+        "city_alerts",
+        "walks_books",
+        "solo_dev",
+        "design_notes"
+      ],
+      "field": "Channel",
+      "find": "Find"
+    },
+    "text": {
+      "p01-walks-hero-embankment": "<b>Stepped out for bread for 10 minutes, came back an hour later with zero bread ☀️</b>",
+      "p02-bread-cardamom-spoiler": "If you're hungry, just keep scrolling and do not tap the photo, fair warning 🥐",
+      "p09-explainer-footbridge": "<b>Glassmakers' Footbridge opens Saturday: yes, every channel posted this, but here's why oak won 🪵</b>",
+      "p16-alerts-burst-1": "Tram #4 is taking a quick breather near Potters' Slope. No, not because of a cat on the tracks this time.",
+      "p12-alerts-burst-5": "Promise this is our last update in 6 minutes",
+      "p30-alerts-weather-fog": "ALERT: Morning fog over the Travnytsia until 09:30, visibility on the bridges 200-300 m."
+    },
+    "comments": [
+      {
+        "id": "cm1",
+        "author": "c_ira",
+        "after": 11,
+        "text": "ugh same, my thumb hits yes before i even read it 😅",
+        "reactions": {
+          "👍": [
+            "c_bohdan",
+            "c_nadiia",
+            "c_kateryna"
+          ]
+        }
+      },
+      {
+        "id": "cm2",
+        "author": "c_bohdan",
+        "after": 16,
+        "reply_to": "cm1",
+        "sticker": "utya-thumbsup"
+      },
+      {
+        "id": "cm3",
+        "author": "c_nadiia",
+        "after": 23,
+        "quote": "Save confirmation dialogs for truly serious moments.",
+        "text": "and for mark all as read too, 404 unread, that one should ask twice",
+        "reactions": {
+          "👍": [
+            "c_bohdan",
+            "c_kateryna"
+          ]
+        }
+      }
+    ]
+  }
+}

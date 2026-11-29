@@ -2,3 +2,11 @@ node_modules/
 build/
 *.log
 .DS_Store
+
+# Store-art generator (explore/): rendered output and rejected layout variants
+explore/out/
+explore/drafts/
+# Telegram's own sticker and reaction artwork, fetched locally, not ours to redistribute
+explore/assets/
+# Generated demo images and their generation drafts
+demo/media/

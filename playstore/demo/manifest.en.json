@@ -1,0 +1,1671 @@
+{
+  "$schema": "./schema.json",
+  "schema_version": 1,
+  "locale": "en",
+  "time_base": "minutes_ago = minutes before T0 (start of shooting). Publish oldest first (descending minutes_ago) with real pauses; fresh posts last, right before shooting.",
+  "notes": [
+    "Source: Gemini Neon content v2 (scratchpad/neon/content2_out.txt), converted 1:1 except the changes listed in the delivery report.",
+    "Dates in text assume T0 = evening of Wednesday 25 Nov 2026 (p03 says tomorrow is 26 Nov; p09/p10/p11 say Saturday 28 Nov; p20 says 4/6 Dec; p32/p50 are dated 25/24 Nov). If shooting on another day, shift these dates together and keep Saturday on the footbridge date.",
+    "Story coverage ('Also covered by'): p09, p10 and p11 must keep sharing the same rare tokens (Склярів/Glassmakers, 28, 09:00, 11 weeks, 420 oak planks, 3,4 m, 4,8 / 110,000, Петро Гнатюк). StoryClustering.kt links two posts of different channels within 24 h when weighted Jaccard over rare-token IDF >= 0.18 and shared weight >= 12; peers within two hops; >= 3 channels. Simulated on this manifest: all three link.",
+    "Series ('N more posts in this series'): p16..p12 are 5 consecutive city_alerts posts <= 15 min apart with no other channel's post between them (FeedClustering.kt: SERIES_GAP_MS 15 min, SERIES_MIN_POSTS 4). Do not publish anything else between them.",
+    "Forward card ('Also forwarded by'): the feed keeps the EARLIEST copy (the original p45) and hides p07/p08, so the card appears at p45's time. Forward with forwardMessage (not copyMessage) so the copies carry the channel origin + message id.",
+    "Comments: Bot API cannot post as the fictional commenters. Use 5 real demo user accounts (MTProto) named as in `commenters`, or the comments will come from the bot/channel. `quote` maps to reply_parameters.quote on the discussion-group copy of the post.",
+    "Location p24 uses real coordinates: Telegram's map preview will show the real surroundings. Pick coordinates in an unlabelled area if real place names must not appear.",
+    "Media files: avatars at media/avatars/<key>.png, post images at media/posts/<filename>; voice (.ogg), audio (.mp3) and PDF are not produced by the image generator and must be made separately.",
+    "Polls/quizzes: bots can't vote; display_results/display counts are only for a local demo overlay.",
+    "Channel titles are affectionate winks at real channels (approved by the owner): uk Непозбувний книгочитун, Telegraf.Design, a pragmatic dev mentor, a celebrity home cook, Ukrainian Modernism, The Village Україна, Київ Цифровий, Хмарочос, ПроПоходи, СЛУХ; en The Marginalian, Refactoring UI, a TIL dev blog, a specialty-coffee creator, 35mm film street photographers, Morning Brew, London transit alerts, Not Just Bikes, minimalist day-hike vlogs, one-take live sessions. No original's own distinctive word, name, logo, mascot, slogan or rubric is reused; the city is invented and every description says the channel is a demo.",
+    "Avatars (channel): kind 'photo' = generate from the prompt (candid phone-gallery style for people); kind 'svg' = draw from the spec as SVG/HTML and export to the same PNG path. SVG avatars carry locale-specific letters, so render them per locale right before that locale's run (uk and en share the file path). Photo: walks_books, solo_dev, bread_coffee (people), street_photo (building detail). SVG: design_notes, morning_digest, city_alerts, city_explainer, day_hikes, music_notes."
+  ],
+  "shoot_prep": [
+    "Publish posts oldest first (descending minutes_ago) with real pauses, except fresh posts. Apply the p20 edit 25 min after it is published; delete p06 8 min after it is published.",
+    "Post comments cm1-cm8 under p18-design-confirm-dialogs and cn1-cn7 under p09-explainer-footbridge (minutes_after_post, reply_to, quote) from the commenter accounts.",
+    "On the signed-in demo account (Telegram folders: Усі/All, Блоги/Blogs, Місто/City) mark every non-fresh post as read.",
+    "Right before shooting, publish the fresh posts p05, p04, p03, p02, p01 in that order so p01 is the newest and all five stay unread.",
+    "App settings: reactions with Telegram artwork, Feed order = Newest first, Settings → Feed → 'Group reposts and series' = on (story coverage has no switch). Shoot the Ukrainian set with app language Ukrainian, then the English channels with app language English."
+  ],
+  "channels": [
+    {
+      "key": "walks_books",
+      "kind": "blog",
+      "title": "The Marginaut",
+      "description": "Reading on Klenohrad benches, walking my terrier Kefir, zero backup channels. Quiet lurking without an account welcome. Demo channel: all content here is invented.",
+      "username": "the_marginaut",
+      "niche": "books and city walks",
+      "avatar": {
+        "file": "media/avatars/walks_books.png",
+        "prompt": "Candid phone-gallery photo of a woman in her late 20s with wavy honey-brown hair under a mustard knit beanie, sitting on a park bench by a river embankment with an open paperback on her knee, a small fluffy white-and-caramel terrier pushing its head into the frame; she glances sideways mid-laugh, slightly off-centre framing as a friend would take it, natural afternoon daylight, real trees and railings softly blurred behind, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Solomiia"
+    },
+    {
+      "key": "design_notes",
+      "kind": "blog",
+      "title": "Redecorating UI",
+      "description": "Bite-sized UI notes for real humans: obvious primary buttons, calmer spacing, and interfaces that pass the 7 AM coffee test. Demo channel: all content here is invented.",
+      "username": "redecorating_ui",
+      "niche": "product design",
+      "avatar": {
+        "file": "media/avatars/design_notes.png",
+        "prompt": "SVG: circle, solid cobalt #2F5BFF background; centred text \"Re:UI\" in heavy geometric grotesk, white #FFFFFF; the colon in coral #FF6B4A. Flat, no gradient, no outline.",
+        "aspect": "1:1",
+        "kind": "svg"
+      },
+      "author_first_name": "Danylo"
+    },
+    {
+      "key": "solo_dev",
+      "kind": "blog",
+      "title": "Today I Benchmarked",
+      "description": "Building tiny fast tools, hunting funny bugs, drinking mint tea. Zero sponsored posts, 100% hand-typed typos. Demo channel: all content here is invented.",
+      "username": "today_i_benchmarked",
+      "niche": "solo software developer",
+      "avatar": {
+        "file": "media/avatars/solo_dev.png",
+        "prompt": "Candid phone selfie of a man around 28 with messy dark curly hair and two-day stubble in a faded emerald hoodie, holding a mint-green mug at a cluttered desk by a window, the edge of a laptop in frame with no readable screen, tired lopsided half-smile, head slightly tilted, natural window daylight, real home room behind him, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Taras"
+    },
+    {
+      "key": "bread_coffee",
+      "kind": "blog",
+      "title": "89 Degrees & Flour",
+      "description": "Overthinking pour-over temperatures by 4°C, naming my sourdough starter, and baking cardamom knots that ambush the whole stairwell. Demo channel: all content here is invented.",
+      "username": "deg89_and_flour",
+      "niche": "home baking and coffee",
+      "avatar": {
+        "file": "media/avatars/bread_coffee.png",
+        "prompt": "Candid phone photo of a freckled woman in her mid-30s with light hair tied back in a turquoise headscarf, flour on one forearm, laughing while she holds up a braided cardamom bun in a small home kitchen, baking tray and gooseneck kettle blurred behind, morning window light, slightly off-centre framing, ordinary non-model face with individual, slightly irregular features and real skin texture, an invented person who resembles no real person, no studio, no plain coloured backdrop, no text, no letters, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Oksana"
+    },
+    {
+      "key": "street_photo",
+      "kind": "blog",
+      "title": "200 ISO Town",
+      "description": "Pastel facades, sunny yellow trams, turquoise doors and one unbothered ginger cat, shot on 200 ISO color film around Klenohrad. Demo channel: all content here is invented.",
+      "username": "iso200_town",
+      "niche": "street photography",
+      "avatar": {
+        "file": "media/avatars/street_photo.png",
+        "prompt": "Phone photo taken from the pavement looking up at the corner of a sunlit 1970s modernist apartment block with a large abstract mosaic panel of interlocking circles and waves in coral, ochre and teal, crisp blue sky, strong diagonal shadow, weathered real concrete texture, bold simple shape readable at 40 px, an invented building that resembles no real landmark or known mosaic, no people, no text, no letters, no numbers, no logos, no watermarks.",
+        "aspect": "1:1",
+        "kind": "photo"
+      },
+      "author_first_name": "Maksym"
+    },
+    {
+      "key": "morning_digest",
+      "kind": "news",
+      "title": "Morning Pour",
+      "description": "Your 60-second Klenohrad read with morning coffee: farmers' markets, parks, libraries and sunny forecasts, zero doom. Demo channel: all content here is invented.",
+      "username": "morning_pour",
+      "niche": "calm morning digest",
+      "avatar": {
+        "file": "media/avatars/morning_digest.png",
+        "prompt": "SVG: circle, flat sunflower yellow #FFC83D background; centred lowercase text \"pour\" in bold rounded sans, dark forest green #1F4D2B, small maple-leaf glyph above it in the same green. No gradient, no mug.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "city_alerts",
+      "kind": "news",
+      "title": "Mind the Tram",
+      "description": "Fast city pulse: Tram #4 updates, bike lanes and rapid neighborhood notices. Zero hard feelings if you hide us for a day. Demo channel: all content here is invented.",
+      "username": "mind_the_tram",
+      "niche": "high-frequency city alerts",
+      "avatar": {
+        "file": "media/avatars/city_alerts.png",
+        "prompt": "SVG: rounded square (corner radius 28%) in mint green #1DB98A; centred text \"MtT\" in bold condensed sans, white; thin white underline bar under the letters. No circle-and-bar roundel, no red, no blue.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "city_explainer",
+      "kind": "news",
+      "title": "Not Just Trams",
+      "description": "Urban math made friendly: why oak footbridges last, how one bus beats 45 cars, and why 2700K courtyard lamps change everything. Demo channel: all content here is invented.",
+      "username": "not_just_trams",
+      "niche": "explainer / analysis",
+      "avatar": {
+        "file": "media/avatars/city_explainer.png",
+        "prompt": "SVG: circle, terracotta #C65D3B background; three stacked lines \"NOT\" / \"JUST\" / \"TRAMS\" in extra-bold condensed sans, cream #FFF4E0. No bicycle, no orange wheel.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "day_hikes",
+      "kind": "niche",
+      "title": "Light Pack, Short Loop",
+      "description": "Calm one-day loops around Klenohrad: five-item packs, frosted ridges, one-page A4 maps and easy buses home. Demo channel: all content here is invented.",
+      "username": "light_pack_loop",
+      "niche": "day hikes",
+      "avatar": {
+        "file": "media/avatars/day_hikes.png",
+        "prompt": "SVG: circle, deep forest green #2E6B3F background; centred white square trail blaze with one horizontal red #E5483B stripe through the middle, and a thin dotted white loop line around it. No mountains, no letters.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    },
+    {
+      "key": "music_notes",
+      "kind": "niche",
+      "title": "One-Take Vinyl",
+      "description": "Intimate one-take acoustic sets, warm Side B vinyl spins, and the exact seat rows where small halls sound best. Demo channel: all content here is invented.",
+      "username": "one_take_vinyl",
+      "niche": "music notes",
+      "avatar": {
+        "file": "media/avatars/music_notes.png",
+        "prompt": "SVG: circle, hot pink #FF4FA0 background; centred text \"1-TAKE\" in black #111111 ultra-bold extended sans, slightly rotated -6°. No desk, no shelves.",
+        "aspect": "1:1",
+        "kind": "svg"
+      }
+    }
+  ],
+  "commenters": [
+    {
+      "key": "c_ira",
+      "display_name": "ira 🥐",
+      "avatar": {
+        "file": "media/avatars/c_ira.png",
+        "prompt": "Bright high-key close-up portrait of a cheerful fictional woman in her early 30s with a bright smile, round gold-rim glasses, and a vibrant emerald-green knit sweater, clean sunlit turquoise-mint background, sharp focus, joyful lifestyle stock portrait, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_bohdan",
+      "display_name": "Bohdan (not a bot)",
+      "avatar": {
+        "file": "media/avatars/c_bohdan.png",
+        "prompt": "Bright high-key close-up portrait of a friendly fictional man in his mid-30s with a neat short beard, warm grin, and a light sky-blue denim shirt against a clean sunlit coral-peach background, crisp natural daylight, cheerful stock photography, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_nadiia",
+      "display_name": "nadia has hope",
+      "avatar": {
+        "file": "media/avatars/c_nadiia.png",
+        "prompt": "Bright high-key close-up portrait of a smiling fictional woman in her late 20s with bouncy auburn wavy hair wearing a sunny lemon-yellow cardigan against a clean crisp sky-blue background, radiant daylight, sharp focus, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_roman",
+      "display_name": "Roman, vol. 3",
+      "avatar": {
+        "file": "media/avatars/c_roman.png",
+        "prompt": "Bright high-key close-up portrait of a warm amused fictional man in his early 40s with short salt-and-pepper hair wearing a crisp cobalt jacket and a cheerful ochre-yellow scarf against a clean light mint background, bright daylight focus, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    },
+    {
+      "key": "c_kateryna",
+      "display_name": "kate --force",
+      "avatar": {
+        "file": "media/avatars/c_kateryna.png",
+        "prompt": "Bright high-key close-up portrait of an energetic fictional woman in her mid-20s with a sleek dark bob haircut, big grin, and a bright tangerine rain jacket against a clean clear periwinkle-blue background, crisp cheerful daylight photography, no text, no logos, no watermarks.",
+        "aspect": "1:1"
+      }
+    }
+  ],
+  "posts": [
+    {
+      "id": "p01-walks-hero-embankment",
+      "channel": "walks_books",
+      "minutes_ago": 2,
+      "fresh": true,
+      "type": "photo",
+      "text": "<b>Stepped out for bread for 10 minutes, came back an hour later with zero bread ☀️</b>\n\nTucked \"The Conductor's Notebook\" and a stubby pencil in my pocket, and Kefir immediately claimed our favorite sunny bench by the Travnytsia to accept compliments from Tram #2 passengers. Finished three chapters, drank cocoa, and completely forgot the errand. If you saw a terrier acting like the unofficial mayor, that's him.",
+      "media": [
+        {
+          "file": "media/posts/hero-embankment-book.jpg",
+          "prompt": "Bright high-key sunlit lifestyle photograph along a clean cheerful river promenade on a crisp sunny morning: a freshly painted turquoise wooden park bench in the foreground holding a colorful open paperback book with vibrant yellow edges beside a cheerful coral ceramic coffee cup and a cute fluffy white-and-caramel small terrier sitting happily next to them looking up, sparkling blue river water, bright golden autumn trees, and pastel-colored townhouses in crisp clear daylight behind, saturated cheerful colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. Tucked halfway out of the open paperback book are three small colorful blank matte paper cards (coral, sunny yellow and sky blue, strictly no text or numbers) fanned neatly open like a three-card hand; far across the sunlit river embankment a tiny glossy yellow vintage tram curves past the trees.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "hero",
+        "blog_photo",
+        "fresh"
+      ],
+      "display": {
+        "views": 2480,
+        "reactions": {
+          "❤️": 164,
+          "😍": 78,
+          "🔥": 42
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p02-bread-cardamom-spoiler",
+      "channel": "bread_coffee",
+      "minutes_ago": 6,
+      "fresh": true,
+      "type": "photo",
+      "text": "If you're hungry, just keep scrolling and do not tap the photo, fair warning 🥐\n\nBatch three of cardamom knots just took over the whole stairwell. The building group chat went silent except for Mrs. Lesia on floor 5 texting one word: \"Save.\" (No, this isn't a sponsored bun ad, and yes, I'm hiding two for myself.)",
+      "media": [
+        {
+          "file": "media/posts/cardamom-buns-tray.jpg",
+          "prompt": "Bright high-key overhead lifestyle food photograph of six freshly baked glossy golden braided cardamom buns sparkling with pearl sugar and crushed vibrant green cardamom pods on crisp white parchment over a pastel mint baking tray, bright airy sunlit kitchen countertop with a sprig of fresh mint beside it, clean saturated appetizing colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. At the top-right edge of the frame, one warm braided bun has already been set aside on a tiny coral ceramic saucer beside a pastel napkin folded into three overlapping fan pleats.",
+          "aspect": "4:5",
+          "spoiler": true
+        }
+      ],
+      "features": [
+        "blog_photo",
+        "media_spoiler",
+        "fresh"
+      ],
+      "display": {
+        "views": 3120,
+        "reactions": {
+          "🤩": 185,
+          "❤️": 112,
+          "🔥": 69
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p03-morning-market-hours",
+      "channel": "morning_digest",
+      "minutes_ago": 10,
+      "fresh": true,
+      "type": "text",
+      "text": "<b>Tomorrow's quick sheet, Nov 26 (deep breath, everything is open) 🌤</b>\n\n• Clockmakers' Square farmers' market opens at 07:30. Apples and honey moved to the post office arch because Gerald the goose claimed their old spot and won the debate.\n• Willowbank Park glasshouse stays warm, lush and free until 18:00 (prime \"stepping out for five minutes\" territory).\n• Crisp -1°C at dawn, sunny +4°C in the afternoon. Still too proud for a beanie, ears strongly disagree.\n\nThat's the pour. Enjoy your cup ☕",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 5640,
+        "reactions": {
+          "👍": 214,
+          "❤️": 89,
+          "🎉": 43
+        },
+        "comments": 2
+      }
+    },
+    {
+      "id": "p04-music-vinyl-evening",
+      "channel": "music_notes",
+      "minutes_ago": 14,
+      "fresh": true,
+      "type": "text",
+      "text": "Dropped the needle on a cozy 1983 jazz record at eight tonight: upright bass, brushed drums, and soft piano 🎷\n\nSide B runs exactly 16 minutes, which is the exact time it takes to boil water and cook pasta. Best kitchen timer ever, and it never beeps. Around minute nine the needle crackles softly, and the record would sound wrong without it.",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 1940,
+        "reactions": {
+          "❤️": 128,
+          "👌": 54,
+          "🥰": 37
+        },
+        "comments": 1
+      }
+    },
+    {
+      "id": "p05-solo-dev-css-bug",
+      "channel": "solo_dev",
+      "minutes_ago": 18,
+      "fresh": true,
+      "type": "text",
+      "text": "TIL: spent 50 minutes debugging why my app's sidebar jumped 2 pixels left only on the Archive screen. Briefly questioned both physics and my career choices.\n\nTurns out Archive has 21 rows instead of 18, so a scrollbar politely moved in 🙈 Added <code>scrollbar-gutter: stable</code>, wrote \"layout stabilization\" in the changelog, and went to brew mint tea.",
+      "features": [
+        "fresh"
+      ],
+      "display": {
+        "views": 3890,
+        "reactions": {
+          "🤣": 196,
+          "👨‍💻": 84,
+          "👍": 62
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p06-alerts-lantern-deleted",
+      "channel": "city_alerts",
+      "minutes_ago": 35,
+      "type": "text",
+      "text": "URGENT: the ticket kiosk at Lantern Street stop is rejecting all bank cards! Checking with dispatch... UPD: false alarm, our reporter was tapping a bakery stamp card. Deleting this post in a minute, please act like none of us were here 🙈",
+      "delete_after_publish": {
+        "minutes_after_post": 8
+      },
+      "features": [
+        "deleted"
+      ],
+      "display": {
+        "views": 6120,
+        "reactions": {
+          "👀": 76,
+          "🤔": 29
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p07-morning-fwd-mills",
+      "channel": "morning_digest",
+      "minutes_ago": 52,
+      "type": "forward",
+      "forward_of": "p45-bread-rye-mills",
+      "features": [
+        "forward_copy"
+      ],
+      "display": {
+        "views": 9420,
+        "reactions": {
+          "👍": 264,
+          "❤️": 118,
+          "🙏": 53
+        },
+        "comments": 3
+      }
+    },
+    {
+      "id": "p08-walks-fwd-mills",
+      "channel": "walks_books",
+      "minutes_ago": 58,
+      "type": "forward",
+      "forward_of": "p45-bread-rye-mills",
+      "features": [
+        "forward_copy"
+      ],
+      "display": {
+        "views": 3180,
+        "reactions": {
+          "❤️": 109,
+          "👍": 64
+        },
+        "comments": 2
+      }
+    },
+    {
+      "id": "p45-bread-rye-mills",
+      "channel": "bread_coffee",
+      "minutes_ago": 66,
+      "type": "text",
+      "text": "<b>Where to grab fresh stone-ground flour on Clockmakers' Square this Saturday (forward to your group chat so they stop asking) 🌾</b>\n\nThree trusted mills definitely setting up shop (not sponsored, they won't even give me free bran):\n1. <b>Stepan Rudyk (Row B, Stall 4)</b> - fragrant dark rye, €2.42/kg.\n2. <b>Kolos-Dolyna (Row A, Stall 11)</b> - silky fine spelt, €3.60/kg.\n3. <b>Krutoyary Family Mill (Row C, Stall 2)</b> - sweet green buckwheat, €3.90/kg.\n\nTip: Rudyk's rye vanishes before 10:00 faster than window seats on Tram #2!",
+      "features": [
+        "forward_source"
+      ],
+      "display": {
+        "views": 5480,
+        "reactions": {
+          "❤️": 248,
+          "👍": 174,
+          "🙏": 92
+        },
+        "comments": 15
+      }
+    },
+    {
+      "id": "p09-explainer-footbridge",
+      "channel": "city_explainer",
+      "minutes_ago": 72,
+      "type": "text",
+      "text": "<b>Glassmakers' Footbridge opens Saturday: yes, every channel posted this, but here's why oak won 🪵</b>\n\nThis Saturday, November 28, at 09:00 our footbridge over the Travnytsia finally reopens after 11 weeks of work. Chief engineer Petro Hnatiuk shared the tally: <b>420 fresh oak planks</b>, the full <b>3.4-meter bike lane stays intact</b>, and the total cost stayed at <b>€110,000</b>.\n\nWhy skip plastic composite? Over a damp river, cheap composite doubles as an involuntary ice rink, while frost-rated composite costs 40% more. Fresh oak lasts 12-14 years, and any single plank swaps out in an hour without reviving the old pier detour.",
+      "comments": [
+        {
+          "id": "cn1",
+          "author": "c_roman",
+          "minutes_after_post": 6,
+          "text": "first lol. finally no more 1.5 km detour past the old pier",
+          "reactions_by": {
+            "👍": [
+              "c_ira",
+              "c_bohdan",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 3
+            }
+          }
+        },
+        {
+          "id": "cn2",
+          "author": "c_kateryna",
+          "minutes_after_post": 10,
+          "text": "phew i was sure they'd make it narrower",
+          "quote": "3.4-meter bike lane stays intact",
+          "reactions_by": {
+            "❤️": [
+              "c_bohdan",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "❤️": 2
+            }
+          }
+        },
+        {
+          "id": "cn3",
+          "author": "c_bohdan",
+          "minutes_after_post": 15,
+          "text": "rode past last night, the ramp is flush now, that awful curb is gone",
+          "reply_to": "cn2",
+          "reactions_by": {
+            "👍": [
+              "c_kateryna",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cn4",
+          "author": "c_nadiia",
+          "minutes_after_post": 19,
+          "text": "did they fix the lamps in the middle? two of them blinked all winter like morse code",
+          "reactions_by": {
+            "🤔": [
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🤔": 1
+            }
+          }
+        },
+        {
+          "id": "cn5",
+          "author": "c_ira",
+          "minutes_after_post": 23,
+          "text": "all of them were on yesterday",
+          "reply_to": "cn4",
+          "reactions_by": {
+            "👍": [
+              "c_nadiia",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cn6",
+          "author": "c_roman",
+          "minutes_after_post": 28,
+          "text": "finally ok for strollers too. btw bagel already walked the new planks, approved",
+          "reply_to": "cn3",
+          "reactions_by": {
+            "😁": [
+              "c_bohdan",
+              "c_ira"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "😁": 2
+            }
+          }
+        },
+        {
+          "id": "cn7",
+          "author": "c_kateryna",
+          "minutes_after_post": 33,
+          "text": "saturday half of zarichchia will be there with coffee and gerald collecting the toll 😄",
+          "reply_to": "cn1",
+          "reactions_by": {
+            "🔥": [
+              "c_roman",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🔥": 2
+            }
+          }
+        }
+      ],
+      "features": [
+        "story_cluster",
+        "comments"
+      ],
+      "display": {
+        "views": 12400,
+        "reactions": {
+          "🎉": 318,
+          "👍": 224,
+          "🔥": 96
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p10-morning-footbridge",
+      "channel": "morning_digest",
+      "minutes_ago": 80,
+      "type": "text",
+      "text": "<b>Yay, Glassmakers' Footbridge is back on November 28! 🌉</b>\n\nWalks from Zarichchia to the center are short again: after 11 weeks of work, the bridge opens this Saturday at 09:00. Chief engineer Petro Hnatiuk says crews laid 420 fresh oak planks, kept the 3.4-meter bike lane, and finished for €110,000. Saturday coffee stroll, anyone?",
+      "features": [
+        "story_cluster"
+      ],
+      "display": {
+        "views": 15200,
+        "reactions": {
+          "❤️": 412,
+          "👏": 176,
+          "🎉": 94
+        },
+        "comments": 11
+      }
+    },
+    {
+      "id": "p11-alerts-footbridge",
+      "channel": "city_alerts",
+      "minutes_ago": 88,
+      "type": "text",
+      "text": "<b>Glassmakers' Footbridge reopens November 28 at 09:00 🚲</b>\n\n11 weeks of work complete: 420 fresh oak planks laid, 3.4 m bike lane open both ways, €110,000 budget (confirmed by chief engineer Petro Hnatiuk). The old pier detour is officially retired, and Klenohrad step counters are devastated!",
+      "features": [
+        "story_cluster"
+      ],
+      "display": {
+        "views": 19800,
+        "reactions": {
+          "👍": 342,
+          "⚡": 128,
+          "🔥": 85
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p12-alerts-burst-5",
+      "channel": "city_alerts",
+      "minutes_ago": 114,
+      "type": "text",
+      "text": "Promise this is our last update in 6 minutes: Tram #4 is rolling! 🚋\nFirst car left Potters' Slope at 18:32, the regular 7-minute rhythm is back. Good service on all tram lines.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 16400,
+        "reactions": {
+          "🎉": 215,
+          "👍": 148
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p13-alerts-burst-4",
+      "channel": "city_alerts",
+      "minutes_ago": 115,
+      "type": "text",
+      "text": "Tram #4: test car breezed past Poplar Ave without a squeak. Passenger runs are moments away.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 15100,
+        "reactions": {
+          "👀": 89,
+          "👍": 54
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p14-alerts-burst-3",
+      "channel": "city_alerts",
+      "minutes_ago": 117,
+      "type": "text",
+      "text": "Crew tightened the overhead wire at Poplar junction in a speedy five minutes, closely supervised by Bagel the cat. Car lanes toward Zarichchia are open again.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 15600,
+        "reactions": {
+          "👏": 94,
+          "👍": 61
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p15-alerts-burst-2",
+      "channel": "city_alerts",
+      "minutes_ago": 118,
+      "type": "text",
+      "text": "Tram #4 riders can hop on Bus #19 for free: just flash your validated ticket, transit card, or the face of someone who almost made it.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 16900,
+        "reactions": {
+          "🙏": 142,
+          "❤️": 78
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p16-alerts-burst-1",
+      "channel": "city_alerts",
+      "minutes_ago": 120,
+      "type": "text",
+      "text": "Tram #4 is taking a quick breather near Potters' Slope while crews tighten an overhead wire. Roughly a 10-minute pause (no, not because of a cat on the tracks this time). Backup: Bus #19 from Potters' Slope every 8 minutes.",
+      "features": [
+        "series_burst"
+      ],
+      "display": {
+        "views": 18200,
+        "reactions": {
+          "👀": 164,
+          "🫡": 52
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p17-street-rain-album",
+      "channel": "street_photo",
+      "minutes_ago": 155,
+      "type": "album",
+      "text": "<b>Lantern Street 5 minutes after a sunshower 🌦</b>\n\nThat magic window when the cloud bolts and every puddle works as a free mirror for Tram #2. Frame four was meant to be just the cyclist under the arch, yet Bagel the ginger cat photobombed again. Honestly, it's his channel now, I just carry the camera.\n\nLantern Street · 16:05 · frames 1-4 · 200 ISO",
+      "media": [
+        {
+          "file": "media/posts/street-rain-01.jpg",
+          "prompt": "Bright high-key sunlit street photograph on a freshly rained-on cobblestone corner of a charming pastel European town right after a quick passing sunshower: a glossy sunny-yellow vintage tram rounding the bend with sparkling puddles mirroring the bright blue sky and white clouds, a smiling pedestrian folding a bright coral umbrella, crisp vivid daylight, saturated cheerful colors, polished lifestyle stock look, no text, no letters, no numbers, no signs, no logos, no watermarks. In the left foreground on a dry pale stone doorstep, a plump ginger cat sits unbothered watching the tram pass, while a small fluffy white-and-caramel terrier peeks happily out from beside a pedestrian's boots.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-02.jpg",
+          "prompt": "Bright high-key sunlit street photograph in the same freshly rained-on cobblestone square and crisp afternoon sunshower light: looking past sparkling raindrops on a clean glass bus shelter toward a cheerful pastel-mint corner bakery window glowing with golden pastries and flowers in window boxes, vibrant blue sky reflected on wet stone, crisp clean focus, no text, no letters, no numbers, no logos, no watermarks. Propped inside the sunlit bakery window beside golden braided buns are three blank pastel cardstock coasters (coral, mint and yellow, no text) arranged in a clean three-card fan.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-03.jpg",
+          "prompt": "Bright high-key low-angle sunlit street photograph in the same freshly rained-on cobblestone corner and bright post-rain sunshine: a crystal-clear puddle reflecting bright yellow autumn leaves and turquoise sky while two pairs of colorful sneakers (cobalt blue and sunny yellow) hop playfully across the edge of the water, sharp crisp focus, cheerful vivid colors, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:3"
+        },
+        {
+          "file": "media/posts/street-rain-04.jpg",
+          "prompt": "Bright high-key sunlit street photograph in the same freshly rained-on cobblestone street and crisp golden post-rain sunlight: a cheerful cyclist in a bright mustard raincoat with a basket of yellow flowers coasting through a pastel brick archway while a plump ginger cat sits dry and unbothered on a sunlit windowsill beside the arch, sparkling wet cobbles, crisp clean colors, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "album"
+      ],
+      "display": {
+        "views": 4820,
+        "reactions": {
+          "🔥": 264,
+          "❤️": 218,
+          "🤩": 112
+        },
+        "comments": 14
+      }
+    },
+    {
+      "id": "p18-design-confirm-dialogs",
+      "channel": "design_notes",
+      "minutes_ago": 195,
+      "type": "text",
+      "text": "<b>Why \"Are you really sure?\" popups save nobody 😅</b>\n\nWatched six people clean up old drafts: five tapped \"Yes\" in half a second without reading a single word. Their thumb just learned \"clear the box and keep moving.\"\n\nWay friendlier to delete right away and pop up a calm 5-second <b>\"Deleted · Undo\"</b> bar at the bottom. Save confirmation dialogs for truly serious moments, like deleting your account or unsubscribing from a bakery channel.",
+      "comments": [
+        {
+          "id": "cm1",
+          "author": "c_ira",
+          "minutes_after_post": 11,
+          "text": "ugh same, wiped my whole shopping list at the market on saturday 😅",
+          "reactions_by": {
+            "👍": [
+              "c_bohdan",
+              "c_nadiia",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 3
+            }
+          }
+        },
+        {
+          "id": "cm2",
+          "author": "c_bohdan",
+          "minutes_after_post": 16,
+          "text": "classic. undo in my mail app has saved me like 40 times",
+          "reply_to": "cm1",
+          "reactions_by": {
+            "😁": [
+              "c_ira",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "😁": 2
+            }
+          }
+        },
+        {
+          "id": "cm3",
+          "author": "c_nadiia",
+          "minutes_after_post": 23,
+          "text": "and for mark all as read too!! 404 unread, that one should ask twice",
+          "reply_to": "cm2",
+          "quote": "Save confirmation dialogs for truly serious moments, like deleting your account or unsubscribing from a bakery channel.",
+          "reactions_by": {
+            "👍": [
+              "c_bohdan",
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 2
+            }
+          }
+        },
+        {
+          "id": "cm4",
+          "author": "c_roman",
+          "minutes_after_post": 29,
+          "text": "what if i get distracted by coffee for those 5 sec? add a 7 day trash too pls",
+          "reply_to": "cm1",
+          "reactions_by": {
+            "🤔": [
+              "c_ira"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🤔": 1
+            }
+          }
+        },
+        {
+          "id": "cm5",
+          "author": "c_kateryna",
+          "minutes_after_post": 37,
+          "text": "as a dev: undo is 15 more lines than a popup. friday evening the popup wins every time",
+          "reactions_by": {
+            "❤️": [
+              "c_ira",
+              "c_nadiia",
+              "c_bohdan"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "❤️": 3
+            }
+          }
+        },
+        {
+          "id": "cm6",
+          "author": "c_bohdan",
+          "minutes_after_post": 44,
+          "text": "wait so you actually wait 5 sec or just hide the row",
+          "reply_to": "cm5",
+          "reactions_by": {
+            "👍": [
+              "c_kateryna"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👍": 1
+            }
+          }
+        },
+        {
+          "id": "cm7",
+          "author": "c_kateryna",
+          "minutes_after_post": 49,
+          "text": "we hide it lol. the column is still called temp_v2_final 🤫",
+          "reply_to": "cm6",
+          "reactions_by": {
+            "🔥": [
+              "c_bohdan",
+              "c_roman"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "🔥": 2
+            }
+          }
+        },
+        {
+          "id": "cm8",
+          "author": "c_ira",
+          "minutes_after_post": 57,
+          "text": "undo + 7 day trash and i'm happy",
+          "reply_to": "cm4",
+          "reactions_by": {
+            "👏": [
+              "c_roman",
+              "c_nadiia"
+            ]
+          },
+          "display": {
+            "reactions": {
+              "👏": 2
+            }
+          }
+        }
+      ],
+      "features": [
+        "comments"
+      ],
+      "display": {
+        "views": 5940,
+        "reactions": {
+          "👍": 248,
+          "🤣": 114,
+          "🔥": 79
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p19-bread-sourdough-crumb",
+      "channel": "bread_coffee",
+      "minutes_ago": 230,
+      "type": "photo",
+      "text": "My sourdough starter Zippy really showed off today 🍞 (No, Zippy is not getting his own channel, however much he asks.)\n\n16 hours in the fridge, 20% rye, and the crumb bounces back like a pillow. The crust sang so happily on the cooling rack that half the loaf disappeared with butter while still warm.\n\nTasting note: tangy, warm, faintly nutty, gone in four minutes. I hope your kitchen smells wonderful today.",
+      "media": [
+        {
+          "file": "media/posts/sourdough-crumb-cut.jpg",
+          "prompt": "Bright high-key sunlit food photograph of a freshly sliced golden country sourdough loaf on a pale maple wood board showing a bouncy airy honeycombed crumb and crisp golden crust, beside a cheerful butter dish with creamy yellow butter and a bright blue-striped linen napkin on a white sunlit table, vivid appetizing daylight colors, crisp focus, no text, no letters, no numbers, no logos, no watermarks.",
+          "aspect": "4:5"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4380,
+        "reactions": {
+          "❤️": 216,
+          "🔥": 108,
+          "👏": 67
+        },
+        "comments": 12
+      }
+    },
+    {
+      "id": "p20-morning-library-edited",
+      "channel": "morning_digest",
+      "minutes_ago": 265,
+      "type": "text",
+      "text": "<b>Brick Street Library Return Week: zero fines through December 4 📚</b>\n\nStill hanging onto a cookbook from last spring? Drop it back before December 4 with zero fees and zero side-eye. Librarian Halyna Veres counts about 1,200 books \"on vacation\", and the 24/7 drop box outside stays open even at midnight.",
+      "edit": {
+        "text": "<b>Brick Street Library Return Week: zero fines through December 6 📚</b>\n\nStill hanging onto a cookbook from last spring? Drop it back before December 6 with zero fees and zero side-eye. After checking branch records (and our editor's nightstand), Halyna Veres updated the tally to 1,450 books. And if your reader tracks edit history, pretend December 6 was always here 😉",
+        "minutes_after_post": 25
+      },
+      "features": [
+        "edited"
+      ],
+      "display": {
+        "views": 14600,
+        "reactions": {
+          "👏": 294,
+          "❤️": 162,
+          "😁": 88
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p21-walks-voice-bookshop",
+      "channel": "walks_books",
+      "minutes_ago": 305,
+      "type": "voice",
+      "text": "Sorry for the voice note, it's genuinely 15 seconds, not a 7-minute podcast! One hand on Kefir's leash, the other holding a Potters' Slope treasure 🎧",
+      "voice": {
+        "file": "media/posts/solomiia-bookshop-note.ogg",
+        "transcript": "Fifteen seconds, I promise! Just left the secondhand shop on Potters' Slope with a 1978 poetry book for three euros, tiny pencil suns in the margins. Kefir wanted a job there. Done, on time!",
+        "duration_s": 15,
+        "voice_hint": "Bright cheerful natural female Ukrainian voice recorded outdoors on a sunny lively street with faint cheerful sparrows and a distant tram bell, 15 seconds, upbeat, warm, smiling tone."
+      },
+      "features": [
+        "voice"
+      ],
+      "display": {
+        "views": 2890,
+        "reactions": {
+          "❤️": 134,
+          "🤩": 58,
+          "🥰": 41
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p22-music-audio-track",
+      "channel": "music_notes",
+      "minutes_ago": 345,
+      "type": "audio",
+      "text": "<b>Marta Ozerna - Rain Tram (Acoustic) 🎻</b>\n\nCaptured in one live take at the Old Conservatory. Please resist tapping 2x: at 1:18 a wooden chair creaks right under the cello with such perfect timing they almost gave it a songwriting credit.",
+      "audio": {
+        "file": "media/posts/marta-ozerna-rain-tram.mp3",
+        "performer": "Marta Ozerna",
+        "title": "Rain Tram (Acoustic)",
+        "duration_s": 222,
+        "cover": {
+          "file": "media/posts/marta-ozerna-cover.jpg",
+          "prompt": "Bright high-key minimalist square album cover photograph: sparkling sun-lit water droplets on a clean tram window looking out onto a cheerful sunny-yellow tram and vibrant blue sky with golden maple leaves, crisp vivid joyful colors, clean modern lifestyle aesthetic, no text, no letters, no numbers, no titles, no logos, no watermarks.",
+          "aspect": "1:1"
+        }
+      },
+      "features": [
+        "audio"
+      ],
+      "display": {
+        "views": 3420,
+        "reactions": {
+          "❤️": 196,
+          "🔥": 82,
+          "👏": 49
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p23-hikes-trail-pdf",
+      "channel": "day_hikes",
+      "minutes_ago": 390,
+      "type": "document",
+      "text": "<b>Saturday Heather Ridge cheat sheet (yes, it's in the pinned post too; yes, we know nobody checks pinned posts) 🗺</b>\n\nFit the entire loop onto one tidy A4 card: six waypoints, the best spring, the prime thermos rock and return bus times. Save it offline, Badger Ravine gets zero bars, only pine air.\n\nLoop 11.4 km · climb 340 m · mud 400 m.",
+      "document": {
+        "file": "media/posts/veresovyi-khrebet-loop.pdf",
+        "title": "Heather Ridge: Easy 11.4 km Loop from Stezhkivtsi",
+        "outline": [
+          "Top summary card: 11.4 km distance, 340 m climb, breezy 3h 45m pace, yellow-and-white tree blazes.",
+          "Six happy waypoints: 0.0 km Old Footbridge in Stezhkivtsi -> 2.3 km Hornbeam Spring -> 5.1 km Heather Ridge (photo & thermos rock) -> 7.4 km Badger Ravine -> 9.2 km Stone Pantry Outcrop -> 11.4 km Stezhkivtsi-Center Bus Stop.",
+          "Water & trail tip: Hornbeam Spring at 2.3 km flows briskly; 400 m of playful mud past 7.4 km, so bring grippy boots.",
+          "Saturday buses back to Klenohrad: 15:20, 16:40, 17:55 (38-minute ride).",
+          "Quick note: sunset is at 16:25, so head out before 11:00 and toss a headlamp in your bag."
+        ]
+      },
+      "features": [
+        "document"
+      ],
+      "display": {
+        "views": 4890,
+        "reactions": {
+          "👍": 234,
+          "🔥": 112,
+          "🙏": 86
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p24-hikes-trailhead-loc",
+      "channel": "day_hikes",
+      "minutes_ago": 420,
+      "type": "location",
+      "text": "Saturday starting pin 📍 Just a 180-meter stroll from the bus stop to the wooden bridge, where a bright yellow blaze on the alder points the way.\n\nTrail: 400 m of cheerful mud by the creek. Last bus back 17:55.",
+      "location": {
+        "latitude": 49.1842,
+        "longitude": 25.7106,
+        "venue_title": "Heather Ridge Trailhead (Old Footbridge, Stezhkivtsi)",
+        "venue_address": "Stezhkivtsi, north edge of the meadow"
+      },
+      "features": [
+        "location"
+      ],
+      "display": {
+        "views": 3640,
+        "reactions": {
+          "👍": 128,
+          "❤️": 54
+        },
+        "comments": 3
+      }
+    },
+    {
+      "id": "p25-solo-dev-kladka-long",
+      "channel": "solo_dev",
+      "minutes_ago": 470,
+      "type": "text",
+      "text": "<b>How my little note finder Kladka dropped 748 ms without a heroic weekend rewrite ⚡</b>\n\nFor six months <code>kladka-idx</code> paused so dramatically on startup you'd think it was brewing coffee and checking the weather first. My archive hit 50,000 notes, and staring at a blank box for almost a full second finally broke me.\n\nI had already created a branch called <code>rewrite-v3-final</code> when I remembered a sticky note from my old team lead's monitor:\n\n<blockquote>Before inventing a clever algorithm, count how many times your program knocks on the disk. Nine times out of ten the CPU isn't tired, it's just politely opening thousands of tiny files.</blockquote>\n\nFired up the profiler and laughed out loud. On every launch my code opened 50,000 tiny 180-byte JSON files! My poor laptop was knocking on 50,000 doors just to say hello. I swapped that parade for one compact binary snapshot read in 64 KB chunks:\n\n<pre><code>fn load_index(path: &amp;str) -&gt; Index {\n    let buf = read_all_sequential(path, 65536);\n    let header = parse_header(&amp;buf[0..32]); // magic: 0x1337\n    let mut out = Index::with_capacity(header.count);\n\n    for chunk in buf[32..].chunks(header.stride) {\n        out.push_entry(decode_entry(chunk));\n    }\n    return out;\n}</code></pre>\n\nHere are the cold-cache numbers on the exact same laptop (average of 10 runs across 50,000 notes):\n\n<pre>Strategy            | Start  | Memory | Files\n--------------------+--------+--------+-------\nSeparate JSON files | 840 ms |  68 MB | 50,000\nCompressed archive  | 310 ms |  52 MB |      1\nPlain text list     | 185 ms |  44 MB |      1\n64 KB binary blocks |  92 ms |  31 MB |      1</pre>\n\nZero black magic and zero new dependencies, just 49,999 fewer syscalls. Verified not just on my machine, but on my mom's 2017 laptop too: it flies, so tonight's mint tea tastes extra victorious.",
+      "features": [
+        "rich_long"
+      ],
+      "display": {
+        "views": 7840,
+        "reactions": {
+          "🔥": 312,
+          "🤯": 148,
+          "👍": 194,
+          "🏆": 87
+        },
+        "comments": 19
+      }
+    },
+    {
+      "id": "p26-walks-novel-spoiler",
+      "channel": "walks_books",
+      "minutes_ago": 515,
+      "type": "text",
+      "text": "Just finished Ivanna Rosokha's \"The Conductor's Notebook\", and wow, what a cozy gem! 📖\n\nDo NOT tap the blurred text if you're still reading (though we both know your thumb is already hovering). I actually gasped when <tg-spoiler>ticket #0042 from 1969 turned out to belong to the conductor's older sister, who lived in the next stairwell and secretly slipped fresh notebooks into his mailbox</tg-spoiler>. Did anyone guess before chapter seven?\n\nSomeone underlined the last line of chapter seven in my secondhand copy. Now I know why. What did the margins of yours say?",
+      "features": [
+        "text_spoiler"
+      ],
+      "display": {
+        "views": 3640,
+        "reactions": {
+          "❤️": 148,
+          "🤩": 74,
+          "👀": 52
+        },
+        "comments": 11
+      }
+    },
+    {
+      "id": "p27-explainer-tram-quiz",
+      "channel": "city_explainer",
+      "minutes_ago": 560,
+      "type": "quiz",
+      "poll": {
+        "question": "Which Klenohrad tram still cruises along its original 1924 single-track loop by the botanical slope?",
+        "options": [
+          "Tram #1",
+          "Tram #2",
+          "Tram #4 (when the overhead wire behaves)",
+          "Tram #6"
+        ],
+        "allows_multiple_answers": false,
+        "is_anonymous": true,
+        "correct_option_id": 1,
+        "explanation": "The legendary #2 from 1924! Its 420 m stretch still uses the vintage signal, drivers chime twice for luck, and Kefir the terrier takes every chime as a personal greeting."
+      },
+      "features": [
+        "quiz"
+      ],
+      "display": {
+        "views": 13400,
+        "reactions": {
+          "🤓": 168,
+          "😁": 112,
+          "👍": 94
+        },
+        "comments": 15
+      }
+    },
+    {
+      "id": "p28-bread-sunday-poll",
+      "channel": "bread_coffee",
+      "minutes_ago": 610,
+      "type": "poll",
+      "poll": {
+        "question": "What's going in the oven this Sunday? 🥐",
+        "options": [
+          "Crackly sourdough loaf (hi, Zippy)",
+          "Cardamom knots to make the stairwell jealous",
+          "Quick market-apple galette",
+          "Nothing, I just follow 42 food channels and scroll them hungry"
+        ],
+        "allows_multiple_answers": false,
+        "is_anonymous": true
+      },
+      "features": [
+        "poll"
+      ],
+      "display": {
+        "views": 4920,
+        "reactions": {
+          "🤩": 118,
+          "❤️": 94,
+          "🤣": 63
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p29-design-long-plain",
+      "channel": "design_notes",
+      "minutes_ago": 670,
+      "type": "text",
+      "text": "My building still has a forty-year-old elevator with round brass buttons. You press your floor, it gives a cheerful mechanical click, a warm little bulb lights up, and off you go. In forty years not one visitor has ever stared at that panel in deep existential confusion.\n\nTwo blocks away, the shiny new parcel office installed a glowing touchscreen kiosk. The home screen juggles three promo banners, a scrolling weather ticker on top, and a shy pale-grey \"Pick up parcel\" button hiding in the bottom corner. Every time I walk in, the whole line bonds over a team quiz called \"Spot the button in 30 seconds.\"\n\nWe mix up fireworks with craft all the time. Neon gradients, frosted cards, and three back-to-back animations get loud applause during a five-second pitch demo from a comfy sofa. Real apps get tapped at seven in the morning with coffee in one hand, on a bumpy tram, or while holding a very enthusiastic terrier's leash.\n\nA friendly interface acts like a great neighbor: no surprise popups mid-sentence, everything right where you left it, and plain human words. You hop in, finish in three seconds, and leave smiling.\n\nThose are the apps you love opening every day. Five years from now nobody will brag about a trendy drop shadow, but everyone remembers a button they could spot at a single glance.",
+      "features": [
+        "long_plain"
+      ],
+      "display": {
+        "views": 6480,
+        "reactions": {
+          "❤️": 264,
+          "😂": 142,
+          "👏": 118
+        },
+        "comments": 16
+      }
+    },
+    {
+      "id": "p30-alerts-weather-fog",
+      "channel": "city_alerts",
+      "minutes_ago": 725,
+      "type": "text",
+      "text": "ALERT: Morning fog over the Travnytsia until ~09:30, visibility on the bridges 200-300 m. If you can't see Zarichchia from the embankment, relax, nobody moved it, it comes back after breakfast. Low beams on, please. Next update on the exact shade of the fog in 5 minutes!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 21400,
+        "reactions": {
+          "👀": 148,
+          "👍": 96,
+          "🫡": 42
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p31-hikes-ridge-photo",
+      "channel": "day_hikes",
+      "minutes_ago": 780,
+      "type": "photo",
+      "text": "Official November guide to going outside and touching grass: at 08:15 Heather Ridge looked dusted in powdered sugar 🏔\n\nWear grippy boots this Saturday: past 11:00 the clay by the creek runs an unscheduled balance test on white sneakers.",
+      "media": [
+        {
+          "file": "media/posts/heather-ridge-frost.jpg",
+          "prompt": "Bright high-key wide sunlit landscape photograph of a cheerful winding dirt hiking trail across a vibrant sunlit heather ridge dusted with sparkling crisp white morning frost, vivid turquoise-blue clear sky with bright golden morning sunlight illuminating lush evergreen pines below, optimistic crisp outdoor lifestyle photography, saturated clean colors, no text, no people, no logos, no watermarks. In the lower-right foreground along the frosted trail edge, a neat line of tiny dog paw prints runs alongside boot tracks toward a flat sunlit boulder holding a glossy yellow enamel thermos and a folded coral bandana.",
+          "aspect": "16:10"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 5180,
+        "reactions": {
+          "❤️": 284,
+          "🔥": 146,
+          "🤩": 92
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p32-morning-digest-thu",
+      "channel": "morning_digest",
+      "minutes_ago": 840,
+      "type": "text",
+      "text": "<b>Morning Pour · November 25 ☕</b>\n\nGood morning. Three things before your coffee cools:\n\n• <b>Bike racks:</b> 22 new covered racks arrived on Clockmakers' Square, making 40 spots total.\n• <b>Willowbank Park:</b> warm pond-side path lights get a glow test at 19:00 tonight.\n• <b>Weather:</b> sunny with puffy clouds, +3°C and zero rain.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 16800,
+        "reactions": {
+          "👍": 286,
+          "❤️": 134,
+          "🚲": 71
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p33-design-notebook-photo",
+      "channel": "design_notes",
+      "minutes_ago": 905,
+      "type": "photo",
+      "text": "Ten minutes with a pen on paper saves two hours of life (and one \"quick 5-minute sync\") every single time ✏️\n\nSketched three settings layouts fanned across one page and caught on draft two that two sections said the exact same thing. Crossing out ink is painless; once you've polished every pixel, pride makes you defend terrible ideas.\n\nRule: sketch three, keep one, polish last.",
+      "media": [
+        {
+          "file": "media/posts/dotgrid-wireframe-sketch.jpg",
+          "prompt": "Bright high-key overhead lifestyle photograph of a crisp white open dot-grid sketchbook on a sunny pale oak desk with neat colorful hand-drawn wireframe boxes sketched in cobalt blue and coral fineliners, beside a cheerful bright yellow ceramic espresso cup and two colorful pens, airy morning sunlight, crisp sharp focus, strictly no legible text, no letters, no numbers, no logos, no watermarks. On the right page of the sketchbook, one neat minimalist hand-drawn geometric motif of three overlapping rounded blank cards fanned open in cobalt blue ink (no text), with a tiny glossy mint enamel pin shaped like a ginger cat head resting beside the fineliners.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4620,
+        "reactions": {
+          "👍": 198,
+          "❤️": 112,
+          "🔥": 64
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p34-street-shadow-photo",
+      "channel": "street_photo",
+      "minutes_ago": 960,
+      "type": "photo",
+      "text": "Brick Street · 14:20 · ochre &amp; cobalt. Waited across the road ten minutes chasing clean geometry, and right on cue a cobalt jacket and a suspiciously familiar terrier stepped into the golden triangle 📸 Solomiia, if Kefir snuck off to visit the library, relax, he posed like a pro!",
+      "media": [
+        {
+          "file": "media/posts/ochre-wall-shadow.jpg",
+          "prompt": "Bright high-key vertical sunlit street photograph of a bold crisp diagonal shadow cutting across a vibrant warm sunny-ochre painted wall in bright afternoon sunshine, a cheerful passerby in a saturated cobalt-blue jacket walking a small terrier stepping right into the bright golden triangle of light, clean vivid colors, sharp crisp focus, optimistic modern lifestyle street photography, no text, no letters, no numbers, no signs, no logos, no watermarks. The small terrier is specifically a fluffy white-and-caramel terrier, proudly trotting with a small bright yellow autumn maple leaf in its mouth, while the passerby in the cobalt-blue jacket wears a sunny yellow knit beanie.",
+          "aspect": "3:4"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 3940,
+        "reactions": {
+          "🔥": 189,
+          "😍": 146,
+          "👌": 62
+        },
+        "comments": 5
+      }
+    },
+    {
+      "id": "p35-music-headphones-note",
+      "channel": "music_notes",
+      "minutes_ago": 1020,
+      "type": "text",
+      "text": "Modern attention-span boss fight: rode the tram 38 minutes and listened to \"Seven Rooms\" by Sunny Platform front to back without hitting Skip or checking my feed once.\n\nMy thumb twitched for something to scroll on track four, I stayed strong, and that silky transition into track five earned every second!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 2840,
+        "reactions": {
+          "❤️": 136,
+          "👍": 72,
+          "🎧": 44
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p36-alerts-water-park",
+      "channel": "city_alerts",
+      "minutes_ago": 1085,
+      "type": "text",
+      "text": "Service update: 9 drinking fountains in Willowbank Park and along the embankment have gone into winter hibernation, and Gerald the goose personally inspected every one. Back on April 15, thermos season begins!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 14900,
+        "reactions": {
+          "👍": 114,
+          "☃️": 48
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p37-explainer-bus-lanes",
+      "channel": "city_explainer",
+      "minutes_ago": 1140,
+      "type": "text",
+      "text": "<b>60 days of the Poplar Ave bus lane: stopwatch verdict 🚌</b>\n\nBack in October everyone feared mega-jams, and here's what actually happened:\n• Bus #19 now zips across in <b>17 minutes instead of 24</b>.\n• Delays over 5 minutes dropped from 14 a week to 3.\n• Cars spend only <b>75 seconds</b> more.\n\nOne full bus replaces 45 cars, and when it moves fast, riding it feels like a cheat code. And #19 is also the one bailing out Tram #4 riders whenever it takes a breather.\n\nThat's not a war on cars. That's a faster bus.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 13800,
+        "reactions": {
+          "👍": 314,
+          "🔥": 142,
+          "🎉": 88
+        },
+        "comments": 23
+      }
+    },
+    {
+      "id": "p38-bread-pourover-photo",
+      "channel": "bread_coffee",
+      "minutes_ago": 1205,
+      "type": "photo",
+      "text": "Quick light-roast trick: if your pour-over tastes a bit dry, leave the grinder alone and drop water temp from 93°C to 89°C ☕\n\nTested two identical cups side by side, and at 89 degrees sweet baked pear jumped right out. Four degrees, whole new bag of beans!\n\nI hope your kitchen smells wonderful today.",
+      "media": [
+        {
+          "file": "media/posts/pourover-morning-sill.jpg",
+          "prompt": "Bright high-key morning lifestyle photograph of hot water pouring in a graceful sparkling stream from a sleek pastel-mint gooseneck kettle into a crisp white ceramic pour-over dripper on a clear glass coffee server, bright sunlit white wooden kitchen table with a cheerful yellow mug and fresh sliced pear beside it, clean sunlit backdrop, vibrant airy colors, sharp focus, no text, no letters, no numbers, no logos, no watermarks. Just outside the sunny kitchen windowpane in the soft background, a plump ginger cat peers curiously inside with wide round eyes at the steaming coffee, and three blank pastel tasting cards (coral, yellow, sky blue, no text) lie fanned neatly beside the mug.",
+          "aspect": "4:3"
+        }
+      ],
+      "features": [
+        "blog_photo"
+      ],
+      "display": {
+        "views": 4120,
+        "reactions": {
+          "❤️": 184,
+          "🔥": 96,
+          "👌": 62
+        },
+        "comments": 8
+      }
+    },
+    {
+      "id": "p39-solo-dev-backup-check",
+      "channel": "solo_dev",
+      "minutes_ago": 1260,
+      "type": "text",
+      "text": "Quarterly adult extreme sport: actually restoring my backup onto a blank drive. Because an untested backup is just wishful thinking with a progress bar.\n\n14 GB unpacked cleanly in 9 minutes, AND I caught a nightly photo script that's been quietly on \"sabbatical\" since October 12 😅 Way better finding out today than on a Friday evening.\n\n<pre>restore   14 GB    9 min\nscripts   11/12    ok\nphotos    stale since Oct 12</pre>",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 6340,
+        "reactions": {
+          "👍": 248,
+          "🤣": 112,
+          "🙏": 76
+        },
+        "comments": 13
+      }
+    },
+    {
+      "id": "p40-walks-courtyard-cats",
+      "channel": "walks_books",
+      "minutes_ago": 1320,
+      "type": "text",
+      "text": "Bagel the cat has reopened his winter spa under the Potters' Slope archway 🐈\n\nEvery November this plump ginger legend claims the warm bakery vent, curls into a perfect croissant, and refuses to acknowledge humans: compliments get 0 reactions. Even Kefir tiptoes past so we don't disturb the boss.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3860,
+        "reactions": {
+          "❤️": 242,
+          "🥰": 118,
+          "🤣": 64
+        },
+        "comments": 7
+      }
+    },
+    {
+      "id": "p41-alerts-library-wifi",
+      "channel": "city_alerts",
+      "minutes_ago": 1375,
+      "type": "text",
+      "text": "Brick Street reading room takes a Wi-Fi break 13:00 to 14:00 today for faster hardware. Paper books downstairs keep working fully offline, with zero 404 errors and no password required.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 13200,
+        "reactions": {
+          "👍": 89,
+          "👌": 34
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p42-music-concert-hall",
+      "channel": "music_notes",
+      "minutes_ago": 1430,
+      "type": "text",
+      "text": "Sunday at 18:00 at the Old Conservatory: Oleksii Dzvin and Marta Ozerna on cello and piano, 90 cozy seats, €12 tickets 🎶\n\nInsider tip: grab rows four to six near the center, the acoustics wrap right around you there.\n\nListen for the cellist's tiny breath before the first note. That's the room talking.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3150,
+        "reactions": {
+          "❤️": 124,
+          "🔥": 56,
+          "👏": 41
+        },
+        "comments": 4
+      }
+    },
+    {
+      "id": "p43-hikes-thermos-gear",
+      "channel": "day_hikes",
+      "minutes_ago": 1475,
+      "type": "text",
+      "text": "<b>5 things that turn a Saturday hike into pure joy 🎒</b>\n\n1. Thermos of hot tea (ridge breeze makes every sip taste ten times better).\n2. Spare cozy wool socks in a dry pouch.\n3. Tiny backup headlamp (sunset hits at 16:25).\n4. Light windbreaker over fleece.\n5. Printed trail card so your phone battery stays happy.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 4720,
+        "reactions": {
+          "👍": 186,
+          "❤️": 94,
+          "🔥": 48
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p44-design-empty-states",
+      "channel": "design_notes",
+      "minutes_ago": 1500,
+      "type": "text",
+      "text": "An empty screen doesn't need a half-page illustration of a cat in a spacesuit 🚀 (Sorry, Bagel, nothing personal.)\n\nTwo calm lines explaining what goes here and one obvious \"Add channel\" button. Not every empty list needs to cosplay as a moon landing.\n\nBefore: illustration, three lines, two buttons. After: two lines, one button.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 5120,
+        "reactions": {
+          "👍": 214,
+          "😁": 108,
+          "🔥": 67
+        },
+        "comments": 10
+      }
+    },
+    {
+      "id": "p46-street-film-scan",
+      "channel": "street_photo",
+      "minutes_ago": 1600,
+      "type": "text",
+      "text": "Picked up two fresh color film rolls from sunny Tuesday 🎞\n\nAt 200 ISO the yellow trams and turquoise doors on Brick Street popped so vividly it looks like April moved back to Klenohrad.\n\nBrick Street · 11:40 · teal &amp; tram yellow",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 3280,
+        "reactions": {
+          "🔥": 134,
+          "👍": 92,
+          "😎": 48
+        },
+        "comments": 6
+      }
+    },
+    {
+      "id": "p47-explainer-streetlights",
+      "channel": "city_explainer",
+      "minutes_ago": 1650,
+      "type": "text",
+      "text": "<b>640 courtyard lamps switched to warm 2700K glow ✨</b>\n\nThree old blocks swapped harsh cold floodlights for cozy amber lamps. Same power draw (38 W), just as bright on the sidewalk, and four times fewer complaints from second-floor bedrooms. Courtyards look welcoming again instead of like a parking garage.\n\nBefore: floodlights and complaints. After: same 38 W, a quarter of the complaints. That's the whole trick.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 12900,
+        "reactions": {
+          "❤️": 298,
+          "👏": 164,
+          "👍": 138
+        },
+        "comments": 14
+      }
+    },
+    {
+      "id": "p48-solo-dev-naming",
+      "channel": "solo_dev",
+      "minutes_ago": 1700,
+      "type": "text",
+      "text": "Stared at a database table named <code>items_v2_final_real</code> for three whole years calling it \"temporary\" (the second-biggest lie in software after \"we'll add tests next sprint\").\n\nBit the bullet today, ran a 20-minute migration, and now it proudly goes by <code>bookmarks</code> 🎉 Feels like finally clearing out the drawer of mystery cables!",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 5760,
+        "reactions": {
+          "🤣": 264,
+          "👏": 118,
+          "👍": 92
+        },
+        "comments": 9
+      }
+    },
+    {
+      "id": "p49-alerts-farmers-parking",
+      "channel": "city_alerts",
+      "minutes_ago": 1740,
+      "type": "text",
+      "text": "Part closure: the north side of Clockmakers' Square belongs to the farmers' market from Friday 22:00 to Saturday 16:00. 60 free car spots are open behind the main post office.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 19400,
+        "reactions": {
+          "👍": 164,
+          "🍎": 52
+        },
+        "comments": 0
+      }
+    },
+    {
+      "id": "p50-morning-digest-wed",
+      "channel": "morning_digest",
+      "minutes_ago": 1785,
+      "type": "text",
+      "text": "<b>Morning Pour · November 24 ☀️</b>\n\nGood morning. Three things before your coffee cools:\n\n• <b>Travnytsia embankment:</b> clean and dry from end to end, ideal for a morning jog.\n• <b>Botanical slope:</b> fallen oak leaves are turning into cozy mulch for young shrubs this year. We name no specific terrier, but please don't un-rake it.\n• <b>Tram #6:</b> added a handy extra late weekday departure from the station at 22:15.",
+      "features": [
+        "filler"
+      ],
+      "display": {
+        "views": 17200,
+        "reactions": {
+          "👍": 312,
+          "❤️": 148,
+          "🌿": 64
+        },
+        "comments": 5
+      }
+    }
+  ],
+  "shots": [
+    {
+      "id": "s1-feed-hero",
+      "title": "Усі канали в одній стрічці / All your channels in one feed",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, light theme, scrolled to top",
+      "on_screen": [
+        {
+          "post": "p01-walks-hero-embankment",
+          "state": "unread (fresh), full photo + text, ❤ reaction tapped by the account"
+        },
+        {
+          "post": "p02-bread-cardamom-spoiler",
+          "state": "unread (fresh), top half visible, media spoiler not revealed"
+        }
+      ],
+      "setup": [
+        "Neon also asks for the corner '↓ N' unread button; it is shown in the chat-order feed mode, verify it appears in Newest first before relying on it."
+      ]
+    },
+    {
+      "id": "s2-no-repeats-no-floods",
+      "title": "Без повторів і флуду / No repeats, no floods",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, scrolled to the 66-120 min zone (p06 already deleted)",
+      "on_screen": [
+        {
+          "post": "p45-bread-rye-mills",
+          "state": "read; one card for the original with 'Also forwarded by' Хутір Кленоград + Непосидючий книгочитун (p07/p08 hidden)"
+        },
+        {
+          "post": "p09-explainer-footbridge",
+          "state": "read; 'Also covered by' the other two channels"
+        },
+        {
+          "post": "p10-morning-footbridge",
+          "state": "read; also annotated 'Also covered by' (story posts are not hidden)"
+        },
+        {
+          "post": "p11-alerts-footbridge",
+          "state": "read; also annotated"
+        },
+        {
+          "post": "p16-alerts-burst-1",
+          "state": "read; kept oldest post of the burst with '4 more posts in this series' and the excerpt of p12"
+        }
+      ]
+    },
+    {
+      "id": "s3-guest-mode",
+      "title": "Читай без акаунта / Read without an account",
+      "mode": "guest",
+      "screen": "Feed in guest mode following street_photo, morning_digest, music_notes, day_hikes, walks_books (public usernames); scrolled to p17",
+      "on_screen": [
+        {
+          "post": "p17-street-rain-album",
+          "state": "read, bookmarked; album on photo 1 with photo 2 peeking, position dots"
+        },
+        {
+          "post": "p20-morning-library-edited",
+          "state": "read; edited text (6 грудня / December 6, 1 450 / 1,450) with the edited mark"
+        }
+      ]
+    },
+    {
+      "id": "s4-threaded-comments",
+      "title": "Коментарі з гілками / Threaded comments",
+      "mode": "signed_in",
+      "screen": "Comments of p18-design-confirm-dialogs, post scrolled mostly off screen",
+      "on_screen": [
+        {
+          "post": "p18-design-confirm-dialogs",
+          "state": "comments open: cm1 (👍 faces), cm2 reply to cm1, cm3 reply to cm2 with quote card, cm4 reply to cm1, cm5 top-level (❤ faces), cm6 reply to cm5, top of cm7 peeking"
+        }
+      ]
+    },
+    {
+      "id": "s5-hide-for-a-day",
+      "title": "Сховай канал на день / Hide a channel for a day",
+      "mode": "signed_in",
+      "screen": "Feed, folder Усі/All, scrolled to p30/p31",
+      "on_screen": [
+        {
+          "post": "p30-alerts-weather-fog",
+          "state": "read; ⋯ menu open, hide-from-feed durations shown with '1 day' focused"
+        },
+        {
+          "post": "p31-hikes-ridge-photo",
+          "state": "read; dimmed under the menu, photo recognisable"
+        }
+      ]
+    }
+  ]
+}
