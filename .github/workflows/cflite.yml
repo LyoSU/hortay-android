@@ -1,0 +1,51 @@
+# ClusterFuzzLite — fuzzes the :libwebm native WebM (VP9 + alpha) decoder, the app's only C code
+# that parses untrusted bytes (channel stickers / custom emoji). Builder: .clusterfuzzlite/.
+# A PR touching the decoder fuzzes the change for 5 minutes; a weekly batch run fuzzes for an hour
+# and keeps the corpus as a workflow artifact. Crashes go to Security → Code scanning.
+name: ClusterFuzzLite
+
+on:
+  pull_request:
+    paths: ["libwebm/src/main/cpp/**", ".clusterfuzzlite/**", ".github/workflows/cflite.yml"]
+  push:
+    branches: [main]
+    paths: ["libwebm/src/main/cpp/**", ".clusterfuzzlite/**", ".github/workflows/cflite.yml"]
+  schedule:
+    - cron: "41 3 * * 2" # Tuesdays, 03:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cflite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      security-events: write # upload crash SARIF to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [address, undefined]
+    steps:
+      - name: Build fuzzers (${{ matrix.sanitizer }})
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: c
+          sanitizer: ${{ matrix.sanitizer }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run fuzzers (${{ matrix.sanitizer }})
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          fuzz-seconds: ${{ github.event_name == 'pull_request' && 300 || 3600 }}
+          mode: ${{ github.event_name == 'pull_request' && 'code-change' || 'batch' }}
+          sanitizer: ${{ matrix.sanitizer }}
+          output-sarif: true

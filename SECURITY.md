@@ -41,6 +41,8 @@ Releases also list `SHA256SUMS`. The signing certificate's SHA-256 fingerprint i
 - Dependabot opens version updates weekly (after a 7-day cooldown) and security updates as soon as an advisory lands.
 - GitHub Actions are pinned to commit SHAs; [zizmor](https://docs.zizmor.sh) checks the workflows on every change to `.github/`.
 - [OSV-Scanner](https://google.github.io/osv-scanner/) scans the dependencies and [OpenSSF Scorecard](https://scorecard.dev) scores the repository weekly; both report to Security → Code scanning.
+- [ClusterFuzzLite](https://google.github.io/clusterfuzzlite/) fuzzes the native WebM sticker decoder — the app's only C code that parses data from channels — under AddressSanitizer and UndefinedBehaviorSanitizer on every change to it and for an hour weekly.
+- `main` cannot be force-pushed or deleted, and release tags (`v*`) cannot be moved or deleted.
 
 ## Response
 
