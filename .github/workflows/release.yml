@@ -35,15 +35,21 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Write access is granted per job, never workflow-wide.
 permissions:
-  contents: write # create the GitHub Release + tag
+  contents: read
 
 jobs:
   release:
+    permissions:
+      contents: write # create the GitHub Release + tag
+      id-token: write # sign the build provenance (Sigstore)
+      attestations: write # store it on the repository
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Keeps credentials: the manual-dispatch path pushes the release tag (git push origin).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
         with:
           fetch-depth: 0 # versionCode = git rev-list --count HEAD
 
@@ -106,7 +112,7 @@ jobs:
           fi
 
       - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -116,6 +122,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # A signed release never builds from a cache another workflow wrote.
+          cache-disabled: true
 
       - name: Set up TDLib
         uses: ./.github/actions/setup-tdlib
@@ -252,6 +261,15 @@ jobs:
         uses: ./.github/actions/verify-16kb
         with:
           apk-dir: app/build/outputs/apk/release
+
+      # Signed SLSA provenance for every artifact: `gh attestation verify <file> -R LyoSU/hortay-android`
+      # proves it was built by this workflow from this tag's commit.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ steps.artifacts.outputs.dir }}/hortay-*.apk
+            ${{ steps.artifacts.outputs.dir }}/hortay-*.aab
 
       - name: Publish GitHub Release
         env:

@@ -17,6 +17,7 @@ An Android app for reading Telegram channels. Every channel you follow lands in 
 <p align="center">
   <a href="https://github.com/LyoSU/hortay-android/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/LyoSU/hortay-android?label=release"></a>
   <a href="https://github.com/LyoSU/hortay-android/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LyoSU/hortay-android/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/LyoSU/hortay-android"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/LyoSU/hortay-android/badge"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
 </p>
 
@@ -121,7 +122,7 @@ The Gradle wrapper is checked in. Both native builds are gitignored and only nee
 
 Release artifacts are built by GitHub Actions, never on a developer machine.
 
-- **Release**: `./scripts/release/prepare.sh X.Y.Z` makes the release commit and the `vX.Y.Z` tag; pushing the tag builds one artifact per channel — the Play AAB, the self-updating GitHub APK and an F-Droid-channel APK — and publishes a GitHub Release with the matching `CHANGELOG.md` section as notes, plus `update.json` for the in-app updater and `SHA256SUMS`. The tag sets `versionName`; `versionCode` is the commit count.
+- **Release**: `./scripts/release/prepare.sh X.Y.Z` makes the release commit and the `vX.Y.Z` tag; pushing the tag builds one artifact per channel — the Play AAB, the self-updating GitHub APK and an F-Droid-channel APK — and publishes a GitHub Release with the matching `CHANGELOG.md` section as notes, plus `update.json` for the in-app updater and `SHA256SUMS`. Each artifact gets signed build provenance (`gh attestation verify <file> --repo LyoSU/hortay-android`; see [SECURITY.md](SECURITY.md)). The tag sets `versionName`; `versionCode` is the commit count.
 - **User changelog**: short notes for readers, one file per language, live in `fastlane/changelog-next/` until a release; `prepare.sh` files them under the release's versionCode in `fastlane/metadata/android/<locale>/changelogs/`. That one text is what F-Droid, Google Play's release notes, the update sheet and the in-app “What's new” show. `CHANGELOG.md` stays the detailed log.
 - **Store listing**: `./scripts/release/sync-fastlane.sh` copies the Play texts in `playstore/listing/` into the fastlane layout F-Droid reads.
 - **Beta**: after CI passes on `main`, a signed `dev.lyo.hortay.beta` APK replaces the rolling `beta` pre-release.
