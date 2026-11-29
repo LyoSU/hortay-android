@@ -12,8 +12,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Bytecode target, not a toolchain: any JDK >= 17 builds it (see app/build.gradle.kts).
     kotlin {
-        jvmToolchain(17)
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     defaultConfig {

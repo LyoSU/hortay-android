@@ -244,8 +244,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Bytecode target, not a toolchain: any JDK >= 17 builds it. F-Droid's buildserver
+    // (Debian trixie) ships no JDK 17, and jvmToolchain(17) would refuse its JDK 21.
     kotlin {
-        jvmToolchain(17)
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     buildFeatures {
