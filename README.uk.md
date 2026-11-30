@@ -94,7 +94,7 @@ Android 8.0 або новіший, пристрої на arm64.
 
 1. Отримай `api_id` і `api_hash` на <https://my.telegram.org> → API development tools.
 2. Скопіюй `local.properties.example` у `local.properties` і впиши їх.
-3. Збери TDLib на коміті, закріпленому в `scripts/tdlib-version.txt` (30-60 хвилин; F-Droid збирає так само):
+3. Збери TDLib із сабмодуля `third_party/td` з OpenSSL, закріпленим у `scripts/tdlib-version.txt` (30-60 хвилин; F-Droid збирає так само). Порожній сабмодуль скрипт підтягне сам:
 
    ```bash
    ./scripts/build-tdlib-host.sh
@@ -122,14 +122,14 @@ Gradle wrapper лежить у репозиторії. Обидві нативн
 
 - **Реліз**: пуш тега `vX.Y.Z` збирає підписані AAB і APK для arm64 та публікує GitHub Release з відповідною секцією `CHANGELOG.md`. Тег задає `versionName`, а `versionCode` дорівнює кількості комітів.
 - **Бета**: після зеленого CI на `main` підписаний APK `dev.lyo.hortay.beta` замінює пре-реліз `beta`.
-- **Оновлення TDLib**: workflow *TDLib bump* збирає TDLib на нативному x86_64-раннері та відкриває PR, який міняє тільки `scripts/tdlib-version.txt`.
+- **Оновлення TDLib**: workflow *TDLib bump* збирає TDLib на нативному x86_64-раннері та відкриває PR, який міняє тільки сабмодуль `third_party/td` і `scripts/tdlib-version.txt`.
 - **Перевірки**: detekt, юніт-тести й `lintRelease` (стежить, щоб кожен рядок був у всіх 13 мовах) на кожен пуш і PR.
 
 Ключі підпису й облікові дані Telegram лежать у секретах репозиторію (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`). Якщо додати сервісний акаунт Play Console як `PLAY_SERVICE_ACCOUNT_JSON`, реліз ще й вивантажиться на внутрішню доріжку Play; без нього релізи йдуть тільки на GitHub.
 
 ## Стек
 
-AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib зафіксована в `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
+AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib як сабмодуль `third_party/td` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
 
 Одна Activity, тільки Compose, чотири модулі: `:app`, `:libtdlib` (JNI-обгортка TDLib), `:libwebm` (мінімальна збірка ffmpeg, що декодує прозорі WebM-стікери), `:baselineprofile`. Залежності збираються вручну в `AppGraph`. Без Hilt, без Retrofit, без Firebase.
 

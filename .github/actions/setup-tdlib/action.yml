@@ -4,7 +4,8 @@ description: >
   scripts/build-tdlib-host.sh — the script F-Droid builds with, so the release's
   libtdjni.so matches F-Droid's byte for byte (reproducible builds). The bindings (org.drinkless.tdlib.{TdApi,Client}.java) are gitignored
   and :app cannot compile without them, so every job that touches :app needs this.
-  Cache misses only on a TDLib bump or a build-recipe change.
+  Cache misses only on a TDLib or OpenSSL bump or a build-recipe change. The build fetches
+  the third_party/td submodule itself, so checkouts don't need `submodules: true`.
 
 inputs:
   abis:
@@ -15,6 +16,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # hashFiles can't see a submodule's commit: it is the gitlink in the superproject's tree.
+    - name: Read the TDLib commit
+      id: td
+      shell: bash
+      run: echo "sha=$(git rev-parse HEAD:third_party/td)" >> "$GITHUB_OUTPUT"
+
     - name: Restore TDLib artifacts
       id: restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -23,10 +30,10 @@ runs:
           libtdlib/src/main/java/org/drinkless/tdlib/TdApi.java
           libtdlib/src/main/java/org/drinkless/tdlib/Client.java
           libtdlib/src/main/jniLibs
-        # Keyed on the pin AND the build recipe — a script change that alters the
-        # output (compiler flags, ABI logic, paths) must invalidate the cache, not just
-        # a version bump. (v4: host build from a fixed path, reproducible.)
-        key: tdlib-v4-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/build-tdlib-host.sh', 'scripts/build-tdlib-parallel.sh') }}
+        # Keyed on the TDLib commit, the pin AND the build recipe — a script change that
+        # alters the output (compiler flags, ABI logic, paths) must invalidate the cache, not
+        # just a version bump. (v5: TDLib from the submodule, OpenSSL from git.)
+        key: tdlib-v5-${{ steps.td.outputs.sha }}-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/build-tdlib-host.sh', 'scripts/build-tdlib-parallel.sh') }}
 
     - name: Build TDLib (cache miss only)
       if: steps.restore.outputs.cache-hit != 'true'

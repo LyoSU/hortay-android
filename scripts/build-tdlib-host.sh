@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 #
-# Build the pinned TDLib (scripts/tdlib-version.txt) and install it into :libtdlib. The one
-# TDLib build: local development, CI (.github/actions/setup-tdlib) and F-Droid
-# (scripts/fdroid/dev.lyo.hortay.yml) all run it. scripts/bump-tdlib.sh moves the pin.
+# Build TDLib from the third_party/td submodule, with the OpenSSL pinned in
+# scripts/tdlib-version.txt, and install it into :libtdlib. The one TDLib build: local
+# development, CI (.github/actions/setup-tdlib) and F-Droid (scripts/fdroid/dev.lyo.hortay.yml)
+# all run it. scripts/bump-tdlib.sh moves both pins.
 #
-#   ANDROID_NDK_HOME=/path/to/ndk/27.2.12479018 ./scripts/build-tdlib-host.sh [TD_SOURCE_DIR]
+#   ANDROID_NDK_HOME=/path/to/ndk/27.2.12479018 ./scripts/build-tdlib-host.sh
 #
-# TD_SOURCE_DIR: a TDLib checkout (F-Droid passes its `tdlib` srclib). Without it the script
-# clones tdlib/td and checks out the pinned commit. A checkout at another commit is refused.
+# The submodule is initialised if it is empty. OpenSSL comes from OPENSSL_SRC, a git checkout
+# (F-Droid passes its OpenSSL srclib), or is cloned at the pinned tag. Either way the commit
+# must be OPENSSL_SHA from the pin, and the build reads it through `git archive`, so both get
+# the same files as OpenSSL's release tarball. Nothing else is downloaded.
 #
 # Needs (Debian/Ubuntu): build-essential cmake ninja-build gperf php-cli perl default-jdk-headless
 # git unzip curl. Linux x86_64 or macOS — the NDK ships no other host toolchains.
@@ -28,11 +31,15 @@ log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m==> error:\033[0m %s\n' "$*" >&2; exit 1; }
 
 pin() { sed -n "s/^$1=//p" "$PIN" | head -n1; }
-TDLIB_SHA="$(pin TDLIB_SHA)"
 NDK_VERSION="$(pin ANDROID_NDK_VERSION)"
-OPENSSL_VERSION="${OPENSSL_VERSION:-$(pin OPENSSL_VERSION)}"
+OPENSSL_VERSION="$(pin OPENSSL_VERSION)"
+OPENSSL_SHA="$(pin OPENSSL_SHA)"
 ABIS="${ABIS:-$(pin ABIS)}"
-[ -n "$TDLIB_SHA" ] && [ -n "$NDK_VERSION" ] || die "incomplete pin in $PIN"
+[ -n "$NDK_VERSION" ] && [ -n "$OPENSSL_VERSION" ] && [ -n "$OPENSSL_SHA" ] \
+  || die "incomplete pin in $PIN"
+# The commit the superproject records for the submodule, not whatever it has checked out.
+TDLIB_SHA="$(git -C "$ROOT" rev-parse HEAD:third_party/td 2>/dev/null)" \
+  || die "third_party/td is not a submodule of this checkout"
 
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 if [ -z "$NDK" ] && [ -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ]; then
@@ -43,21 +50,15 @@ fi
 mkdir -p "$WORK"
 
 # ---------------------------------------------------------------------------
-# TDLib source at the pinned commit.
-TD_SRC="${1:-}"
-if [ -z "$TD_SRC" ]; then
-  TD_SRC="$ROOT/build/tdlib-host/td"   # kept across runs: a full clone is slow
-  if [ ! -d "$TD_SRC/.git" ]; then
-    log "Cloning tdlib/td"
-    git clone --quiet https://github.com/tdlib/td.git "$TD_SRC"
-  fi
-  git -C "$TD_SRC" fetch --quiet origin "$TDLIB_SHA" 2>/dev/null || true
-  git -C "$TD_SRC" checkout --quiet --force "$TDLIB_SHA"
+# TDLib source: the submodule, at the commit the superproject records.
+TD_SRC="$ROOT/third_party/td"
+if [ ! -e "$TD_SRC/.git" ]; then
+  log "Fetching the third_party/td submodule"
+  git -C "$ROOT" submodule update --init --depth 1 third_party/td
 fi
-TD_SRC="$(cd "$TD_SRC" && pwd -P)"
-[ -d "$TD_SRC/.git" ] || die "$TD_SRC is not a git checkout (TDLib embeds its commit hash)"
 head_sha="$(git -C "$TD_SRC" rev-parse HEAD)"
-[ "$head_sha" = "$TDLIB_SHA" ] || die "TDLib checkout is at $head_sha, pin is $TDLIB_SHA"
+[ "$head_sha" = "$TDLIB_SHA" ] \
+  || die "third_party/td is at $head_sha, the checkout records $TDLIB_SHA (git submodule update)"
 
 # A clean tree at the fixed path: a local clone is quick, leaves out any earlier in-place
 # build output, and keeps .git for TDLib's GitCommitHash.
@@ -81,17 +82,53 @@ ANDROID_DIR="$TD_SRC/example/android"
 # ---------------------------------------------------------------------------
 # OpenSSL (static, per ABI) via TDLib's own script. Upstream hardcodes all four Android ABIs;
 # a copy limited to $ABIS saves three full OpenSSL builds (hours on a slow build server).
+# The copy also builds the source tree put next to it here instead of downloading a tarball.
 OPENSSL_DIR="$WORK/openssl-$OPENSSL_VERSION"
 openssl_done=1
 for ABI in $ABIS; do [ -d "$OPENSSL_DIR/$ABI" ] || openssl_done=0; done
 if [ "$openssl_done" = 0 ]; then
   rm -rf "$OPENSSL_DIR"
-  log "Building $OPENSSL_VERSION"
+  OPENSSL_SRC="${OPENSSL_SRC:-}"
+  if [ -z "$OPENSSL_SRC" ]; then
+    OPENSSL_SRC="$ROOT/build/tdlib-host/openssl"
+    if [ "$(git -C "$OPENSSL_SRC" rev-parse HEAD 2>/dev/null)" != "$OPENSSL_SHA" ]; then
+      log "Cloning OpenSSL $OPENSSL_VERSION"
+      rm -rf "$OPENSSL_SRC"
+      git clone --quiet --depth 1 --branch "$OPENSSL_VERSION" \
+        https://github.com/openssl/openssl.git "$OPENSSL_SRC"
+    fi
+  fi
+  openssl_head="$(git -C "$OPENSSL_SRC" rev-parse HEAD)"
+  [ "$openssl_head" = "$OPENSSL_SHA" ] \
+    || die "OpenSSL source is at $openssl_head, the pin is $OPENSSL_SHA ($OPENSSL_VERSION)"
+  log "Building $OPENSSL_VERSION ($OPENSSL_SHA)"
+  # The directory upstream's script would get from GitHub's tarball of the tag.
+  OPENSSL_TREE="$ANDROID_DIR/openssl-$OPENSSL_VERSION"
+  rm -rf "$OPENSSL_TREE"; mkdir -p "$OPENSSL_TREE"
+  git -C "$OPENSSL_SRC" archive --format=tar HEAD | tar -x -C "$OPENSSL_TREE"
   abi_loop='^for ABI in arm64-v8a armeabi-v7a x86_64 x86 ; do$'
   grep -q "$abi_loop" "$ANDROID_DIR/build-openssl.sh" \
     || die "build-openssl.sh changed upstream: ABI loop not found"
-  sed "s/$abi_loop/for ABI in $ABIS ; do/" "$ANDROID_DIR/build-openssl.sh" \
-    > "$ANDROID_DIR/build-openssl-abis.sh"
+  # Upstream downloads, unpacks and deletes the tarball in these six lines; drop them where
+  # they come before it enters the source tree (the same rm at the end is its cleanup).
+  cat > "$WORK/openssl-fetch-lines" <<'LINES'
+echo "Downloading OpenSSL sources..."
+rm -f $OPENSSL_VERSION.tar.gz || exit 1
+$WGET https://github.com/openssl/openssl/archive/refs/tags/$OPENSSL_VERSION.tar.gz || exit 1
+rm -rf ./openssl-$OPENSSL_VERSION || exit 1
+tar xzf $OPENSSL_VERSION.tar.gz || exit 1
+rm $OPENSSL_VERSION.tar.gz || exit 1
+LINES
+  awk 'NR == FNR { drop[$0] = 1; next }
+       !entered && ($0 in drop) { next }
+       { print }
+       $0 == "cd openssl-$OPENSSL_VERSION" { entered = 1 }' \
+    "$WORK/openssl-fetch-lines" "$ANDROID_DIR/build-openssl.sh" \
+    | sed "s/$abi_loop/for ABI in $ABIS ; do/" > "$ANDROID_DIR/build-openssl-abis.sh"
+  [ "$(wc -l < "$ANDROID_DIR/build-openssl-abis.sh")" -eq \
+    "$(( $(wc -l < "$ANDROID_DIR/build-openssl.sh") - 6 ))" ] \
+    && ! grep -qE 'WGET|tar xzf' "$ANDROID_DIR/build-openssl-abis.sh" \
+    || die "build-openssl.sh changed upstream: its OpenSSL download is not the one expected"
   chmod +x "$ANDROID_DIR/build-openssl-abis.sh"
   ( cd "$ANDROID_DIR" && ./build-openssl-abis.sh "$SDK" "$NDK_VERSION" "$OPENSSL_DIR" "$OPENSSL_VERSION" )
 fi

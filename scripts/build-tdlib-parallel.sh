@@ -51,8 +51,6 @@ mkdir -p build-native-Java
 rm -rf tdlib
 
 echo "==> Generating Java sources (Java interface)..."
-rm -f android.jar annotation-1.4.0.jar
-$WGET https://maven.google.com/androidx/annotation/annotation/1.4.0/annotation-1.4.0.jar
 cmake --build build-native-Java --target tl_generate_java
 php AddIntDef.php org/drinkless/tdlib/TdApi.java
 mkdir -p tdlib/java/org/drinkless/tdlib
