@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- A malformed animated sticker or custom emoji can no longer make the app run out of memory.
+
+### Build
+- The native sticker decoder is fuzzed with ClusterFuzzLite on every change to it and weekly.
+
 ## [0.15.0] — 2026-11-29
 
 ### Added

@@ -1,0 +1,12 @@
+build/
+**/build/
+.gradle/
+.cxx/
+.kotlin/
+**/jniLibs/
+**/include-*/
+libtdlib/
+local.properties
+keystore.properties
+*.apk
+*.aab

@@ -69,6 +69,13 @@ build_abi() {
   # crash AND keeps the acceleration on capable chips. DO NOT switch back to
   # --disable-runtime-cpu-detect.
   #
+  # --size-limit caps the frame size libvpx accepts from the VP9 bitstream itself. The decoder's
+  # own guards (MAX_SIDE etc. in webm_decode.c) only see the container's declared size, and the
+  # frame header can claim anything: a ~1 KB hostile "sticker" made libvpx allocate ~287 MB per
+  # frame buffer (several are held at once) before any check ran — found by the ClusterFuzzLite
+  # harness (.clusterfuzzlite/). Telegram video stickers are <= 512 px, custom emoji 100 px.
+  # .clusterfuzzlite/build.sh passes the same limit.
+  #
   # NB: never insert a comment between the CC=... "\"-continued env-prefix and the configure
   # call below. The backslash splices the comment onto the assignment line, the toolchain vars
   # stop being a command prefix (they're set but unexported), configure runs without them and
@@ -80,6 +87,7 @@ build_abi() {
       --disable-examples --disable-tools --disable-docs --disable-unit-tests \
       --enable-vp9-decoder --disable-vp9-encoder --disable-vp8 \
       --enable-static --disable-shared --enable-pic --enable-runtime-cpu-detect \
+      --size-limit=2048x2048 \
       --prefix="$OUT"
     make -j"$NPROC" && make install
   )

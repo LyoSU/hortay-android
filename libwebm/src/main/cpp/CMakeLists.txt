@@ -4,8 +4,10 @@ project(hortaywebm C)
 set(ABI ${ANDROID_ABI})
 set(FF ${CMAKE_SOURCE_DIR}/../jniLibs/${ABI})
 
-add_library(hortaywebm SHARED webm_alpha_decoder.c)
+add_library(hortaywebm SHARED webm_alpha_decoder.c webm_decode.c)
 target_include_directories(hortaywebm PRIVATE ${CMAKE_SOURCE_DIR}/include-${ABI})
+# Only the JNIEXPORT entry point leaves the .so; the decoder core (webm_decode.c) stays internal.
+target_compile_options(hortaywebm PRIVATE -fvisibility=hidden)
 
 # Static archives. Declare each as an IMPORTED target; link order matters for static libs
 # (dependents before dependencies): avformat -> avcodec -> {swscale,swresample} -> avutil, and
