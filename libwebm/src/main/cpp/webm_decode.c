@@ -193,11 +193,20 @@ Decoded *decode_all(const char *path, int outW, int outH) {
                     memcpy((uint8_t *)(pixels + (size_t)count * frameStride + (size_t)y * W),
                            rgba->data[0] + (size_t)y * rgba->linesize[0], (size_t)W * 4);
                 }
-                int64_t pts = av_rescale_q(frm->best_effort_timestamp, st->time_base,
-                                           (AVRational){1, 1000});
-                int64_t delta = pts - prev_pts;
-                delays[count] = (count == 0 || delta <= 0 || delta > MAX_DELAY_MS)
-                        ? DEFAULT_DELAY_MS : (int)delta;
+                // Timestamps come straight from the container and can sit anywhere in int64
+                // (AV_NOPTS_VALUE, or a hostile value near INT64_MIN), so `pts - prev_pts` in
+                // signed arithmetic can overflow. Subtract as unsigned, and only once
+                // pts > prev_pts is known, where the unsigned difference is the exact gap.
+                int64_t ts = frm->best_effort_timestamp;
+                int64_t pts = ts == AV_NOPTS_VALUE
+                        ? prev_pts
+                        : av_rescale_q(ts, st->time_base, (AVRational){1, 1000});
+                int delay = DEFAULT_DELAY_MS;
+                if (count > 0 && pts > prev_pts
+                        && (uint64_t)pts - (uint64_t)prev_pts <= MAX_DELAY_MS) {
+                    delay = (int)((uint64_t)pts - (uint64_t)prev_pts);
+                }
+                delays[count] = delay;
                 prev_pts = pts;
                 count++;
             }
