@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.15.1] — 2026-11-30
+
 ### Fixed
 - A malformed animated sticker or custom emoji can no longer make the app run out of memory.
 
