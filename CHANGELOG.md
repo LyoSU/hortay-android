@@ -9,6 +9,7 @@
 
 ### Build
 - The native sticker decoder is fuzzed with ClusterFuzzLite on every change to it and weekly.
+- TDLib, libvpx and FFmpeg build byte for byte the same on any machine, the groundwork for F-Droid shipping the developer-signed APK.
 
 ## [0.15.0] — 2026-11-29
 
