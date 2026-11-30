@@ -25,7 +25,7 @@ Single-process, single-Activity. `MainActivity` routes: `auth.Ready → MainScaf
 ## Architecture (4 modules)
 
 - **`:app`** — Compose UI, `AppGraph` (manual DI), repositories, ViewModels. JVM 17.
-- **`:libtdlib`** — Vendored TDLib JNI (`org.drinkless.tdlib.{Client,TdApi}.java`) + `jniLibs`. Don't hand-edit the `.java` files — `scripts/update-tdlib.sh` will clobber them.
+- **`:libtdlib`** — Vendored TDLib JNI (`org.drinkless.tdlib.{Client,TdApi}.java`) + `jniLibs`. Don't hand-edit the `.java` files — `scripts/build-tdlib-host.sh` will clobber them.
 - **`:libwebm`** — Vendored minimal ffmpeg/libvpx WebM (VP9+alpha) software decoder (`libhortaywebm.so`), built by `scripts/build-ffmpeg.sh`. Parses untrusted media.
 - **`:baselineprofile`** — Macrobenchmark, AOT cold-start profile.
 
@@ -174,7 +174,8 @@ CHANGELOG.md is release notes for a user, not a PR description. Rationale lives 
 ./gradlew test                           # JUnit 5 unit tests
 ./gradlew :app:lintRelease               # lint (release variant, incl. MissingTranslation) — pre-commit gate; does not run R8
 ./gradlew :app:generateBaselineProfile   # AOT profile (~3–5 min on device)
-./scripts/update-tdlib.sh [SHA]          # Bump TDLib (Docker, ~10–15 min)
+./scripts/bump-tdlib.sh [REF]            # Move the TDLib pin (default: master)
+./scripts/build-tdlib-host.sh            # Build the pinned TDLib (~30–60 min)
 adb logcat -s TdClient MediaCache PostsRepository ChatPresence
 ```
 
@@ -217,7 +218,7 @@ Updater contract (`data/update/`, class KDocs):
 
 User changelog: `fastlane/changelog-next/<locale>.txt` (≤ 500 chars, plain text, `•` bullets) → `scripts/release/prepare.sh` → `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`. One text for F-Droid, Play release notes (`whatsNewDirectory`), `update.json` notes and the in-app sheets. Write it for readers: what they will notice, in their words — CHANGELOG.md keeps the full log.
 
-F-Droid: recipe draft in `scripts/fdroid/dev.lyo.hortay.yml`. Native code is built from source there by `scripts/build-tdlib-host.sh` (the Docker builder's steps on the host) and `scripts/build-ffmpeg.sh`. `dependenciesInfo.includeInApk = false` keeps Google's encrypted dependency blob out of every APK (F-Droid's scanner rejects it). `UpdateCheckMode: HTTP` reads versionCode/versionName from `update.json`, since the commit-count versionCode is not in the build script.
+F-Droid: recipe draft in `scripts/fdroid/dev.lyo.hortay.yml`. Native code is built from source there by `scripts/build-tdlib-host.sh` (the same script CI and local builds use) and `scripts/build-ffmpeg.sh`. `dependenciesInfo.includeInApk = false` keeps Google's encrypted dependency blob out of every APK (F-Droid's scanner rejects it). `UpdateCheckMode: HTTP` reads versionCode/versionName from `update.json`, since the commit-count versionCode is not in the build script.
 
 ## Versioning
 
@@ -225,23 +226,21 @@ F-Droid: recipe draft in `scripts/fdroid/dev.lyo.hortay.yml`. Native code is bui
 - `versionCode = 1` in `defaultConfig` is a sentinel for debug builds.
 - `versionName` is manual for local builds; CI overrides it from the release tag via `-PhortayVersionName=X.Y.Z` (`app/build.gradle.kts` defaultConfig). Beta auto-appends `-beta-<sha>`.
 - TDLib pin: `scripts/tdlib-version.txt` (auto-generated). Dedicated commit `chore(tdlib): bump to <sha>` per bump.
-- Native debug symbols: `scripts/update-tdlib.sh` (default `KEEP_DEBUG=1`) extracts unstripped libs into `libtdlib/build/tdlib-unstripped/<abi>/libtdjni.so`. AGP `debugSymbolLevel = "FULL"` packages them into the AAB.
 
 ## CI/CD
 
 GitHub Actions owns the build/publish lifecycle — release artifacts are never built on a developer machine. Workflows in `.github/workflows/`:
 
 - **`ci.yml`** — push/PR gate: detekt + unit tests + `lintRelease`. No real secrets → safe on fork PRs.
-- **`release.yml`** — tag `v*` (or manual dispatch) → one build per channel (Play AAB, self-updating GitHub APK, F-Droid-channel APK) → GitHub Release (CHANGELOG section as notes) with `update.json` + `SHA256SUMS`; checks that only the GitHub APK carries `REQUEST_INSTALL_PACKAGES` and warns when the release has no user changelog. Google Play upload runs when the `PLAY_SERVICE_ACCOUNT_JSON` secret is present (internal track). (FULL native symbols for the AAB are deferred — see the KEEP_DEBUG note below.)
+- **`release.yml`** — tag `v*` (or manual dispatch) → one build per channel (Play AAB, self-updating GitHub APK, F-Droid-channel APK) → GitHub Release (CHANGELOG section as notes) with `update.json` + `SHA256SUMS`; checks that only the GitHub APK carries `REQUEST_INSTALL_PACKAGES` and warns when the release has no user changelog. Google Play upload runs when the `PLAY_SERVICE_ACCOUNT_JSON` secret is present (internal track).
 - **`beta.yml`** — (also publishes `update.json` with the `fastlane/changelog-next` notes, so betas update in-app) after a **green CI run** on `main` (`workflow_run`, so testers never get a build that failed the gate) → signed `dev.lyo.hortay.beta` APK → single rolling `beta` pre-release. Checks out the exact commit CI validated (`workflow_run.head_sha`).
 - **`cflite.yml`** — ClusterFuzzLite fuzzes the `:libwebm` decoder core (ASan + UBSan): 5 min on PRs touching `libwebm/src/main/cpp/**` or `.clusterfuzzlite/**`, 1 h weekly batch. Builder in `.clusterfuzzlite/` mirrors `scripts/build-ffmpeg.sh` (same pins and `--size-limit`, no asm) — change both together.
-- **`tdlib.yml`** — manual TDLib bump on a **native x86_64 runner** (no Rosetta; hours → ~30 min). Runs `update-tdlib.sh`, smoke-compiles `:app`, warms the CI cache, and opens a PR with only `scripts/tdlib-version.txt`. The native libs / bindings are gitignored — CI rebuilds them from the pin on a cache miss.
+- **`tdlib.yml`** — manual TDLib bump on a **native x86_64 runner** (no Rosetta; hours → ~30 min). Runs `bump-tdlib.sh`, builds the new pin through `setup-tdlib` (warming the CI cache), smoke-compiles `:app`, and opens a PR with only `scripts/tdlib-version.txt`. The native libs / bindings are gitignored — CI rebuilds them from the pin on a cache miss.
 
 Load-bearing:
 
 - **release/beta MUST build `:libwebm`** — the composite `.github/actions/setup-ffmpeg` installs the NDK and restores (or builds via `scripts/build-ffmpeg.sh`) the gitignored libvpx/ffmpeg static libs that `:libwebm` links into `libhortaywebm.so`. **Never add `-x :libwebm:buildCMakeRelWithDebInfo` to a release/beta build** — that ships an artifact with no WebM(VP9+alpha) decoder and it SIGILLs on the first WebM sticker. (`ci.yml` excludes it deliberately — the lint/test gate never packages the `.so` and the ffmpeg libs aren't built there.) The ffmpeg build (~10-15 min) is cached, keyed on `scripts/build-ffmpeg.sh`, so it reruns only when the recipe changes.
-- **TDLib artifacts are gitignored** (`libtdlib/.gitignore`: `*.so`, `TdApi.java`, `Client.java`). The only tracked TDLib state is `scripts/tdlib-version.txt`. Every CI job restores the libs from one `actions/cache` (composite `.github/actions/setup-tdlib`) keyed on the pin **plus the build recipe** (`update-tdlib.sh` + `tdlib-builder/**`, so a recipe change invalidates — not just a version bump), or builds them on a miss. `tdlib.yml` warms this one cache, so after a bump merges ci/release/beta all hit it.
-- **CI builds TDLib stripped (`KEEP_DEBUG=0`).** Under AGP 9.3 the two `:libtdlib` jniLibs srcDirs (`src/main/jniLibs` + `build/tdlib-unstripped`) each holding `libtdjni.so` trip `MergeSourceSetFolders` "Duplicate resources" — the old last-srcDir-wins override is gone. So the unstripped overlay is NOT staged in CI, and release AABs currently ship without rich `libtdjni.so` symbolication. **Re-enabling FULL symbols needs the overlay reworked to a single srcDir** (put the unstripped `.so` directly in `src/main/jniLibs`, let AGP strip for packaging + extract symbols) — not a second overlapping srcDir.
+- **TDLib artifacts are gitignored** (`libtdlib/.gitignore`: `*.so`, `TdApi.java`, `Client.java`). The only tracked TDLib state is `scripts/tdlib-version.txt`. Every CI job restores the libs from one `actions/cache` (composite `.github/actions/setup-tdlib`) keyed on the pin **plus the build recipe** (`build-tdlib-host.sh` + `build-tdlib-parallel.sh`, so a recipe change invalidates — not just a version bump), or builds them on a miss. `tdlib.yml` warms this one cache, so after a bump merges ci/release/beta all hit it.
 - **Signing/creds in secrets** — `KEYSTORE_BASE64` (+ `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) and `TELEGRAM_API_ID`/`TELEGRAM_API_HASH`, materialised into gitignored `keystore.properties` + `local.properties` by `.github/actions/setup-signing`. **Only** tag / push-to-main / dispatch workflows consume them — GitHub never exposes secrets to fork PRs.
 - **16 KB page-size gate** — release/beta run `.github/actions/verify-16kb` after the APK is built (`zipalign -c -P 16` + every arm64 `.so` LOAD segment aligned >= 0x4000); Play rejects non-16 KB-compatible native code. `beta.yml` additionally requires the triggering CI run to be a `push` from this repository, and `release.yml` requires the commit to be an ancestor of `origin/main`.
 - **Injection hardening** — every `workflow_dispatch` input is routed through `env:` and validated against a strict allowlist before touching a shell/awk command.

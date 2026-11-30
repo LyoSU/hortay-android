@@ -1,16 +1,10 @@
 name: Set up TDLib
 description: >
-  Restore the Docker-built TDLib bindings + native libs from cache, or build them
-  on a miss. The bindings (org.drinkless.tdlib.{TdApi,Client}.java) are gitignored
+  Restore the TDLib bindings + native libs from cache, or build them on a miss with
+  scripts/build-tdlib-host.sh — the script F-Droid builds with, so the release's
+  libtdjni.so matches F-Droid's byte for byte (reproducible builds). The bindings (org.drinkless.tdlib.{TdApi,Client}.java) are gitignored
   and :app cannot compile without them, so every job that touches :app needs this.
   Cache misses only on a TDLib bump or a build-recipe change.
-
-  Built stripped (KEEP_DEBUG=0): the unstripped overlay is deliberately NOT staged.
-  Under AGP 9.3 the two jniLibs srcDirs (:libtdlib src/main/jniLibs +
-  build/tdlib-unstripped) with the same libtdjni.so trip MergeSourceSetFolders
-  "Duplicate resources" instead of the old last-srcDir-wins override. Packaging FULL
-  native symbols into the release AAB needs that overlay reworked to a single srcDir
-  first; until then releases ship without rich libtdjni.so symbolication.
 
 inputs:
   abis:
@@ -29,21 +23,24 @@ runs:
           libtdlib/src/main/java/org/drinkless/tdlib/TdApi.java
           libtdlib/src/main/java/org/drinkless/tdlib/Client.java
           libtdlib/src/main/jniLibs
-        # Keyed on the pin AND the build recipe — a Dockerfile / script change that
-        # alters the output (compiler flags, ABI logic) must invalidate the cache,
-        # not just a version bump. (v3: stripped-only, no unstripped overlay.)
-        key: tdlib-v3-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/update-tdlib.sh', 'scripts/tdlib-builder/**') }}
+        # Keyed on the pin AND the build recipe — a script change that alters the
+        # output (compiler flags, ABI logic, paths) must invalidate the cache, not just
+        # a version bump. (v4: host build from a fixed path, reproducible.)
+        key: tdlib-v4-${{ hashFiles('scripts/tdlib-version.txt', 'scripts/build-tdlib-host.sh', 'scripts/build-tdlib-parallel.sh') }}
 
     - name: Build TDLib (cache miss only)
       if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
       env:
         ABIS: ${{ inputs.abis }}
-        KEEP_DEBUG: "0"
       run: |
-        sha=$(grep '^TDLIB_SHA=' scripts/tdlib-version.txt | cut -d= -f2)
-        echo "::group::Building TDLib at pinned SHA $sha (ABIS=$ABIS)"
-        ./scripts/update-tdlib.sh "$sha"
+        set -euo pipefail
+        ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
+        sudo apt-get update -q >/dev/null
+        sudo apt-get install -y -q --no-install-recommends gperf php-cli ninja-build cmake >/dev/null
+        { yes || :; } | sdkmanager --install "ndk;$ndk" >/dev/null
+        echo "::group::build-tdlib-host.sh (ABIS=$ABIS, NDK $ndk)"
+        ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ndk" ./scripts/build-tdlib-host.sh
         echo "::endgroup::"
 
     - name: Save TDLib artifacts

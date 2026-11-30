@@ -5,7 +5,7 @@
 # yuva420p (ffmpeg's native vp9 decoder drops it -> opaque square). So we must build libvpx and
 # enable ffmpeg's libvpx_vp9 decoder.
 #
-# Builds on the HOST via the Android NDK (no Docker): the official NDK ships host-native
+# Builds on the HOST via the Android NDK: the official NDK ships host-native
 # toolchains only, so a host cross-compile avoids the qemu emulation a Linux-x86_64 NDK needs in
 # an arm64 container. Output: static .a in libwebm/src/main/jniLibs/<abi>/ + headers in
 # libwebm/src/main/cpp/include-<abi>/ (both gitignored). Pins written to ffmpeg-version.txt.
@@ -24,15 +24,30 @@ find_ndk() {
 NDK="$(find_ndk)"
 [ -n "$NDK" ] && [ -d "$NDK" ] || { echo "ERROR: Android NDK not found. Install: sdkmanager \"ndk;27.2.12479018\""; exit 1; }
 case "$(uname -s)" in Darwin) HOST_TAG=darwin-x86_64 ;; Linux) HOST_TAG=linux-x86_64 ;; *) echo "unsupported host"; exit 1 ;; esac
-TOOL="$NDK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
-[ -x "$TOOL/clang" ] || { echo "ERROR: NDK toolchain missing at $TOOL"; exit 1; }
 NPROC="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
 echo "Using NDK: $NDK ($HOST_TAG)"
 
-WORK="$ROOT/build/ffmpeg-src"
-mkdir -p "$WORK"
-[ -d "$WORK/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$WORK/libvpx"
-[ -d "$WORK/ffmpeg/.git" ] || git clone --depth 1 --branch "$FFMPEG_REF" https://github.com/FFmpeg/FFmpeg.git "$WORK/ffmpeg"
+# Sources live in build/ffmpeg-src/ (cloned here, or copied there by the F-Droid recipe from
+# its srclibs). The build itself runs from a fixed absolute directory outside the checkout,
+# and reaches the NDK through a fixed symlink: libvpx and ffmpeg embed their configure line
+# (--prefix, --cc and the other tool paths) in the libraries, so every path in it must be the
+# same on every machine for F-Droid's build to match the release byte for byte.
+NDK_LINK="/tmp/hortay-native/ndk"
+mkdir -p "$(dirname "$NDK_LINK")"
+ln -sfn "$NDK" "$NDK_LINK"
+TOOL="$NDK_LINK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
+[ -x "$TOOL/clang" ] || { echo "ERROR: NDK toolchain missing at $TOOL"; exit 1; }
+# Clang finds its own headers through the binary's real path, past the symlink, and records
+# that directory in ffmpeg's debug line tables. Name it through the symlink instead.
+RESOURCE_DIR="$(ls -d "$NDK_LINK/toolchains/llvm/prebuilt/$HOST_TAG"/lib/clang/* | head -n1)"
+[ -d "$RESOURCE_DIR/include" ] || { echo "ERROR: clang resource dir missing in the NDK"; exit 1; }
+SRC="$ROOT/build/ffmpeg-src"
+mkdir -p "$SRC"
+[ -d "$SRC/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$SRC/libvpx"
+[ -d "$SRC/ffmpeg/.git" ] || git clone --depth 1 --branch "$FFMPEG_REF" https://github.com/FFmpeg/FFmpeg.git "$SRC/ffmpeg"
+WORK="/tmp/hortay-native/ffmpeg"
+rm -rf "$WORK"; mkdir -p "$WORK"
+cp -a "$SRC/libvpx" "$SRC/ffmpeg" "$WORK/"
 
 build_abi() {
   local ABI="$1" TRIPLE="$2" FF_ARCH="$3" VPX_TARGET="$4"
@@ -88,7 +103,7 @@ build_abi() {
       --enable-libvpx --enable-decoder=libvpx_vp9 --enable-decoder=vp9 --enable-parser=vp9 \
       --enable-demuxer=matroska --enable-protocol=file \
       --enable-static --disable-shared --enable-pic \
-      --extra-cflags="-I$OUT/include" --extra-ldflags="-L$OUT/lib" \
+      --extra-cflags="-I$OUT/include -resource-dir=$RESOURCE_DIR" --extra-ldflags="-L$OUT/lib" \
       --prefix="$OUT"
     make -j"$NPROC" && make install
   )

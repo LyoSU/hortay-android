@@ -93,16 +93,17 @@ Android 8.0 or newer, arm64 devices.
 
 ## Building
 
-Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and Docker for the TDLib build (or, without Docker, `./scripts/build-tdlib-host.sh` with `gperf`, `php-cli`, `cmake` and `ninja`; it builds the pinned commit straight on the host, as F-Droid does).
+Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and `gperf`, `php-cli`, `cmake` and `ninja` for the TDLib build. Linux x86_64 or macOS: the NDK ships no other host toolchains.
 
 1. Get an `api_id` and `api_hash` at <https://my.telegram.org> → API development tools.
 2. Copy `local.properties.example` to `local.properties` and fill them in.
-3. Build TDLib (Docker; about 30 minutes the first time, much longer on Apple Silicon, where the container is emulated):
+3. Build TDLib at the commit pinned in `scripts/tdlib-version.txt` (30 to 60 minutes; F-Droid builds it the same way):
 
    ```bash
-   ./scripts/update-tdlib.sh                  # upstream master; the last build is recorded in scripts/tdlib-version.txt
-   ./scripts/update-tdlib.sh 8fc2344f         # a specific commit
+   ./scripts/build-tdlib-host.sh
    ```
+
+   To move to a newer TDLib first, run `./scripts/bump-tdlib.sh` (upstream master) or `./scripts/bump-tdlib.sh <commit>`.
 
 4. Build the WebM sticker decoder (host NDK, 10 to 15 minutes):
 

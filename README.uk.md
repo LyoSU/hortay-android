@@ -90,16 +90,17 @@ Android 8.0 або новіший, пристрої на arm64.
 
 ## Збірка
 
-Потрібні JDK 17, Android SDK з NDK `27.2.12479018` і Docker для збірки TDLib.
+Потрібні JDK 17, Android SDK з NDK `27.2.12479018`, а для збірки TDLib ще `gperf`, `php-cli`, `cmake` і `ninja`. Linux x86_64 або macOS: інших хост-тулчейнів NDK не має.
 
 1. Отримай `api_id` і `api_hash` на <https://my.telegram.org> → API development tools.
 2. Скопіюй `local.properties.example` у `local.properties` і впиши їх.
-3. Збери TDLib (Docker; близько 30 хвилин уперше, на Apple Silicon значно довше, бо контейнер емулюється):
+3. Збери TDLib на коміті, закріпленому в `scripts/tdlib-version.txt` (30-60 хвилин; F-Droid збирає так само):
 
    ```bash
-   ./scripts/update-tdlib.sh                  # upstream master; остання збірка записана в scripts/tdlib-version.txt
-   ./scripts/update-tdlib.sh 8fc2344f         # конкретний коміт
+   ./scripts/build-tdlib-host.sh
    ```
+
+   Щоб спершу перейти на новішу TDLib, запусти `./scripts/bump-tdlib.sh` (upstream master) або `./scripts/bump-tdlib.sh <коміт>`.
 
 4. Збери декодер WebM-стікерів (NDK на хості, 10-15 хвилин):
 

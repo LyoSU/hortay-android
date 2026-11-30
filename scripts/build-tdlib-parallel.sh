@@ -17,9 +17,8 @@ ANDROID_NDK_VERSION=${2:-23.2.8568313}
 OPENSSL_INSTALL_DIR=${3:-third-party/openssl}
 ANDROID_STL=${4:-c++_static}
 
-# ABIs to build. Match app/build.gradle.kts abiFilters.
-# Override at call site: ABIS="arm64-v8a armeabi-v7a x86_64 x86" ./build-tdlib-parallel.sh ...
-ABIS=${ABIS:-"arm64-v8a x86_64"}
+# ABIs to build; build-tdlib-host.sh passes the pin's ABIS.
+ABIS=${ABIS:-arm64-v8a}
 
 if [ "$ANDROID_STL" != "c++_static" ] && [ "$ANDROID_STL" != "c++_shared" ] ; then
   echo 'Error: ANDROID_STL must be either "c++_static" or "c++_shared".'
@@ -132,10 +131,8 @@ if [ "$fail" -ne 0 ] ; then
 fi
 
 echo "==> Compressing artifacts..."
-rm -f tdlib.zip tdlib-debug.zip
-jar -cMf tdlib-debug.zip tdlib
-rm -rf tdlib/libs/*/*.debug 2>/dev/null || true
+rm -f tdlib.zip
 jar -cMf tdlib.zip tdlib
-mv tdlib.zip tdlib-debug.zip tdlib
+mv tdlib.zip tdlib
 
 echo "==> Done. Artifacts in $(pwd)/tdlib/"
