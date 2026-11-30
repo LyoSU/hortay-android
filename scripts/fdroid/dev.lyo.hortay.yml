@@ -18,12 +18,10 @@
 #  * TDLib (BSL-1.0), OpenSSL (Apache-2.0), libvpx (BSD-3-Clause) and FFmpeg (LGPL-2.1+) are
 #    built from source by scripts/build-tdlib-host.sh and scripts/build-ffmpeg.sh; no prebuilt
 #    native code is committed (the .so/.a outputs are gitignored).
-#  * FFmpeg and libvpx come from fdroiddata's existing srclibs (copied where
-#    scripts/build-ffmpeg.sh looks, so it clones nothing). fdroiddata has no TDLib srclib yet:
-#    the merge request also adds srclibs/tdlib.yml (RepoType: git,
-#    Repo: https://github.com/tdlib/td.git).
-#  * TDLib's own build script downloads OpenSSL's source tarball and androidx annotation 1.4.0
-#    (compile-time only, for the generated TdApi.java); move both to srclibs if required.
+#  * TDLib is the third_party/td git submodule, so its commit moves with every release.
+#    OpenSSL, FFmpeg and libvpx come from fdroiddata's existing srclibs; the scripts check
+#    each against the pin in scripts/ and download nothing. A new OpenSSL in
+#    scripts/tdlib-version.txt (OPENSSL_VERSION) needs the OpenSSL srclib ref moved with it.
 #  * versionName needs no gradle property: the release commit (scripts/release/prepare.sh)
 #    writes it into app/build.gradle.kts, so `AutoUpdateMode: Version v%v` builds new tags as is.
 #  * Telegram API credentials are compiled in, as in every Telegram client on F-Droid.
@@ -37,7 +35,7 @@ Categories:
   - Reading
 License: GPL-3.0-or-later
 AuthorName: LyoSU
-AuthorWebSite: https://t.me/lyblog
+AuthorWebSite: https://yuri.ly
 WebSite: https://github.com/LyoSU/hortay-android
 SourceCode: https://github.com/LyoSU/hortay-android
 IssueTracker: https://github.com/LyoSU/hortay-android/issues
@@ -55,6 +53,7 @@ Builds:
   - versionName: <X.Y.Z>
     versionCode: <versionCode — git rev-list --count vX.Y.Z>
     commit: v<X.Y.Z>
+    submodules: true
     subdir: app
     sudo:
       - apt-get update
@@ -63,7 +62,7 @@ Builds:
     gradle:
       - yes
     srclibs:
-      - tdlib@1b08c83bc07888e4b0a6150d36c1364ff03cf930
+      - OpenSSL@openssl-3.5.7
       - FFmpeg@n7.1
       - libvpx@v1.14.1
     prebuild:
@@ -72,7 +71,8 @@ Builds:
       - cp -a $$libvpx$$ ../build/ffmpeg-src/libvpx
     build:
       - export ANDROID_NDK_HOME=$$NDK$$
-      - ../scripts/build-tdlib-host.sh $$tdlib$$
+      - export OPENSSL_SRC=$$OpenSSL$$
+      - ../scripts/build-tdlib-host.sh
       - ../scripts/build-ffmpeg.sh
     ndk: 27.2.12479018
     gradleprops:

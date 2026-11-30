@@ -3,19 +3,20 @@
 # smoke-compile :app and open a PR. This is how TDLib / OpenSSL / NDK are refreshed
 # without a local build.
 #
-# The native libs + bindings are gitignored (see libtdlib/.gitignore) — the only
-# tracked artifact is scripts/tdlib-version.txt, so the PR commits just that file.
+# The native libs + bindings are gitignored (see libtdlib/.gitignore) — the only tracked
+# state is the third_party/td submodule and scripts/tdlib-version.txt, so the PR commits just
+# those two.
 name: TDLib bump
 
 on:
   workflow_dispatch:
     inputs:
       tdlib_ref:
-        description: "TDLib git ref (SHA/branch/tag). Blank = keep the current pin."
+        description: "TDLib git ref (SHA/branch/tag). Blank = keep the current submodule commit."
         required: false
         default: ""
       openssl_version:
-        description: "OpenSSL version to embed."
+        description: "OpenSSL tag to embed (its commit is pinned)."
         required: false
         default: "openssl-3.5.7"
       ndk_version:
@@ -51,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           ref="$IN_REF"
-          [ -n "$ref" ] || ref=$(grep '^TDLIB_SHA=' scripts/tdlib-version.txt | cut -d= -f2)
+          [ -n "$ref" ] || ref=$(git rev-parse HEAD:third_party/td)
           # Strict allowlists — these feed a shell script and the pin file.
           # Whole-string bash matches: `printf | grep -E '^…$'` is line-based and let a
           # multi-line input through if any one line matched — and the value is then
@@ -103,8 +104,8 @@ jobs:
           NDK: ${{ steps.in.outputs.ndk }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- scripts/tdlib-version.txt; then
-            echo "No change to scripts/tdlib-version.txt — nothing to bump."
+          if git diff --quiet -- scripts/tdlib-version.txt third_party/td; then
+            echo "No change to third_party/td or scripts/tdlib-version.txt — nothing to bump."
             exit 0
           fi
           short="${REF:0:10}"
@@ -112,11 +113,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add scripts/tdlib-version.txt
+          git add scripts/tdlib-version.txt third_party/td
           git commit -m "chore(tdlib): bump to ${short} (${OPENSSL}, NDK ${NDK})"
           git push -u origin "$branch" --force-with-lease
           gh pr create \
             --base main \
             --head "$branch" \
             --title "chore(tdlib): bump to ${short} (${OPENSSL}, NDK ${NDK})" \
-            --body "Automated by the \`TDLib bump\` workflow. Built with \`scripts/build-tdlib-host.sh\` and smoke-compiled against \`:app\`. Only \`scripts/tdlib-version.txt\` changes — the native libs are gitignored and rebuilt from this pin on the first CI run (cache already warmed by this job)."
+            --body "Automated by the \`TDLib bump\` workflow. Built with \`scripts/build-tdlib-host.sh\` and smoke-compiled against \`:app\`. Only the \`third_party/td\` submodule and \`scripts/tdlib-version.txt\` change — the native libs are gitignored and rebuilt on the first CI run (cache already warmed by this job)."

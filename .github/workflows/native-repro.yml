@@ -13,6 +13,8 @@ on:
   push:
     branches: [main]
     paths:
+      - third_party/td
+      - .gitmodules
       - scripts/build-tdlib-host.sh
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
@@ -21,6 +23,8 @@ on:
       - .github/workflows/native-repro.yml
   pull_request:
     paths:
+      - third_party/td
+      - .gitmodules
       - scripts/build-tdlib-host.sh
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
@@ -99,11 +103,13 @@ jobs:
           apt-get install -y -q --no-install-recommends build-essential gperf php-cli ninja-build \
             cmake perl unzip git ca-certificates openjdk-21-jdk-headless >/dev/null
 
-      # A different checkout path than the runner job, as on F-Droid's server.
+      # A different checkout path than the runner job, and the submodule checked out by git
+      # rather than by the build script, as on F-Droid's server.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: elsewhere/dev.lyo.hortay
+          submodules: true
 
       - name: Build native libraries
         working-directory: elsewhere/dev.lyo.hortay
@@ -113,6 +119,10 @@ jobs:
           ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
           sdkmanager "ndk;$ndk" >/dev/null
           export ANDROID_NDK_HOME="/opt/android-sdk/ndk/$ndk"
+          # OpenSSL from a full clone at the tag, like F-Droid's OpenSSL srclib.
+          openssl=$(grep '^OPENSSL_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
+          git clone --quiet --branch "$openssl" https://github.com/openssl/openssl.git ../srclibs/OpenSSL
+          export OPENSSL_SRC="$PWD/../srclibs/OpenSSL"
           ./scripts/build-tdlib-host.sh
           ./scripts/build-ffmpeg.sh
 

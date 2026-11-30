@@ -6,8 +6,8 @@
 #
 # NOTE: the version catalog (gradle/libs.versions.toml) is the source of truth for
 # most versions; Dependabot's gradle ecosystem understands version catalogs and
-# opens PRs against it. TDLib itself is pinned in scripts/tdlib-version.txt and bumped
-# by the TDLib bump workflow, not by Dependabot.
+# opens PRs against it. TDLib itself is the third_party/td submodule, bumped by the TDLib
+# bump workflow together with scripts/tdlib-version.txt, not by Dependabot.
 version: 2
 updates:
   - package-ecosystem: "gradle"

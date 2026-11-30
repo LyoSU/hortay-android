@@ -97,7 +97,7 @@ Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and `gperf`, `ph
 
 1. Get an `api_id` and `api_hash` at <https://my.telegram.org> → API development tools.
 2. Copy `local.properties.example` to `local.properties` and fill them in.
-3. Build TDLib at the commit pinned in `scripts/tdlib-version.txt` (30 to 60 minutes; F-Droid builds it the same way):
+3. Build TDLib from the `third_party/td` submodule, with the OpenSSL pinned in `scripts/tdlib-version.txt` (30 to 60 minutes; F-Droid builds it the same way). The script fetches the submodule if it is empty:
 
    ```bash
    ./scripts/build-tdlib-host.sh
@@ -127,14 +127,14 @@ Release artifacts are built by GitHub Actions, never on a developer machine.
 - **User changelog**: short notes for readers, one file per language, live in `fastlane/changelog-next/` until a release; `prepare.sh` files them under the release's versionCode in `fastlane/metadata/android/<locale>/changelogs/`. That one text is what F-Droid, Google Play's release notes, the update sheet and the in-app “What's new” show. `CHANGELOG.md` stays the detailed log.
 - **Store listing**: `./scripts/release/sync-fastlane.sh` copies the Play texts in `playstore/listing/` into the fastlane layout F-Droid reads.
 - **Beta**: after CI passes on `main`, a signed `dev.lyo.hortay.beta` APK replaces the rolling `beta` pre-release.
-- **TDLib bump**: the *TDLib bump* workflow builds TDLib on a native x86_64 runner and opens a PR that changes only `scripts/tdlib-version.txt`.
+- **TDLib bump**: the *TDLib bump* workflow builds TDLib on a native x86_64 runner and opens a PR that changes only the `third_party/td` submodule and `scripts/tdlib-version.txt`.
 - **Gate**: detekt, unit tests and `lintRelease` (which checks that every string exists in all 13 languages) on every push and PR.
 
 Signing keys and Telegram credentials live in repository secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`). Adding a Play Console service account as `PLAY_SERVICE_ACCOUNT_JSON` makes the release workflow upload to the internal track as well; without it releases go to GitHub only.
 
 ## Stack
 
-AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib pinned in `scripts/tdlib-version.txt` · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
+AGP 9.5.3 · Gradle 9.9.2 · Kotlin 2.4.21 (K2) · Compose BOM 2026.11.01 · Material 3 1.5.0 · minSdk 26 / targetSdk 36 · TDLib as the `third_party/td` submodule · Coroutines 1.11.0 · Coil 3.6.3 · Navigation 3 1.1.4 · SQLDelight 2.4.1 · DataStore 1.3.0
 
 Single Activity, Compose only, four modules: `:app`, `:libtdlib` (vendored TDLib JNI), `:libwebm` (a minimal ffmpeg build that decodes transparent WebM stickers), `:baselineprofile`. Dependency injection is done by hand in `AppGraph`. No Hilt, no Retrofit, no Firebase.
 
