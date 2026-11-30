@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Build
+- The WebM sticker decoder library builds byte for byte the same on any machine, so F-Droid's build of the whole APK matches the release.
+
 ## [0.15.1] — 2026-11-30
 
 ### Fixed
