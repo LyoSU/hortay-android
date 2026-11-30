@@ -1,17 +1,16 @@
-# Draft F-Droid recipe for Hortay — copy to fdroiddata as metadata/dev.lyo.hortay.yml and open
-# a merge request at https://gitlab.com/fdroid/fdroiddata. Store texts, icon, screenshots and
-# per-version changelogs are read from fastlane/metadata/android/ in this repository.
+# F-Droid recipe for Hortay, the template for metadata/dev.lyo.hortay.yml in
+# https://gitlab.com/fdroid/fdroiddata. Store texts, icon, screenshots and per-version
+# changelogs are read from fastlane/metadata/android/ in this repository.
 #
 # The field order below is what `fdroid rewritemeta` writes; fdroiddata drops comments, so
 # these notes go into the merge request text. Before submitting, fill the <...> placeholders
 # and run `fdroid lint dev.lyo.hortay` and `fdroid build --on-server dev.lyo.hortay:<code>`
 # in registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie, as fdroiddata's CI does.
 #
-# Reproducible builds, later: once `fdroid build` output matches hortay-%v-fdroid.apk byte for
-# byte, add these two lines after Repo: — F-Droid then ships the developer-signed APK, so users
-# can move between the GitHub and F-Droid builds without reinstalling.
-#   Binaries: https://github.com/LyoSU/hortay-android/releases/download/v%v/hortay-%v-fdroid.apk
-#   AllowedAPKSigningKeys: bd62059ee729702a910929a0e95f3aeef0b4e9f9eecbf4285cb3eaeabdc94b91
+# Reproducible builds: `fdroid build` output matches hortay-%v-fdroid.apk byte for byte
+# (checked for 0.15.2 with `apksigcopier compare`; .github/workflows/native-repro.yml guards the
+# native libraries). Binaries + AllowedAPKSigningKeys make F-Droid ship the developer-signed
+# APK, so users can move between the GitHub and F-Droid builds without reinstalling.
 #
 # Notes for reviewers:
 #  * The build passes hortayDistribution=fdroid, which leaves out the GitHub self-updater
@@ -49,6 +48,8 @@ AutoName: Hortay
 
 RepoType: git
 Repo: https://github.com/LyoSU/hortay-android.git
+Binaries: 
+  https://github.com/LyoSU/hortay-android/releases/download/v%v/hortay-%v-fdroid.apk
 
 Builds:
   - versionName: <X.Y.Z>
@@ -78,6 +79,8 @@ Builds:
       - hortayDistribution=fdroid
       - hortayTelegramApiId=<TELEGRAM_API_ID>
       - hortayTelegramApiHash=<TELEGRAM_API_HASH>
+
+AllowedAPKSigningKeys: bd62059ee729702a910929a0e95f3aeef0b4e9f9eecbf4285cb3eaeabdc94b91
 
 # versionCode is the git commit count, which checkupdates can't read from build.gradle.kts,
 # so it reads both numbers from the update.json every GitHub release carries.
