@@ -37,6 +37,10 @@ mkdir -p "$(dirname "$NDK_LINK")"
 ln -sfn "$NDK" "$NDK_LINK"
 TOOL="$NDK_LINK/toolchains/llvm/prebuilt/$HOST_TAG/bin"
 [ -x "$TOOL/clang" ] || { echo "ERROR: NDK toolchain missing at $TOOL"; exit 1; }
+# Clang finds its own headers through the binary's real path, past the symlink, and records
+# that directory in ffmpeg's debug line tables. Name it through the symlink instead.
+RESOURCE_DIR="$(ls -d "$NDK_LINK/toolchains/llvm/prebuilt/$HOST_TAG"/lib/clang/* | head -n1)"
+[ -d "$RESOURCE_DIR/include" ] || { echo "ERROR: clang resource dir missing in the NDK"; exit 1; }
 SRC="$ROOT/build/ffmpeg-src"
 mkdir -p "$SRC"
 [ -d "$SRC/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$SRC/libvpx"
@@ -91,7 +95,7 @@ build_abi() {
       --enable-libvpx --enable-decoder=libvpx_vp9 --enable-decoder=vp9 --enable-parser=vp9 \
       --enable-demuxer=matroska --enable-protocol=file \
       --enable-static --disable-shared --enable-pic \
-      --extra-cflags="-I$OUT/include" --extra-ldflags="-L$OUT/lib" \
+      --extra-cflags="-I$OUT/include -resource-dir=$RESOURCE_DIR" --extra-ldflags="-L$OUT/lib" \
       --prefix="$OUT"
     make -j"$NPROC" && make install
   )
