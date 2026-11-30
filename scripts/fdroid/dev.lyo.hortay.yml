@@ -8,7 +8,7 @@
 # in registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie, as fdroiddata's CI does.
 #
 # Reproducible builds: `fdroid build` output matches hortay-%v-fdroid.apk byte for byte
-# (checked for 0.15.2 with `apksigcopier compare`; .github/workflows/native-repro.yml guards the
+# (checked for 0.15.2 and 0.15.3 with `apksigcopier compare`; .github/workflows/native-repro.yml guards the
 # native libraries). Binaries + AllowedAPKSigningKeys make F-Droid ship the developer-signed
 # APK, so users can move between the GitHub and F-Droid builds without reinstalling.
 #
@@ -53,8 +53,8 @@ Builds:
   - versionName: <X.Y.Z>
     versionCode: <versionCode — git rev-list --count vX.Y.Z>
     commit: v<X.Y.Z>
-    submodules: true
     subdir: app
+    submodules: true
     sudo:
       - apt-get update
       - apt-get install -y --no-install-recommends build-essential gperf php-cli ninja-build
