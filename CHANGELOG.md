@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.15.3] — 2026-11-30
+
 ### Build
 - TDLib is built from a git submodule and OpenSSL from a pinned commit, so F-Droid builds new versions without hand edits and nothing is downloaded during the native build.
 
