@@ -28,11 +28,8 @@
     <string name="web_feed_title">Fil</string>
     <string name="web_channels_title">Chaînes</string>
     <string name="web_saved_title">Enregistrés</string>
-    <string name="web_settings_title">Paramètres</string>
     <string name="web_add_channel">Ajouter une chaîne</string>
     <string name="web_loading">Chargement…</string>
-    <string name="web_empty_posts">Rien ici pour l\'instant. Vérifie tes abonnements</string>
-    <string name="web_empty_channels">Aucun abonnement pour l\'instant.\nAjoute des chaînes depuis l\'onglet Fil</string>
     <string name="web_empty_channels_title">Aucune chaîne pour l\'instant</string>
     <string name="web_empty_channels_body">Ajoute une chaîne publique et ses publications apparaîtront dans ton fil</string>
     <string name="web_add_mentioned_title">Mentionnés dans tes chaînes</string>
@@ -42,9 +39,8 @@
         <item quantity="other">Mentionné %1$d fois dans tes abonnements</item>
     </plurals>
     <string name="web_empty_saved">Rien d\'enregistré pour l\'instant</string>
-    <string name="web_welcome_title">Sans connexion</string>
     <string name="web_welcome_body">Ajoute quelques chaînes publiques et lis-les sans te connecter à Telegram</string>
-    <string name="web_refresh_error">Échec de la mise à jour. Vérifie ta connexion et réessaie. (%1$s)</string>
+    <string name="web_refresh_error">Échec de la mise à jour. Vérifie ta connexion et réessaie. Détails : %1$s</string>
     <string name="web_unsubscribe_title">Se désabonner ?</string>
     <string name="web_unsubscribe_body">La chaîne @%1$s quittera ton fil. Les publications enregistrées restent dans Enregistrés</string>
     <string name="web_unsubscribe_confirm">Se désabonner</string>
@@ -59,7 +55,7 @@
     <string name="web_status_private">chaîne privée</string>
     <string name="web_status_rate_limited">Telegram nous a demandé de ralentir</string>
     <string name="web_status_error">Impossible de mettre à jour</string>
-    <string name="web_status_parse_failure">format de page modifié</string>
+    <string name="web_status_parse_failure">impossible de lire la page de la chaîne, réessaie plus tard</string>
     <string name="web_status_loading">mise à jour…</string>
     <string name="web_retry_for">Réessayer pour %1$s</string>
     <string name="web_settings_subtitle">Sans connexion Telegram</string>
@@ -79,8 +75,7 @@
     <string name="web_channel_older_failed">Impossible de charger les publications précédentes. Touche pour réessayer</string>
     <string name="web_comments_unavailable_title">Commentaires indisponibles</string>
     <string name="web_settings_privacy_title">Ce que Telegram voit dans ce mode</string>
-    <string name="web_settings_privacy_body">Ton IP et un User-Agent de navigateur de bureau. Pas de cookies, pas de compte, rien de personnel</string>
-    <string name="web_add_paste_clipboard">Coller depuis le presse-papiers : %1$s</string>
+    <string name="web_settings_privacy_body">Ton adresse IP, comme quand tu ouvres la page d\'une chaîne dans un navigateur. Pas de cookies, pas de compte, rien de personnel</string>
     <string name="web_add_validating">Validation…</string>
     <string name="web_add_lookup">Rechercher</string>
     <string name="web_add_confirm">Ajouter</string>
@@ -88,9 +83,9 @@
     <string name="web_add_invalid">Entre un @username ou un lien t.me/…</string>
     <string name="web_add_not_found">Chaîne @%1$s introuvable</string>
     <string name="web_add_private">La chaîne est privée. Publications publiques indisponibles</string>
-    <string name="web_add_parse_failure">Impossible d\'analyser la réponse de Telegram</string>
+    <string name="web_add_parse_failure">Impossible de lire la réponse de Telegram. Réessaie plus tard</string>
     <string name="web_add_rate_limited">Telegram nous a demandé de ralentir. Réessaie dans %1$d s</string>
-    <string name="web_add_network_error">Impossible de joindre Telegram. Vérifie ta connexion et réessaie. (%1$s)</string>
+    <string name="web_add_network_error">Impossible de joindre Telegram. Vérifie ta connexion et réessaie. Détails : %1$s</string>
     <!-- %1$s est une chaîne pré-formatée depuis t.me (ex. "1.5K", "262K", "12 345"),
          pas un Int. On ne parse pas le nombre, donc <plurals> par quantité ne s\'applique pas ici.
          Si un site d\'appel futur passe un Int, basculer *ce site* vers une nouvelle ressource
@@ -157,7 +152,7 @@
     <string name="auth_err_app_misconfigured">Erreur de configuration. Redémarre Hortay ou vérifie les mises à jour</string>
     <string name="auth_err_token_invalid">Identifiants incorrects. Recommence la connexion</string>
     <string name="auth_err_generic">Une erreur s\'est produite. Réessaie</string>
-    <string name="auth_err_step_failed">Impossible de terminer l\'étape. Réessaie. (%1$s)</string>
+    <string name="auth_err_step_failed">Impossible de terminer l\'étape. Réessaie. Détails : %1$s</string>
     <string name="auth_err_email_required">Confirme l\'e-mail dans l\'application Telegram officielle, puis reviens</string>
     <string name="auth_err_phone_unregistered">Aucun compte Telegram sur ce numéro. Crées-en un dans l\'application officielle</string>
     <string name="auth_err_other_device">Confirme la connexion via Telegram sur un autre appareil</string>
@@ -197,7 +192,6 @@
 
     <!-- Fil d\'actualité -->
     <string name="timeline_title">Fil</string>
-    <string name="timeline_empty">Rien ici pour l\'instant. Abonne-toi à des chaînes dans Telegram et elles apparaîtront dans le fil</string>
     <string name="timeline_empty_default_helper">Abonne-toi à des chaînes dans Telegram et elles apparaîtront dans le fil</string>
     <string name="timeline_empty_saved_title">Rien d\'enregistré pour l\'instant</string>
     <string name="timeline_empty_saved_helper">Ouvre le menu ⋯ d\'une publication et appuie sur Enregistrer la publication pour la retrouver plus tard</string>
@@ -219,7 +213,6 @@
     <string name="time_days_short">%1$d j</string>
 
     <!-- Pastille nouvelles publications -->
-    <string name="new_posts_overflow">99+ nouvelles publications</string>
     <plurals name="new_posts">
         <item quantity="one">%d nouvelle publication</item>
         <item quantity="many">%d nouvelles publications</item>
@@ -332,7 +325,7 @@
     <string name="comments_open_original">Publication originale dans %1$s</string>
     <string name="comments_empty_body">Les nouveaux commentaires apparaîtront ici à leur arrivée</string>
     <string name="comments_disabled_title">Commentaires désactivés</string>
-    <string name="comments_disabled_body">Cette chaîne n\'a pas de groupe de discussion associé</string>
+    <string name="comments_disabled_body">Cette chaîne n\'a pas activé les commentaires</string>
     <string name="comments_unavailable">Discussion indisponible</string>
     <string name="comments_load_failed_title">Impossible de charger les commentaires</string>
     <string name="comments_load_failed_body">Vérifie ta connexion et réessaie</string>
@@ -348,17 +341,13 @@
     <string name="channel_media_keep_looking">Continuer à chercher</string>
     <string name="channels_loading">Chargement…</string>
     <string name="channels_subscribers">Abonnés : %1$s</string>
-    <string name="channels_unmute">Réactiver les notifications</string>
-    <string name="channels_mute">Désactiver les notifications</string>
-    <string name="channels_tile_mute">Sourdine</string>
-    <string name="channels_tile_unmute">Réactiver</string>
     <string name="channels_leave">Quitter la chaîne</string>
     <string name="channels_join">S\'abonner</string>
     <string name="channels_hide_from_feed">Masquer du fil</string>
     <string name="channels_unhide_from_feed">Afficher dans le fil</string>
     <string name="channels_hide_from_feed_for">Masquer %1$s du fil</string>
     <string name="channels_unhide_from_feed_for">Afficher %1$s dans le fil</string>
-    <string name="channels_feed_menu">Chaînes du fil</string>
+    <string name="channels_feed_menu">Actions pour toutes les chaînes</string>
     <string name="channels_hide_all">Tout masquer du fil</string>
     <string name="channels_show_all">Tout afficher dans le fil</string>
     <string name="channels_hide_all_confirm">Toutes les chaînes seront masquées du fil. Balaie ensuite celles à garder pour les faire revenir.</string>
@@ -385,7 +374,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Via Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Sur données mobiles</string>
     <string name="settings_subtitle_auto_download_category_roaming">En itinérance</string>
-    <string name="timeline_subtitle_saved">Publications enregistrées</string>
     <string name="settings_section_feed">Fil</string>
     <string name="settings_section_appearance">Apparence</string>
     <string name="settings_dynamic_color_title">Couleurs du fond d\'écran</string>
@@ -398,7 +386,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Fil réorganisé — les plus récents en bas, comme un chat</string>
     <string name="settings_snap_scroll_title">Défilement par clic</string>
     <string name="settings_snap_scroll_subtitle">Chaque balayage s\'arrête sur la publication suivante</string>
-    <string name="settings_archive_in_all_title">Archive dans « Toutes »</string>
+    <string name="settings_archive_in_all_title">Chaînes archivées dans « Toutes »</string>
     <string name="settings_archive_in_all_subtitle">Afficher aussi les publications des chaînes archivées dans « Toutes »</string>
     <string name="settings_group_feed_title">Regrouper partages et séries</string>
     <string name="settings_group_feed_subtitle">Une seule carte pour une publication partagée par plusieurs chaînes, et les rafales d’une chaîne se replient sous la première</string>
@@ -440,7 +428,7 @@
     <string name="settings_section_about">À propos</string>
     <string name="settings_category_data_title">Données et stockage</string>
     <string name="settings_category_data_subtitle">Trafic, stockage, téléchargement auto</string>
-    <string name="settings_category_privacy_subtitle">Lecture invisible, politiques</string>
+    <string name="settings_category_privacy_subtitle">Statut en ligne, politiques</string>
     <string name="settings_category_privacy_subtitle_guest">Vues, proxy, politiques</string>
     <string name="settings_language">Langue</string>
     <string name="settings_language_summary_system">Par défaut du système</string>
@@ -503,7 +491,7 @@
     <!-- Médias -->
     <string name="media_video_quality">Qualité vidéo</string>
     <string name="media_video_speed">Vitesse de lecture</string>
-    <string name="media_retry">réessayer</string>
+    <string name="media_retry">Réessayer</string>
     <string name="media_load_stalled">téléchargement bloqué</string>
     <string name="spoiler_sensitive_tap">Contenu sensible. Appuie pour voir</string>
     <string name="web_media_placeholder_photo">[image]</string>
@@ -539,7 +527,7 @@
     <string name="err_flood_with_time">Telegram nous a demandé de ralentir. Réessaie dans %1$s</string>
     <string name="err_flood_generic">Telegram nous a demandé de ralentir. Réessaie plus tard</string>
     <string name="err_unauthorized">Session réinitialisée. Reconnecte-toi</string>
-    <string name="err_forbidden">Impossible de %1$s : action interdite</string>
+    <string name="err_forbidden">Telegram ne permet pas de %1$s</string>
     <string name="err_not_found">Introuvable : %1$s</string>
     <string name="err_server">Le serveur Telegram est temporairement indisponible. Réessaie dans une minute</string>
     <string name="err_no_connection">Pas de connexion. Vérifie internet et réessaie</string>
@@ -554,17 +542,17 @@
     <string name="op_close_poll">clore le sondage</string>
     <string name="op_mute">désactiver les notifications</string>
     <string name="op_unmute">réactiver les notifications</string>
-    <string name="op_join_channel">rejoindre la chaîne</string>
+    <string name="op_join_channel">s\'abonner à la chaîne</string>
     <string name="op_leave_channel">quitter la chaîne</string>
     <string name="op_translate">traduire le message</string>
     <string name="op_search">rechercher dans la chaîne</string>
 
     <!-- Feuille de migration anonyme → authentifié -->
-    <string name="migration_title">Migrer les abonnements anonymes ?</string>
+    <string name="migration_title">Transférer les chaînes du mode invité vers ce compte ?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Tu as suivi %1$d chaîne sans te connecter. S\'y abonner avec ton compte ?</item>
-        <item quantity="many">Tu as suivi %1$d chaînes sans te connecter. Choisis celles auxquelles t\'abonner avec ton compte</item>
-        <item quantity="other">Tu as suivi %1$d chaînes sans te connecter. Choisis celles auxquelles t\'abonner avec ton compte</item>
+        <item quantity="one">Tu as ajouté %1$d chaîne en mode invité. T\'y abonner avec ton compte ?</item>
+        <item quantity="many">Tu as ajouté %1$d de chaînes en mode invité. Choisis celles auxquelles t\'abonner avec ton compte</item>
+        <item quantity="other">Tu as ajouté %1$d chaînes en mode invité. Choisis celles auxquelles t\'abonner avec ton compte</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">S\'abonner ajoute la chaîne à ton Telegram. L\'admin te verra comme un nouveau membre</string>
     <string name="migration_select_all">Tout sélectionner</string>
@@ -610,7 +598,7 @@
     <!-- CTA principal des états vides (TimelineEmptyHero par défaut + chaînes vides).
          Même intention que les fins d\'auth : lancer l\'application Telegram officielle
          pour que l\'utilisateur s\'abonne à des chaînes ; Hortay les récupère via le flux TDLib. -->
-    <string name="empty_action_open_telegram">Ouvrir Telegram pour s\'abonner</string>
+    <string name="empty_action_open_telegram">Ouvrir Telegram pour s\'abonner à des chaînes</string>
     <!-- Snackbar au appui long sur une réaction payante (impossible de voter depuis Hortay). -->
     <string name="reactions_paid_explainer">Les réactions payantes ne peuvent être envoyées que depuis Telegram</string>
     <!-- Toasts affichés après une action Enregistrer / Copier / Partager dans la visionneuse plein écran. -->
@@ -640,16 +628,10 @@
     <string name="link_unsupported_group">Les discussions de groupe s\'ouvrent dans Telegram</string>
     <string name="link_unsupported_other">Ce lien s\'ouvre dans Telegram</string>
     <string name="link_not_found">Lien introuvable</string>
-    <!-- Affiché quand un lien/tap #tag arrive sans contexte de chaîne.
-         %1$s est le tag avec son # initial. -->
-    <string name="link_hashtag_search">La recherche par hashtag fonctionne à l\'intérieur d\'une chaîne pour l\'instant — ouvre-en une pour rechercher %1$s</string>
-    <!-- Affiché quand une entité #tag@chaîne ou un tap PostBody scoped pointe vers une chaîne connue.
-         %1$s est le tag avec #, %2$s est le handle de la chaîne avec @. -->
-    <string name="link_hashtag_search_in_channel">Ouvre %2$s pour rechercher %1$s — la recherche globale par hashtag n\'est pas encore disponible</string>
     <!-- Dialogue de confirmation pour un lien d\'invitation (t.me/+abc…). -->
-    <string name="invite_dialog_title">Rejoindre la chaîne</string>
+    <string name="invite_dialog_title">S\'abonner à la chaîne</string>
     <string name="invite_dialog_unknown_chat">Chaîne Telegram</string>
-    <string name="invite_dialog_join">Rejoindre</string>
+    <string name="invite_dialog_join">S\'abonner</string>
 
     <!-- Paramètres → Section Sécurité (conformité CSAE) -->
     <string name="settings_section_safety">Sécurité</string>
@@ -792,7 +774,7 @@
     <string name="archive_row_kind_deleted">Supprimée</string>
     <string name="archive_scope_comments">Commentaires</string>
     <string name="archive_scope_posts">Publications</string>
-    <string name="archive_screen_title">Archive</string>
+    <string name="archive_screen_title">Archive des publications</string>
     <string name="archive_search_placeholder">Rechercher dans l\'archive</string>
     <string name="post_deleted_badge">supprimée</string>
     <plurals name="post_edited_chip_count">
@@ -927,7 +909,7 @@
     <string name="op_search_all">rechercher dans vos chaînes</string>
     <string name="post_summarize">Résumer</string>
     <string name="post_summary_title">Résumé</string>
-    <string name="media_download">télécharger</string>
+    <string name="media_download">Télécharger</string>
     <string name="onboarding_got_it">Compris</string>
     <string name="onboarding_feed_order_title">Comment préfères-tu lire ?</string>
     <string name="onboarding_feed_order_newest_desc">Comme un fil d\'actualité</string>
@@ -1118,9 +1100,9 @@
     <string name="channel_import_nothing_found">Aucun lien de chaîne trouvé</string>
     <string name="channel_import_nothing_shared">Le texte partagé ne contient aucun lien de chaîne</string>
     <string name="channel_import_read_failed">Impossible de lire le fichier</string>
-    <string name="channel_import_account_note">Les chaînes sont rejointes une par seconde, une longue liste prend donc un moment. Les admins des chaînes te verront comme un nouvel abonné.</string>
-    <string name="channel_import_nothing_new">Tu suis déjà toutes ces chaînes</string>
-    <string name="channel_import_already_following">Déjà suivie</string>
+    <string name="channel_import_account_note">L\'abonnement se fait à une chaîne par seconde, une longue liste prend donc un moment. Les admins des chaînes te verront comme un nouvel abonné.</string>
+    <string name="channel_import_nothing_new">Tu as déjà toutes ces chaînes</string>
+    <string name="channel_import_already_following">Déjà ajoutée</string>
     <string name="channel_import_progress">%1$d sur %2$d</string>
     <string name="channel_import_stop">Arrêter</string>
     <plurals name="channel_import_found_only">
@@ -1139,9 +1121,9 @@
         <item quantity="other">Seules les %d premières chaînes sont retenues</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Suivre %d chaîne</item>
-        <item quantity="many">Suivre %d de chaînes</item>
-        <item quantity="other">Suivre %d chaînes</item>
+        <item quantity="one">Ajouter %d chaîne</item>
+        <item quantity="many">Ajouter %d de chaînes</item>
+        <item quantity="other">Ajouter %d chaînes</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">%d nouvelle chaîne ajoutée</item>
@@ -1149,14 +1131,14 @@
         <item quantity="other">%d nouvelles chaînes ajoutées</item>
     </plurals>
     <plurals name="channel_import_joined">
-        <item quantity="one">%d chaîne rejointe</item>
-        <item quantity="many">%d de chaînes rejointes</item>
-        <item quantity="other">%d chaînes rejointes</item>
+        <item quantity="one">%d abonnement ajouté</item>
+        <item quantity="many">%d d\'abonnements ajoutés</item>
+        <item quantity="other">%d abonnements ajoutés</item>
     </plurals>
     <plurals name="channel_import_joined_partial">
-        <item quantity="one">Chaînes rejointes : %1$d sur %2$d</item>
-        <item quantity="many">Chaînes rejointes : %1$d sur %2$d</item>
-        <item quantity="other">Chaînes rejointes : %1$d sur %2$d</item>
+        <item quantity="one">Abonnements : %1$d sur %2$d</item>
+        <item quantity="many">Abonnements : %1$d sur %2$d</item>
+        <item quantity="other">Abonnements : %1$d sur %2$d</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
         <item quantity="one">Telegram a mis les abonnements en pause : %1$d sur %2$d. Importe le reste plus tard</item>

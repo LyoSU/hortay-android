@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -12,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -43,6 +48,8 @@ import dev.lyo.hortay.ui.web.MigrationProposalSheet
 import dev.lyo.hortay.ui.channels.ChannelImportSheetHost
 import dev.lyo.hortay.data.subscriptions.TransferMode
 import dev.lyo.hortay.ui.web.WebModeScaffold
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -56,10 +63,29 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LocaleStore.wrap(newBase))
     }
 
+    /**
+     * Set once the first routing decision is known (or the startup hold timed out); read by
+     * the splash keep-on-screen condition on the UI thread's pre-draw pass.
+     */
+    @Volatile
+    private var startupResolved = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Startup hold. TDLib's authStage starts at Loading and the guest flag comes from
+        // DataStore, so for the first few hundred ms neither "signed in" nor "guest" is known
+        // and routing would fall through to AuthScreen — a returning reader saw the Welcome
+        // hero animate in, with a live "Read without an account", before their feed. The
+        // splash stays up until both answers are in (see `startupKnown` below), but never
+        // longer than STARTUP_HOLD_TIMEOUT_MS: a stuck TDLib must not trap the user on the
+        // splash. The deadline is checked here too, not only in composition, so the splash
+        // lets go even if the first composition is slow.
+        val holdStart = SystemClock.uptimeMillis()
+        splash.setKeepOnScreenCondition {
+            !startupResolved && SystemClock.uptimeMillis() - holdStart < STARTUP_HOLD_TIMEOUT_MS
+        }
 
         val graph = (application as HortayApp).graph
         // Cold-launch deep link: resolve + buffer into the router before MainScaffold's
@@ -115,9 +141,34 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(webmClock) { webmClock.run() }
                     Surface(modifier = Modifier.fillMaxSize()) {
                         val auth by graph.tdClient.authStage.collectAsStateWithLifecycle()
-                        val isGuest by graph.guestMode.isGuest.collectAsStateWithLifecycle(
-                            initialValue = false,
-                        )
+                        // null until DataStore answers: `false` as the initial value made a
+                        // guest reader indistinguishable from a signed-out one for the first
+                        // frames, and routing fell through to AuthScreen.
+                        val guestFlag by remember(graph) {
+                            graph.guestMode.isGuest.map<Boolean, Boolean?> { it }
+                        }.collectAsStateWithLifecycle(initialValue = null)
+                        val isGuest = guestFlag == true
+                        // Latched: once the first decision is made, a later Loading (logout,
+                        // TDLib closing / restarting) routes as before instead of blanking the
+                        // screen. The timeout mirrors the splash condition in onCreate.
+                        var startupSettled by remember { mutableStateOf(false) }
+                        // Ready wins over the guest flag in the routing below, so it needs no
+                        // DataStore answer (and a recreation of a signed-in session routes on
+                        // its first frame).
+                        val startupKnown = auth == AuthStage.Ready ||
+                            (auth != AuthStage.Loading && guestFlag != null)
+                        LaunchedEffect(startupKnown) { if (startupKnown) startupSettled = true }
+                        LaunchedEffect(Unit) {
+                            delay(STARTUP_HOLD_TIMEOUT_MS)
+                            startupSettled = true
+                        }
+                        val routable = startupSettled || startupKnown
+                        SideEffect { if (routable) startupResolved = true }
+                        // Time to full display for startup metrics (Macrobenchmark's
+                        // timeToFullDisplayMs, the system's fully-drawn log line): the frame
+                        // where the first routed screen replaces the splash hold. Reported
+                        // once per activity; a later predicate flip is ignored.
+                        ReportDrawnWhen { routable }
                         // Leaving guest mode for sign-in drops the guest detail stack. The
                         // back stack is shared by both scaffolds, and CommentsKey is a key
                         // both modes push: a guest post's comments screen left on top would
@@ -151,7 +202,10 @@ class MainActivity : ComponentActivity() {
                         //      default.
                         //   3. Otherwise → AuthScreen, where the user can either sign in
                         //      or flip the guest-mode flag.
+                        // Before that, while the startup hold is on, a neutral frame (the
+                        // Surface's background behind the splash) instead of AuthScreen.
                         when {
+                            !routable -> Unit
                             auth == AuthStage.Ready -> {
                                 // Telegram reaction artwork needs a TDLib session, so the resolver
                                 // is provided only here: guest mode and the auth screen see null
@@ -180,6 +234,7 @@ class MainActivity : ComponentActivity() {
                         // text shared to Hortay. Mounted for whichever mode is on screen; on
                         // the auth screen a shared list waits until the user picks a mode.
                         when {
+                            !routable -> Unit
                             auth == AuthStage.Ready ->
                                 ChannelImportSheetHost(graph.subscriptionTransfer, TransferMode.Account)
                             isGuest -> ChannelImportSheetHost(graph.subscriptionTransfer, TransferMode.Guest)
@@ -251,3 +306,9 @@ class MainActivity : ComponentActivity() {
         graph.subscriptionTransfer.offerSharedText(text)
     }
 }
+
+/**
+ * Longest the splash waits for TDLib's first auth state and the guest flag before the
+ * existing routing takes over regardless (AuthScreen shows Loading as a disabled Welcome).
+ */
+private const val STARTUP_HOLD_TIMEOUT_MS = 2_500L

@@ -28,11 +28,8 @@
     <string name="web_feed_title">فید</string>
     <string name="web_channels_title">کانال‌ها</string>
     <string name="web_saved_title">ذخیره‌شده‌ها</string>
-    <string name="web_settings_title">تنظیمات</string>
     <string name="web_add_channel">افزودن کانال</string>
     <string name="web_loading">در حال بارگذاری…</string>
-    <string name="web_empty_posts">اینجا هنوز چیزی نیست. اشتراک‌هایتان را بررسی کنید</string>
-    <string name="web_empty_channels">هنوز اشتراکی ندارید.\nکانال‌ها را از تب فید اضافه کنید</string>
     <string name="web_empty_channels_title">هنوز کانالی ندارید</string>
     <string name="web_empty_channels_body">یک کانال عمومی اضافه کنید تا پست‌هایش در فید شما نمایش داده شود</string>
     <string name="web_add_mentioned_title">در کانال‌های شما ذکر شده</string>
@@ -41,9 +38,8 @@
         <item quantity="other">%1$d بار در اشتراک‌های شما ذکر شده</item>
     </plurals>
     <string name="web_empty_saved">هنوز چیزی ذخیره نشده</string>
-    <string name="web_welcome_title">بدون ورود</string>
     <string name="web_welcome_body">چند کانال عمومی اضافه کنید و بدون ورود به Telegram آن‌ها را بخوانید</string>
-    <string name="web_refresh_error">به‌روزرسانی انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید. (%1$s)</string>
+    <string name="web_refresh_error">به‌روزرسانی انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید. جزئیات: %1$s</string>
     <string name="web_unsubscribe_title">لغو اشتراک؟</string>
     <string name="web_unsubscribe_body">کانال @%1$s از فید شما حذف می‌شود. پست‌های نشانک‌گذاری‌شده در ذخیره‌شده‌ها باقی می‌مانند</string>
     <string name="web_unsubscribe_confirm">لغو اشتراک</string>
@@ -58,7 +54,7 @@
     <string name="web_status_private">کانال خصوصی</string>
     <string name="web_status_rate_limited">Telegram خواسته است سرعت را کم کنیم</string>
     <string name="web_status_error">به‌روزرسانی انجام نشد</string>
-    <string name="web_status_parse_failure">فرمت صفحه تغییر کرده</string>
+    <string name="web_status_parse_failure">صفحهٔ کانال خوانده نشد، بعداً دوباره امتحان کنید</string>
     <string name="web_status_loading">در حال به‌روزرسانی…</string>
     <string name="web_retry_for">تلاش مجدد برای %1$s</string>
     <string name="web_settings_subtitle">بدون ورود به Telegram</string>
@@ -78,8 +74,7 @@
     <string name="web_channel_older_failed">بارگیری پست‌های قبلی ممکن نشد. برای تلاش دوباره ضربه بزنید</string>
     <string name="web_comments_unavailable_title">نظرات در دسترس نیست</string>
     <string name="web_settings_privacy_title">Telegram در این حالت چه می‌بیند</string>
-    <string name="web_settings_privacy_body">آدرس IP شما و یک User-Agent مرورگر دسکتاپ. بدون کوکی، بدون حساب، هیچ اطلاعات شخصی</string>
-    <string name="web_add_paste_clipboard">جای‌گذاری از کلیپ‌بورد: %1$s</string>
+    <string name="web_settings_privacy_body">آدرس IP شما، مثل وقتی که صفحهٔ یک کانال را در مرورگر باز می‌کنید. بدون کوکی، بدون حساب، هیچ اطلاعات شخصی</string>
     <string name="web_add_validating">در حال بررسی…</string>
     <string name="web_add_lookup">جستجو</string>
     <string name="web_add_confirm">افزودن</string>
@@ -87,9 +82,9 @@
     <string name="web_add_invalid">@username یا یک لینک t.me/… وارد کنید</string>
     <string name="web_add_not_found">کانال @%1$s یافت نشد</string>
     <string name="web_add_private">کانال خصوصی است. پست‌های عمومی در دسترس نیستند</string>
-    <string name="web_add_parse_failure">پاسخ Telegram قابل پردازش نبود</string>
+    <string name="web_add_parse_failure">پاسخ Telegram خوانده نشد. بعداً دوباره امتحان کنید</string>
     <string name="web_add_rate_limited">Telegram خواسته است سرعت را کم کنیم. %1$d ثانیه دیگر دوباره امتحان کنید</string>
-    <string name="web_add_network_error">اتصال به Telegram برقرار نشد. اتصال را بررسی کنید و دوباره امتحان کنید. (%1$s)</string>
+    <string name="web_add_network_error">اتصال به Telegram برقرار نشد. اتصال را بررسی کنید و دوباره امتحان کنید. جزئیات: %1$s</string>
     <!-- %1$s یک رشته از پیش فرمت‌شده از t.me است (مثلاً "1.5K"، "262K"، "12 345")،
          نه Int. عدد را تجزیه نمی‌کنیم، بنابراین نمی‌توان از <plurals> استفاده کرد. -->
     <string name="web_subscribers">مشترکان: %1$s</string>
@@ -154,7 +149,7 @@
     <string name="auth_err_app_misconfigured">خطای پیکربندی برنامه. Hortay را راه‌اندازی مجدد کنید یا به‌روزرسانی‌ها را بررسی کنید</string>
     <string name="auth_err_token_invalid">اطلاعات مطابقت ندارد. ورود را دوباره شروع کنید</string>
     <string name="auth_err_generic">مشکلی پیش آمد. دوباره امتحان کنید</string>
-    <string name="auth_err_step_failed">مرحله انجام نشد. دوباره امتحان کنید. (%1$s)</string>
+    <string name="auth_err_step_failed">مرحله انجام نشد. دوباره امتحان کنید. جزئیات: %1$s</string>
     <string name="auth_err_email_required">ایمیل را در Telegram رسمی تأیید کنید، سپس برگردید</string>
     <string name="auth_err_phone_unregistered">هنوز حساب Telegram روی این شماره ساخته نشده. در برنامه رسمی بسازید</string>
     <string name="auth_err_other_device">ورود را از Telegram روی دستگاه دیگری تأیید کنید</string>
@@ -191,8 +186,7 @@
 
     <!-- جدول زمانی -->
     <string name="timeline_title">فید</string>
-    <string name="timeline_empty">اینجا ساکت است. در Telegram مشترک کانال‌ها شوید تا در فید نمایش داده شوند</string>
-    <string name="timeline_empty_default_helper">در Telegram مشترک کانال‌ها شوید تا در فید نمایش داده شوند</string>
+    <string name="timeline_empty_default_helper">در Telegram عضو کانال‌ها شوید تا در فید نمایش داده شوند</string>
     <string name="timeline_empty_saved_title">هنوز چیزی ذخیره نشده</string>
     <string name="timeline_empty_saved_helper">منوی ⋯ پست را باز کنید و «ذخیره پست» را بزنید تا بعداً سراغش بروید</string>
     <string name="timeline_empty_default_title">اینجا ساکت است</string>
@@ -213,7 +207,6 @@
     <string name="time_days_short">%1$d ر</string>
 
     <!-- قرص پست‌های جدید -->
-    <string name="new_posts_overflow">+99 پست جدید</string>
     <plurals name="new_posts">
         <item quantity="one">%d پست جدید</item>
         <item quantity="other">%d پست جدید</item>
@@ -320,7 +313,7 @@
     <string name="comments_open_original">پست اصلی در %1$s</string>
     <string name="comments_empty_body">نظرهای جدید به محض رسیدن اینجا نمایش داده می‌شوند</string>
     <string name="comments_disabled_title">نظرات غیرفعال است</string>
-    <string name="comments_disabled_body">این کانال گروه بحث متصل ندارد</string>
+    <string name="comments_disabled_body">نظرات در این کانال فعال نیست</string>
     <string name="comments_unavailable">بحث در دسترس نیست</string>
     <string name="comments_load_failed_title">بارگیری نظرات ممکن نشد</string>
     <string name="comments_load_failed_body">اتصال خود را بررسی کنید و دوباره امتحان کنید</string>
@@ -336,17 +329,13 @@
     <string name="channel_media_keep_looking">ادامهٔ جستجو</string>
     <string name="channels_loading">در حال بارگذاری…</string>
     <string name="channels_subscribers">مشترکان: %1$s</string>
-    <string name="channels_unmute">روشن کردن اعلان‌ها</string>
-    <string name="channels_mute">خاموش کردن اعلان‌ها</string>
-    <string name="channels_tile_mute">بی‌صدا</string>
-    <string name="channels_tile_unmute">باصدا</string>
     <string name="channels_leave">ترک کانال</string>
     <string name="channels_join">عضویت</string>
     <string name="channels_hide_from_feed">پنهان کردن از فید</string>
     <string name="channels_unhide_from_feed">نمایش در فید</string>
     <string name="channels_hide_from_feed_for">پنهان کردن %1$s از فید</string>
     <string name="channels_unhide_from_feed_for">نمایش %1$s در فید</string>
-    <string name="channels_feed_menu">کانال‌های فید</string>
+    <string name="channels_feed_menu">گزینه‌های همهٔ کانال‌ها</string>
     <string name="channels_hide_all">پنهان کردن همه از فید</string>
     <string name="channels_show_all">نمایش همه در فید</string>
     <string name="channels_hide_all_confirm">همهٔ کانال‌ها از فید پنهان می‌شوند. سپس کانال‌هایی را که می‌خواهید نگه دارید به کنار بکشید تا برگردند.</string>
@@ -359,7 +348,7 @@
         <item quantity="other">%d پست خوانده‌نشده</item>
     </plurals>
     <string name="channels_empty_title">هنوز کانالی وجود ندارد</string>
-    <string name="channels_empty_helper">در Telegram مشترک کانال‌ها شوید تا اینجا نمایش داده شوند</string>
+    <string name="channels_empty_helper">در Telegram عضو کانال‌ها شوید تا اینجا نمایش داده شوند</string>
 
     <!-- پوشه‌ها -->
     <string name="folder_all">همه</string>
@@ -372,7 +361,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">از طریق Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">با داده موبایل</string>
     <string name="settings_subtitle_auto_download_category_roaming">در رومینگ</string>
-    <string name="timeline_subtitle_saved">پست‌های نشانک‌گذاری‌شده</string>
     <string name="settings_section_feed">فید</string>
     <string name="settings_section_appearance">ظاهر</string>
     <string name="settings_dynamic_color_title">رنگ‌های کاغذدیواری</string>
@@ -385,7 +373,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">فید مرتب شد — جدیدترین پایین، مثل چت</string>
     <string name="settings_snap_scroll_title">اسکرول جهشی</string>
     <string name="settings_snap_scroll_subtitle">هر کشیدن روی پست بعدی متوقف می‌شود</string>
-    <string name="settings_archive_in_all_title">آرشیو در «همه»</string>
+    <string name="settings_archive_in_all_title">کانال‌های آرشیوشده در «همه»</string>
     <string name="settings_archive_in_all_subtitle">پست‌های کانال‌های آرشیوشده در فید «همه» هم نمایش داده شود</string>
     <string name="settings_group_feed_title">گروه‌بندی بازارسال‌ها و سری‌ها</string>
     <string name="settings_group_feed_subtitle">یک کارت برای پستی که چند کانال بازارسال کرده‌اند، و پست‌های پشت‌سرهم یک کانال زیر اولی جمع می‌شوند</string>
@@ -425,7 +413,7 @@
     <string name="settings_section_about">درباره</string>
     <string name="settings_category_data_title">داده‌ها و فضای ذخیره‌سازی</string>
     <string name="settings_category_data_subtitle">ترافیک، فضای ذخیره‌سازی، دانلود خودکار</string>
-    <string name="settings_category_privacy_subtitle">خواندن نامرئی، سیاست‌ها</string>
+    <string name="settings_category_privacy_subtitle">وضعیت آنلاین، سیاست‌ها</string>
     <string name="settings_category_privacy_subtitle_guest">بازدیدها، پروکسی، سیاست‌ها</string>
     <string name="settings_language">زبان</string>
     <string name="settings_language_summary_system">پیش‌فرض سیستم</string>
@@ -524,7 +512,7 @@
     <string name="err_flood_with_time">Telegram خواسته است سرعت را کم کنیم. %1$s دیگر دوباره امتحان کنید</string>
     <string name="err_flood_generic">Telegram خواسته است سرعت را کم کنیم. بعداً دوباره امتحان کنید</string>
     <string name="err_unauthorized">نشست بازنشانی شد. دوباره وارد شوید</string>
-    <string name="err_forbidden">نمی‌توان %1$s: عمل ممنوع است</string>
+    <string name="err_forbidden">Telegram اجازهٔ %1$s را نمی‌دهد</string>
     <string name="err_not_found">یافت نشد: %1$s</string>
     <string name="err_server">سرور Telegram موقتاً در دسترس نیست. یک دقیقه دیگر امتحان کنید</string>
     <string name="err_no_connection">اتصال ندارید. اینترنت را بررسی کنید و دوباره امتحان کنید</string>
@@ -545,10 +533,10 @@
     <string name="op_search">جستجو در کانال</string>
 
     <!-- برگه پیشنهاد مهاجرت از حالت ناشناس به احراز هویت‌شده -->
-    <string name="migration_title">انتقال اشتراک‌های ناشناس؟</string>
+    <string name="migration_title">کانال‌های حالت مهمان به این حساب منتقل شوند؟</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">بدون ورود %1$d کانال دنبال کردید. با حساب‌تان مشترک شوید؟</item>
-        <item quantity="other">بدون ورود %1$d کانال دنبال کردید. کانال‌هایی را که می‌خواهید با حساب‌تان مشترک شوید انتخاب کنید</item>
+        <item quantity="one">در حالت مهمان %1$d کانال اضافه کردید. با حساب‌تان عضو آن شوید؟</item>
+        <item quantity="other">در حالت مهمان %1$d کانال اضافه کردید. کانال‌هایی را که می‌خواهید با حساب‌تان عضوشان شوید انتخاب کنید</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">عضویت، کانال را به Telegram شما اضافه می‌کند. ادمین شما را به عنوان عضو جدید خواهد دید</string>
     <string name="migration_select_all">انتخاب همه</string>
@@ -556,7 +544,7 @@
     <!-- متن صادقانه: ضربه زدن این دکمه برگه را برای همیشه می‌بندد (proposalShown=true در
          MigrationCoordinator). «بعداً» نیست — برگه دیگر نمایش داده نمی‌شود. -->
     <string name="migration_skip">دیگر نشان نده</string>
-    <string name="migration_confirm">مشترک شدن (%1$d)</string>
+    <string name="migration_confirm">عضویت (%1$d)</string>
     <string name="migration_progress_label">%1$d از %2$d</string>
 
     <!-- توضیح دسترسی‌پذیری برای آواتار / تصویر (Talkback) -->
@@ -591,7 +579,7 @@
     <string name="action_sign_in">ورود</string>
     <!-- CTA اصلی در حالت‌های خالی (TimelineEmptyHero پیش‌فرض + کانال‌های خالی).
          هدف: راه‌اندازی Telegram رسمی تا کاربر مشترک کانال‌ها شود. -->
-    <string name="empty_action_open_telegram">باز کردن Telegram برای عضویت</string>
+    <string name="empty_action_open_telegram">باز کردن Telegram برای عضویت در کانال‌ها</string>
     <!-- Snackbar هنگام ضربه زدن روی واکنش پولی (نمی‌توان از Hortay رأی داد). -->
     <string name="reactions_paid_explainer">واکنش‌های پولی فقط از Telegram قابل ثبت هستند</string>
     <!-- توست‌ها پس از ذخیره / کپی / اشتراک‌گذاری در نمایشگر تمام‌صفحه -->
@@ -621,12 +609,6 @@
     <string name="link_unsupported_group">گروه‌ها در Telegram باز می‌شوند</string>
     <string name="link_unsupported_other">این لینک در Telegram باز می‌شود</string>
     <string name="link_not_found">لینک یافت نشد</string>
-    <!-- وقتی لینک/ضربه #هشتگ بدون محدوده کانال می‌رسد.
-         %1$s هشتگ با # است. -->
-    <string name="link_hashtag_search">جستجوی هشتگ فعلاً فقط داخل یک کانال کار می‌کند — برای جستجوی %1$s یک کانال باز کنید</string>
-    <!-- وقتی موجودیت #هشتگ@کانال به کانال شناخته‌شده‌ای می‌رسد.
-         %1$s هشتگ با #، %2$s آدرس کانال با @ است. -->
-    <string name="link_hashtag_search_in_channel">%2$s را باز کنید تا %1$s را جستجو کنید — جستجوی جهانی هشتگ هنوز در دسترس نیست</string>
     <!-- گفت‌وگوی تأیید برای لینک دعوت (t.me/+abc...) -->
     <string name="invite_dialog_title">عضویت در کانال</string>
     <string name="invite_dialog_unknown_chat">کانال Telegram</string>
@@ -767,7 +749,7 @@
     <string name="archive_row_kind_deleted">حذف‌شده</string>
     <string name="archive_scope_comments">نظرات</string>
     <string name="archive_scope_posts">پست‌ها</string>
-    <string name="archive_screen_title">آرشیو</string>
+    <string name="archive_screen_title">آرشیو پست</string>
     <string name="archive_search_placeholder">جستجو در آرشیو</string>
     <string name="post_deleted_badge">حذف‌شده</string>
     <plurals name="post_edited_chip_count">
@@ -807,9 +789,9 @@
     <string name="discover_add_channel">یافتن کانال‌ها</string>
     <string name="discover_search_hint">جستجوی کانال‌ها</string>
     <string name="discover_no_results">کانالی یافت نشد</string>
-    <string name="discover_subscribe">دنبال کردن</string>
-    <string name="discover_subscribed">دنبال‌شده</string>
-    <string name="discover_subscribing">در حال دنبال کردن…</string>
+    <string name="discover_subscribe">عضویت</string>
+    <string name="discover_subscribed">عضو شدید</string>
+    <string name="discover_subscribing">در حال عضویت…</string>
     <string name="discover_recommended_title">پیشنهاد کانال‌های شما</string>
     <string name="discover_recommended_finding">در حال یافتن کانال‌هایی شبیه کانال‌های شما…</string>
     <string name="discover_recommended_by_one">پیشنهاد %1$s</string>
@@ -1081,8 +1063,8 @@
     <string name="channel_import_nothing_shared">متن هم‌رسانی‌شده پیوند کانالی ندارد</string>
     <string name="channel_import_read_failed">خواندن فایل انجام نشد</string>
     <string name="channel_import_account_note">در هر ثانیه به یک کانال پیوسته می‌شود، پس فهرست طولانی کمی زمان می‌برد. مدیران کانال‌ها شما را عضو جدید می‌بینند.</string>
-    <string name="channel_import_nothing_new">شما همهٔ این کانال‌ها را دنبال می‌کنید</string>
-    <string name="channel_import_already_following">دنبال‌شده</string>
+    <string name="channel_import_nothing_new">همهٔ این کانال‌ها از قبل اضافه شده‌اند</string>
+    <string name="channel_import_already_following">از قبل اضافه شده</string>
     <string name="channel_import_progress">%1$d از %2$d</string>
     <string name="channel_import_stop">توقف</string>
     <plurals name="channel_import_found_only">
@@ -1098,8 +1080,8 @@
         <item quantity="other">فقط %d کانال اول برداشته می‌شود</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">دنبال کردن %d کانال</item>
-        <item quantity="other">دنبال کردن %d کانال</item>
+        <item quantity="one">افزودن %d کانال</item>
+        <item quantity="other">افزودن %d کانال</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">%d کانال جدید اضافه شد</item>

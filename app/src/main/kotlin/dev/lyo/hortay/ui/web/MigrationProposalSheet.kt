@@ -51,8 +51,9 @@ import kotlinx.coroutines.launch
  * One-time bottom sheet shown after the user signs in if they had any
  * anonymous-mode subscriptions. Each guest-mode channel surfaces with a
  * checkbox; the user picks any subset (or none) and we drive the migration
- * via [coordinator]. Skipping ("Не зараз") still counts as "shown" — we
- * don't reopen the sheet on subsequent sign-ins.
+ * via [coordinator]. The explicit skip button still counts as "shown" — we
+ * don't reopen the sheet on subsequent sign-ins. Closing it without an answer
+ * (swipe, scrim tap, Back) only hides it until the next launch.
  *
  * The sheet stays mounted while the migration is in flight: a progress
  * indicator on the confirm button shows N/M as channels join one at a time.
@@ -83,15 +84,24 @@ fun MigrationProposalSheet(
     // in `finally` so a cancelled or failed run can never leave it stuck either.
     var inFlight by remember { mutableStateOf(false) }
 
-    // Skip, swipe-down, scrim tap and Back all mean "not now" — persist it through
-    // [MigrationCoordinator.dismiss], which clears `pendingProposal` so the host stops
-    // composing this sheet. Hiding the sheet alone used to leave the proposal pending
-    // and an invisible modal window mounted over the app.
+    val titles by coordinator.titles.collectAsStateWithLifecycle()
+
+    // Only the explicit skip button is a final "no" — persisted through
+    // [MigrationCoordinator.dismiss]. A swipe-down, scrim tap or Back is easily a stray
+    // gesture, so it goes through [MigrationCoordinator.dismissForSession], which offers
+    // the proposal again on the next launch. Both clear `pendingProposal` so the host
+    // stops composing this sheet: hiding the sheet alone used to leave the proposal
+    // pending and an invisible modal window mounted over the app.
     fun skip() {
         scope.launch {
             coordinator.dismiss()
             onDismiss()
         }
+    }
+
+    fun closeForNow() {
+        coordinator.dismissForSession()
+        onDismiss()
     }
 
     ModalBottomSheet(
@@ -101,7 +111,7 @@ fun MigrationProposalSheet(
             // gestures / Back / outside-tap are already disabled below while in
             // flight; if a dismiss still slips through, bring the sheet back
             // rather than leaving a hidden sheet mounted.
-            if (!inFlight) skip() else scope.launch { sheetState.show() }
+            if (!inFlight) closeForNow() else scope.launch { sheetState.show() }
         },
         sheetState = sheetState,
         sheetGesturesEnabled = !inFlight,
@@ -198,13 +208,24 @@ fun MigrationProposalSheet(
                             size = 20.dp,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text(
-                            text = "@$username",
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        val title = titles[username]
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = title ?: "@$username",
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (title != null) {
+                                Text(
+                                    text = "@$username",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_auth_country_code">Код країни</string>
+    <string name="chrome_connection_flood_wait_a11y">Telegram просить пригальмувати. Чекаємо…</string>
+    <string name="chrome_clear_media_cache_title">Очистити кеш медіа?</string>
+    <string name="chrome_proxy_remove_title">Видалити проксі?</string>
+    <string name="chrome_proxy_remove_body">%1$s зникне з твого списку проксі.</string>
+    <string name="chrome_lock_screen_details_privacy">Вимкни, щоб ті, хто бачить твій екран, не знали, що ти слухаєш.</string>
+    <string name="chrome_settings_connection_title">З\'єднання й проксі</string>
+    <string name="chrome_proxy_web_hold_title">Інші з\'єднання на паузі, доки не вибереш проксі</string>
+    <string name="chrome_proxy_web_hold_body">Цей проксі передає лише Telegram, тож попередній перегляд каналів, зображення й перевірка оновлень чекають, а не йдуть в обхід нього. Вибери проксі SOCKS5 чи HTTP, торкнися цього, щоб вони йшли напряму, або вимкни проксі.</string>
+</resources>

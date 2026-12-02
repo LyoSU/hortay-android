@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,7 +85,7 @@ internal fun UpdateBanner(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .clip(BANNER_SHAPE)
                 .background(scheme.primaryContainer)
-                .clickable { ui.sheetOpen = true }
+                .clickable(role = Role.Button) { ui.sheetOpen = true }
                 .padding(horizontal = HortaySpacing.lg, vertical = HortaySpacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(HortaySpacing.lg),

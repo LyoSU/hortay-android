@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">كل قنواتك مخفية</string>
+    <string name="feed_empty_hidden_helper">أخفيت كل القنوات من الموجز. أظهرها من جديد لترى منشوراتها هنا.</string>
+    <string name="feed_empty_hidden_action">إظهار القنوات</string>
+    <string name="feed_empty_filtered_title">كل شيء مُصفّى</string>
+    <string name="feed_empty_filtered_helper">مرشّح الكلمات يخفي كل منشورات قنواتك. يمكنك تغييره من الإعدادات ← الخلاصة.</string>
+    <string name="feed_empty_scope_title">لا شيء في هذا التبويب</string>
+    <string name="feed_empty_scope_helper">لا توجد في قنوات هذا التبويب منشورات لعرضها.</string>
+    <string name="feed_empty_scope_action">إظهار كل القنوات</string>
+    <string name="feed_empty_archived_title">قنواتك في الأرشيف</string>
+    <string name="feed_empty_archived_helper">كل القنوات التي فيها منشورات موجودة في أرشيف Telegram. افتح تبويب الأرشيف لقراءتها.</string>
+    <string name="feed_empty_archived_action">فتح الأرشيف</string>
+    <string name="feed_empty_not_loaded_title">تعذّر تحميل المنشورات</string>
+    <string name="feed_empty_not_loaded_helper">لم يرسل Telegram منشورات قنواتك بعد. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="feed_empty_retry">إعادة المحاولة</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="zero">لا منشورات جديدة</item>
+        <item quantity="one">عرض منشور جديد واحد</item>
+        <item quantity="two">عرض منشورين جديدين</item>
+        <item quantity="few">عرض %d منشورات جديدة</item>
+        <item quantity="many">عرض %d منشورًا جديدًا</item>
+        <item quantity="other">عرض %d منشور جديد</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="zero">لا منشورات غير مقروءة</item>
+        <item quantity="one">منشور واحد غير مقروء، الانتقال إلى غير المقروء التالي</item>
+        <item quantity="two">منشوران غير مقروءين، الانتقال إلى غير المقروء التالي</item>
+        <item quantity="few">%d منشورات غير مقروءة، الانتقال إلى غير المقروء التالي</item>
+        <item quantity="many">%d منشورًا غير مقروء، الانتقال إلى غير المقروء التالي</item>
+        <item quantity="other">%d منشور غير مقروء، الانتقال إلى غير المقروء التالي</item>
+    </plurals>
+    <string name="feed_saved_open_archive">فتح أرشيف المنشورات</string>
+</resources>

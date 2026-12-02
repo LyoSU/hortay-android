@@ -73,7 +73,8 @@ private val BarShape = RoundedCornerShape(percent = 50)
  * between tabs on the spatial spring — a lens moving across the glass. The earlier
  * design stacked a per-icon pill under a full-cell ripple inside the bar, so every tap
  * flashed three nested rounded shapes. Presses now answer with a small scale-down of the
- * tab instead of a ripple; the selected tab adds a filled, accent-tinted icon and label.
+ * tab instead of a ripple; the selected tab adds a filled, accent-tinted icon and a
+ * semibold onSurface label (accent-tinted label text fell below 4.5:1 on the capsule).
  *
  * Depth: a light 3 dp shadow with softened ambient/spot colours, plus the hairline border.
  * The earlier 10 dp default shadow pooled a heavy dark band under the pill that read as a
@@ -181,6 +182,16 @@ private fun NavTabButton(
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "nav-tint",
     )
+    // The selected label reads onSurface, not primary: primary text on the 14 % primary
+    // capsule over glass measured ~4.4:1 at best and ~3.3:1 under a bright wallpaper or
+    // dynamic palette, and the label can step down to 9 sp. The filled primary icon and the
+    // capsule already carry the selected state; the label only has to stay legible.
+    val labelTint by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "nav-label-tint",
+    )
     Column(
         modifier = modifier
             .selectable(
@@ -234,7 +245,7 @@ private fun NavTabButton(
             text = stringResource(tab.labelRes),
             style = labelStyle,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = tint,
+            color = labelTint,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

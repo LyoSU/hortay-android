@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels tab, channel info sheet, Add channel sheet: leave confirmation, mute scope, mark read, timed hides. -->
+<resources>
+    <string name="channels_add_paste_clipboard">Tempel dari papan klip</string>
+    <string name="channels_hidden_until">Disembunyikan hingga %1$s</string>
+    <string name="channels_shown_in_feed">Tampil di feed</string>
+    <string name="channels_mark_read">Tandai sudah dibaca</string>
+    <string name="channels_tile_mute_telegram">Bisukan di Telegram</string>
+    <string name="channels_tile_unmute_telegram">Bunyikan di Telegram</string>
+    <string name="channels_mute_telegram">Bisukan notifikasi di aplikasi Telegram</string>
+    <string name="channels_unmute_telegram">Bunyikan notifikasi di aplikasi Telegram</string>
+    <string name="channels_leave_confirm_title">Keluar dari %1$s?</string>
+    <string name="channels_leave_confirm_public">Kamu bisa bergabung lagi kapan saja.</string>
+    <string name="channels_leave_confirm_private">Kanal ini privat: untuk kembali, kamu perlu tautan undangan baru.</string>
+    <string name="channels_leave_action">Keluar</string>
+    <string name="channels_add_state_added">Ditambahkan</string>
+    <string name="channels_add_state_adding">Menambahkan…</string>
+</resources>

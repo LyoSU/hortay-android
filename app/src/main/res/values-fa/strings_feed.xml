@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">همه کانال‌هایتان پنهان شده‌اند</string>
+    <string name="feed_empty_hidden_helper">همه کانال‌ها را از فید پنهان کرده‌اید. دوباره نمایششان دهید تا پست‌هایشان اینجا دیده شوند.</string>
+    <string name="feed_empty_hidden_action">نمایش کانال‌ها</string>
+    <string name="feed_empty_filtered_title">همه‌چیز فیلتر شده است</string>
+    <string name="feed_empty_filtered_helper">فیلتر واژه‌هایتان همه پست‌های کانال‌هایتان را پنهان می‌کند. می‌توانید آن را در تنظیمات ← فید تغییر دهید.</string>
+    <string name="feed_empty_scope_title">این زبانه خالی است</string>
+    <string name="feed_empty_scope_helper">هیچ‌کدام از کانال‌های این زبانه پستی برای نمایش ندارند.</string>
+    <string name="feed_empty_scope_action">نمایش همه کانال‌ها</string>
+    <string name="feed_empty_archived_title">کانال‌هایتان بایگانی شده‌اند</string>
+    <string name="feed_empty_archived_helper">همه کانال‌های دارای پست در بایگانی Telegram شما هستند. برای خواندنشان زبانه «بایگانی» را باز کنید.</string>
+    <string name="feed_empty_archived_action">باز کردن بایگانی</string>
+    <string name="feed_empty_not_loaded_title">بارگیری پست‌ها ممکن نشد</string>
+    <string name="feed_empty_not_loaded_helper">Telegram هنوز پست‌های کانال‌هایتان را نفرستاده است. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="feed_empty_retry">تلاش دوباره</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">نمایش %d پست جدید</item>
+        <item quantity="other">نمایش %d پست جدید</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d پست خوانده‌نشده، رفتن به خوانده‌نشده بعدی</item>
+        <item quantity="other">%d پست خوانده‌نشده، رفتن به خوانده‌نشده بعدی</item>
+    </plurals>
+    <string name="feed_saved_open_archive">باز کردن آرشیو پست‌ها</string>
+</resources>

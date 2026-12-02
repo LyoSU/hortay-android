@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels tab, channel info sheet, Add channel sheet: leave confirmation, mute scope, mark read, timed hides. -->
+<resources>
+    <string name="channels_add_paste_clipboard">Panodan yapıştır</string>
+    <string name="channels_hidden_until">Şu zamana kadar gizli: %1$s</string>
+    <string name="channels_shown_in_feed">Akışta gösteriliyor</string>
+    <string name="channels_mark_read">Okundu olarak işaretle</string>
+    <string name="channels_tile_mute_telegram">Telegram\'da sessize al</string>
+    <string name="channels_tile_unmute_telegram">Telegram\'da sesi aç</string>
+    <string name="channels_mute_telegram">Telegram uygulamalarında bildirimleri sessize al</string>
+    <string name="channels_unmute_telegram">Telegram uygulamalarında bildirimlerin sesini aç</string>
+    <string name="channels_leave_confirm_title">%1$s kanalından ayrılınsın mı?</string>
+    <string name="channels_leave_confirm_public">İstediğin zaman yeniden katılabilirsin.</string>
+    <string name="channels_leave_confirm_private">Bu kanal gizli: geri dönmek için yeni bir davet bağlantısı gerekecek.</string>
+    <string name="channels_leave_action">Ayrıl</string>
+    <string name="channels_add_state_added">Eklendi</string>
+    <string name="channels_add_state_adding">Ekleniyor…</string>
+</resources>

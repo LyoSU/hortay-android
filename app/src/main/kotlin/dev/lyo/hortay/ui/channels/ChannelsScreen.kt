@@ -88,7 +88,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import dev.lyo.hortay.AppGraph
+import dev.lyo.hortay.ui.main.LocalTabReselect
+import dev.lyo.hortay.ui.main.NavTab
 import dev.lyo.hortay.ui.main.openTelegramApp
+import kotlinx.coroutines.flow.filter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.subscriptions.TransferMode
@@ -99,9 +102,16 @@ import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.tabularFigures
 import dev.lyo.hortay.ui.timeline.LocalReadCursors
 import dev.lyo.hortay.ui.timeline.formatRelative
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.intl.Locale
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalLocale
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
 
 /**
  * List of channels the user is subscribed to. Data is derived from the same feed as the
@@ -146,6 +156,12 @@ fun ChannelsScreen(
     repo: PostsRepository,
     contentPadding: PaddingValues,
     onChannelClick: (chatId: Long) -> Unit,
+    /**
+     * Bumped by a caller that opens this tab to show the hidden channels (the feed's
+     * "every channel is hidden" empty state): each new value selects the Hidden filter once.
+     * 0 means no request.
+     */
+    hiddenFilterRequest: Long = 0L,
 ) {
     val posts by repo.posts.collectAsStateWithLifecycle()
     val followed by graph.followedChannelsStore.channels.collectAsStateWithLifecycle()
@@ -174,6 +190,10 @@ fun ChannelsScreen(
     var filter by rememberSaveable { mutableStateOf(ChannelsFilter.All) }
     val hiddenChatIds by graph.ignoredChannels.ignored.collectAsStateWithLifecycle(
         initialValue = persistentSetOf(),
+    )
+    // When each timed hide ends, so a snoozed row says when it comes back.
+    val snoozedUntil by graph.ignoredChannels.snoozedUntil.collectAsStateWithLifecycle(
+        initialValue = persistentMapOf(),
     )
     val scope = rememberCoroutineScope()
     // Default true while loading so the hint never flashes for users who already dismissed it.
@@ -248,6 +268,21 @@ fun ChannelsScreen(
     // Headers only when the list really is split; a single section needs no label.
     val showHeaders = sections.count { it.value.isNotEmpty() } > 1
     val listState = rememberLazyListState()
+    // Re-tapping the active Channels tab scrolls the list back to its top.
+    val reselect = LocalTabReselect.current
+    LaunchedEffect(reselect, listState) {
+        reselect?.events?.filter { it == NavTab.Channels }?.collect { listState.animateScrollToItem(0) }
+    }
+    // Saveable so the request is honoured once, not again when the tab remounts.
+    var handledHiddenRequest by rememberSaveable { mutableStateOf(0L) }
+    LaunchedEffect(hiddenFilterRequest) {
+        if (hiddenFilterRequest != 0L && hiddenFilterRequest != handledHiddenRequest) {
+            handledHiddenRequest = hiddenFilterRequest
+            query = ""
+            filter = ChannelsFilter.Hidden
+            listState.scrollToItem(0)
+        }
+    }
     // One "away from the top" signal drives both the header tint and the FAB collapse.
     val scrolledAway by remember { derivedStateOf { listState.canScrollBackward } }
     // On a short window (landscape phone) the expanded FAB would sit over the search field
@@ -469,6 +504,16 @@ fun ChannelsScreen(
                     } else {
                         unreadCounts[ch.chatId] ?: 0
                     }
+                    // Per-channel "Mark as read": the same acks as the bulk action, for one
+                    // chat, in the session scope so they outlive a tab switch. Offered only
+                    // when there is a count to clear (markChannelsRead skips the rest).
+                    val onMarkRead: (() -> Unit)? = if (unreadCount > 0 && section != ChannelSection.Other) {
+                        remember(ch.chatId) {
+                            { graph.session.scope.launch { repo.markChannelsRead(listOf(ch.chatId)) }; Unit }
+                        }
+                    } else {
+                        null
+                    }
                     // Not joined: Join / Stop reading. Other: Join / Read without joining.
                     val rowActions = if (section != ChannelSection.Joined && follow != null) {
                         val followedRow = section == ChannelSection.NotJoined
@@ -489,11 +534,13 @@ fun ChannelsScreen(
                         index = index,
                         count = rows.size,
                         isHidden = isHidden,
+                        hiddenUntil = snoozedUntil[ch.chatId],
                         isUnread = isUnread,
                         unreadCount = unreadCount,
                         onClick = onClick,
                         onHideToggle = onHideToggle,
                         rowActions = rowActions,
+                        onMarkRead = onMarkRead,
                         modifier = Modifier.animateItem(),
                     )
                     }
@@ -528,7 +575,9 @@ private fun Long.isUnreadAgainst(cursor: Long?): Boolean = cursor != null && thi
  * back and dims, so the list keeps every channel in place and the state is reversible with
  * the same gesture. TalkBack gets the same toggle as a custom action. The trailing column
  * carries the recency and TDLib's real unread count as a badge (a dot when the count is
- * unknown but the slice proves the channel has unread).
+ * unknown but the slice proves the channel has unread). A timed hide says when it ends
+ * ([hiddenUntil]). Long-press opens the row's menu — Mark as read for a row with unread
+ * posts, Join / Read without joining for one not joined — also offered as custom actions.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -542,8 +591,12 @@ private fun ChannelRow(
     onClick: () -> Unit,
     onHideToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Wall-clock end of a timed hide; null for a permanent hide or a visible channel. */
+    hiddenUntil: Long? = null,
     /** Long-press actions of a row not joined (read without joining, or "Other"); null for joined rows. */
     rowActions: ChannelRowActions? = null,
+    /** Marks this channel read; null when there is nothing to mark. */
+    onMarkRead: (() -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
@@ -575,6 +628,8 @@ private fun ChannelRow(
         if (rowActions?.isFollowed == false) R.string.follow_read_without_joining else R.string.follow_stop_reading,
     )
     val menuLabel = stringResource(R.string.follow_row_actions)
+    val markReadLabel = stringResource(R.string.channels_mark_read)
+    val hasMenu = rowActions != null || onMarkRead != null
     // At large font scale the title and excerpt may wrap to a second line instead of
     // truncating after a word or two.
     val textLines = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 2 else 1
@@ -583,6 +638,9 @@ private fun ChannelRow(
         modifier = modifier.semantics {
             customActions = buildList {
                 add(CustomAccessibilityAction(toggleLabel) { currentToggle(); true })
+                if (onMarkRead != null) {
+                    add(CustomAccessibilityAction(markReadLabel) { onMarkRead(); true })
+                }
                 if (rowActions != null) {
                     add(CustomAccessibilityAction(joinLabel) { rowActions.onJoin(); true })
                     add(CustomAccessibilityAction(followToggleLabel) { rowActions.onFollowToggle(); true })
@@ -623,11 +681,12 @@ private fun ChannelRow(
         Box {
         SegmentedListItem(
             onClick = onClick,
-            // Rows not joined: long-press opens Join / Stop reading (or Read without
-            // joining), also offered to screen readers as custom actions above. Joined
-            // rows keep plain taps.
-            onLongClick = rowActions?.let { { menuOpen = true } },
-            onLongClickLabel = rowActions?.let { menuLabel },
+            // Long-press opens Mark as read (rows with unread posts) and, for rows not
+            // joined, Join / Stop reading (or Read without joining); all of them are also
+            // offered to screen readers as custom actions above. A joined row with
+            // nothing unread keeps plain taps.
+            onLongClick = if (hasMenu) { { menuOpen = true } } else null,
+            onLongClickLabel = if (hasMenu) menuLabel else null,
             shapes = shapes,
             colors = ListItemDefaults.colors(containerColor = channelsRowColor()),
             leadingContent = {
@@ -659,10 +718,15 @@ private fun ChannelRow(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.channels_hidden_label),
+                            text = if (hiddenUntil != null) {
+                                stringResource(R.string.channels_hidden_until, rememberHiddenUntilLabel(hiddenUntil))
+                            } else {
+                                stringResource(R.string.channels_hidden_label)
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = textLines,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 } else if (channel.lastPostExcerpt.isNotBlank()) {
@@ -728,20 +792,29 @@ private fun ChannelRow(
                 )
             },
         )
-        if (rowActions != null) {
+        if (hasMenu) {
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(joinLabel) },
-                    leadingIcon = { Symbol(name = "add", contentDescription = null) },
-                    onClick = { menuOpen = false; rowActions.onJoin() },
-                )
-                DropdownMenuItem(
-                    text = { Text(followToggleLabel) },
-                    leadingIcon = {
-                        Symbol(name = if (rowActions.isFollowed) "close" else "rss_feed", contentDescription = null)
-                    },
-                    onClick = { menuOpen = false; rowActions.onFollowToggle() },
-                )
+                if (onMarkRead != null) {
+                    DropdownMenuItem(
+                        text = { Text(markReadLabel) },
+                        leadingIcon = { Symbol(name = "check_circle", contentDescription = null) },
+                        onClick = { menuOpen = false; onMarkRead() },
+                    )
+                }
+                if (rowActions != null) {
+                    DropdownMenuItem(
+                        text = { Text(joinLabel) },
+                        leadingIcon = { Symbol(name = "add", contentDescription = null) },
+                        onClick = { menuOpen = false; rowActions.onJoin() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(followToggleLabel) },
+                        leadingIcon = {
+                            Symbol(name = if (rowActions.isFollowed) "close" else "rss_feed", contentDescription = null)
+                        },
+                        onClick = { menuOpen = false; rowActions.onFollowToggle() },
+                    )
+                }
             }
         }
         }
@@ -865,17 +938,66 @@ private fun ChannelsHeader(
 
 /**
  * Unread dot in the trailing column — the honest signal for "this channel has unread"
- * (the UI cannot know HOW MANY; see the file-level KDoc for the data constraint).
+ * (the UI cannot know HOW MANY; see the file-level KDoc for the data constraint). Carries
+ * an "Unread" description, which the row's clickable node merges into its announcement,
+ * so screen readers hear what sighted readers see.
  */
 @Composable
 private fun UnreadDot() {
+    val description = stringResource(R.string.post_unread_state)
     Box(
         modifier = Modifier
             .size(8.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(MaterialTheme.colorScheme.primary)
+            .semantics { contentDescription = description },
     )
 }
+
+/**
+ * When a timed hide ends, in the reader's locale and clock format: the time alone today
+ * ("18:40"), weekday and time within the next week ("Fri 18:40"), the date beyond that.
+ */
+@Composable
+private fun rememberHiddenUntilLabel(untilMs: Long): String {
+    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
+    val is24h = DateFormat.is24HourFormat(context)
+    return remember(untilMs, locale, is24h) {
+        val zone = TimeZone.getDefault()
+        val skeleton = when (hiddenUntilSpan(untilMs, System.currentTimeMillis(), zone)) {
+            HiddenUntilSpan.Today -> if (is24h) "Hmm" else "hmm"
+            HiddenUntilSpan.ThisWeek -> if (is24h) "EEEHmm" else "EEEhmm"
+            HiddenUntilSpan.Later -> "MMMd"
+        }
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+            .apply { timeZone = zone }
+            .format(Date(untilMs))
+    }
+}
+
+internal enum class HiddenUntilSpan { Today, ThisWeek, Later }
+
+/** How far [untilMs] lies from [nowMs] in calendar terms, for [rememberHiddenUntilLabel]. */
+internal fun hiddenUntilSpan(untilMs: Long, nowMs: Long, zone: TimeZone): HiddenUntilSpan {
+    val cal = Calendar.getInstance(zone)
+    cal.timeInMillis = nowMs
+    cal.set(Calendar.HOUR_OF_DAY, 0)
+    cal.set(Calendar.MINUTE, 0)
+    cal.set(Calendar.SECOND, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    cal.add(Calendar.DAY_OF_YEAR, 1)
+    val tomorrowStart = cal.timeInMillis
+    cal.add(Calendar.DAY_OF_YEAR, HIDDEN_UNTIL_WEEKDAY_SPAN_DAYS)
+    return when {
+        untilMs < tomorrowStart -> HiddenUntilSpan.Today
+        untilMs < cal.timeInMillis -> HiddenUntilSpan.ThisWeek
+        else -> HiddenUntilSpan.Later
+    }
+}
+
+/** Days after today whose end is named by weekday; past them a weekday would be ambiguous. */
+private const val HIDDEN_UNTIL_WEEKDAY_SPAN_DAYS = 6
 
 @Composable
 private fun EmptyChannels(

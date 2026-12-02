@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.FeedSource
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.data.posts.PostsRepository
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
@@ -74,6 +76,24 @@ class TimelineViewModel(
     private val livePosts: StateFlow<PersistentList<TimelinePost>> = repo.subscribedPosts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
+    /**
+     * Bookmark keys of the rows [livePosts] carries only for the Saved tab (signed-in mode:
+     * saved posts with a muted word, of hidden or left channels, and old bookmarks read back
+     * from TDLib's local store — `PostsRepository.mutedSavedKeys`). This ViewModel backs both
+     * the Feed and the Saved tab, so those rows stay in [posts] (the Feed route drops them by
+     * key), but they are not feed: they must not seed or move a channel's "new posts"
+     * high-water mark (an old saved post of a hidden channel would otherwise hold a stale
+     * mark, and un-hiding the channel would raise its recent posts in the pill) and must not
+     * lend "also covered by" annotations to feed posts.
+     */
+    private val savedOnlyKeys: StateFlow<Set<String>> =
+        (repo as? PostsRepository)?.mutedSavedKeys ?: MutableStateFlow(emptySet())
+
+    private fun List<TimelinePost>.feedOnly(): List<TimelinePost> {
+        val keys = savedOnlyKeys.value
+        return if (keys.isEmpty()) this else filterNot { it.bookmarkKey() in keys }
+    }
+
     // chatId → max post.date the user has acknowledged seeing in this channel. Pending =
     // posts in livePosts whose date strictly exceeds this mark for their chatId. Empty
     // map until bootstrap completes — see [bootstrapped] below.
@@ -107,6 +127,10 @@ class TimelineViewModel(
             }
         }
             .distinctUntilChanged()
+            // The O(n) filter and the list comparison run off the main thread: the live
+            // feed re-emits several times a second during a burst. Both are pure functions
+            // of their inputs; only the `stateIn` hand-off lands on the VM scope.
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
     val pendingNew: StateFlow<PersistentList<TimelinePost>> =
@@ -133,6 +157,8 @@ class TimelineViewModel(
             }
         }
             .distinctUntilChanged()
+            // Off the main thread for the same reason as [posts].
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
     val bookmarkedKeys: StateFlow<Set<String>> = bookmarks.bookmarks
@@ -309,7 +335,7 @@ class TimelineViewModel(
     @OptIn(FlowPreview::class)
     val storyPeers: StateFlow<ImmutableMap<String, ImmutableList<StoryPeer>>> =
         combine(
-            combine(posts, storyCoverageEnabled) { feed, enabled -> if (enabled) storyInputOf(feed) else null }
+            combine(posts, storyCoverageEnabled) { feed, enabled -> if (enabled) storyInputOf(feed.feedOnly()) else null }
                 .distinctUntilChanged()
                 .combine(storyGeneration) { input, generation -> input to generation }
                 .debounce(STORY_DEBOUNCE_MS)
@@ -356,13 +382,17 @@ class TimelineViewModel(
         // "new posts" pill for history the user had already seen. Pruned, the returning
         // channel is "brand new" again and seeded at its max date like any other. Skipped
         // on an empty feed, which is a transient wipe rather than every channel leaving.
-        viewModelScope.launch {
+        // On [Dispatchers.Default]: [reconcileHighWater] walks the whole feed on every
+        // emission. Every touch below is a thread-safe StateFlow read or CAS update, and a
+        // CAS landing across a [resetSessionState] is overwritten by the re-armed bootstrap.
+        viewModelScope.launch(Dispatchers.Default) {
             bootstrapped.first { it }
             livePosts.collect { live ->
                 // Re-armed after a session end (see [resetSessionState]): the bootstrap
                 // re-seeds the whole map, so seeding here first would be overwritten anyway.
                 if (!bootstrapped.value) return@collect
-                seenHighWater.update { current -> reconcileHighWater(current, live) ?: current }
+                val feed = live.feedOnly()
+                seenHighWater.update { current -> reconcileHighWater(current, feed) ?: current }
             }
         }
         // Snapshot restore is fired immediately. The session-start
@@ -416,7 +446,7 @@ class TimelineViewModel(
                 .first()
                 .let { stable ->
                     if (!bootstrapped.value) {
-                        seenHighWater.value = stable
+                        seenHighWater.value = stable.feedOnly()
                             .groupBy { it.chatId }
                             .mapValues { (_, ps) -> ps.maxOf { it.date } }
                         bootstrapped.value = true
@@ -469,7 +499,7 @@ class TimelineViewModel(
      * auto-accept while it runs) can't be clobbered by this full-rebuild.
      */
     fun acceptPending() {
-        val live = livePosts.value
+        val live = livePosts.value.feedOnly()
         if (live.isEmpty()) return
         val maxByChat = HashMap<Long, Long>()
         for (p in live) {

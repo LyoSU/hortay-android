@@ -11,16 +11,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.icons.Symbol
@@ -171,6 +172,18 @@ fun TimelineScreen(
      * keeps the global feed bar minimal.
      */
     onSearchClick: (() -> Unit)? = null,
+    /**
+     * Saved tab only ([showOnlyBookmarked]): opens the post archive browser — edited and
+     * deleted posts — from a quiet icon button in the Saved header, its second entry next to
+     * Settings → Post archive. The caller passes it only while the archive is on and reachable
+     * (TDLib mode); null hides the button.
+     */
+    onOpenArchive: (() -> Unit)? = null,
+    /**
+     * Empty feed with every channel hidden: opens the Channels tab on its Hidden filter.
+     * Null keeps the in-place "un-hide all" fallback (see [FeedEmptyState]).
+     */
+    onShowHiddenChannels: (() -> Unit)? = null,
     /**
      * Optional trailing badge rendered in the default top bar (the brand-row
      * variant). Currently used by guest mode to surface a persistent "Guest
@@ -845,16 +858,26 @@ fun TimelineScreen(
     // the latched value is what the latcher would have captured anyway;
     // for Newest mode the state stays at [EmptyReadCursors] which the
     // builder maps to initialIndex=0 (the correct Newest landing).
-    val candidateUiState: TimelineUiState = buildTimelineUiState(
-        items = persistentFeedItems,
-        cursorsLanded = cursorsHaveLanded,
-        frozenCursors = boundaryCursors,
-        feedOrder = feedOrder,
-        refreshing = refreshing,
-        minUnreadDate = recencyCutoffMs,
-        annotations = clustered.annotations,
-        contentPending = contentPending,
-    )
+    //
+    // Memoised on exactly its inputs: the builder is pure, and un-remembered it re-ran its
+    // O(n) boundary scan on every recomposition of this screen. `remember` evaluates
+    // synchronously in the composition whose inputs changed, so the latch below still sees
+    // the first Ready in the same frame — the seeding contract of [listState] is untouched.
+    val candidateUiState: TimelineUiState = remember(
+        persistentFeedItems, cursorsHaveLanded, boundaryCursors, feedOrder, refreshing,
+        recencyCutoffMs, clustered.annotations, contentPending,
+    ) {
+        buildTimelineUiState(
+            items = persistentFeedItems,
+            cursorsLanded = cursorsHaveLanded,
+            frozenCursors = boundaryCursors,
+            feedOrder = feedOrder,
+            refreshing = refreshing,
+            minUnreadDate = recencyCutoffMs,
+            annotations = clustered.annotations,
+            contentPending = contentPending,
+        )
+    }
     val latchedUiState = rememberLatchedTimelineUiState(
         candidate = candidateUiState,
         refreshing = refreshing,
@@ -1766,11 +1789,13 @@ fun TimelineScreen(
             // constant top `contentPadding` instead of a shrinking Scaffold slot is what lets the
             // header NOT consume scroll (overlay model — see [headerBehavior] above).
             // Painted with the same animated [headerBg] as the overlay below it, so the
-            // status-bar band and the brand bar tint as ONE surface on scroll.
+            // status-bar band and the brand bar tint as ONE surface on scroll. Read in the
+            // draw phase (here and on the overlay): a composition read recomposed the whole
+            // Scaffold content on every frame of the crossfade.
             Spacer(modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(headerBg)
+                .drawBehind { drawRect(headerBg) }
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -1834,7 +1859,13 @@ fun TimelineScreen(
                     )
                 },
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Posts, skeleton and empty state keep clear of a landscape navigation
+                        // bar or display cutout; the Scaffold above passes no side insets.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                ) {
                     // Folder tabs now live in the single-row header (topBar slot) next to the brand,
                     // so the body is just the feed render gate.
                     // Render gate. The latched [TimelineUiState] is the single source
@@ -1844,9 +1875,10 @@ fun TimelineScreen(
                     //     landed. The LazyColumn is intentionally NOT mounted so
                     //     no transient "wrong sort" / "wrong row at index 0" frame
                     //     can leak.
-                    //   • Empty → [EmptyState]: refresh finished and there is
-                    //     genuinely nothing to show — Saved tab is empty, queue is
-                    //     caught up in OldestUnreadFirst, or no channels followed yet.
+                    //   • Empty → [FeedEmptyState]: refresh finished and there is
+                    //     nothing to show; it names the reason (Saved empty, every
+                    //     channel hidden, word filter, tab / archive scope, nothing
+                    //     loaded, no channels) and offers that reason's next step.
                     //   • Ready → [TimelineFeedColumn]: items non-empty, [listState]
                     //     was constructed with `LazyListState(initialIndex, 0)` so
                     //     first paint lands at the correct row in one frame. The
@@ -1854,17 +1886,38 @@ fun TimelineScreen(
                     //     scaffolding sits inside this branch so observers don't
                     //     attach to a column that isn't mounted.
                     when (val state = latchedUiState) {
+                        // Both non-list states sit in [PullableFill] so a pull reaches the
+                        // pull-to-refresh container — a static column sent it nothing.
                         TimelineUiState.Loading -> {
-                            SkeletonFeed(modifier = Modifier.fillMaxSize())
+                            PullableFill { SkeletonFeed(modifier = Modifier.fillMaxSize()) }
                         }
                         TimelineUiState.Empty -> {
-                            val emptyKind = when {
-                                showOnlyBookmarked -> EmptyKind.Saved
-                                feedOrder == dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst &&
-                                    filteredPosts.isNotEmpty() -> EmptyKind.CaughtUp
-                                else -> EmptyKind.Default
+                            PullableFill {
+                                FeedEmptyState(
+                                    feed = feed,
+                                    tdlibRepo = tdlibRepo,
+                                    ignoredChannels = ignoredChannels,
+                                    showOnlyBookmarked = showOnlyBookmarked,
+                                    scopeIsAll = scope_filter == FilterScope.All,
+                                    posts = posts,
+                                    pendingNew = pendingNew,
+                                    scopePredicate = scopePredicate,
+                                    feedExcludedKeys = feedExcludedKeys,
+                                    syncDone = syncDone,
+                                    guestMode = guestMode,
+                                    onAddChannel = onAddChannel,
+                                    onShowAllScope = {
+                                        selectedFolderId = null
+                                        archiveSelected = false
+                                    },
+                                    onOpenArchive = {
+                                        selectedFolderId = null
+                                        archiveSelected = true
+                                    },
+                                    onRetry = vm::refresh,
+                                    onShowHiddenChannels = onShowHiddenChannels,
+                                )
                             }
-                            EmptyState(emptyKind, guestMode = guestMode, onAddChannel = onAddChannel)
                         }
                         is TimelineUiState.Ready -> {
                         // Scroll gate: while the LazyColumn is mid-scroll (drag, fling,
@@ -1896,47 +1949,51 @@ fun TimelineScreen(
                                 else listState.firstVisibleItemIndex
                             }
                         }
-                        LaunchedEffect(prefetchAnchor, feedItems) {
+                        // Keyed on the anchor only — keyed on [feedItems] too, every view /
+                        // reaction tick restarted it and re-issued the same ensure() calls.
+                        // [prefetchWindow] re-emits only when the rows ahead really change.
+                        val prefetchRowsState = rememberUpdatedState(feedItems)
+                        LaunchedEffect(prefetchAnchor) {
                             val firstVisible = prefetchAnchor ?: return@LaunchedEffect
-                            if (firstVisible >= feedItems.size) return@LaunchedEffect
-                            val end = (firstVisible + PREFETCH_AHEAD).coerceAtMost(feedItems.lastIndex)
-                            for (idx in (firstVisible + 1)..end) {
-                                val item = feedItems.getOrNull(idx) ?: continue
-                                // All prefetch at [DownloadPriority.Prefetch]. Visible posts
-                                // already self-ensure at [DownloadPriority.VisibleMedia] via
-                                // [rememberMediaBinding], so promoting prefetched neighbours
-                                // to the same lane just adds LIFO contention against what
-                                // the user is actively staring at — the very thing the
-                                // logcat audit (PREFETCH_AHEAD=4 era) caught as multi-second
-                                // bytes=0 stalls on user-facing files. Per Levin
-                                // (tdlib/td#2179): "the most recently seen file will be
-                                // downloaded first" — at the same priority that means our
-                                // newest prefetch jumps the queue ahead of the post on
-                                // screen. The fix is priority *separation*, not bump:
-                                // visible files own lane 16, prefetch owns lane 8, TDLib's
-                                // priority-aware scheduler then serves visible first
-                                // regardless of LIFO ordering inside each lane.
-                                for (post in item.posts()) {
-                                    // Deleted-post tombstone: the message is gone server-side
-                                    // and its media can't be re-fetched (tdlib/td#3493), so
-                                    // prefetching its files only spins doomed downloads through
-                                    // the reducer ahead of live posts. The card renders
-                                    // observe-only via [LocalMediaPassive]; skip it here too.
-                                    if (post.isDeleted) continue
-                                    if (cache.allowsPosterPrefetch()) {
-                                        for (fileId in post.content.posterFileIds()) {
-                                            cache.ensure(fileId, DownloadPriority.Prefetch)
+                            prefetchWindow(prefetchRowsState, firstVisible, PREFETCH_AHEAD).collect { window ->
+                                for ((offset, item) in window.withIndex()) {
+                                    val idx = firstVisible + 1 + offset
+                                    // All prefetch at [DownloadPriority.Prefetch]. Visible posts
+                                    // already self-ensure at [DownloadPriority.VisibleMedia] via
+                                    // [rememberMediaBinding], so promoting prefetched neighbours
+                                    // to the same lane just adds LIFO contention against what
+                                    // the user is actively staring at — the very thing the
+                                    // logcat audit (PREFETCH_AHEAD=4 era) caught as multi-second
+                                    // bytes=0 stalls on user-facing files. Per Levin
+                                    // (tdlib/td#2179): "the most recently seen file will be
+                                    // downloaded first" — at the same priority that means our
+                                    // newest prefetch jumps the queue ahead of the post on
+                                    // screen. The fix is priority *separation*, not bump:
+                                    // visible files own lane 16, prefetch owns lane 8, TDLib's
+                                    // priority-aware scheduler then serves visible first
+                                    // regardless of LIFO ordering inside each lane.
+                                    for (post in item.posts()) {
+                                        // Deleted-post tombstone: the message is gone server-side
+                                        // and its media can't be re-fetched (tdlib/td#3493), so
+                                        // prefetching its files only spins doomed downloads through
+                                        // the reducer ahead of live posts. The card renders
+                                        // observe-only via [LocalMediaPassive]; skip it here too.
+                                        if (post.isDeleted) continue
+                                        if (cache.allowsPosterPrefetch()) {
+                                            for (fileId in post.content.posterFileIds()) {
+                                                cache.ensure(fileId, DownloadPriority.Prefetch)
+                                            }
                                         }
-                                    }
-                                    // Inline-playable media (short videos, GIF animations) get the
-                                    // playback file pre-warmed too, but ONLY for the immediate next
-                                    // slot. Beyond +1 we'd burn megabytes speculating on posts the
-                                    // user may never reach (a 30 s autoplay video is already ~5 MB).
-                                    // Posters stay cheap to prefetch farther, since they're tens of
-                                    // KB; playback is the heavyweight step we cap tightly.
-                                    if (idx == firstVisible + 1 && cache.allowsPlaybackPrefetch()) {
-                                        for (fileId in post.content.playbackFileIds()) {
-                                            cache.ensure(fileId, DownloadPriority.Prefetch)
+                                        // Inline-playable media (short videos, GIF animations) get the
+                                        // playback file pre-warmed too, but ONLY for the immediate next
+                                        // slot. Beyond +1 we'd burn megabytes speculating on posts the
+                                        // user may never reach (a 30 s autoplay video is already ~5 MB).
+                                        // Posters stay cheap to prefetch farther, since they're tens of
+                                        // KB; playback is the heavyweight step we cap tightly.
+                                        if (idx == firstVisible + 1 && cache.allowsPlaybackPrefetch()) {
+                                            for (fileId in post.content.playbackFileIds()) {
+                                                cache.ensure(fileId, DownloadPriority.Prefetch)
+                                            }
                                         }
                                     }
                                 }
@@ -2305,6 +2362,9 @@ fun TimelineScreen(
                             ).coerceAtLeast(0f)
                         translationY = if (pillAtTop) 0f else (navBarCollapse?.floatValue ?: 0f) * travel
                     }
+                    // Keeps the trailing unread button clear of a landscape navigation bar
+                    // or display cutout.
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .padding(
                         top = if (pillAtTop) pillTopPadding else 0.dp,
                         bottom = if (pillAtTop) 0.dp else pillBottomPadding + unreadPillExtraBottomPadding,
@@ -2346,10 +2406,13 @@ fun TimelineScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .background(headerBg),
+                    .drawBehind { drawRect(headerBg) },
             ) {
                 Column(
                     modifier = Modifier
+                        // The tint runs edge to edge; the brand row and folder tabs keep
+                        // clear of a landscape navigation bar or display cutout.
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
@@ -2383,7 +2446,15 @@ fun TimelineScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(role = Role.Button, onClick = onBrandTap),
+                                // Saved has no home / scroll-to-top action behind its title, so
+                                // it is a heading there, not a button that does nothing.
+                                .then(
+                                    if (showOnlyBookmarked) {
+                                        Modifier.semantics { heading() }
+                                    } else {
+                                        Modifier.clickable(role = Role.Button, onClick = onBrandTap)
+                                    },
+                                ),
                         ) {
                             if (showOnlyBookmarked) {
                                 Text(
@@ -2402,6 +2473,17 @@ fun TimelineScreen(
                                     name = "search",
                                     contentDescription = stringResource(R.string.web_search_action),
                                 )
+                            }
+                        }
+                        if (showOnlyBookmarked) {
+                            onOpenArchive?.let { handler ->
+                                IconButton(onClick = handler) {
+                                    Symbol(
+                                        name = "history",
+                                        contentDescription = stringResource(R.string.feed_saved_open_archive),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                         topBarBadge?.invoke()

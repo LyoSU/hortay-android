@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Alle Kanäle sind ausgeblendet</string>
+    <string name="feed_empty_hidden_helper">Du hast jeden Kanal aus dem Feed ausgeblendet. Blende sie wieder ein, um ihre Beiträge hier zu sehen.</string>
+    <string name="feed_empty_hidden_action">Kanäle anzeigen</string>
+    <string name="feed_empty_filtered_title">Alles wird herausgefiltert</string>
+    <string name="feed_empty_filtered_helper">Dein Wortfilter blendet jeden Beitrag deiner Kanäle aus. Du kannst ihn unter Einstellungen → Feed ändern.</string>
+    <string name="feed_empty_scope_title">Nichts in diesem Tab</string>
+    <string name="feed_empty_scope_helper">Keiner der Kanäle in diesem Tab hat Beiträge zum Anzeigen.</string>
+    <string name="feed_empty_scope_action">Alle Kanäle anzeigen</string>
+    <string name="feed_empty_archived_title">Deine Kanäle sind archiviert</string>
+    <string name="feed_empty_archived_helper">Alle Kanäle mit Beiträgen liegen in deinem Telegram-Archiv. Öffne den Tab „Archiv“, um sie zu lesen.</string>
+    <string name="feed_empty_archived_action">Archiv öffnen</string>
+    <string name="feed_empty_not_loaded_title">Beiträge konnten nicht geladen werden</string>
+    <string name="feed_empty_not_loaded_helper">Telegram hat die Beiträge deiner Kanäle noch nicht geschickt. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="feed_empty_retry">Erneut versuchen</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">%d neuen Beitrag anzeigen</item>
+        <item quantity="other">%d neue Beiträge anzeigen</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d ungelesener Beitrag, zum nächsten ungelesenen springen</item>
+        <item quantity="other">%d ungelesene Beiträge, zum nächsten ungelesenen springen</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Beitragsarchiv öffnen</string>
+</resources>

@@ -29,6 +29,14 @@ import kotlinx.collections.immutable.PersistentList
  *     completes (cold first entry). The transition is a single atomic
  *     write to the underlying MutableStateFlow, sliced from
  *     [dev.lyo.hortay.data.posts.PostsRepository.posts] at the same instant.
+ *   - [Loading] → [Loaded] EARLY, with the posts the repository already holds
+ *     for the channel (cold-start post, snapshot, an earlier visit) while the
+ *     load keeps running: at once when the load is certain to wait — the
+ *     FLOOD_WAIT gate is armed or there is no connection
+ *     ([dev.lyo.hortay.data.posts.PostsRepository.historyLoadBlocked]) — and
+ *     otherwise after `ChannelViewModel.LOADING_REVEAL_MS`. Only a non-empty
+ *     slice is revealed; with nothing cached the skeleton stays until the load
+ *     ends. The load's result then lands as an ordinary [Loaded] → [Loaded].
  *   - [Loaded] → [Loaded] on every live ingest (UpdateNewMessage,
  *     interaction updates) — same state-class, new `posts` list.
  *   - No [Loaded] → [Loading]. PTR / refresh failures keep the stale

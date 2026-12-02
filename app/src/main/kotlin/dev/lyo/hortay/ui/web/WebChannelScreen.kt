@@ -27,6 +27,10 @@ import dev.lyo.hortay.ui.timeline.shouldLoadOlder
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -403,7 +407,13 @@ fun WebChannelScreen(
             state = listState,
             reverseLayout = feedOrder.reverseLayout,
             contentPadding = mergedPadding,
-            modifier = Modifier.fillMaxSize(),
+            // Same horizontal inset as the signed-in ChannelScreen body: the scaffolds above
+            // pass zero content insets, so in landscape with 3-button navigation or a
+            // short-edge cutout the posts would run under them. windowInsetsPadding skips
+            // whatever an ancestor already consumed, so nothing is padded twice.
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             // Keyed on [FeedItem.key] so the read-ack dwell above can match visible rows.
             items(items = feedItems, key = { it.key }) { item ->

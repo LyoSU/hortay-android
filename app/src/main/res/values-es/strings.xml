@@ -28,11 +28,8 @@
     <string name="web_feed_title">Inicio</string>
     <string name="web_channels_title">Canales</string>
     <string name="web_saved_title">Guardado</string>
-    <string name="web_settings_title">Ajustes</string>
     <string name="web_add_channel">Añadir canal</string>
     <string name="web_loading">Cargando…</string>
-    <string name="web_empty_posts">Aquí no hay nada aún. Revisa tus suscripciones</string>
-    <string name="web_empty_channels">Sin suscripciones todavía.\nAñade canales desde la pestaña Inicio</string>
     <string name="web_empty_channels_title">Sin canales todavía</string>
     <string name="web_empty_channels_body">Añade un canal público y sus publicaciones aparecerán en tu inicio</string>
     <string name="web_add_mentioned_title">Mencionados en tus canales</string>
@@ -41,9 +38,8 @@
         <item quantity="other">Mencionado %1$d veces en tus suscripciones</item>
     </plurals>
     <string name="web_empty_saved">Nada guardado aún</string>
-    <string name="web_welcome_title">Sin cuenta</string>
     <string name="web_welcome_body">Añade algunos canales públicos y léelos sin iniciar sesión en Telegram</string>
-    <string name="web_refresh_error">No se pudo actualizar. Revisa tu conexión e inténtalo de nuevo. (%1$s)</string>
+    <string name="web_refresh_error">No se pudo actualizar. Revisa tu conexión e inténtalo de nuevo. Detalles: %1$s</string>
     <string name="web_unsubscribe_title">¿Cancelar suscripción?</string>
     <string name="web_unsubscribe_body">El canal @%1$s desaparecerá de tu inicio. Las publicaciones guardadas permanecen en Guardado</string>
     <string name="web_unsubscribe_confirm">Cancelar suscripción</string>
@@ -58,7 +54,7 @@
     <string name="web_status_private">canal privado</string>
     <string name="web_status_rate_limited">Telegram nos pidió ir más despacio</string>
     <string name="web_status_error">No se pudo actualizar</string>
-    <string name="web_status_parse_failure">el formato de la página cambió</string>
+    <string name="web_status_parse_failure">no se pudo leer la página del canal, inténtalo más tarde</string>
     <string name="web_status_loading">actualizando…</string>
     <string name="web_retry_for">Reintentar para %1$s</string>
     <string name="web_settings_subtitle">Sin sesión en Telegram</string>
@@ -78,8 +74,7 @@
     <string name="web_channel_older_failed">No se pudieron cargar las publicaciones anteriores. Toca para reintentar</string>
     <string name="web_comments_unavailable_title">Comentarios no disponibles</string>
     <string name="web_settings_privacy_title">Qué ve Telegram en este modo</string>
-    <string name="web_settings_privacy_body">Tu IP y un User-Agent de navegador de escritorio. Sin cookies, sin cuenta, nada personal tuyo</string>
-    <string name="web_add_paste_clipboard">Pegar del portapapeles: %1$s</string>
+    <string name="web_settings_privacy_body">Tu dirección IP, igual que al abrir la página de un canal en el navegador. Sin cookies, sin cuenta, nada personal tuyo</string>
     <string name="web_add_validating">Verificando…</string>
     <string name="web_add_lookup">Buscar</string>
     <string name="web_add_confirm">Añadir</string>
@@ -87,9 +82,9 @@
     <string name="web_add_invalid">Ingresa @usuario o un enlace t.me/…</string>
     <string name="web_add_not_found">Canal @%1$s no encontrado</string>
     <string name="web_add_private">El canal es privado. Las publicaciones públicas no están disponibles</string>
-    <string name="web_add_parse_failure">No se pudo procesar la respuesta de Telegram</string>
+    <string name="web_add_parse_failure">No se pudo leer la respuesta de Telegram. Inténtalo más tarde</string>
     <string name="web_add_rate_limited">Telegram nos pidió ir más despacio. Inténtalo en %1$d s</string>
-    <string name="web_add_network_error">No se pudo conectar con Telegram. Revisa tu conexión e inténtalo de nuevo. (%1$s)</string>
+    <string name="web_add_network_error">No se pudo conectar con Telegram. Revisa tu conexión e inténtalo de nuevo. Detalles: %1$s</string>
     <!-- %1$s es una cadena con formato previo de t.me (p. ej. "1.5K", "262K", "12 345"),
          no un Int. No se parsea el número, por lo que no puede usarse <plurals>
          con cantidad. Si en el futuro algún punto de llamada pasa un Int, migrar
@@ -156,7 +151,7 @@
     <string name="auth_err_app_misconfigured">Error de configuración de la app. Reinicia Hortay o busca actualizaciones</string>
     <string name="auth_err_token_invalid">Las credenciales no coinciden. Reinicia el inicio de sesión</string>
     <string name="auth_err_generic">Algo salió mal. Inténtalo de nuevo</string>
-    <string name="auth_err_step_failed">No se pudo completar el paso. Inténtalo de nuevo. (%1$s)</string>
+    <string name="auth_err_step_failed">No se pudo completar el paso. Inténtalo de nuevo. Detalles: %1$s</string>
     <string name="auth_err_email_required">Confirma el correo en Telegram oficial y luego vuelve aquí</string>
     <string name="auth_err_phone_unregistered">No hay cuenta de Telegram en este número. Créala en la app oficial</string>
     <string name="auth_err_other_device">Confirma el inicio de sesión en Telegram desde otro dispositivo</string>
@@ -196,8 +191,7 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Inicio</string>
-    <string name="timeline_empty">Aquí está tranquilo. Suscríbete a canales en Telegram y aparecerán en el inicio</string>
-    <string name="timeline_empty_default_helper">Suscríbete a canales en Telegram y aparecerán en el inicio</string>
+    <string name="timeline_empty_default_helper">Únete a canales en Telegram y aparecerán en el inicio</string>
     <string name="timeline_empty_saved_title">Nada guardado aún</string>
     <string name="timeline_empty_saved_helper">Abre el menú ⋯ de una publicación y toca Guardar publicación para verla después</string>
     <string name="timeline_empty_default_title">Aquí está tranquilo</string>
@@ -218,7 +212,6 @@
     <string name="time_days_short">%1$d d</string>
 
     <!-- New posts pill -->
-    <string name="new_posts_overflow">99+ publicaciones nuevas</string>
     <plurals name="new_posts">
         <item quantity="one">%d publicación nueva</item>
         <item quantity="other">%d publicaciones nuevas</item>
@@ -331,7 +324,7 @@
     <string name="comments_open_original">Publicación original en %1$s</string>
     <string name="comments_empty_body">Los nuevos comentarios aparecerán aquí cuando lleguen</string>
     <string name="comments_disabled_title">Comentarios desactivados</string>
-    <string name="comments_disabled_body">Este canal no tiene un grupo de discusión vinculado</string>
+    <string name="comments_disabled_body">Este canal no tiene los comentarios activados</string>
     <string name="comments_unavailable">Discusión no disponible</string>
     <string name="comments_load_failed_title">No se pudieron cargar los comentarios</string>
     <string name="comments_load_failed_body">Comprueba tu conexión e inténtalo de nuevo</string>
@@ -347,17 +340,13 @@
     <string name="channel_media_keep_looking">Seguir buscando</string>
     <string name="channels_loading">Cargando…</string>
     <string name="channels_subscribers">Suscriptores: %1$s</string>
-    <string name="channels_unmute">Activar notificaciones</string>
-    <string name="channels_mute">Silenciar notificaciones</string>
-    <string name="channels_tile_mute">Silenciar</string>
-    <string name="channels_tile_unmute">Activar sonido</string>
     <string name="channels_leave">Salir del canal</string>
     <string name="channels_join">Unirse</string>
     <string name="channels_hide_from_feed">Ocultar del inicio</string>
     <string name="channels_unhide_from_feed">Mostrar en el inicio</string>
     <string name="channels_hide_from_feed_for">Ocultar %1$s del inicio</string>
     <string name="channels_unhide_from_feed_for">Mostrar %1$s en el inicio</string>
-    <string name="channels_feed_menu">Canales del feed</string>
+    <string name="channels_feed_menu">Acciones para todos los canales</string>
     <string name="channels_hide_all">Ocultar todos del feed</string>
     <string name="channels_show_all">Mostrar todos en el feed</string>
     <string name="channels_hide_all_confirm">Todos los canales se ocultarán del feed. Luego desliza los que quieras conservar para recuperarlos.</string>
@@ -370,7 +359,7 @@
         <item quantity="other">%d publicaciones sin leer</item>
     </plurals>
     <string name="channels_empty_title">Sin canales todavía</string>
-    <string name="channels_empty_helper">Suscríbete a canales en Telegram y aparecerán aquí</string>
+    <string name="channels_empty_helper">Únete a canales en Telegram y aparecerán aquí</string>
 
     <!-- Folders -->
     <string name="folder_all">Todo</string>
@@ -383,7 +372,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Por Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Con datos móviles</string>
     <string name="settings_subtitle_auto_download_category_roaming">En roaming</string>
-    <string name="timeline_subtitle_saved">Publicaciones guardadas</string>
     <string name="settings_section_feed">Inicio</string>
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_dynamic_color_title">Colores del fondo de pantalla</string>
@@ -396,7 +384,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Inicio reordenado — las nuevas abajo, como un chat</string>
     <string name="settings_snap_scroll_title">Desplazamiento ajustado</string>
     <string name="settings_snap_scroll_subtitle">Cada deslizamiento se detiene en la siguiente publicación</string>
-    <string name="settings_archive_in_all_title">Archivo en «Todo»</string>
+    <string name="settings_archive_in_all_title">Canales archivados en «Todo»</string>
     <string name="settings_archive_in_all_subtitle">Mostrar también las publicaciones de los canales archivados en «Todo»</string>
     <string name="settings_group_feed_title">Agrupar reenvíos y series</string>
     <string name="settings_group_feed_subtitle">Una tarjeta para una publicación que reenviaron varios canales, y las ráfagas de un canal se pliegan bajo la primera</string>
@@ -436,7 +424,7 @@
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_category_data_title">Datos y almacenamiento</string>
     <string name="settings_category_data_subtitle">Tráfico, almacenamiento, descarga automática</string>
-    <string name="settings_category_privacy_subtitle">Lectura invisible, políticas</string>
+    <string name="settings_category_privacy_subtitle">Estado en línea, políticas</string>
     <string name="settings_category_privacy_subtitle_guest">Visualizaciones, proxy, políticas</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_summary_system">Predeterminado del sistema</string>
@@ -499,7 +487,7 @@
     <!-- Media -->
     <string name="media_video_quality">Calidad de video</string>
     <string name="media_video_speed">Velocidad de reproducción</string>
-    <string name="media_retry">reintentar</string>
+    <string name="media_retry">Reintentar</string>
     <string name="media_load_stalled">descarga detenida</string>
     <string name="spoiler_sensitive_tap">Contenido sensible. Toca para ver</string>
     <string name="web_media_placeholder_photo">[imagen]</string>
@@ -535,7 +523,7 @@
     <string name="err_flood_with_time">Telegram nos pidió ir más despacio. Inténtalo en %1$s</string>
     <string name="err_flood_generic">Telegram nos pidió ir más despacio. Inténtalo más tarde</string>
     <string name="err_unauthorized">Sesión restablecida. Inicia sesión de nuevo</string>
-    <string name="err_forbidden">No se puede %1$s: acción no permitida</string>
+    <string name="err_forbidden">Telegram no permite %1$s</string>
     <string name="err_not_found">No encontrado: %1$s</string>
     <string name="err_server">El servidor de Telegram no está disponible temporalmente. Inténtalo en un minuto</string>
     <string name="err_no_connection">Sin conexión. Verifica el internet e inténtalo de nuevo</string>
@@ -556,11 +544,11 @@
     <string name="op_search">buscar en el canal</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">¿Migrar suscripciones anónimas?</string>
+    <string name="migration_title">¿Pasar a esta cuenta los canales del modo invitado?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Seguiste %1$d canal sin cuenta. ¿Suscribirte con tu cuenta?</item>
-        <item quantity="other">Seguiste %1$d canales sin cuenta. Elige los que quieras suscribir con tu cuenta</item>
-        <item quantity="many">Seguiste %1$d canales sin cuenta. Elige los que quieras suscribir con tu cuenta</item>
+        <item quantity="one">Añadiste %1$d canal en el modo invitado. ¿Unirte a él con tu cuenta?</item>
+        <item quantity="other">Añadiste %1$d canales en el modo invitado. Elige a cuáles unirte con tu cuenta</item>
+        <item quantity="many">Añadiste %1$d canales en el modo invitado. Elige a cuáles unirte con tu cuenta</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Unirte añade el canal a tu Telegram. El administrador te verá como nuevo miembro</string>
     <string name="migration_select_all">Seleccionar todo</string>
@@ -568,7 +556,7 @@
     <!-- Texto honesto: tocar esto cierra definitivamente la propuesta (proposalShown=true en
          MigrationCoordinator). No es "más tarde" — la propuesta no vuelve a aparecer. -->
     <string name="migration_skip">No mostrar de nuevo</string>
-    <string name="migration_confirm">Suscribirse (%1$d)</string>
+    <string name="migration_confirm">Unirse (%1$d)</string>
     <string name="migration_progress_label">%1$d de %2$d</string>
 
     <!-- Avatar / image content descriptions for Talkback. -->
@@ -608,7 +596,7 @@
          Same intent the auth-mode dead-ends use: launch the official Telegram client
          so the user can subscribe to channels there; Hortay picks them up via the
          existing TDLib update stream. -->
-    <string name="empty_action_open_telegram">Abrir Telegram para suscribirse</string>
+    <string name="empty_action_open_telegram">Abrir Telegram para unirte a canales</string>
     <!-- Long-press snackbar surfaced when the user taps a paid-reaction chip (which
          can\'t be voted from Hortay — paid reactions are a Telegram-client surface). -->
     <string name="reactions_paid_explainer">Las reacciones de pago solo pueden enviarse desde Telegram</string>
@@ -639,14 +627,6 @@
     <string name="link_unsupported_group">Los grupos se abren en Telegram</string>
     <string name="link_unsupported_other">Este enlace se abre en Telegram</string>
     <string name="link_not_found">Enlace no encontrado</string>
-    <!-- Surfaced when a `#tag` link/tap arrives without a channel scope —
-         Comments-thread bodies, `tg://search?query=…` URLs, settings text. %1$s
-         is the tag with its leading `#`. -->
-    <string name="link_hashtag_search">La búsqueda por hashtag funciona dentro de un canal por ahora — abre uno para buscar %1$s</string>
-    <!-- Surfaced when a `#tag@channel` entity or a scoped PostBody tap resolves
-         to a known channel. %1$s is the tag with `#`, %2$s is the channel
-         handle with `@`. -->
-    <string name="link_hashtag_search_in_channel">Abre %2$s para buscar %1$s — la búsqueda global por hashtag aún no está disponible</string>
     <!-- Confirmation dialog for an invite link (t.me/+abc...). -->
     <string name="invite_dialog_title">Unirse al canal</string>
     <string name="invite_dialog_unknown_chat">Canal de Telegram</string>
@@ -792,7 +772,7 @@
     <string name="archive_row_kind_deleted">Eliminada</string>
     <string name="archive_scope_comments">Comentarios</string>
     <string name="archive_scope_posts">Publicaciones</string>
-    <string name="archive_screen_title">Archivo</string>
+    <string name="archive_screen_title">Archivo de publicaciones</string>
     <string name="archive_search_placeholder">Buscar en el archivo</string>
     <string name="post_deleted_badge">eliminada</string>
     <plurals name="post_edited_chip_count">
@@ -833,9 +813,9 @@
     <string name="discover_add_channel">Buscar canales</string>
     <string name="discover_search_hint">Buscar canales</string>
     <string name="discover_no_results">No se encontraron canales</string>
-    <string name="discover_subscribe">Suscribirse</string>
-    <string name="discover_subscribed">Suscrito</string>
-    <string name="discover_subscribing">Suscribiendo…</string>
+    <string name="discover_subscribe">Unirse</string>
+    <string name="discover_subscribed">Te uniste</string>
+    <string name="discover_subscribing">Uniéndote…</string>
     <string name="discover_recommended_title">Recomendados por tus canales</string>
     <string name="discover_recommended_finding">Buscando canales como los tuyos…</string>
     <string name="discover_recommended_by_one">Recomendado por %1$s</string>
@@ -924,7 +904,7 @@
     <string name="op_search_all">buscar en tus canales</string>
     <string name="post_summarize">Resumir</string>
     <string name="post_summary_title">Resumen</string>
-    <string name="media_download">descargar</string>
+    <string name="media_download">Descargar</string>
     <string name="onboarding_got_it">Entendido</string>
     <string name="onboarding_feed_order_title">¿Cómo prefieres leer?</string>
     <string name="onboarding_feed_order_newest_desc">Como un feed de noticias</string>
@@ -1107,9 +1087,9 @@
     <string name="channel_import_nothing_found">No se encontraron enlaces de canales</string>
     <string name="channel_import_nothing_shared">El texto compartido no tiene enlaces de canales</string>
     <string name="channel_import_read_failed">No se pudo leer el archivo</string>
-    <string name="channel_import_account_note">Te unes a un canal por segundo, así que una lista larga tarda un rato. Los administradores de los canales te verán como un nuevo suscriptor.</string>
-    <string name="channel_import_nothing_new">Ya sigues todos estos canales</string>
-    <string name="channel_import_already_following">Ya lo sigues</string>
+    <string name="channel_import_account_note">Te unes a un canal por segundo, así que una lista larga tarda un rato. Los administradores de los canales te verán como un nuevo miembro.</string>
+    <string name="channel_import_nothing_new">Ya tienes todos estos canales</string>
+    <string name="channel_import_already_following">Ya añadido</string>
     <string name="channel_import_progress">%1$d de %2$d</string>
     <string name="channel_import_stop">Detener</string>
     <plurals name="channel_import_found_only">
@@ -1125,8 +1105,8 @@
         <item quantity="other">Solo se toman los primeros %d canales</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Seguir %d canal</item>
-        <item quantity="other">Seguir %d canales</item>
+        <item quantity="one">Añadir %d canal</item>
+        <item quantity="other">Añadir %d canales</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">Se añadió %d canal nuevo</item>
@@ -1141,8 +1121,8 @@
         <item quantity="other">Te uniste a %1$d de %2$d canales</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
-        <item quantity="one">Telegram pausó las suscripciones: %1$d de %2$d canal. Importa el resto más tarde</item>
-        <item quantity="other">Telegram pausó las suscripciones: %1$d de %2$d canales. Importa el resto más tarde</item>
+        <item quantity="one">Telegram hizo una pausa: te uniste a %1$d de %2$d canal. Importa el resto más tarde</item>
+        <item quantity="other">Telegram hizo una pausa: te uniste a %1$d de %2$d canales. Importa el resto más tarde</item>
     </plurals>
     <plurals name="channel_export_saved">
         <item quantity="one">Se guardó una lista de %d canal</item>

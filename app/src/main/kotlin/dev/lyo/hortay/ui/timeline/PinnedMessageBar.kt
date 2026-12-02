@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.ui.theme.HortayMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -9,14 +10,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,7 +83,7 @@ internal fun PinnedMessageBar(
     val reducedMotion = rememberReducedMotion()
     val activeAnim = animateFloatAsState(
         targetValue = activeSegment.toFloat(),
-        animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = if (reducedMotion) snap() else HortayMotion.quietSpatial(),
         label = "pinned-rail",
     )
     val title = if (total > 1) {
@@ -104,6 +110,9 @@ internal fun PinnedMessageBar(
             }
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "$openLabel. $title. $body" }
+            // Fill and hairline run edge to edge; the rail and text keep clear of a
+            // landscape navigation bar or display cutout.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

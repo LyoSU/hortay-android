@@ -28,11 +28,8 @@
     <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Kanal</string>
     <string name="web_saved_title">Tersimpan</string>
-    <string name="web_settings_title">Pengaturan</string>
     <string name="web_add_channel">Tambah kanal</string>
     <string name="web_loading">Memuat…</string>
-    <string name="web_empty_posts">Belum ada apa-apa. Periksa langgananmu</string>
-    <string name="web_empty_channels">Belum ada langganan.\nTambah kanal dari tab Feed</string>
     <string name="web_empty_channels_title">Belum ada kanal</string>
     <string name="web_empty_channels_body">Tambah kanal publik dan kiriman-kirimanya akan muncul di feed-mu</string>
     <string name="web_add_mentioned_title">Disebut di kanal-kanalmu</string>
@@ -40,9 +37,8 @@
         <item quantity="other">Disebut %1$d kali di langgananmu</item>
     </plurals>
     <string name="web_empty_saved">Belum ada yang tersimpan</string>
-    <string name="web_welcome_title">Tanpa masuk</string>
     <string name="web_welcome_body">Tambah beberapa kanal publik dan baca tanpa masuk ke Telegram</string>
-    <string name="web_refresh_error">Gagal memperbarui. Periksa koneksimu lalu coba lagi. (%1$s)</string>
+    <string name="web_refresh_error">Gagal memperbarui. Periksa koneksimu lalu coba lagi. Detail: %1$s</string>
     <string name="web_unsubscribe_title">Berhenti berlangganan?</string>
     <string name="web_unsubscribe_body">Kanal @%1$s akan hilang dari feed-mu. Kiriman yang disimpan tetap ada di Tersimpan</string>
     <string name="web_unsubscribe_confirm">Berhenti berlangganan</string>
@@ -57,7 +53,7 @@
     <string name="web_status_private">kanal privat</string>
     <string name="web_status_rate_limited">Telegram meminta kita melambat</string>
     <string name="web_status_error">Gagal memperbarui</string>
-    <string name="web_status_parse_failure">format halaman berubah</string>
+    <string name="web_status_parse_failure">gagal membaca halaman kanal, coba lagi nanti</string>
     <string name="web_status_loading">memperbarui…</string>
     <string name="web_retry_for">Coba lagi untuk %1$s</string>
     <string name="web_settings_subtitle">Tanpa masuk Telegram</string>
@@ -77,8 +73,7 @@
     <string name="web_channel_older_failed">Tidak dapat memuat postingan sebelumnya. Ketuk untuk mencoba lagi</string>
     <string name="web_comments_unavailable_title">Komentar tidak tersedia</string>
     <string name="web_settings_privacy_title">Apa yang dilihat Telegram di mode ini</string>
-    <string name="web_settings_privacy_body">IP dan User-Agent browser desktop. Tanpa cookie, tanpa akun, tanpa data pribadimu</string>
-    <string name="web_add_paste_clipboard">Tempel dari clipboard: %1$s</string>
+    <string name="web_settings_privacy_body">Alamat IP-mu, sama seperti saat membuka halaman kanal di browser. Tanpa cookie, tanpa akun, tanpa data pribadimu</string>
     <string name="web_add_validating">Memvalidasi…</string>
     <string name="web_add_lookup">Cari</string>
     <string name="web_add_confirm">Tambah</string>
@@ -86,9 +81,9 @@
     <string name="web_add_invalid">Masukkan @username atau tautan t.me/…</string>
     <string name="web_add_not_found">Kanal @%1$s tidak ditemukan</string>
     <string name="web_add_private">Kanal privat. Kiriman publik tidak tersedia</string>
-    <string name="web_add_parse_failure">Gagal mengurai respons Telegram</string>
+    <string name="web_add_parse_failure">Gagal membaca balasan Telegram. Coba lagi nanti</string>
     <string name="web_add_rate_limited">Telegram meminta kita melambat. Coba lagi dalam %1$d dtk</string>
-    <string name="web_add_network_error">Tidak bisa terhubung ke Telegram. Periksa koneksimu lalu coba lagi. (%1$s)</string>
+    <string name="web_add_network_error">Tidak bisa terhubung ke Telegram. Periksa koneksimu lalu coba lagi. Detail: %1$s</string>
     <!-- %1$s adalah string yang sudah diformat dari t.me (mis. "1.5K", "262K", "12 345"),
          bukan Int. Kita tidak mem-parse jumlahnya, jadi <plurals> tidak bisa dipakai di sini. -->
     <string name="web_subscribers">Pelanggan: %1$s</string>
@@ -153,7 +148,7 @@
     <string name="auth_err_app_misconfigured">Kesalahan konfigurasi aplikasi. Coba restart Hortay atau periksa pembaruan</string>
     <string name="auth_err_token_invalid">Kredensial tidak cocok. Mulai ulang proses masuk</string>
     <string name="auth_err_generic">Terjadi kesalahan. Coba lagi</string>
-    <string name="auth_err_step_failed">Langkah gagal diselesaikan. Coba lagi. (%1$s)</string>
+    <string name="auth_err_step_failed">Langkah gagal diselesaikan. Coba lagi. Detail: %1$s</string>
     <string name="auth_err_email_required">Konfirmasi email di Telegram resmi, lalu kembali</string>
     <string name="auth_err_phone_unregistered">Nomor ini belum memiliki akun Telegram. Buat akun di aplikasi resmi</string>
     <string name="auth_err_other_device">Konfirmasi masuk via Telegram di perangkat lain</string>
@@ -187,7 +182,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Feed</string>
-    <string name="timeline_empty">Sepi di sini. Ikuti kanal di Telegram dan mereka akan muncul di feed</string>
     <string name="timeline_empty_default_helper">Ikuti kanal di Telegram dan mereka akan muncul di feed</string>
     <string name="timeline_empty_saved_title">Belum ada yang tersimpan</string>
     <string name="timeline_empty_saved_helper">Buka menu ⋯ kiriman dan ketuk Simpan kiriman untuk membacanya nanti</string>
@@ -209,7 +203,6 @@
     <string name="time_days_short">%1$d h</string>
 
     <!-- Pil kiriman baru -->
-    <string name="new_posts_overflow">99+ kiriman baru</string>
     <plurals name="new_posts">
         <item quantity="other">%d kiriman baru</item>
     </plurals>
@@ -310,7 +303,7 @@
     <string name="comments_open_original">Postingan asli di %1$s</string>
     <string name="comments_empty_body">Komentar baru akan muncul di sini saat tiba</string>
     <string name="comments_disabled_title">Komentar dinonaktifkan</string>
-    <string name="comments_disabled_body">Kanal ini tidak memiliki grup diskusi yang terhubung</string>
+    <string name="comments_disabled_body">Kanal ini tidak mengaktifkan komentar</string>
     <string name="comments_unavailable">Diskusi tidak tersedia</string>
     <string name="comments_load_failed_title">Tidak dapat memuat komentar</string>
     <string name="comments_load_failed_body">Periksa koneksi Anda dan coba lagi</string>
@@ -326,17 +319,13 @@
     <string name="channel_media_keep_looking">Terus cari</string>
     <string name="channels_loading">Memuat…</string>
     <string name="channels_subscribers">Pelanggan: %1$s</string>
-    <string name="channels_unmute">Aktifkan notifikasi</string>
-    <string name="channels_mute">Bisukan notifikasi</string>
-    <string name="channels_tile_mute">Bisukan</string>
-    <string name="channels_tile_unmute">Suarakan</string>
     <string name="channels_leave">Keluar dari kanal</string>
     <string name="channels_join">Ikuti</string>
     <string name="channels_hide_from_feed">Sembunyikan dari feed</string>
     <string name="channels_unhide_from_feed">Tampilkan di feed</string>
     <string name="channels_hide_from_feed_for">Sembunyikan %1$s dari feed</string>
     <string name="channels_unhide_from_feed_for">Tampilkan %1$s di feed</string>
-    <string name="channels_feed_menu">Saluran di feed</string>
+    <string name="channels_feed_menu">Tindakan untuk semua kanal</string>
     <string name="channels_hide_all">Sembunyikan semua dari feed</string>
     <string name="channels_show_all">Tampilkan semua di feed</string>
     <string name="channels_hide_all_confirm">Semua saluran akan disembunyikan dari feed. Lalu geser saluran yang ingin dipertahankan untuk mengembalikannya.</string>
@@ -361,7 +350,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Lewat Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Lewat data seluler</string>
     <string name="settings_subtitle_auto_download_category_roaming">Saat roaming</string>
-    <string name="timeline_subtitle_saved">Kiriman yang disimpan</string>
     <string name="settings_section_feed">Feed</string>
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_dynamic_color_title">Warna wallpaper</string>
@@ -374,7 +362,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed diurutkan ulang — terbaru di bawah, seperti obrolan</string>
     <string name="settings_snap_scroll_title">Snap scroll</string>
     <string name="settings_snap_scroll_subtitle">Setiap gesekan berhenti di kiriman berikutnya</string>
-    <string name="settings_archive_in_all_title">Arsip di “Semua”</string>
+    <string name="settings_archive_in_all_title">Kanal yang diarsipkan di “Semua”</string>
     <string name="settings_archive_in_all_subtitle">Tampilkan juga postingan dari kanal yang diarsipkan di feed “Semua”</string>
     <string name="settings_group_feed_title">Kelompokkan teruskan dan seri</string>
     <string name="settings_group_feed_subtitle">Satu kartu untuk postingan yang diteruskan beberapa saluran, dan rentetan postingan saluran dilipat di bawah yang pertama</string>
@@ -412,7 +400,7 @@
     <string name="settings_section_about">Tentang</string>
     <string name="settings_category_data_title">Data dan penyimpanan</string>
     <string name="settings_category_data_subtitle">Lalu lintas, penyimpanan, unduh otomatis</string>
-    <string name="settings_category_privacy_subtitle">Membaca tanpa terlihat, kebijakan</string>
+    <string name="settings_category_privacy_subtitle">Status online, kebijakan</string>
     <string name="settings_category_privacy_subtitle_guest">Tayangan, proxy, kebijakan</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_summary_system">Default sistem</string>
@@ -475,7 +463,7 @@
     <!-- Media -->
     <string name="media_video_quality">Kualitas video</string>
     <string name="media_video_speed">Kecepatan pemutaran</string>
-    <string name="media_retry">coba lagi</string>
+    <string name="media_retry">Coba lagi</string>
     <string name="media_load_stalled">unduhan terhenti</string>
     <string name="spoiler_sensitive_tap">Sensitif. Ketuk untuk melihat</string>
     <string name="web_media_placeholder_photo">[gambar]</string>
@@ -511,7 +499,7 @@
     <string name="err_flood_with_time">Telegram meminta kita melambat. Coba lagi dalam %1$s</string>
     <string name="err_flood_generic">Telegram meminta kita melambat. Coba lagi nanti</string>
     <string name="err_unauthorized">Sesi direset. Masuk kembali</string>
-    <string name="err_forbidden">Tidak bisa %1$s: tindakan dilarang</string>
+    <string name="err_forbidden">Telegram tidak mengizinkan %1$s</string>
     <string name="err_not_found">Tidak ditemukan: %1$s</string>
     <string name="err_server">Server Telegram sementara tidak tersedia. Coba lagi dalam semenit</string>
     <string name="err_no_connection">Tidak ada koneksi. Periksa internet dan coba lagi</string>
@@ -526,17 +514,17 @@
     <string name="op_close_poll">menutup jajak pendapat</string>
     <string name="op_mute">membisukan notifikasi</string>
     <string name="op_unmute">mengaktifkan notifikasi</string>
-    <string name="op_join_channel">bergabung ke kanal</string>
+    <string name="op_join_channel">mengikuti kanal</string>
     <string name="op_leave_channel">keluar dari kanal</string>
     <string name="op_translate">menerjemahkan pesan</string>
     <string name="op_search">mencari di kanal</string>
 
     <!-- Lembar proposal migrasi anonim → terautentikasi -->
-    <string name="migration_title">Migrasikan langganan anonim?</string>
+    <string name="migration_title">Pindahkan kanal dari mode tamu ke akun ini?</string>
     <plurals name="migration_subtitle">
-        <item quantity="other">Kamu mengikuti %1$d kanal tanpa masuk. Pilih yang ingin kamu ikuti dengan akunmu</item>
+        <item quantity="other">Kamu menambahkan %1$d kanal di mode tamu. Pilih yang ingin kamu ikuti dengan akunmu</item>
     </plurals>
-    <string name="migration_subtitle_disclaimer">Bergabung menambahkan kanal ke Telegram-mu. Admin akan melihatmu sebagai anggota baru</string>
+    <string name="migration_subtitle_disclaimer">Mengikuti menambahkan kanal ke Telegram-mu. Admin akan melihatmu sebagai anggota baru</string>
     <string name="migration_select_all">Pilih semua</string>
     <string name="migration_deselect_all">Batal semua</string>
     <!-- Teks jujur: mengetuk ini akan menutup lembar secara permanen (proposalShown=true di
@@ -578,7 +566,7 @@
     <!-- CTA utama di layar kosong (TimelineEmptyHero default + kanal kosong).
          Tujuan: membuka Telegram resmi agar pengguna bisa berlangganan kanal;
          Hortay akan menerimanya via stream pembaruan TDLib yang ada. -->
-    <string name="empty_action_open_telegram">Buka Telegram untuk berlangganan</string>
+    <string name="empty_action_open_telegram">Buka Telegram untuk mengikuti kanal</string>
     <!-- Snackbar long-press saat pengguna mengetuk chip reaksi berbayar
          (tidak bisa dipilih dari Hortay — reaksi berbayar khusus di Telegram). -->
     <string name="reactions_paid_explainer">Reaksi berbayar hanya bisa dikirim dari Telegram</string>
@@ -609,17 +597,10 @@
     <string name="link_unsupported_group">Obrolan grup dibuka di Telegram</string>
     <string name="link_unsupported_other">Tautan ini dibuka di Telegram</string>
     <string name="link_not_found">Tautan tidak ditemukan</string>
-    <!-- Ditampilkan saat tautan/ketukan #tag tiba tanpa cakupan kanal. %1$s
-         adalah tag dengan awalan #. -->
-    <string name="link_hashtag_search">Pencarian hashtag berfungsi di dalam kanal — buka salah satu untuk mencari %1$s</string>
-    <!-- Ditampilkan saat entitas #tag@channel atau ketukan PostBody yang memiliki cakupan
-         mengarah ke kanal yang diketahui. %1$s adalah tag dengan #, %2$s adalah
-         handle kanal dengan @. -->
-    <string name="link_hashtag_search_in_channel">Buka %2$s untuk mencari %1$s — pencarian hashtag global belum tersedia</string>
     <!-- Dialog konfirmasi untuk tautan undangan (t.me/+abc...). -->
-    <string name="invite_dialog_title">Bergabung ke kanal</string>
+    <string name="invite_dialog_title">Ikuti kanal</string>
     <string name="invite_dialog_unknown_chat">Kanal Telegram</string>
-    <string name="invite_dialog_join">Gabung</string>
+    <string name="invite_dialog_join">Ikuti</string>
 
     <!-- Pengaturan → bagian Keamanan (kepatuhan CSAE) -->
     <string name="settings_section_safety">Keamanan</string>
@@ -750,7 +731,7 @@
     <string name="archive_row_kind_deleted">Dihapus</string>
     <string name="archive_scope_comments">Komentar</string>
     <string name="archive_scope_posts">Kiriman</string>
-    <string name="archive_screen_title">Arsip</string>
+    <string name="archive_screen_title">Arsip kiriman</string>
     <string name="archive_search_placeholder">Cari di arsip</string>
     <string name="post_deleted_badge">dihapus</string>
     <plurals name="post_edited_chip_count">
@@ -788,9 +769,9 @@
     <string name="discover_add_channel">Temukan kanal</string>
     <string name="discover_search_hint">Cari kanal</string>
     <string name="discover_no_results">Tidak ada kanal ditemukan</string>
-    <string name="discover_subscribe">Langganan</string>
-    <string name="discover_subscribed">Berlangganan</string>
-    <string name="discover_subscribing">Sedang berlangganan…</string>
+    <string name="discover_subscribe">Ikuti</string>
+    <string name="discover_subscribed">Diikuti</string>
+    <string name="discover_subscribing">Mengikuti…</string>
     <string name="discover_recommended_title">Direkomendasikan saluranmu</string>
     <string name="discover_recommended_finding">Mencari saluran yang mirip dengan milikmu…</string>
     <string name="discover_recommended_by_one">Direkomendasikan oleh %1$s</string>
@@ -877,7 +858,7 @@
     <string name="op_search_all">mencari di saluranmu</string>
     <string name="post_summarize">Ringkas</string>
     <string name="post_summary_title">Ringkasan</string>
-    <string name="media_download">unduh</string>
+    <string name="media_download">Unduh</string>
     <string name="onboarding_got_it">Mengerti</string>
     <string name="onboarding_feed_order_title">Bagaimana kamu ingin membaca?</string>
     <string name="onboarding_feed_order_newest_desc">Seperti feed berita</string>
@@ -1050,9 +1031,9 @@
     <string name="channel_import_nothing_found">Tidak ada tautan saluran yang ditemukan</string>
     <string name="channel_import_nothing_shared">Teks yang dibagikan tidak berisi tautan saluran</string>
     <string name="channel_import_read_failed">Gagal membaca file</string>
-    <string name="channel_import_account_note">Saluran diikuti satu per detik, jadi daftar yang panjang butuh waktu. Admin saluran akan melihat Anda sebagai pelanggan baru.</string>
-    <string name="channel_import_nothing_new">Anda sudah mengikuti semua saluran ini</string>
-    <string name="channel_import_already_following">Sudah diikuti</string>
+    <string name="channel_import_account_note">Kanal diikuti satu per detik, jadi daftar yang panjang butuh waktu. Admin kanal akan melihatmu sebagai anggota baru.</string>
+    <string name="channel_import_nothing_new">Semua kanal ini sudah ditambahkan</string>
+    <string name="channel_import_already_following">Sudah ditambahkan</string>
     <string name="channel_import_progress">%1$d dari %2$d</string>
     <string name="channel_import_stop">Hentikan</string>
     <plurals name="channel_import_found_only">
@@ -1065,19 +1046,19 @@
         <item quantity="other">Hanya %d saluran pertama yang diambil</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="other">Ikuti %d saluran</item>
+        <item quantity="other">Tambah %d kanal</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="other">%d saluran baru ditambahkan</item>
     </plurals>
     <plurals name="channel_import_joined">
-        <item quantity="other">Bergabung ke %d saluran</item>
+        <item quantity="other">Mengikuti %d kanal</item>
     </plurals>
     <plurals name="channel_import_joined_partial">
-        <item quantity="other">Bergabung ke %1$d dari %2$d saluran</item>
+        <item quantity="other">Mengikuti %1$d dari %2$d kanal</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
-        <item quantity="other">Telegram menjeda proses bergabung: %1$d dari %2$d saluran. Impor sisanya nanti</item>
+        <item quantity="other">Telegram menjeda proses mengikuti: %1$d dari %2$d kanal. Impor sisanya nanti</item>
     </plurals>
     <plurals name="channel_export_saved">
         <item quantity="other">Daftar %d saluran disimpan</item>

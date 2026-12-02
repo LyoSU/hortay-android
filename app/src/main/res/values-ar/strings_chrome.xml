@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_auth_country_code">رمز الدولة</string>
+    <string name="chrome_connection_flood_wait_a11y">طلب Telegram منّا التمهّل. جارٍ الانتظار…</string>
+    <string name="chrome_clear_media_cache_title">مسح ذاكرة الوسائط المؤقتة؟</string>
+    <string name="chrome_proxy_remove_title">إزالة البروكسي؟</string>
+    <string name="chrome_proxy_remove_body">ستتم إزالة %1$s من قائمة البروكسي.</string>
+    <string name="chrome_lock_screen_details_privacy">أوقفه حتى لا يعرف من يرى شاشتك ما الذي تستمع إليه.</string>
+    <string name="chrome_settings_connection_title">الاتصال والبروكسي</string>
+    <string name="chrome_proxy_web_hold_title">الاتصالات الأخرى متوقفة مؤقتًا حتى تختار بروكسي</string>
+    <string name="chrome_proxy_web_hold_body">هذا البروكسي ينقل تيليجرام فقط، لذا تنتظر معاينات القنوات والصور والتحقق من التحديثات بدلًا من تجاوزه. اختر بروكسي SOCKS5 أو HTTP، أو المس هذا البروكسي لتتصل مباشرة، أو أوقف البروكسي.</string>
+</resources>

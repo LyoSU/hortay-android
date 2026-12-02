@@ -74,6 +74,10 @@ import dev.lyo.hortay.ui.theme.profileOnCoverColor
 import org.drinkless.tdlib.TdApi
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
+import androidx.compose.runtime.LaunchedEffect
+import dev.lyo.hortay.ui.main.LocalTabReselect
+import dev.lyo.hortay.ui.main.NavTab
 import kotlinx.coroutines.launch
 
 /**
@@ -183,6 +187,14 @@ fun SettingsScreen(
     val pop: () -> Unit = {
         if (settingsBackStack.size > 1) settingsBackStack.removeAt(settingsBackStack.lastIndex)
     }
+    // Re-tapping the active Profile tab returns to the Settings root; [SettingsMain] scrolls
+    // itself to the top on the same signal.
+    val reselect = LocalTabReselect.current
+    LaunchedEffect(reselect) {
+        reselect?.events?.filter { it == NavTab.Profile }?.collect {
+            while (settingsBackStack.size > 1) settingsBackStack.removeAt(settingsBackStack.lastIndex)
+        }
+    }
 
     NavDisplay(
         backStack = settingsBackStack,
@@ -216,6 +228,7 @@ fun SettingsScreen(
                     onOpenMutedWords = { settingsBackStack.add(SettingsNavKey.MutedWords) },
                     onOpenDataStorage = { settingsBackStack.add(SettingsNavKey.DataStorage) },
                     onOpenPrivacy = { settingsBackStack.add(SettingsNavKey.Privacy) },
+                    onOpenProxy = proxy?.let { { settingsBackStack.add(SettingsNavKey.Proxy) } },
                     onOpenAbout = { settingsBackStack.add(SettingsNavKey.About) },
                     me = me,
                     userMessages = userMessages,
@@ -320,6 +333,8 @@ private fun SettingsMain(
     onOpenMutedWords: () -> Unit,
     onOpenDataStorage: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    /** Opens the proxy page; null (no proxy support) hides the top-level row. */
+    onOpenProxy: (() -> Unit)?,
     onOpenAbout: () -> Unit,
     me: TdApi.User?,
     userMessages: UserMessageBus?,
@@ -337,6 +352,15 @@ private fun SettingsMain(
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var confirmLogout by remember { mutableStateOf(false) }
+    // Re-tapping the active Profile tab scrolls back to the top and re-expands the large title
+    // (a programmatic scroll never reaches the top bar's nested-scroll connection).
+    val reselect = LocalTabReselect.current
+    LaunchedEffect(reselect, scrollState) {
+        reselect?.events?.filter { it == NavTab.Profile }?.collect {
+            scrollBehavior.state.heightOffset = 0f
+            scrollState.animateScrollTo(0)
+        }
+    }
 
     Scaffold(
         modifier = Modifier
@@ -533,13 +557,14 @@ private fun SettingsMain(
                 }
 
                 // ---- Categories (drill into sub-screens) ------------------------------
-                // Data & storage → (post archive) → Privacy → About.
+                // Data & storage → (post archive) → Privacy → Connection & proxy → About.
                 Spacer(Modifier.height(HortaySpacing.sm))
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     // Index/count computed so the grouped card rounds correctly across the
                     // mode-conditional rows. Data&storage is always present (TDLib stats OR
                     // guest clear-cache); Archive only in TDLib mode.
-                    val total = 3 + if (onNavigateToArchiveSettings != null) 1 else 0
+                    val total = 3 + (if (onNavigateToArchiveSettings != null) 1 else 0) +
+                        (if (onOpenProxy != null) 1 else 0)
                     var i = 0
                     SettingsRow(
                         symbol = "storage",
@@ -575,6 +600,18 @@ private fun SettingsMain(
                         chevron = true, index = i++, count = total,
                         onClick = onOpenPrivacy,
                     )
+                    // Top-level as well as under Privacy → Connection: a reader on a network
+                    // that blocks Telegram looks for "proxy" on the main page, not inside
+                    // Privacy. Same destination either way.
+                    if (onOpenProxy != null) {
+                        SettingsRow(
+                            symbol = "vpn_key",
+                            title = stringResource(R.string.chrome_settings_connection_title),
+                            subtitle = stringResource(R.string.proxy_row_subtitle),
+                            chevron = true, index = i++, count = total,
+                            onClick = onOpenProxy,
+                        )
+                    }
                     SettingsRow(
                         symbol = "info",
                         title = stringResource(R.string.settings_section_about),

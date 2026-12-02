@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels tab, channel info sheet, Add channel sheet: leave confirmation, mute scope, mark read, timed hides. -->
+<resources>
+    <string name="channels_add_paste_clipboard">Вставить из буфера</string>
+    <string name="channels_hidden_until">Скрыт до %1$s</string>
+    <string name="channels_shown_in_feed">Показывается в ленте</string>
+    <string name="channels_mark_read">Отметить прочитанным</string>
+    <string name="channels_tile_mute_telegram">Без звука в Telegram</string>
+    <string name="channels_tile_unmute_telegram">Со звуком в Telegram</string>
+    <string name="channels_mute_telegram">Отключить уведомления в приложениях Telegram</string>
+    <string name="channels_unmute_telegram">Включить уведомления в приложениях Telegram</string>
+    <string name="channels_leave_confirm_title">Покинуть %1$s?</string>
+    <string name="channels_leave_confirm_public">Вернуться можно в любой момент.</string>
+    <string name="channels_leave_confirm_private">Это частный канал: чтобы вернуться, понадобится новая ссылка-приглашение.</string>
+    <string name="channels_leave_action">Покинуть</string>
+    <string name="channels_add_state_added">Добавлено</string>
+    <string name="channels_add_state_adding">Добавляем…</string>
+</resources>

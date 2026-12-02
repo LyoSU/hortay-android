@@ -70,6 +70,15 @@ internal fun TabContentSwitcher(
     canReportPost: (TimelinePost) -> Boolean,
     tdlibMarkAsRead: suspend (List<TimelinePost>) -> Unit,
     onSearchClick: (() -> Unit)? = null,
+    /** Bumped on a re-tap of the active Saved tab: scroll to top, or refresh when already there. */
+    savedTapTrigger: Long = 0L,
+    /**
+     * Bumped when the Channels tab is opened to show the hidden channels; each new value
+     * selects its Hidden filter once (see [ChannelsScreen]'s `hiddenFilterRequest`).
+     */
+    channelsHiddenFilterRequest: Long = 0L,
+    /** Feed tab's "every channel is hidden" empty state → Channels tab, Hidden filter. */
+    onShowHiddenChannels: (() -> Unit)? = null,
 ) {
     val groupFeed by graph.groupFeedState.collectAsStateWithLifecycle()
     val followedUi = remember(graph) { graph.followedChannelsUi() }
@@ -121,6 +130,7 @@ internal fun TabContentSwitcher(
                             bookmarks = graph.bookmarkStore,
                             contentPadding = padding,
                             showOnlyBookmarked = false,
+                            onShowHiddenChannels = onShowHiddenChannels,
                             feedExcludedKeys = mutedSavedKeys,
                             onChannelOpen = { id, scrollTo -> onSafelyOpenChannel(id, scrollTo) },
                             onOpenComments = { post -> onPushComments(post) },
@@ -180,42 +190,55 @@ internal fun TabContentSwitcher(
                     onChannelClick = { chatId ->
                         onPushChannel(chatId, null)
                     },
+                    hiddenFilterRequest = channelsHiddenFilterRequest,
                 )
-                NavTab.Saved -> TimelineScreen(
-                    feed = graph.postsRepository,
-                    tdlibRepo = graph.postsRepository,
-                    channels = graph.channelDirectory,
-                    commentsRepo = graph.commentsRepository,
-                    folders = graph.chatFoldersRepository,
-                    translations = graph.translations,
-                    channelActions = graph.channelActions,
-                    bookmarks = graph.bookmarkStore,
-                    contentPadding = padding,
-                    showOnlyBookmarked = true,
-                    onChannelOpen = { id, scrollTo ->
-                        // Tapping a channel from Saved pushes a Channel entry — Back
-                        // returns the user to Saved instead of always resetting to
-                        // all-feed. Quote-tap on a Saved card lands the new channel
-                        // at the replied-to message (scrollTo != null). Gated through
-                        // [safelyOpenChannel] so a Saved card from a since-converted
-                        // supergroup / private-no-access source doesn't dump the
-                        // user on an empty ChannelScreen.
-                        onSafelyOpenChannel(id, scrollTo)
-                    },
-                    onOpenComments = { post -> onPushComments(post) },
-                    onShowFullPost = onShowFullPost,
-                    homeTapTrigger = 0L,
-                    onBrandTap = {},
-                    startupPhase = graph.startupCoordinator.phase,
-                    onReportClick = onPostReportClick,
-                    canReport = canReportPost,
-                    markAsRead = tdlibMarkAsRead,
-                    feedOrder = feedOrder,
-                    snapScroll = snapScroll,
-                    coveredByOverlay = coveredByOverlay,
-                    archiveRepository = graph.archiveRepository,
-                    archiveMediaResolver = graph.archivedMediaResolver,
-                )
+                NavTab.Saved -> {
+                    val archiveSettings by graph.archiveSettingsState.collectAsStateWithLifecycle()
+                    TimelineScreen(
+                        feed = graph.postsRepository,
+                        tdlibRepo = graph.postsRepository,
+                        channels = graph.channelDirectory,
+                        commentsRepo = graph.commentsRepository,
+                        folders = graph.chatFoldersRepository,
+                        translations = graph.translations,
+                        channelActions = graph.channelActions,
+                        bookmarks = graph.bookmarkStore,
+                        contentPadding = padding,
+                        showOnlyBookmarked = true,
+                        onChannelOpen = { id, scrollTo ->
+                            // Tapping a channel from Saved pushes a Channel entry — Back
+                            // returns the user to Saved instead of always resetting to
+                            // all-feed. Quote-tap on a Saved card lands the new channel
+                            // at the replied-to message (scrollTo != null). Gated through
+                            // [safelyOpenChannel] so a Saved card from a since-converted
+                            // supergroup / private-no-access source doesn't dump the
+                            // user on an empty ChannelScreen.
+                            onSafelyOpenChannel(id, scrollTo)
+                        },
+                        onOpenComments = { post -> onPushComments(post) },
+                        onShowFullPost = onShowFullPost,
+                        // Re-selecting Saved acts like re-selecting Feed (scroll to top, then
+                        // refresh); its own saveable scope keeps the last handled bump.
+                        homeTapTrigger = savedTapTrigger,
+                        onBrandTap = {},
+                        startupPhase = graph.startupCoordinator.phase,
+                        onReportClick = onPostReportClick,
+                        canReport = canReportPost,
+                        markAsRead = tdlibMarkAsRead,
+                        feedOrder = feedOrder,
+                        snapScroll = snapScroll,
+                        coveredByOverlay = coveredByOverlay,
+                        archiveRepository = graph.archiveRepository,
+                        archiveMediaResolver = graph.archivedMediaResolver,
+                        // The archive browser's second entry (the first is Settings → Post
+                        // archive); only while the archive records anything.
+                        onOpenArchive = if (archiveSettings.enabled) {
+                            { graph.backStack.add(dev.lyo.hortay.data.nav.ArchiveKey) }
+                        } else {
+                            null
+                        },
+                    )
+                }
                 NavTab.Profile -> {
                     val me by graph.tdClient.me.collectAsStateWithLifecycle()
                     val archiveSettings by graph.archiveSettingsState.collectAsStateWithLifecycle()

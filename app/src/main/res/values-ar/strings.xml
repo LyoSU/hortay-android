@@ -28,11 +28,8 @@
     <string name="web_feed_title">المنشورات</string>
     <string name="web_channels_title">القنوات</string>
     <string name="web_saved_title">المحفوظات</string>
-    <string name="web_settings_title">الإعدادات</string>
     <string name="web_add_channel">إضافة قناة</string>
     <string name="web_loading">جارٍ التحميل…</string>
-    <string name="web_empty_posts">لا يوجد شيء هنا بعد. تحقق من اشتراكاتك</string>
-    <string name="web_empty_channels">لا توجد اشتراكات بعد.\nأضف قنوات من تبويب المنشورات</string>
     <string name="web_empty_channels_title">لا توجد قنوات بعد</string>
     <string name="web_empty_channels_body">أضف قناة عامة وستظهر منشوراتها في خلاصتك</string>
     <string name="web_add_mentioned_title">مذكورة في قنواتك</string>
@@ -45,9 +42,8 @@
         <item quantity="other">ذُكرت %1$d مرة في اشتراكاتك</item>
     </plurals>
     <string name="web_empty_saved">لا يوجد شيء محفوظ بعد</string>
-    <string name="web_welcome_title">بدون تسجيل دخول</string>
     <string name="web_welcome_body">أضف بعض القنوات العامة واقرأها دون تسجيل الدخول إلى Telegram</string>
-    <string name="web_refresh_error">تعذّر التحديث. تحقّق من اتصالك وحاول مرة أخرى. (%1$s)</string>
+    <string name="web_refresh_error">تعذّر التحديث. تحقّق من اتصالك وحاول مرة أخرى. التفاصيل: %1$s</string>
     <string name="web_unsubscribe_title">إلغاء الاشتراك؟</string>
     <string name="web_unsubscribe_body">ستغادر قناة @%1$s خلاصتك. تبقى المنشورات المُضافة إلى المحفوظات</string>
     <string name="web_unsubscribe_confirm">إلغاء الاشتراك</string>
@@ -62,7 +58,7 @@
     <string name="web_status_private">قناة خاصة</string>
     <string name="web_status_rate_limited">طلب Telegram منّا التمهّل</string>
     <string name="web_status_error">تعذّر التحديث</string>
-    <string name="web_status_parse_failure">تغيّر تنسيق الصفحة</string>
+    <string name="web_status_parse_failure">تعذّرت قراءة صفحة القناة، حاول لاحقًا</string>
     <string name="web_status_loading">يتم التحديث…</string>
     <string name="web_retry_for">إعادة المحاولة لـ %1$s</string>
     <string name="web_settings_subtitle">بدون تسجيل دخول إلى Telegram</string>
@@ -82,8 +78,7 @@
     <string name="web_channel_older_failed">تعذّر تحميل المنشورات السابقة. انقر للمحاولة مرة أخرى</string>
     <string name="web_comments_unavailable_title">التعليقات غير متاحة</string>
     <string name="web_settings_privacy_title">ما يراه Telegram في هذا الوضع</string>
-    <string name="web_settings_privacy_body">عنوان IP الخاص بك وUser-Agent متصفح سطح المكتب. بدون ملفات تعريف ارتباط، ولا حساب، ولا بيانات شخصية</string>
-    <string name="web_add_paste_clipboard">لصق من الحافظة: %1$s</string>
+    <string name="web_settings_privacy_body">عنوان IP الخاص بك، كما عند فتح صفحة قناة في المتصفح. بدون ملفات تعريف ارتباط، ولا حساب، ولا بيانات شخصية</string>
     <string name="web_add_validating">جارٍ التحقق…</string>
     <string name="web_add_lookup">بحث</string>
     <string name="web_add_confirm">إضافة</string>
@@ -91,9 +86,9 @@
     <string name="web_add_invalid">أدخل @username أو رابط t.me/…</string>
     <string name="web_add_not_found">القناة @%1$s غير موجودة</string>
     <string name="web_add_private">القناة خاصة. المنشورات العامة غير متاحة</string>
-    <string name="web_add_parse_failure">تعذّر تحليل رد Telegram</string>
+    <string name="web_add_parse_failure">تعذّرت قراءة رد Telegram. حاول لاحقًا</string>
     <string name="web_add_rate_limited">طلب Telegram منّا التمهّل. أعد المحاولة بعد %1$d ث</string>
-    <string name="web_add_network_error">تعذّر الاتصال بـ Telegram. تحقّق من اتصالك وحاول مرة أخرى. (%1$s)</string>
+    <string name="web_add_network_error">تعذّر الاتصال بـ Telegram. تحقّق من اتصالك وحاول مرة أخرى. التفاصيل: %1$s</string>
     <!-- %1$s سلسلة منسّقة مسبقاً من t.me ("1.5K"، "262K"، "12 345")،
          وليست Int. لا نحلّل العدد، لذا لا يمكن استخدام <plurals> هنا. -->
     <string name="web_subscribers">المشتركون: %1$s</string>
@@ -158,7 +153,7 @@
     <string name="auth_err_app_misconfigured">خطأ في ضبط التطبيق. أعد تشغيل Hortay أو تحقق من التحديثات</string>
     <string name="auth_err_token_invalid">بيانات الاعتماد غير متطابقة. أعد بدء تسجيل الدخول</string>
     <string name="auth_err_generic">حدث خطأ ما. أعد المحاولة</string>
-    <string name="auth_err_step_failed">تعذّر إتمام الخطوة. أعد المحاولة. (%1$s)</string>
+    <string name="auth_err_step_failed">تعذّر إتمام الخطوة. أعد المحاولة. التفاصيل: %1$s</string>
     <string name="auth_err_email_required">أكّد البريد الإلكتروني في Telegram الرسمي، ثم عُد</string>
     <string name="auth_err_phone_unregistered">لا يوجد حساب Telegram بهذا الرقم بعد. أنشئ حساباً في التطبيق الرسمي</string>
     <string name="auth_err_other_device">أكّد تسجيل الدخول عبر Telegram على جهاز آخر</string>
@@ -207,7 +202,6 @@
 
     <!-- الخلاصة الزمنية -->
     <string name="timeline_title">الخلاصة</string>
-    <string name="timeline_empty">هدوء تام هنا. اشترك في قنوات على Telegram وستظهر في الخلاصة</string>
     <string name="timeline_empty_default_helper">اشترك في قنوات على Telegram وستظهر في الخلاصة</string>
     <string name="timeline_empty_saved_title">لا يوجد شيء محفوظ بعد</string>
     <string name="timeline_empty_saved_helper">افتح قائمة ⋯ للمنشور واضغط على «حفظ المنشور» للرجوع إليه لاحقاً</string>
@@ -229,7 +223,6 @@
     <string name="time_days_short">%1$d ي</string>
 
     <!-- زر المنشورات الجديدة -->
-    <string name="new_posts_overflow">99+ منشور جديد</string>
     <plurals name="new_posts">
         <item quantity="zero">لا توجد منشورات جديدة</item>
         <item quantity="one">منشور جديد واحد</item>
@@ -360,7 +353,7 @@
     <string name="comments_open_original">المنشور الأصلي في %1$s</string>
     <string name="comments_empty_body">ستظهر التعليقات الجديدة هنا فور وصولها</string>
     <string name="comments_disabled_title">التعليقات مغلقة</string>
-    <string name="comments_disabled_body">هذه القناة لا تمتلك مجموعة نقاش مرتبطة</string>
+    <string name="comments_disabled_body">لم تفعّل هذه القناة التعليقات</string>
     <string name="comments_unavailable">النقاش غير متاح</string>
     <string name="comments_load_failed_title">تعذّر تحميل التعليقات</string>
     <string name="comments_load_failed_body">تحقّق من اتصالك وحاول مرة أخرى</string>
@@ -376,17 +369,13 @@
     <string name="channel_media_keep_looking">متابعة البحث</string>
     <string name="channels_loading">جارٍ التحميل…</string>
     <string name="channels_subscribers">المشتركون: %1$s</string>
-    <string name="channels_unmute">تفعيل الإشعارات</string>
-    <string name="channels_mute">كتم الإشعارات</string>
-    <string name="channels_tile_mute">كتم</string>
-    <string name="channels_tile_unmute">إلغاء الكتم</string>
     <string name="channels_leave">مغادرة القناة</string>
     <string name="channels_join">اشتراك</string>
     <string name="channels_hide_from_feed">إخفاء من الخلاصة</string>
     <string name="channels_unhide_from_feed">إظهار في الخلاصة</string>
     <string name="channels_hide_from_feed_for">إخفاء %1$s من الخلاصة</string>
     <string name="channels_unhide_from_feed_for">إظهار %1$s في الخلاصة</string>
-    <string name="channels_feed_menu">قنوات الموجز</string>
+    <string name="channels_feed_menu">إجراءات لكل القنوات</string>
     <string name="channels_hide_all">إخفاء الكل من الموجز</string>
     <string name="channels_show_all">إظهار الكل في الموجز</string>
     <string name="channels_hide_all_confirm">ستُخفى جميع القنوات من الموجز. ثم اسحب جانبًا القنوات التي تريد إبقاءها لإعادتها.</string>
@@ -416,7 +405,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">عبر Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">على بيانات الجوال</string>
     <string name="settings_subtitle_auto_download_category_roaming">عند التجوال</string>
-    <string name="timeline_subtitle_saved">المنشورات المحفوظة</string>
     <string name="settings_section_feed">الخلاصة</string>
     <string name="settings_section_appearance">المظهر</string>
     <string name="settings_dynamic_color_title">ألوان الخلفية</string>
@@ -429,7 +417,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">تم إعادة ترتيب الخلاصة — الأحدث في الأسفل كالدردشة</string>
     <string name="settings_snap_scroll_title">التمرير المتقطع</string>
     <string name="settings_snap_scroll_subtitle">كل تمريرة تتوقف عند المنشور التالي</string>
-    <string name="settings_archive_in_all_title">الأرشيف في «الكل»</string>
+    <string name="settings_archive_in_all_title">القنوات المؤرشفة في «الكل»</string>
     <string name="settings_archive_in_all_subtitle">يعرض منشورات القنوات المؤرشفة في موجز «الكل» أيضاً</string>
     <string name="settings_group_feed_title">تجميع إعادات التوجيه والسلاسل</string>
     <string name="settings_group_feed_subtitle">بطاقة واحدة لمنشور أعادت توجيهه عدة قنوات، وتُطوى منشورات القناة المتتالية تحت أولها</string>
@@ -477,7 +465,7 @@
     <string name="settings_section_about">حول التطبيق</string>
     <string name="settings_category_data_title">البيانات والتخزين</string>
     <string name="settings_category_data_subtitle">البيانات، التخزين، التنزيل التلقائي</string>
-    <string name="settings_category_privacy_subtitle">القراءة الخفية، السياسات</string>
+    <string name="settings_category_privacy_subtitle">حالة الاتصال، السياسات</string>
     <string name="settings_category_privacy_subtitle_guest">المشاهدات، البروكسي، السياسات</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_summary_system">افتراضي النظام</string>
@@ -576,7 +564,7 @@
     <string name="err_flood_with_time">طلب Telegram منّا التمهّل. أعد المحاولة بعد %1$s</string>
     <string name="err_flood_generic">طلب Telegram منّا التمهّل. أعد المحاولة لاحقاً</string>
     <string name="err_unauthorized">تمت إعادة ضبط الجلسة. سجّل الدخول مجدداً</string>
-    <string name="err_forbidden">تعذّر %1$s: الإجراء محظور</string>
+    <string name="err_forbidden">لا يسمح Telegram بـ%1$s</string>
     <string name="err_not_found">غير موجود: %1$s</string>
     <string name="err_server">خادم Telegram غير متاح مؤقتاً. أعد المحاولة بعد دقيقة</string>
     <string name="err_no_connection">لا اتصال. تحقق من الإنترنت وأعد المحاولة</string>
@@ -597,14 +585,14 @@
     <string name="op_search">البحث في القناة</string>
 
     <!-- صفحة نقل الاشتراكات المجهولة إلى الحساب الموثّق -->
-    <string name="migration_title">نقل الاشتراكات المجهولة؟</string>
+    <string name="migration_title">نقل قنوات وضع الضيف إلى هذا الحساب؟</string>
     <plurals name="migration_subtitle">
-        <item quantity="zero">لم تتابع أي قناة بدون تسجيل دخول.</item>
-        <item quantity="one">تابعت %1$d قناة بدون تسجيل دخول. هل تريد الاشتراك فيها بحسابك؟</item>
-        <item quantity="two">تابعت %1$d قناتَين بدون تسجيل دخول. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="few">تابعت %1$d قنوات بدون تسجيل دخول. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="many">تابعت %1$d قناة بدون تسجيل دخول. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="other">تابعت %1$d قناة بدون تسجيل دخول. اختر ما تريد الاشتراك فيه بحسابك</item>
+        <item quantity="zero">لم تُضِف أي قناة في وضع الضيف.</item>
+        <item quantity="one">أضفت %1$d قناة في وضع الضيف. هل تريد الاشتراك فيها بحسابك؟</item>
+        <item quantity="two">أضفت %1$d قناتَين في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
+        <item quantity="few">أضفت %1$d قنوات في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
+        <item quantity="many">أضفت %1$d قناة في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
+        <item quantity="other">أضفت %1$d قناة في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">الاشتراك يضيف القناة إلى Telegram الخاص بك. سيراك المسؤول كعضو جديد</string>
     <string name="migration_select_all">تحديد الكل</string>
@@ -651,7 +639,7 @@
     <string name="action_sign_in">تسجيل الدخول</string>
     <!-- دعوة رئيسية تظهر في الحالات الفارغة (TimelineEmptyHero الافتراضي + القنوات الفارغة).
          الهدف: تشغيل تطبيق Telegram الرسمي لاشتراك المستخدم في القنوات؛ يلتقطها Hortay عبر TDLib. -->
-    <string name="empty_action_open_telegram">افتح Telegram للاشتراك</string>
+    <string name="empty_action_open_telegram">افتح Telegram للاشتراك في القنوات</string>
     <!-- شريط إشعارات بالضغط المطوّل عند النقر على تفاعل مدفوع (لا يمكن إرساله من Hortay). -->
     <string name="reactions_paid_explainer">لا يمكن إرسال التفاعلات المدفوعة إلا من Telegram</string>
     <!-- إشعارات تظهر بعد الحفظ / النسخ / المشاركة في العارض بملء الشاشة. -->
@@ -681,14 +669,10 @@
     <string name="link_unsupported_group">مجموعات الدردشة تُفتح في Telegram</string>
     <string name="link_unsupported_other">هذا الرابط يُفتح في Telegram</string>
     <string name="link_not_found">الرابط غير موجود</string>
-    <!-- يظهر حين يصل رابط #وسم أو نقرة بدون نطاق قناة. %1$s هو الوسم مع # -->
-    <string name="link_hashtag_search">بحث الوسوم يعمل داخل القناة فقط — افتح قناة للبحث عن %1$s</string>
-    <!-- يظهر حين يُحلَّل وسم #كلمة@قناة إلى قناة معروفة. %1$s الوسم مع #، %2$s المؤشر مع @ -->
-    <string name="link_hashtag_search_in_channel">افتح %2$s للبحث عن %1$s — البحث بالوسوم العالمي غير متاح بعد</string>
     <!-- حوار تأكيد رابط الدعوة (t.me/+abc...). -->
-    <string name="invite_dialog_title">الانضمام إلى القناة</string>
+    <string name="invite_dialog_title">الاشتراك في القناة</string>
     <string name="invite_dialog_unknown_chat">قناة Telegram</string>
-    <string name="invite_dialog_join">انضمام</string>
+    <string name="invite_dialog_join">اشتراك</string>
 
     <!-- الإعدادات → قسم الأمان (امتثال CSAE) -->
     <string name="settings_section_safety">الأمان</string>
@@ -849,7 +833,7 @@
     <string name="archive_row_kind_deleted">محذوف</string>
     <string name="archive_scope_comments">التعليقات</string>
     <string name="archive_scope_posts">المنشورات</string>
-    <string name="archive_screen_title">الأرشيف</string>
+    <string name="archive_screen_title">أرشيف المنشورات</string>
     <string name="archive_search_placeholder">البحث في الأرشيف</string>
     <string name="post_deleted_badge">محذوف</string>
     <plurals name="post_edited_chip_count">
@@ -1214,9 +1198,9 @@
     <string name="channel_import_nothing_found">لم يُعثر على روابط قنوات</string>
     <string name="channel_import_nothing_shared">لا يحتوي النص المُشارَك على روابط قنوات</string>
     <string name="channel_import_read_failed">تعذّرت قراءة الملف</string>
-    <string name="channel_import_account_note">يتم الانضمام إلى قناة واحدة كل ثانية، لذا تستغرق القائمة الطويلة بعض الوقت. سيراك مشرفو القنوات كمشترك جديد.</string>
-    <string name="channel_import_nothing_new">أنت تتابع كل هذه القنوات بالفعل</string>
-    <string name="channel_import_already_following">تتابعها</string>
+    <string name="channel_import_account_note">يتم الاشتراك في قناة واحدة كل ثانية، لذا تستغرق القائمة الطويلة بعض الوقت. سيراك مشرفو القنوات كمشترك جديد.</string>
+    <string name="channel_import_nothing_new">كل هذه القنوات مضافة بالفعل</string>
+    <string name="channel_import_already_following">مضافة بالفعل</string>
     <string name="channel_import_progress">%1$d من %2$d</string>
     <string name="channel_import_stop">إيقاف</string>
     <plurals name="channel_import_found_only">
@@ -1244,12 +1228,12 @@
         <item quantity="other">تُؤخذ أول %d قناة فقط</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="zero">متابعة %d قناة</item>
-        <item quantity="one">متابعة %d قناة</item>
-        <item quantity="two">متابعة %d قناتين</item>
-        <item quantity="few">متابعة %d قنوات</item>
-        <item quantity="many">متابعة %d قناة</item>
-        <item quantity="other">متابعة %d قناة</item>
+        <item quantity="zero">إضافة %d قناة</item>
+        <item quantity="one">إضافة %d قناة</item>
+        <item quantity="two">إضافة %d قناتين</item>
+        <item quantity="few">إضافة %d قنوات</item>
+        <item quantity="many">إضافة %d قناة</item>
+        <item quantity="other">إضافة %d قناة</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="zero">تمت إضافة %d قناة</item>
@@ -1260,28 +1244,28 @@
         <item quantity="other">تمت إضافة %d قناة</item>
     </plurals>
     <plurals name="channel_import_joined">
-        <item quantity="zero">تم الانضمام إلى %d قناة</item>
-        <item quantity="one">تم الانضمام إلى %d قناة</item>
-        <item quantity="two">تم الانضمام إلى %d قناتين</item>
-        <item quantity="few">تم الانضمام إلى %d قنوات</item>
-        <item quantity="many">تم الانضمام إلى %d قناة</item>
-        <item quantity="other">تم الانضمام إلى %d قناة</item>
+        <item quantity="zero">تم الاشتراك في %d قناة</item>
+        <item quantity="one">تم الاشتراك في %d قناة</item>
+        <item quantity="two">تم الاشتراك في %d قناتين</item>
+        <item quantity="few">تم الاشتراك في %d قنوات</item>
+        <item quantity="many">تم الاشتراك في %d قناة</item>
+        <item quantity="other">تم الاشتراك في %d قناة</item>
     </plurals>
     <plurals name="channel_import_joined_partial">
-        <item quantity="zero">تم الانضمام إلى %1$d من %2$d قناة</item>
-        <item quantity="one">تم الانضمام إلى %1$d من %2$d قناة</item>
-        <item quantity="two">تم الانضمام إلى %1$d من %2$d قناتين</item>
-        <item quantity="few">تم الانضمام إلى %1$d من %2$d قنوات</item>
-        <item quantity="many">تم الانضمام إلى %1$d من %2$d قناة</item>
-        <item quantity="other">تم الانضمام إلى %1$d من %2$d قناة</item>
+        <item quantity="zero">تم الاشتراك في %1$d من %2$d قناة</item>
+        <item quantity="one">تم الاشتراك في %1$d من %2$d قناة</item>
+        <item quantity="two">تم الاشتراك في %1$d من %2$d قناتين</item>
+        <item quantity="few">تم الاشتراك في %1$d من %2$d قنوات</item>
+        <item quantity="many">تم الاشتراك في %1$d من %2$d قناة</item>
+        <item quantity="other">تم الاشتراك في %1$d من %2$d قناة</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
-        <item quantity="zero">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
-        <item quantity="one">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
-        <item quantity="two">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قناتين. استورد الباقي لاحقًا</item>
-        <item quantity="few">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قنوات. استورد الباقي لاحقًا</item>
-        <item quantity="many">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
-        <item quantity="other">أوقف تيليجرام الانضمام مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
+        <item quantity="zero">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
+        <item quantity="one">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
+        <item quantity="two">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قناتين. استورد الباقي لاحقًا</item>
+        <item quantity="few">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قنوات. استورد الباقي لاحقًا</item>
+        <item quantity="many">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
+        <item quantity="other">أوقف تيليجرام الاشتراك مؤقتًا: %1$d من %2$d قناة. استورد الباقي لاحقًا</item>
     </plurals>
     <plurals name="channel_export_saved">
         <item quantity="zero">تم حفظ قائمة من %d قناة</item>

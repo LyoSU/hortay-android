@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.chrisbanes.haze.hazeSource
@@ -75,7 +76,10 @@ import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.main.FloatingNavBar
 import dev.lyo.hortay.ui.main.LinkAwareScaffold
 import dev.lyo.hortay.ui.main.LocalNavBarCollapse
+import dev.lyo.hortay.ui.main.LocalTabReselect
 import dev.lyo.hortay.ui.main.NavTab
+import dev.lyo.hortay.ui.main.TabReselectSignal
+import dev.lyo.hortay.ui.search.rememberSearchOverlayState
 import dev.lyo.hortay.ui.settings.SettingsScreen
 import dev.lyo.hortay.ui.report.GuestReportDelegator
 import dev.lyo.hortay.ui.report.ReportInstructionDialog
@@ -125,7 +129,9 @@ fun WebModeScaffold(graph: AppGraph) {
     // does the same). [addSheetOpen]/[deepLinkPrefill] below stay saveable: they are transient
     // input state (see their KDoc), not navigation.
     var selectedTab by remember { mutableStateOf(NavTab.Feed) }
-    var searchOpen by remember { mutableStateOf(false) }
+    // Cross-channel local search: query, results and scroll hoisted (plain `remember`) so Back
+    // from a result reopens it as it was — see [SearchOverlayState].
+    val searchOverlay = rememberSearchOverlayState()
     // [addSheetOpen] + [deepLinkPrefill] are `rememberSaveable` so a user
     // mid-input in [AddChannelSheet] (typing a handle, reviewing a pasted URL)
     // doesn't lose the sheet and their typed text on rotation — the sheet's
@@ -146,6 +152,10 @@ fun WebModeScaffold(graph: AppGraph) {
     // top). Same mechanism as MainScaffold so the home-tap-to-scroll gesture
     // works identically in both modes.
     var homeTapTrigger by rememberSaveable { mutableStateOf(0L) }
+    // Re-tap on the active Saved tab (same scroll-to-top-then-refresh as Feed); Channels and
+    // Profile hear [tabReselect].
+    var savedTapTrigger by remember { mutableStateOf(0L) }
+    val tabReselect = remember { TabReselectSignal() }
 
     // Navigation 3 back stack on the graph — the SAME instance MainScaffold drives. Root is
     // always [HomeKey] (the tab scaffold renders beneath the NavDisplay); guest detail keys
@@ -165,6 +175,19 @@ fun WebModeScaffold(graph: AppGraph) {
     // needs a root; an empty stack would crash it).
     fun popNav() {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+
+    // A destination opened while the search overlay is up (a result tap, or a followed
+    // channel's link tapped inside a result): close search first — it is a full-screen dialog
+    // and the pushed screen would sit under it — and have Back from that screen reopen it.
+    fun pushOverSearch(key: dev.lyo.hortay.data.nav.AppNavKey) {
+        val fromSearch = searchOverlay.isOpen
+        if (fromSearch) searchOverlay.close()
+        backStack.add(key)
+        if (fromSearch) searchOverlay.armReturn(backStack.size)
+    }
+    LaunchedEffect(searchOverlay, backStack) {
+        snapshotFlow { backStack.size }.collect { searchOverlay.onBackStackSize(it) }
     }
 
     val scope = rememberCoroutineScope()
@@ -212,7 +235,7 @@ fun WebModeScaffold(graph: AppGraph) {
                             .any { it.isSubscribed && it.info.username.equals(link.handle, ignoreCase = true) }
                         if (followed) {
                             val key = WebChannelKey(username = link.handle.lowercase())
-                            if (backStack.lastOrNull() != key) pushWebChannel(link.handle)
+                            if (backStack.lastOrNull() != key) pushOverSearch(key)
                         } else {
                             deepLinkPrefill = link.handle
                             addSheetOpen = true
@@ -249,24 +272,17 @@ fun WebModeScaffold(graph: AppGraph) {
                         }
                     }
                     is DeepLink.HashtagSearch -> {
-                        // Mirrors MainScaffold: scoped snackbar when a channel scope
-                        // was inferred (from `#tag@channel` text-entity suffix or
-                        // PostBody's scoped LocalHashtagTap), generic otherwise.
-                        val msg = if (link.channelHandle != null) {
-                            context.resources.getString(
-                                R.string.link_hashtag_search_in_channel,
-                                link.tag,
-                                "@${link.channelHandle}",
-                            )
-                        } else {
-                            context.resources.getString(R.string.link_hashtag_search, link.tag)
-                        }
-                        snackbarHostState.showSnackbar(msg)
+                        // Mirrors MainScaffold: the local cross-channel search opens
+                        // prefilled with the tag. A channel scope (`#tag@channel` suffix or
+                        // PostBody's scoped LocalHashtagTap) doesn't narrow it — the local
+                        // corpus is small, and the matching channel's posts are in it.
+                        searchOverlay.open(prefill = link.tag)
                     }
                 }
             } catch (t: Throwable) {
                 if (t is kotlin.coroutines.cancellation.CancellationException) throw t
-                android.util.Log.w("WebModeScaffold", "deep-link dispatch failed for $link", t)
+                // Link type only: never log the link itself.
+                android.util.Log.w("WebModeScaffold", "deep-link dispatch failed for ${link::class.simpleName}", t)
             }
         }
     }
@@ -494,6 +510,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                 LocalNavBarCollapse provides navBarCollapse,
                                 dev.lyo.hortay.ui.main.LocalPinnedBottomChrome provides pinnedBottomChrome,
                                 LocalGlassBackdrop provides glassBackdrop,
+                                LocalTabReselect provides tabReselect,
                             ) {
                             Scaffold(
                                 modifier = Modifier.fillMaxSize(),
@@ -516,9 +533,15 @@ fun WebModeScaffold(graph: AppGraph) {
                                             modifier = navBarModifier,
                                             selected = selectedTab,
                                             onSelect = { tab ->
-                                                val reselectingActiveFeed =
-                                                    tab == NavTab.Feed && tab == selectedTab
-                                                if (reselectingActiveFeed) homeTapTrigger = System.nanoTime()
+                                                // Same re-select contract as MainScaffold.
+                                                if (tab == selectedTab) {
+                                                    when (tab) {
+                                                        NavTab.Feed -> homeTapTrigger = System.nanoTime()
+                                                        NavTab.Saved -> savedTapTrigger = System.nanoTime()
+                                                        NavTab.Channels, NavTab.Profile -> Unit
+                                                    }
+                                                    tabReselect.reselect(tab)
+                                                }
                                                 selectedTab = tab
                                             },
                                         )
@@ -616,7 +639,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                         onShowFullPost = onGuestShowFull,
                                                         homeTapTrigger = homeTapTrigger,
                                                         onBrandTap = { homeTapTrigger = System.nanoTime() },
-                                                        onSearchClick = { searchOpen = true },
+                                                        onSearchClick = { searchOverlay.open() },
                                                         onReportClick = onGuestReport,
                                                         canReport = { true },
                                                         markAsRead = webMarkAsRead,
@@ -649,6 +672,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                 onChannelOpen = onFeedChannelOpen,
                                                 onOpenComments = onGuestPostClick,
                                                 onShowFullPost = onGuestShowFull,
+                                                homeTapTrigger = savedTapTrigger,
                                                 onReportClick = onGuestReport,
                                                 canReport = { true },
                                                 markAsRead = webMarkAsRead,
@@ -792,11 +816,24 @@ fun WebModeScaffold(graph: AppGraph) {
         // occupied by the FloatingNavBar — search-as-an-overlay is the canonical
         // Material 3 pattern, and pinning it under nav would make the keyboard
         // collide with results.
-        if (searchOpen) {
+        if (searchOverlay.isOpen) {
             WebSearchScreen(
+                state = searchOverlay,
                 repository = graph.webRepository,
                 bookmarks = graph.bookmarkStore,
-                onDismiss = { searchOpen = false },
+                onDismiss = { searchOverlay.close() },
+                // A result opens the guest post detail (the post with its public comments);
+                // Back from it reopens search. A post with no channel handle has no thread to
+                // read, so it keeps the t.me fallback inside WebSearchScreen.
+                onOpenPost = { post ->
+                    if (post.senderHandle.isNullOrBlank()) {
+                        scope.launch {
+                            dev.lyo.hortay.ui.actions.PostActions.openInTelegram(context, null, post)
+                        }
+                    } else {
+                        pushOverSearch(CommentsKey(anchor = post))
+                    }
+                },
             )
         }
 

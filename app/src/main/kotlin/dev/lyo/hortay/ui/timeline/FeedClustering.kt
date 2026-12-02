@@ -450,4 +450,4 @@ private fun TimelinePost.originalIdentity(): Pair<Long, Long> {
 }
 
 /** Same key as the feed row of this post — see [FeedItem.Post.key]. */
-internal fun TimelinePost.feedKey(): String = FeedItem.Post(this).key
+internal fun TimelinePost.feedKey(): String = feedItemKey(this)

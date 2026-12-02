@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +71,7 @@ import dev.lyo.hortay.ui.text.LocalHashtagTap
 import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.text.rememberRenderableText
 import dev.lyo.hortay.ui.timeline.ExpandableText
+import dev.lyo.hortay.ui.timeline.HideChannelSheet
 import dev.lyo.hortay.ui.timeline.formatSubscribers
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -97,7 +100,7 @@ import java.text.NumberFormat
  * user-profile sheet's hero.
  *
  * Mute / Leave toggles are optimistic: the local state flips first, then the call goes
- * out. Errors fall back to the server state on the next refresh; given how rare a write
+ * out (Leave only after its confirmation dialog). Errors fall back to the server state on the next refresh; given how rare a write
  * failure is for these endpoints, the optimism reads as snappy without misleading the
  * user for long.
  */
@@ -147,11 +150,21 @@ fun ChannelInfoSheet(
     isFollowed: Boolean = false,
     /** A join from this sheet landed — lets the host re-read membership. */
     onMembershipChanged: () -> Unit = {},
+    /**
+     * Marks this channel's posts read (the per-channel form of Channels → Mark all as
+     * read). Null hides the row — pass it only while the channel has unread posts.
+     */
+    onMarkRead: (() -> Unit)? = null,
 ) {
     val sheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var info by remember(chatId) { mutableStateOf<ChannelInfo?>(null) }
+    // "Leave channel" asks first: it acts on the Telegram account, and a private channel
+    // can't be rejoined without a new invite.
+    var leaveConfirmOpen by remember(chatId) { mutableStateOf(false) }
+    // "Hide from feed" asks for how long, with the post menu's choices.
+    var hideChoiceOpen by remember(chatId) { mutableStateOf(false) }
 
     // Live "is this channel hidden from the feed" state. Reads through to the
     // DataStore Flow so toggling from elsewhere (Settings → Hidden Channels)
@@ -206,11 +219,15 @@ fun ChannelInfoSheet(
             val mediaLabel = stringResource(R.string.channels_media)
             val copyLabel = stringResource(R.string.link_action_copy)
             val linkTileLabel = stringResource(R.string.post_action_link_short)
+            // Hortay itself sends no notifications when signed in: this is Telegram's own
+            // mute, which reaches the Telegram apps on the reader's devices, so the labels
+            // say so — the short tile label names Telegram, the row form (also the tile's
+            // accessible name) spells it out.
             val muteTileLabel = stringResource(
-                if (current.isMuted) R.string.channels_tile_unmute else R.string.channels_tile_mute,
+                if (current.isMuted) R.string.channels_tile_unmute_telegram else R.string.channels_tile_mute_telegram,
             )
             val muteRowLabel = stringResource(
-                if (current.isMuted) R.string.channels_unmute else R.string.channels_mute,
+                if (current.isMuted) R.string.channels_unmute_telegram else R.string.channels_mute_telegram,
             )
             val activeTint = MaterialTheme.colorScheme.primary
             val tiles = buildList {
@@ -273,12 +290,24 @@ fun ChannelInfoSheet(
             )
             Spacer(Modifier.height(8.dp))
 
+            if (onMarkRead != null) {
+                ActionRow(
+                    symbol = "check_circle",
+                    label = stringResource(R.string.channels_mark_read),
+                    onClick = {
+                        onMarkRead()
+                        onDismiss()
+                    },
+                )
+            }
             // "Hide from feed" row. Mute silences notifications but the
             // channel still scrolls past in the merged timeline; this toggle
             // hides those posts entirely. Two different user intents, two
             // rows. Kept above the destructive "Leave" row so a tap landing
             // here while reaching for Leave is the less-destructive
             // out-of-bounds.
+            // Hiding offers the post menu's durations (8 h / a day / a week / until shown
+            // again); showing a hidden channel again is one tap, as before.
             if (ignoredChannels != null) {
                 ActionRow(
                     symbol = if (isIgnored) "visibility" else "visibility_off",
@@ -286,7 +315,13 @@ fun ChannelInfoSheet(
                         if (isIgnored) R.string.channels_unhide_from_feed
                         else R.string.channels_hide_from_feed,
                     ),
-                    onClick = { scope.launch { ignoredChannels.toggle(chatId) } },
+                    onClick = {
+                        if (isIgnored) {
+                            scope.launch { ignoredChannels.remove(chatId) }
+                        } else {
+                            hideChoiceOpen = true
+                        }
+                    },
                 )
             }
             // Tint rule: Leave and Report read in the error role — the same rule as the post
@@ -296,14 +331,7 @@ fun ChannelInfoSheet(
                     symbol = "logout",
                     label = stringResource(R.string.channels_leave),
                     tint = MaterialTheme.colorScheme.error,
-                    onClick = {
-                        info = current.copy(isMember = false)
-                        // Optimistic flip; roll back if TDLib rejects the leave (the
-                        // error itself surfaces through UserMessageBus).
-                        scope.launch {
-                            if (!actions.leaveChat(chatId)) info = info?.copy(isMember = true)
-                        }
-                    },
+                    onClick = { leaveConfirmOpen = true },
                 )
             } else {
                 ActionRow(
@@ -360,6 +388,39 @@ fun ChannelInfoSheet(
                     onClick = {
                         onReport()
                         onDismiss()
+                    },
+                )
+            }
+            if (leaveConfirmOpen) {
+                LeaveChannelDialog(
+                    title = current.title,
+                    isPrivate = current.handle.isNullOrBlank(),
+                    onDismiss = { leaveConfirmOpen = false },
+                    onConfirm = {
+                        leaveConfirmOpen = false
+                        info = current.copy(isMember = false)
+                        // Optimistic flip; roll back if TDLib rejects the leave (the
+                        // error itself surfaces through UserMessageBus).
+                        scope.launch {
+                            if (!actions.leaveChat(chatId)) info = info?.copy(isMember = true)
+                        }
+                    },
+                )
+            }
+            if (hideChoiceOpen && ignoredChannels != null) {
+                HideChannelSheet(
+                    channelName = current.title,
+                    onDismiss = { hideChoiceOpen = false },
+                    onPick = { duration ->
+                        hideChoiceOpen = false
+                        scope.launch {
+                            val millis = duration.millis
+                            if (millis == null) {
+                                ignoredChannels.add(chatId)
+                            } else {
+                                ignoredChannels.snooze(chatId, System.currentTimeMillis() + millis)
+                            }
+                        }
                     },
                 )
             }
@@ -572,6 +633,42 @@ private fun ActionRow(
                 style = MaterialTheme.typography.bodyLarge,
                 color = tint,
             )
+        },
+    )
+}
+
+/**
+ * Confirms "Leave channel", in the style of the Channels tab's bulk confirmations. A private
+ * channel ([isPrivate]: no public username) gets the stronger warning — leaving it is only
+ * reversible with a new invite link.
+ */
+@Composable
+private fun LeaveChannelDialog(
+    title: String,
+    isPrivate: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.channels_leave_confirm_title, title)) },
+        text = {
+            Text(
+                stringResource(
+                    if (isPrivate) R.string.channels_leave_confirm_private else R.string.channels_leave_confirm_public,
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.channels_leave_action),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

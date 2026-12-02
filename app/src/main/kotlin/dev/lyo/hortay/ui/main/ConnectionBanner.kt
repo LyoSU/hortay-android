@@ -26,11 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.ConnectionStatus
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import kotlinx.coroutines.delay
 
 /**
@@ -100,7 +105,17 @@ fun ConnectionBanner(
     // misread as an error. Anything longer is where the labelled-wait
     // experience starts to pay off versus an apparent freeze.
     val showFlood = floodSecondsRemaining >= FLOOD_SURFACE_THRESHOLD_SEC
-    val visible = showFlood || status != ConnectionStatus.Ready
+    // Show delay for the connection states. A sub-second Connecting / Updating blip (a
+    // network hand-over, the app coming back to the foreground) used to flash the pill in
+    // and straight out again; only a state that outlasts the grace is worth a surface.
+    // Scaled by the animator duration scale like the app's other grace windows, so with
+    // animations removed it shows at once. FLOOD_WAIT has its own 5 s threshold above.
+    val statusShown = rememberDeferredLoading(
+        pending = status != ConnectionStatus.Ready,
+        key = Unit,
+        graceMs = CONNECTION_SHOW_GRACE_MS,
+    )
+    val visible = showFlood || statusShown
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
@@ -148,6 +163,10 @@ fun ConnectionBanner(
             ConnectionStatus.Ready -> return@AnimatedVisibility
         }
         val shape = CircleShape
+        // Announced politely when it appears or the state changes. The FLOOD_WAIT label
+        // ticks every second, so its announcement is a stable sentence without the count —
+        // otherwise TalkBack would read the pill out once a second.
+        val announcement = if (showFlood) stringResource(R.string.chrome_connection_flood_wait_a11y) else label
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,7 +177,11 @@ fun ConnectionBanner(
                 modifier = Modifier
                     .clip(shape)
                     .background(container, shape)
-                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                    .padding(horizontal = 22.dp, vertical = 12.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = announcement
+                        liveRegion = LiveRegionMode.Polite
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Symbol(
@@ -178,6 +201,9 @@ fun ConnectionBanner(
 }
 
 private const val FLOOD_SURFACE_THRESHOLD_SEC = 5L
+
+/** How long a non-Ready connection state must last before the pill shows (animator-scaled). */
+private const val CONNECTION_SHOW_GRACE_MS = 800L
 
 private data class Quad(
     val symbol: String,

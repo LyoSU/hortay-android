@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,13 @@ import dev.lyo.hortay.data.discover.SuggestedGroup
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
 import kotlinx.coroutines.launch
+
+/**
+ * State text of the action button while its request is in flight, for hosts whose action is
+ * not "join": guest mode adds a channel to a local list, so it announces "Adding…" instead of
+ * the default "Joining…". Null keeps the default.
+ */
+val LocalSubscribeInFlightLabel = compositionLocalOf<String?> { null }
 
 /**
  * Shared building blocks for the "discover / add channels" surfaces in both guest
@@ -357,7 +365,8 @@ private fun SubscribeButton(
     val colorScheme = MaterialTheme.colorScheme
     val stateText = when (resolvedState) {
         SubscribeState.IDLE -> null
-        SubscribeState.IN_FLIGHT -> stringResource(R.string.discover_subscribing)
+        SubscribeState.IN_FLIGHT -> LocalSubscribeInFlightLabel.current
+            ?: stringResource(R.string.discover_subscribing)
         SubscribeState.SUBSCRIBED -> subscribedLabel
     }
 

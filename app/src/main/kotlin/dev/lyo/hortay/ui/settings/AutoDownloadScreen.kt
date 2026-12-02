@@ -195,7 +195,12 @@ private fun AutoDownloadListScreen(
                 size = HortayTopBarSize.Large,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Symbol(name = "arrow_back", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                        Symbol(
+                            name = "arrow_back",
+                            contentDescription = stringResource(R.string.autodownload_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            size = 22.dp,
+                        )
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -346,7 +351,12 @@ private fun AutoDownloadCategoryScreen(
                 size = HortayTopBarSize.Large,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Symbol(name = "arrow_back", tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+                        Symbol(
+                            name = "arrow_back",
+                            contentDescription = stringResource(R.string.autodownload_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            size = 22.dp,
+                        )
                     }
                 },
                 scrollBehavior = scrollBehavior,

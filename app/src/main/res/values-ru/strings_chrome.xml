@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_auth_country_code">Код страны</string>
+    <string name="chrome_connection_flood_wait_a11y">Telegram просит притормозить. Ждём…</string>
+    <string name="chrome_clear_media_cache_title">Очистить кеш медиа?</string>
+    <string name="chrome_proxy_remove_title">Удалить прокси?</string>
+    <string name="chrome_proxy_remove_body">%1$s будет удалён из списка прокси.</string>
+    <string name="chrome_lock_screen_details_privacy">Выключите, чтобы те, кто видит ваш экран, не знали, что вы слушаете.</string>
+    <string name="chrome_settings_connection_title">Соединение и прокси</string>
+    <string name="chrome_proxy_web_hold_title">Остальные соединения приостановлены, пока вы не выберете прокси</string>
+    <string name="chrome_proxy_web_hold_body">Этот прокси передаёт только Telegram, поэтому превью каналов, изображения и проверка обновлений ждут, а не идут в обход него. Выберите прокси SOCKS5 или HTTP, нажмите на этот, чтобы они шли напрямую, или выключите прокси.</string>
+</resources>

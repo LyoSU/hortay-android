@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Wszystkie kanały są ukryte</string>
+    <string name="feed_empty_hidden_helper">Ukryto wszystkie kanały w feedzie. Pokaż je ponownie, aby widzieć tu ich posty.</string>
+    <string name="feed_empty_hidden_action">Pokaż kanały</string>
+    <string name="feed_empty_filtered_title">Wszystko zostało odfiltrowane</string>
+    <string name="feed_empty_filtered_helper">Filtr słów ukrywa wszystkie posty z Twoich kanałów. Możesz go zmienić w Ustawieniach → Feed.</string>
+    <string name="feed_empty_scope_title">Na tej karcie nic nie ma</string>
+    <string name="feed_empty_scope_helper">Żaden kanał z tej karty nie ma postów do pokazania.</string>
+    <string name="feed_empty_scope_action">Pokaż wszystkie kanały</string>
+    <string name="feed_empty_archived_title">Twoje kanały są w archiwum</string>
+    <string name="feed_empty_archived_helper">Wszystkie kanały z postami są w Twoim archiwum Telegrama. Otwórz kartę Archiwum, aby je czytać.</string>
+    <string name="feed_empty_archived_action">Otwórz archiwum</string>
+    <string name="feed_empty_not_loaded_title">Nie udało się wczytać postów</string>
+    <string name="feed_empty_not_loaded_helper">Telegram nie przesłał jeszcze postów z Twoich kanałów. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="feed_empty_retry">Spróbuj ponownie</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Pokaż %d nowy post</item>
+        <item quantity="few">Pokaż %d nowe posty</item>
+        <item quantity="many">Pokaż %d nowych postów</item>
+        <item quantity="other">Pokaż %d nowego posta</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d nieprzeczytany post, przejdź do następnego nieprzeczytanego</item>
+        <item quantity="few">%d nieprzeczytane posty, przejdź do następnego nieprzeczytanego</item>
+        <item quantity="many">%d nieprzeczytanych postów, przejdź do następnego nieprzeczytanego</item>
+        <item quantity="other">%d nieprzeczytanego posta, przejdź do następnego nieprzeczytanego</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Otwórz archiwum postów</string>
+</resources>

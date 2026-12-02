@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -64,6 +67,9 @@ import kotlinx.collections.immutable.persistentSetOf
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
+import dev.lyo.hortay.ui.main.LocalTabReselect
+import dev.lyo.hortay.ui.main.NavTab
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
@@ -106,6 +112,15 @@ fun WebChannelsScreen(
     val others = sections.other
     var otherExpanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    // Re-tapping the active Channels tab scrolls back to the top and re-expands the large
+    // title (a programmatic scroll never reaches the top bar's nested-scroll connection).
+    val reselect = LocalTabReselect.current
+    LaunchedEffect(reselect, listState) {
+        reselect?.events?.filter { it == NavTab.Channels }?.collect {
+            scrollBehavior.state.heightOffset = 0f
+            listState.animateScrollToItem(0)
+        }
+    }
     var pendingUnsubscribe by remember { mutableStateOf<ChannelEntry?>(null) }
 
     Scaffold(
@@ -350,7 +365,16 @@ private fun ChannelRow(
                         }
                     }
                 }
-                IconButton(onClick = onHideToggle) {
+                // The label names the action a tap performs; the state rides along as
+                // the state description, so a screen reader hears both ("Show X in
+                // feed, Hidden from feed") instead of inferring one from the other.
+                val visibilityState = stringResource(
+                    if (isHidden) R.string.channels_hidden_label else R.string.channels_shown_in_feed,
+                )
+                IconButton(
+                    onClick = onHideToggle,
+                    modifier = Modifier.semantics { stateDescription = visibilityState },
+                ) {
                     // Hide-from-feed toggle. Tinted primary when active so the
                     // user can scan a long list and see at a glance which
                     // channels they've muted out of the merged feed.

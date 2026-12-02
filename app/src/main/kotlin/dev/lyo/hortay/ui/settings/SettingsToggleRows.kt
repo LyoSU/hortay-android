@@ -678,8 +678,11 @@ internal fun LockScreenTrackDetailsRow(
             SettingsIconTile(symbol = "lock", active = enabled)
         },
         supportingContent = {
+            // The second sentence says why the switch lives on the Privacy page: on its own
+            // the first one reads like a playback preference.
             Text(
-                text = stringResource(R.string.settings_lock_screen_details_subtitle),
+                text = stringResource(R.string.settings_lock_screen_details_subtitle) + " " +
+                    stringResource(R.string.chrome_lock_screen_details_privacy),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )

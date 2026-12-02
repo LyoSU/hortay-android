@@ -3,6 +3,7 @@
 package dev.lyo.hortay.ui.web
 
 import android.annotation.SuppressLint
+import android.content.ClipDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -27,6 +30,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -42,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -80,9 +85,11 @@ import dev.lyo.hortay.data.web.probeableUsername
 import dev.lyo.hortay.ui.components.rememberExpandedSheetState
 import dev.lyo.hortay.ui.discover.ChannelDiscoverRow
 import dev.lyo.hortay.ui.discover.DiscoverSearchField
+import dev.lyo.hortay.ui.discover.LocalSubscribeInFlightLabel
 import dev.lyo.hortay.ui.discover.SectionHeader
 import dev.lyo.hortay.ui.discover.discoverSuggestions
 import dev.lyo.hortay.ui.discover.rememberHideKeyboardOnDrag
+import dev.lyo.hortay.ui.icons.Symbol
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -161,6 +168,9 @@ fun AddChannelSheet(
     val linkMode = isLinkLike(input)
     val query = if (linkMode) "" else input.trim()
     var lookupState by remember { mutableStateOf<LookupState>(LookupState.Idle) }
+    // A bare username-shaped word found on the clipboard, held for the paste chip. Never
+    // rendered and never looked up until the reader taps the chip.
+    var clipboardCandidate by remember { mutableStateOf<String?>(null) }
 
     // One lookup at a time: a new lookup cancels the previous one, so a slow earlier
     // probe (rate-limit gate, bad network) can't land after a newer one and overwrite
@@ -261,18 +271,18 @@ fun AddChannelSheet(
             }
             return@LaunchedEffect
         }
-        // Auto-paste-and-validate from clipboard: only act when the text parses as a
-        // valid Telegram username, and only when the input is still blank.
-        val pasted = runCatching {
-            clipboard.getClipEntry()
-                ?.clipData?.getItemAt(0)?.text?.toString()
-        }.getOrNull()
-        if (pasted != null && input.isBlank()) {
-            val username = parseUsernameFromInput(pasted)
-            if (username != null) {
-                input = pasted
-                lookup(username)
-            }
+        // Clipboard: auto-paste-and-look-up only an explicit Telegram reference (a t.me /
+        // tg:// link or an @handle). A bare word on the clipboard may be anything — a
+        // password, a name — and looking it up would send it to t.me without a tap, so it
+        // only arms the "Paste from clipboard" chip, which never shows the text.
+        val pasted = readPlainClipboardText(clipboard) ?: return@LaunchedEffect
+        if (!input.isBlank()) return@LaunchedEffect
+        val username = parseUsernameFromInput(pasted) ?: return@LaunchedEffect
+        if (isExplicitTelegramReference(pasted)) {
+            input = pasted
+            lookup(username)
+        } else {
+            clipboardCandidate = pasted.trim()
         }
     }
 
@@ -548,7 +558,10 @@ fun AddChannelSheet(
     // Hoisted out of the LazyColumn body: stringResource() is @Composable and the
     // LazyListScope content lambda is not, so it can't be read inside discoverSuggestions().
     val addLabel = stringResource(R.string.web_add_confirm)
-    val subscribedLabel = stringResource(R.string.discover_subscribed)
+    // Guest mode adds a channel to a local list — nothing is joined on Telegram — so the
+    // button's state text says "Added" / "Adding…", not the signed-in "Joined" / "Joining…".
+    val subscribedLabel = stringResource(R.string.channels_add_state_added)
+    val addingLabel = stringResource(R.string.channels_add_state_adding)
 
     val windowHeightPx = LocalWindowInfo.current.containerSize.height
     val density = LocalDensity.current
@@ -556,219 +569,241 @@ fun AddChannelSheet(
         with(density) { (windowHeightPx * SHEET_HEIGHT_FRACTION).toDp() }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        sheetKeyboard[0] = LocalSoftwareKeyboardController.current
-        // Read inside the sheet's content for the same reason (its own window).
-        val hideKeyboardOnDrag = rememberHideKeyboardOnDrag()
-        LazyColumn(
-            modifier = Modifier
-                .nestedScroll(hideKeyboardOnDrag)
-                .fillMaxWidth()
-                // A fixed height, not a cap: the sheet wraps its content, so a cap let it
-                // shrink with every keystroke that left fewer results and the search
-                // field slid under the finger. Fixed in every state, it stays put; the
-                // results or the empty state fill it or leave space. Also gives the
-                // LazyColumn the finite max constraint the wrap-content Column lacks.
-                .height(sheetContentHeight)
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    CompositionLocalProvider(LocalSubscribeInFlightLabel provides addingLabel) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
         ) {
-            item(key = "title", contentType = "title") {
-                Text(
-                    text = stringResource(R.string.web_add_channel),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            item(key = "lookup", contentType = "lookup") {
-                Column(
-                    modifier = Modifier.padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    // Stadium search-bar idiom (DESIGN_POLISH H2). Typing filters the
-                    // local index as you go; the IME "search" key and the trailing
-                    // Find button run the explicit lookup of an @username or link.
-                    DiscoverSearchField(
-                        value = input,
-                        onValueChange = { new ->
-                            val previous = input
-                            input = new
-                            if (lookupState is LookupState.Error || lookupState is LookupState.Found) {
-                                lookupState = LookupState.Idle
-                            }
-                            // A pasted link resolves at once, as the clipboard auto-paste
-                            // does. Typed one character at a time it waits for Find, so a
-                            // half-typed t.me/du never flashes "not found".
-                            if (new.length - previous.length > 1 && isLinkLike(new)) {
-                                parseUsernameFromInput(new)?.let(::lookup)
-                            }
-                        },
-                        hint = stringResource(R.string.web_add_search_hint),
-                        onSearch = { trySubmit() },
-                        onClear = ::clearInput,
-                        // Only with text to act on: an empty field would show a disabled
-                        // Find that steals the width the hint needs.
-                        trailing = if (input.isBlank()) null else {
-                            {
-                                FindButton(
-                                    onClick = ::trySubmit,
-                                    enabled = lookupState !is LookupState.Loading &&
-                                        (linkMode || parseUsernameFromInput(input) != null),
-                                )
-                            }
-                        },
+            sheetKeyboard[0] = LocalSoftwareKeyboardController.current
+            // Read inside the sheet's content for the same reason (its own window).
+            val hideKeyboardOnDrag = rememberHideKeyboardOnDrag()
+            LazyColumn(
+                modifier = Modifier
+                    .nestedScroll(hideKeyboardOnDrag)
+                    .fillMaxWidth()
+                    // A fixed height, not a cap: the sheet wraps its content, so a cap let it
+                    // shrink with every keystroke that left fewer results and the search
+                    // field slid under the finger. Fixed in every state, it stays put; the
+                    // results or the empty state fill it or leave space. Also gives the
+                    // LazyColumn the finite max constraint the wrap-content Column lacks.
+                    .height(sheetContentHeight)
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "title", contentType = "title") {
+                    Text(
+                        text = stringResource(R.string.web_add_channel),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
-                    when (val state = lookupState) {
-                        LookupState.Idle -> Unit
-                        LookupState.Loading -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LoadingIndicator(modifier = Modifier.size(20.dp))
-                            Text(
-                                text = stringResource(R.string.web_add_validating),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        is LookupState.Found -> ChannelPreviewCard(
-                            channel = state.channel,
-                            onConfirm = { confirmSubscribe(state.channel) },
+                }
+                item(key = "lookup", contentType = "lookup") {
+                    Column(
+                        modifier = Modifier.padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // Stadium search-bar idiom (DESIGN_POLISH H2). Typing filters the
+                        // local index as you go; the IME "search" key and the trailing
+                        // Find button run the explicit lookup of an @username or link.
+                        DiscoverSearchField(
+                            value = input,
+                            onValueChange = { new ->
+                                val previous = input
+                                input = new
+                                if (lookupState is LookupState.Error || lookupState is LookupState.Found) {
+                                    lookupState = LookupState.Idle
+                                }
+                                // A pasted link resolves at once, as the clipboard auto-paste
+                                // does. Typed one character at a time it waits for Find, so a
+                                // half-typed t.me/du never flashes "not found".
+                                if (new.length - previous.length > 1 && isLinkLike(new)) {
+                                    parseUsernameFromInput(new)?.let(::lookup)
+                                }
+                            },
+                            hint = stringResource(R.string.web_add_search_hint),
+                            onSearch = { trySubmit() },
+                            onClear = ::clearInput,
+                            // Only with text to act on: an empty field would show a disabled
+                            // Find that steals the width the hint needs.
+                            trailing = if (input.isBlank()) null else {
+                                {
+                                    FindButton(
+                                        onClick = ::trySubmit,
+                                        enabled = lookupState !is LookupState.Loading &&
+                                            (linkMode || parseUsernameFromInput(input) != null),
+                                    )
+                                }
+                            },
                         )
-                        is LookupState.Error -> Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = state.message,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
+                        val candidate = clipboardCandidate
+                        if (candidate != null && input.isBlank() && lookupState is LookupState.Idle) {
+                            // Fills the field on tap only; the live probe then treats it as
+                            // typed text. The label never shows what the clipboard holds.
+                            AssistChip(
+                                onClick = {
+                                    clipboardCandidate = null
+                                    input = candidate
+                                },
+                                label = { Text(stringResource(R.string.channels_add_paste_clipboard)) },
+                                leadingIcon = {
+                                    Symbol(
+                                        name = "content_copy",
+                                        contentDescription = null,
+                                        size = AssistChipDefaults.IconSize,
+                                    )
+                                },
+                                modifier = Modifier.heightIn(min = 32.dp),
                             )
-                            if (state.isPrivate && onSignIn != null) {
-                                InlineTextButton(
-                                    text = stringResource(R.string.web_add_signin_for_private),
-                                    onClick = { signIn(onSignIn) },
+                        }
+                        when (val state = lookupState) {
+                            LookupState.Idle -> Unit
+                            LookupState.Loading -> Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                LoadingIndicator(modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = stringResource(R.string.web_add_validating),
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
+                            }
+                            is LookupState.Found -> ChannelPreviewCard(
+                                channel = state.channel,
+                                onConfirm = { confirmSubscribe(state.channel) },
+                            )
+                            is LookupState.Error -> Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = state.message,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                if (state.isPrivate && onSignIn != null) {
+                                    InlineTextButton(
+                                        text = stringResource(R.string.web_add_signin_for_private),
+                                        onClick = { signIn(onSignIn) },
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            if (searchActive) {
-                if (resultCount > 0) {
-                    item(key = "search_header", contentType = "discover_header") {
-                        SearchResultsHeader(count = resultCount)
+                if (searchActive) {
+                    if (resultCount > 0) {
+                        item(key = "search_header", contentType = "discover_header") {
+                            SearchResultsHeader(count = resultCount)
+                        }
                     }
-                }
-                if (probeSlot) {
-                    // One key for the loading and the found state, so the slot keeps
-                    // its place while the probe resolves.
-                    item(key = "search_probe", contentType = "search_probe") {
-                        when (val p = probe) {
-                            is ProbeState.Found -> {
-                                val info = p.channel
-                                ChannelDiscoverRow(
-                                    name = info.title.ifBlank { "@${info.username}" },
-                                    handle = "@${info.username}",
-                                    // Raw t.me count, as on the catalog rows.
-                                    subscribers = info.subscribers,
-                                    description = null,
-                                    avatarThumb = null,
-                                    avatarFileId = null,
-                                    avatarUrl = info.avatarUrl,
-                                    actionLabel = addLabel,
-                                    subscribedLabel = subscribedLabel,
-                                    actionEnabled = info.username.lowercase() !in subscribedSet,
-                                    onAction = remember(info) { { addChannel(info.username, info.title) } },
-                                )
+                    if (probeSlot) {
+                        // One key for the loading and the found state, so the slot keeps
+                        // its place while the probe resolves.
+                        item(key = "search_probe", contentType = "search_probe") {
+                            when (val p = probe) {
+                                is ProbeState.Found -> {
+                                    val info = p.channel
+                                    ChannelDiscoverRow(
+                                        name = info.title.ifBlank { "@${info.username}" },
+                                        handle = "@${info.username}",
+                                        // Raw t.me count, as on the catalog rows.
+                                        subscribers = info.subscribers,
+                                        description = null,
+                                        avatarThumb = null,
+                                        avatarFileId = null,
+                                        avatarUrl = info.avatarUrl,
+                                        actionLabel = addLabel,
+                                        subscribedLabel = subscribedLabel,
+                                        actionEnabled = info.username.lowercase() !in subscribedSet,
+                                        onAction = remember(info) { { addChannel(info.username, info.title) } },
+                                    )
+                                }
+                                else -> ProbeLoadingRow(username = probeName.orEmpty())
                             }
-                            else -> ProbeLoadingRow(username = probeName.orEmpty())
+                        }
+                    }
+                    items(
+                        items = hits,
+                        key = { "hit_${it.channel.username}" },
+                        contentType = { "discover_row" },
+                    ) { hit ->
+                        val username = hit.channel.username
+                        SearchHitRow(
+                            hit = hit,
+                            card = hydrated[username],
+                            subscribed = username in subscribedSet,
+                            addLabel = addLabel,
+                            subscribedLabel = subscribedLabel,
+                            onAdd = remember(username) { { addChannel(username, hit.channel.title) } },
+                        )
+                    }
+                    if (showSearchEmpty) {
+                        item(key = "search_empty", contentType = "search_empty") {
+                            SearchEmptyState(
+                                onSignIn = onSignIn?.let { action -> { signIn(action) } },
+                            )
                         }
                     }
                 }
-                items(
-                    items = hits,
-                    key = { "hit_${it.channel.username}" },
-                    contentType = { "discover_row" },
-                ) { hit ->
-                    val username = hit.channel.username
-                    SearchHitRow(
-                        hit = hit,
-                        card = hydrated[username],
-                        subscribed = username in subscribedSet,
+
+                if (!searchActive && mentionedSuggestions.isNotEmpty()) {
+                    item(key = "mentioned_header", contentType = "discover_header") {
+                        SectionHeader(stringResource(R.string.web_add_mentioned_title))
+                    }
+                    items(
+                        items = mentionedSuggestions,
+                        key = { "m_${it.username}" },
+                        contentType = { "discover_row" },
+                    ) { suggestion ->
+                        val username = suggestion.username
+                        LaunchedEffect(username) { hydrateMention(username) }
+                        val card = hydrated[username]
+                        ChannelDiscoverRow(
+                            name = card?.title?.takeIf { it.isNotBlank() } ?: "@$username",
+                            handle = "@$username",
+                            subscribers = card?.subscribersText,
+                            description = pluralStringResource(
+                                R.plurals.web_add_mentioned_count,
+                                suggestion.mentionCount,
+                                suggestion.mentionCount,
+                            ),
+                            avatarThumb = null,
+                            avatarFileId = null,
+                            avatarUrl = card?.avatarUrl,
+                            actionLabel = addLabel,
+                            subscribedLabel = subscribedLabel,
+                            actionEnabled = username !in subscribedSet,
+                            // No title captured: addChannel reads the live card's title itself.
+                            onAction = remember(username) { { addChannel(username, null) } },
+                        )
+                    }
+                }
+
+                if (!searchActive && groups == null) {
+                    item(key = "suggestions_loading", contentType = "suggestions_loading") {
+                        val loadingLabel = stringResource(R.string.web_loading)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp)
+                                .semantics { contentDescription = loadingLabel },
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            LoadingIndicator(modifier = Modifier.size(32.dp))
+                        }
+                    }
+                }
+
+                if (!searchActive) {
+                    discoverSuggestions(
+                        groups = visibleGroups,
+                        hydrated = hydrated,
                         addLabel = addLabel,
                         subscribedLabel = subscribedLabel,
-                        onAdd = remember(username) { { addChannel(username, hit.channel.title) } },
+                        onAdd = { username -> addChannel(username, null) },
                     )
                 }
-                if (showSearchEmpty) {
-                    item(key = "search_empty", contentType = "search_empty") {
-                        SearchEmptyState(
-                            onSignIn = onSignIn?.let { action -> { signIn(action) } },
-                        )
-                    }
-                }
-            }
-
-            if (!searchActive && mentionedSuggestions.isNotEmpty()) {
-                item(key = "mentioned_header", contentType = "discover_header") {
-                    SectionHeader(stringResource(R.string.web_add_mentioned_title))
-                }
-                items(
-                    items = mentionedSuggestions,
-                    key = { "m_${it.username}" },
-                    contentType = { "discover_row" },
-                ) { suggestion ->
-                    val username = suggestion.username
-                    LaunchedEffect(username) { hydrateMention(username) }
-                    val card = hydrated[username]
-                    ChannelDiscoverRow(
-                        name = card?.title?.takeIf { it.isNotBlank() } ?: "@$username",
-                        handle = "@$username",
-                        subscribers = card?.subscribersText,
-                        description = pluralStringResource(
-                            R.plurals.web_add_mentioned_count,
-                            suggestion.mentionCount,
-                            suggestion.mentionCount,
-                        ),
-                        avatarThumb = null,
-                        avatarFileId = null,
-                        avatarUrl = card?.avatarUrl,
-                        actionLabel = addLabel,
-                        subscribedLabel = subscribedLabel,
-                        actionEnabled = username !in subscribedSet,
-                        // No title captured: addChannel reads the live card's title itself.
-                        onAction = remember(username) { { addChannel(username, null) } },
-                    )
-                }
-            }
-
-            if (!searchActive && groups == null) {
-                item(key = "suggestions_loading", contentType = "suggestions_loading") {
-                    val loadingLabel = stringResource(R.string.web_loading)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp)
-                            .semantics { contentDescription = loadingLabel },
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        LoadingIndicator(modifier = Modifier.size(32.dp))
-                    }
-                }
-            }
-
-            if (!searchActive) {
-                discoverSuggestions(
-                    groups = visibleGroups,
-                    hydrated = hydrated,
-                    addLabel = addLabel,
-                    subscribedLabel = subscribedLabel,
-                    onAdd = { username -> addChannel(username, null) },
-                )
             }
         }
     }
@@ -989,6 +1024,40 @@ private fun WebChannelInfo.toCardData() = ChannelCardData(
     subscribersText = subscribers,
     avatarUrl = avatarUrl,
 )
+
+/**
+ * Clipboard text that is safe to inspect: the primary clip's description is read first
+ * (which doesn't touch its content) and the text is read only when the clip is plain text
+ * and not flagged sensitive by the app that copied it — a password manager's copy stays
+ * unread. Null when there is nothing usable or the clipboard can't be read.
+ */
+private fun readPlainClipboardText(clipboard: Clipboard): String? = runCatching {
+    val manager = clipboard.nativeClipboard
+    val description = manager.primaryClipDescription ?: return@runCatching null
+    if (!description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) return@runCatching null
+    if (description.extras?.getBoolean(EXTRA_IS_SENSITIVE) == true) return@runCatching null
+    manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+}.getOrNull()
+
+/**
+ * `ClipDescription.EXTRA_IS_SENSITIVE` (API 33), spelled out so older releases can read the
+ * flag too: apps set it on their copies before that level as well.
+ */
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+/**
+ * Text that names a Telegram channel explicitly — a `t.me/` link (with or without a
+ * scheme), a `tg://` link or an `@handle` — as opposed to a bare word, which may be any
+ * copied text. Only an explicit reference is looked up straight from the clipboard.
+ */
+internal fun isExplicitTelegramReference(text: String): Boolean {
+    val t = text.trim().lowercase()
+    return t.startsWith("@") ||
+        t.startsWith("tg://") ||
+        t.startsWith("t.me/") ||
+        t.startsWith("http://t.me/") ||
+        t.startsWith("https://t.me/")
+}
 
 /** A t.me / tg:// link: resolved by lookup, never searched by name. */
 private fun isLinkLike(input: String): Boolean {

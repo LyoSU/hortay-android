@@ -31,8 +31,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
+import dev.lyo.hortay.data.TimelinePost
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.ui.media.DissolveController
@@ -132,12 +139,7 @@ internal fun TimelineFeedColumn(
             itemsIndexed(
                 items = feedItems,
                 key = { _, item -> item.key },
-                contentType = { _, item ->
-                    when (item) {
-                        is FeedItem.Boundary -> "boundary"
-                        is FeedItem.Post -> "post"
-                    }
-                },
+                contentType = { _, item -> feedRowContentType(item) },
             ) { index, item ->
                 // M4 animateItem is fully RETIRED after two retreats — do not reintroduce.
                 // (1) fade specs: a disappearing row faded out IN PLACE over the re-laid-out
@@ -169,28 +171,17 @@ internal fun TimelineFeedColumn(
                         val highlighted = highlightedPostKey?.let { (cid, mid) ->
                             post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
                         } == true
-                        // Captured ABSOLUTE screen-Y of this card's top, refreshed on every
-                        // (re)layout via onGloballyPositioned. Tapping the post or its "Показати
-                        // більше" opens the full post (comments) hero pinned to this exact Y, so
-                        // the post stays where it sits and the feed behind it dims — works the
-                        // same in both feed orders because it's a real on-screen coordinate, not
-                        // the reverseLayout-flipped LazyListItemInfo.offset. floatArray (not
-                        // State) so the per-frame position writes don't recompose the card.
-                        val topY = remember(item.key) { floatArrayOf(0f) }
+                        // ABSOLUTE screen-Y of this card's top, resolved at tap time (see
+                        // [CardWindowTop]). Tapping the post or its "Показати більше" opens the
+                        // full post (comments) hero pinned to this exact Y, so the post stays
+                        // where it sits and the feed behind it dims — works the same in both feed
+                        // orders because it's a real on-screen coordinate, not the
+                        // reverseLayout-flipped LazyListItemInfo.offset.
+                        val cardTop = remember(item.key) { CardWindowTop() }
                         // Hero-open wiring only when a handler exists (auth feed). In guest mode
                         // onShowFull is null, so "Показати більше" falls back to inline expand and
                         // a tap keeps the screen's own onPostClick (guest sign-in snackbar).
-                        val showFull = remember(post, interactions, topY) {
-                            interactions.onShowFull?.let { hero -> { hero(post, topY[0].toInt()) } }
-                        }
-                        val itemInteractions = remember(post, interactions, topY) {
-                            val hero = interactions.onShowFull
-                            if (hero != null) {
-                                interactions.copy(onPostClick = { hero(post, topY[0].toInt()) })
-                            } else {
-                                interactions
-                            }
-                        }
+                        val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
                         // J1: first-paint stagger — the first STAGGER_COUNT cards fade in
                         // and rise 12 dp, each delayed index × STAGGER_STEP_MS, ONCE per
                         // process. Membership is by first-mount KEY (see [staggerKeys]),
@@ -207,11 +198,11 @@ internal fun TimelineFeedColumn(
                         CompositionLocalProvider(
                             LocalIsCenteredItem provides isCenteredState,
                             LocalIsHighlightedItem provides highlighted,
-                            LocalShowFullPost provides showFull,
+                            LocalShowFullPost provides rowHandlers.showFull,
                         ) {
                             Box(
                                 modifier = staggerModifier
-                                    .onGloballyPositioned { topY[0] = it.positionInWindow().y }
+                                    .then(cardTop.modifier)
                                     .then(
                                         if (dissolve != null) {
                                             Modifier.dissolveSource(dissolve, post.chatId, post.id)
@@ -230,7 +221,7 @@ internal fun TimelineFeedColumn(
                                 }
                                 PostCard(
                                     post = post,
-                                    interactions = itemInteractions,
+                                    interactions = rowHandlers.interactions,
                                     onTapRevisions = onTapRevisions,
                                     annotation = annotations?.byKey?.get(itemKey),
                                     onExpandSeries = onExpandSeries,
@@ -295,3 +286,91 @@ private var hasStaggeredThisProcess = false
  */
 internal val READING_WIDTH_CAP = 640.dp
 
+/**
+ * Lazy-list `contentType` for a feed row: the post's content kind (text, album, video, poll,
+ * ...), not one "post" bucket. Compose reuses a scrolled-off slot only for a row of the same
+ * type, so a single bucket handed a text card's slot to a video or poll card and rebuilt most
+ * of its tree anyway. Shared by the merged feed and [ChannelScreen].
+ */
+internal fun feedRowContentType(item: FeedItem): Any = when (item) {
+    is FeedItem.Boundary -> FeedItem.Boundary::class.java
+    is FeedItem.Post -> item.post.content.javaClass
+}
+
+/**
+ * A card's on-screen top edge, read when the user taps — never per frame. The former
+ * `onGloballyPositioned { positionInWindow() }` recomputed the window position of every
+ * visible row on every scroll frame for a value only a tap reads. [modifier] keeps the
+ * row's [LayoutCoordinates] (a reference write on placement); [topPx] resolves them, and
+ * falls back to the last resolved value once the row has left the layout.
+ */
+@Stable
+internal class CardWindowTop {
+    private var coordinates: LayoutCoordinates? = null
+    private var lastTopPx = 0
+
+    val modifier: Modifier = Modifier.onPlaced { coordinates = it }
+
+    fun topPx(): Int {
+        val c = coordinates
+        if (c != null && c.isAttached) lastTopPx = c.positionInWindow().y.toInt()
+        return lastTopPx
+    }
+}
+
+/** A row's hero-open handlers: the "show full post" action and its [PostInteractions]. */
+@Stable
+internal class RowHandlers(val showFull: (() -> Unit)?, val interactions: PostInteractions)
+
+/**
+ * Per-row handlers that open the full-post hero at the card's position. Keyed on the row's
+ * stable [itemKey], NOT the post instance: every view / reaction / comment-count tick
+ * delivers a new [TimelinePost], and keying on it rebuilt both lambdas and the copied
+ * [PostInteractions] on each tick, which re-keyed everything inside the card that depends
+ * on them. The lambdas read the latest post through [rememberUpdatedState] instead.
+ */
+@Composable
+internal fun rememberRowHandlers(
+    itemKey: Any,
+    post: TimelinePost,
+    interactions: PostInteractions,
+    cardTop: CardWindowTop,
+): RowHandlers {
+    val latestPost = rememberUpdatedState(post)
+    return remember(itemKey, interactions, cardTop) {
+        val hero = interactions.onShowFull
+        if (hero == null) {
+            RowHandlers(showFull = null, interactions = interactions)
+        } else {
+            RowHandlers(
+                showFull = { hero(latestPost.value, cardTop.topPx()) },
+                interactions = interactions.copy(onPostClick = { hero(latestPost.value, cardTop.topPx()) }),
+            )
+        }
+    }
+}
+
+/**
+ * The rows the poster prefetch warms for a settled viewport: the [ahead] rows after
+ * [firstVisible], re-emitted only when those rows really change — a different row, an
+ * album gaining a member, edited content. A view, reaction or comment-count tick
+ * re-delivers the same rows and is dropped here, so it no longer re-issues the same
+ * `ensure()` calls. Read through [rows] so the caller's effect can stay keyed on the
+ * viewport anchor alone.
+ */
+internal fun prefetchWindow(
+    rows: State<List<FeedItem>>,
+    firstVisible: Int,
+    ahead: Int,
+): Flow<List<FeedItem>> = snapshotFlow {
+    val items = rows.value
+    val start = firstVisible + 1
+    if (start > items.lastIndex) {
+        emptyList()
+    } else {
+        items.subList(start, minOf(firstVisible + ahead, items.lastIndex) + 1).toList()
+    }
+}.distinctUntilChanged { old, new -> prefetchIdentity(old) == prefetchIdentity(new) }
+
+private fun prefetchIdentity(window: List<FeedItem>): List<Any> =
+    window.map { row -> row.key to row.posts().map { it.id to it.content } }

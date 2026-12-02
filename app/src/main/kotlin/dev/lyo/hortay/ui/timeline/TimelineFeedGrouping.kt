@@ -200,7 +200,9 @@ sealed interface FeedItem {
      */
     @Immutable
     data class Post(val post: TimelinePost, val chain: PostChain = PostChain.None) : FeedItem {
-        override val key: String get() = feedItemKey(post)
+        // Stored, not computed: the lazy list reads the key of every row on each
+        // measure pass, and building the string each time allocated per row per frame.
+        override val key: String = feedItemKey(post)
     }
 
     @Immutable
@@ -214,7 +216,7 @@ sealed interface FeedItem {
  * so a 1-fragment → full-album rebuild (anchor.id flip) keeps the same row identity;
  * standalones key on `post.id`. See [FeedItem] for the full rationale.
  */
-private fun feedItemKey(post: TimelinePost): String =
+internal fun feedItemKey(post: TimelinePost): String =
     if (post.mediaAlbumId != 0L) "album_${post.chatId}_${post.mediaAlbumId}"
     else "post_${post.chatId}_${post.id}"
 

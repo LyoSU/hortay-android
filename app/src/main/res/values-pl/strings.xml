@@ -28,11 +28,8 @@
     <string name="web_feed_title">Kanał</string>
     <string name="web_channels_title">Kanały</string>
     <string name="web_saved_title">Zapisane</string>
-    <string name="web_settings_title">Ustawienia</string>
     <string name="web_add_channel">Dodaj kanał</string>
     <string name="web_loading">Ładowanie…</string>
-    <string name="web_empty_posts">Tutaj nic nie ma. Sprawdź swoje subskrypcje</string>
-    <string name="web_empty_channels">Brak subskrypcji.\nDodaj kanały z zakładki Kanał</string>
     <string name="web_empty_channels_title">Brak kanałów</string>
     <string name="web_empty_channels_body">Dodaj publiczny kanał, a jego wpisy zaczną pojawiać się w Twoim kanale</string>
     <string name="web_add_mentioned_title">Wspomniane w Twoich kanałach</string>
@@ -43,9 +40,8 @@
         <item quantity="other">Wspomniano %1$d raza w Twoich subskrypcjach</item>
     </plurals>
     <string name="web_empty_saved">Nic jeszcze nie zapisano</string>
-    <string name="web_welcome_title">Bez logowania</string>
     <string name="web_welcome_body">Dodaj kilka publicznych kanałów i czytaj je bez logowania do Telegrama</string>
-    <string name="web_refresh_error">Nie udało się odświeżyć. Sprawdź połączenie i spróbuj ponownie. (%1$s)</string>
+    <string name="web_refresh_error">Nie udało się odświeżyć. Sprawdź połączenie i spróbuj ponownie. Szczegóły: %1$s</string>
     <string name="web_unsubscribe_title">Anulować subskrypcję?</string>
     <string name="web_unsubscribe_body">Kanał @%1$s zniknie z Twojego kanału. Zakładki pozostaną w Zapisanych</string>
     <string name="web_unsubscribe_confirm">Anuluj subskrypcję</string>
@@ -60,7 +56,7 @@
     <string name="web_status_private">prywatny kanał</string>
     <string name="web_status_rate_limited">Telegram poprosił, żeby zwolnić</string>
     <string name="web_status_error">Nie udało się zaktualizować</string>
-    <string name="web_status_parse_failure">format strony się zmienił</string>
+    <string name="web_status_parse_failure">nie udało się odczytać strony kanału, spróbuj później</string>
     <string name="web_status_loading">aktualizowanie…</string>
     <string name="web_retry_for">Ponów dla %1$s</string>
     <string name="web_settings_subtitle">Bez logowania do Telegrama</string>
@@ -80,8 +76,7 @@
     <string name="web_channel_older_failed">Nie udało się wczytać wcześniejszych postów. Stuknij, żeby spróbować ponownie</string>
     <string name="web_comments_unavailable_title">Komentarze niedostępne</string>
     <string name="web_settings_privacy_title">Co Telegram widzi w tym trybie</string>
-    <string name="web_settings_privacy_body">Twój adres IP i User-Agent przeglądarki desktopowej. Żadnych ciasteczek, konta ani danych osobowych</string>
-    <string name="web_add_paste_clipboard">Wklej ze schowka: %1$s</string>
+    <string name="web_settings_privacy_body">Twój adres IP, tak jak przy otwieraniu strony kanału w przeglądarce. Żadnych ciasteczek, konta ani danych osobowych</string>
     <string name="web_add_validating">Sprawdzanie…</string>
     <string name="web_add_lookup">Znajdź</string>
     <string name="web_add_confirm">Dodaj</string>
@@ -89,9 +84,9 @@
     <string name="web_add_invalid">Wpisz @username lub link t.me/…</string>
     <string name="web_add_not_found">Nie znaleziono kanału @%1$s</string>
     <string name="web_add_private">Kanał jest prywatny. Publiczne wpisy są niedostępne</string>
-    <string name="web_add_parse_failure">Nie udało się przetworzyć odpowiedzi Telegrama</string>
+    <string name="web_add_parse_failure">Nie udało się odczytać odpowiedzi Telegrama. Spróbuj później</string>
     <string name="web_add_rate_limited">Telegram poprosił, żeby zwolnić. Spróbuj za %1$d s</string>
-    <string name="web_add_network_error">Nie udało się połączyć z Telegramem. Sprawdź połączenie i spróbuj ponownie. (%1$s)</string>
+    <string name="web_add_network_error">Nie udało się połączyć z Telegramem. Sprawdź połączenie i spróbuj ponownie. Szczegóły: %1$s</string>
     <!-- %1$s to wstępnie sformatowany ciąg z t.me (np. "1.5K", "262K", "12 345"),
          nie Int. Liczba nie jest parsowana, więc nie można tu użyć <plurals>. -->
     <string name="web_subscribers">Subskrybenci: %1$s</string>
@@ -156,7 +151,7 @@
     <string name="auth_err_app_misconfigured">Błąd konfiguracji aplikacji. Uruchom Hortay ponownie lub sprawdź aktualizacje</string>
     <string name="auth_err_token_invalid">Dane nie pasują. Zacznij logowanie od nowa</string>
     <string name="auth_err_generic">Coś poszło nie tak. Spróbuj ponownie</string>
-    <string name="auth_err_step_failed">Nie udało się ukończyć kroku. Spróbuj ponownie. (%1$s)</string>
+    <string name="auth_err_step_failed">Nie udało się ukończyć kroku. Spróbuj ponownie. Szczegóły: %1$s</string>
     <string name="auth_err_email_required">Potwierdź e-mail w oficjalnym Telegramie, a potem wróć</string>
     <string name="auth_err_phone_unregistered">Na tym numerze nie ma jeszcze konta Telegram. Utwórz je w oficjalnej aplikacji</string>
     <string name="auth_err_other_device">Potwierdź logowanie przez Telegrama na innym urządzeniu</string>
@@ -199,8 +194,7 @@
 
     <!-- Oś czasu -->
     <string name="timeline_title">Kanał</string>
-    <string name="timeline_empty">Tu cicho. Zasubskrybuj kanały w Telegramie, a pojawią się w feedzie</string>
-    <string name="timeline_empty_default_helper">Zasubskrybuj kanały w Telegramie, a pojawią się w feedzie</string>
+    <string name="timeline_empty_default_helper">Dołącz do kanałów w Telegramie, a pojawią się w feedzie</string>
     <string name="timeline_empty_saved_title">Nic jeszcze nie zapisano</string>
     <string name="timeline_empty_saved_helper">Otwórz menu ⋯ wpisu i dotknij Zapisz wpis, żeby wrócić do niego później</string>
     <string name="timeline_empty_default_title">Tu cicho</string>
@@ -221,7 +215,6 @@
     <string name="time_days_short">%1$d d</string>
 
     <!-- Przycisk nowych wpisów -->
-    <string name="new_posts_overflow">99+ nowych wpisów</string>
     <plurals name="new_posts">
         <item quantity="one">%d nowy wpis</item>
         <item quantity="few">%d nowe wpisy</item>
@@ -340,7 +333,7 @@
     <string name="comments_open_original">Oryginalny wpis w %1$s</string>
     <string name="comments_empty_body">Nowe komentarze będą pojawiać się tutaj na bieżąco</string>
     <string name="comments_disabled_title">Komentarze są wyłączone</string>
-    <string name="comments_disabled_body">Ten kanał nie ma podłączonej grupy dyskusyjnej</string>
+    <string name="comments_disabled_body">Ten kanał nie ma włączonych komentarzy</string>
     <string name="comments_unavailable">Dyskusja niedostępna</string>
     <string name="comments_load_failed_title">Nie udało się wczytać komentarzy</string>
     <string name="comments_load_failed_body">Sprawdź połączenie i spróbuj ponownie</string>
@@ -356,17 +349,13 @@
     <string name="channel_media_keep_looking">Szukaj dalej</string>
     <string name="channels_loading">Ładowanie…</string>
     <string name="channels_subscribers">Subskrybenci: %1$s</string>
-    <string name="channels_unmute">Włącz powiadomienia</string>
-    <string name="channels_mute">Wycisz powiadomienia</string>
-    <string name="channels_tile_mute">Wycisz</string>
-    <string name="channels_tile_unmute">Odcisz</string>
     <string name="channels_leave">Opuść kanał</string>
     <string name="channels_join">Dołącz</string>
     <string name="channels_hide_from_feed">Ukryj z feedu</string>
     <string name="channels_unhide_from_feed">Pokaż w feedzie</string>
     <string name="channels_hide_from_feed_for">Ukryj %1$s z feedu</string>
     <string name="channels_unhide_from_feed_for">Pokaż %1$s w feedzie</string>
-    <string name="channels_feed_menu">Kanały w feedzie</string>
+    <string name="channels_feed_menu">Działania dla wszystkich kanałów</string>
     <string name="channels_hide_all">Ukryj wszystkie w feedzie</string>
     <string name="channels_show_all">Pokaż wszystkie w feedzie</string>
     <string name="channels_hide_all_confirm">Wszystkie kanały zostaną ukryte w aktualnościach. Potem przesuń w bok te, które chcesz zostawić, aby je przywrócić.</string>
@@ -381,7 +370,7 @@
         <item quantity="other">%d nieprzeczytanego posta</item>
     </plurals>
     <string name="channels_empty_title">Brak kanałów</string>
-    <string name="channels_empty_helper">Zasubskrybuj kanały w Telegramie, a pojawią się tutaj</string>
+    <string name="channels_empty_helper">Dołącz do kanałów w Telegramie, a pojawią się tutaj</string>
 
     <!-- Foldery -->
     <string name="folder_all">Wszystkie</string>
@@ -394,7 +383,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Przez Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Przez dane mobilne</string>
     <string name="settings_subtitle_auto_download_category_roaming">W roamingu</string>
-    <string name="timeline_subtitle_saved">Zapisane wpisy</string>
     <string name="settings_section_feed">Feed</string>
     <string name="settings_section_appearance">Wygląd</string>
     <string name="settings_dynamic_color_title">Kolory tapety</string>
@@ -407,7 +395,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed posortowany — najnowsze na dole, jak w czacie</string>
     <string name="settings_snap_scroll_title">Przewijanie z przeskakiwaniem</string>
     <string name="settings_snap_scroll_subtitle">Każde przesunięcie zatrzymuje się na kolejnym wpisie</string>
-    <string name="settings_archive_in_all_title">Archiwum w feedzie „Wszystkie”</string>
+    <string name="settings_archive_in_all_title">Zarchiwizowane kanały w feedzie „Wszystkie”</string>
     <string name="settings_archive_in_all_subtitle">Pokazuj posty z zarchiwizowanych kanałów także w feedzie „Wszystkie”</string>
     <string name="settings_group_feed_title">Grupuj przekazania i serie</string>
     <string name="settings_group_feed_subtitle">Jedna karta dla posta przekazanego przez kilka kanałów, a seria postów kanału zwija się pod pierwszy</string>
@@ -451,7 +439,7 @@
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_category_data_title">Dane i pamięć</string>
     <string name="settings_category_data_subtitle">Transfer, pamięć, autopobieranie</string>
-    <string name="settings_category_privacy_subtitle">Niewidoczne czytanie, zasady</string>
+    <string name="settings_category_privacy_subtitle">Status online, zasady</string>
     <string name="settings_category_privacy_subtitle_guest">Wyświetlenia, proxy, zasady</string>
     <string name="settings_language">Język</string>
     <string name="settings_language_summary_system">Domyślny systemowy</string>
@@ -514,7 +502,7 @@
     <!-- Media -->
     <string name="media_video_quality">Jakość wideo</string>
     <string name="media_video_speed">Prędkość odtwarzania</string>
-    <string name="media_retry">ponów</string>
+    <string name="media_retry">Ponów</string>
     <string name="media_load_stalled">pobieranie zatrzymane</string>
     <string name="spoiler_sensitive_tap">Wrażliwe treści. Dotknij, żeby zobaczyć</string>
     <string name="web_media_placeholder_photo">[zdjęcie]</string>
@@ -550,7 +538,7 @@
     <string name="err_flood_with_time">Telegram poprosił, żeby zwolnić. Spróbuj za %1$s</string>
     <string name="err_flood_generic">Telegram poprosił, żeby zwolnić. Spróbuj później</string>
     <string name="err_unauthorized">Sesja wygasła. Zaloguj się ponownie</string>
-    <string name="err_forbidden">Nie można %1$s: akcja zabroniona</string>
+    <string name="err_forbidden">Telegram nie pozwala %1$s</string>
     <string name="err_not_found">Nie znaleziono: %1$s</string>
     <string name="err_server">Serwer Telegram jest chwilowo niedostępny. Spróbuj za minutę</string>
     <string name="err_no_connection">Brak połączenia. Sprawdź internet i spróbuj ponownie</string>
@@ -571,12 +559,12 @@
     <string name="op_search">wyszukać w kanale</string>
 
     <!-- Arkusz migracji z trybu anonimowego do uwierzytelnionego -->
-    <string name="migration_title">Przenieść anonimowe subskrypcje?</string>
+    <string name="migration_title">Przenieść kanały z trybu gościa na to konto?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Śledziłeś %1$d kanał bez logowania. Zasubskrybować go swoim kontem?</item>
-        <item quantity="few">Śledziłeś %1$d kanały bez logowania. Wybierz, które subskrybować swoim kontem</item>
-        <item quantity="many">Śledziłeś %1$d kanałów bez logowania. Wybierz, które subskrybować swoim kontem</item>
-        <item quantity="other">Śledziłeś %1$d kanału bez logowania. Wybierz, które subskrybować swoim kontem</item>
+        <item quantity="one">W trybie gościa dodano %1$d kanał. Dołączyć do niego na swoim koncie?</item>
+        <item quantity="few">W trybie gościa dodano %1$d kanały. Wybierz, do których dołączyć na swoim koncie</item>
+        <item quantity="many">W trybie gościa dodano %1$d kanałów. Wybierz, do których dołączyć na swoim koncie</item>
+        <item quantity="other">W trybie gościa dodano %1$d kanału. Wybierz, do których dołączyć na swoim koncie</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Dołączenie dodaje kanał do Twojego Telegrama. Admin zobaczy Cię jako nowego członka</string>
     <string name="migration_select_all">Zaznacz wszystkie</string>
@@ -584,7 +572,7 @@
     <!-- Uczciwy opis: dotknięcie trwale ukrywa propozycję (proposalShown=true w
          MigrationCoordinator). To nie jest „później" — arkusz nie pojawi się ponownie. -->
     <string name="migration_skip">Nie pokazuj ponownie</string>
-    <string name="migration_confirm">Subskrybuj (%1$d)</string>
+    <string name="migration_confirm">Dołącz (%1$d)</string>
     <string name="migration_progress_label">%1$d z %2$d</string>
 
     <!-- Opis dostępności awatara / obrazu dla TalkBack. -->
@@ -622,7 +610,7 @@
     <!-- Główne CTA w pustych stanach (TimelineEmptyHero domyślny + puste zakładki kanałów).
          Ten sam cel co martwe końce trybu auth: otwórz oficjalnego Telegrama,
          żeby tam zasubskrybować kanały; Hortay odbierze je przez strumień TDLib. -->
-    <string name="empty_action_open_telegram">Otwórz Telegrama, żeby subskrybować</string>
+    <string name="empty_action_open_telegram">Otwórz Telegrama, żeby dołączyć do kanałów</string>
     <!-- Snackbar po długim naciśnięciu płatnej reakcji (której nie można dodać z Hortay). -->
     <string name="reactions_paid_explainer">Płatne reakcje można dodawać tylko z Telegrama</string>
     <!-- Powiadomienia wyświetlane przez przeglądarkę pełnoekranową po Zapisz / Kopiuj / Udostępnij. -->
@@ -652,10 +640,6 @@
     <string name="link_unsupported_group">Czaty grupowe otwierają się w Telegramie</string>
     <string name="link_unsupported_other">Ten link otwiera się w Telegramie</string>
     <string name="link_not_found">Nie znaleziono linku</string>
-    <!-- Gdy tap na `#tag` nie ma kontekstu kanału. %1$s to tag z `#`. -->
-    <string name="link_hashtag_search">Wyszukiwanie po hashtagach działa wewnątrz kanału — otwórz dowolny, żeby szukać %1$s</string>
-    <!-- Gdy `#tag@channel` wskazuje na znany kanał. %1$s to tag z `#`, %2$s to uchwyt z `@`. -->
-    <string name="link_hashtag_search_in_channel">Otwórz %2$s, żeby szukać %1$s — globalne wyszukiwanie po hashtagach nie jest jeszcze dostępne</string>
     <!-- Dialog potwierdzenia dołączenia przez link zaproszenia (t.me/+abc...). -->
     <string name="invite_dialog_title">Dołącz do kanału</string>
     <string name="invite_dialog_unknown_chat">Kanał Telegram</string>
@@ -808,7 +792,7 @@
     <string name="archive_row_kind_deleted">Usunięto</string>
     <string name="archive_scope_comments">Komentarze</string>
     <string name="archive_scope_posts">Wpisy</string>
-    <string name="archive_screen_title">Archiwum</string>
+    <string name="archive_screen_title">Archiwum wpisów</string>
     <string name="archive_search_placeholder">Szukaj w archiwum</string>
     <string name="post_deleted_badge">usunięto</string>
     <plurals name="post_edited_chip_count">
@@ -852,9 +836,9 @@
     <string name="discover_add_channel">Znajdź kanały</string>
     <string name="discover_search_hint">Szukaj kanałów</string>
     <string name="discover_no_results">Nie znaleziono kanałów</string>
-    <string name="discover_subscribe">Subskrybuj</string>
-    <string name="discover_subscribed">Subskrybujesz</string>
-    <string name="discover_subscribing">Subskrybowanie…</string>
+    <string name="discover_subscribe">Dołącz</string>
+    <string name="discover_subscribed">Dołączono</string>
+    <string name="discover_subscribing">Dołączanie…</string>
     <string name="discover_recommended_title">Polecane przez Twoje kanały</string>
     <string name="discover_recommended_finding">Szukam kanałów podobnych do Twoich…</string>
     <string name="discover_recommended_by_one">Polecany przez %1$s</string>
@@ -947,7 +931,7 @@
     <string name="op_search_all">szukać w Twoich kanałach</string>
     <string name="post_summarize">Podsumuj</string>
     <string name="post_summary_title">Podsumowanie</string>
-    <string name="media_download">pobierz</string>
+    <string name="media_download">Pobierz</string>
     <string name="onboarding_got_it">Rozumiem</string>
     <string name="onboarding_feed_order_title">Jak wolisz czytać?</string>
     <string name="onboarding_feed_order_newest_desc">Jak w kanale wiadomości</string>
@@ -1147,9 +1131,9 @@
     <string name="channel_import_nothing_found">Nie znaleziono linków do kanałów</string>
     <string name="channel_import_nothing_shared">W udostępnionym tekście nie ma linków do kanałów</string>
     <string name="channel_import_read_failed">Nie udało się odczytać pliku</string>
-    <string name="channel_import_account_note">Kanały są dodawane po jednym na sekundę, więc długa lista zajmie chwilę. Administratorzy kanałów zobaczą cię jako nowego subskrybenta.</string>
-    <string name="channel_import_nothing_new">Subskrybujesz już wszystkie te kanały</string>
-    <string name="channel_import_already_following">Subskrybujesz</string>
+    <string name="channel_import_account_note">Dołączamy do jednego kanału na sekundę, więc długa lista zajmie chwilę. Administratorzy kanałów zobaczą cię jako nowego członka.</string>
+    <string name="channel_import_nothing_new">Masz już wszystkie te kanały</string>
+    <string name="channel_import_already_following">Już dodany</string>
     <string name="channel_import_progress">%1$d z %2$d</string>
     <string name="channel_import_stop">Zatrzymaj</string>
     <plurals name="channel_import_found_only">
@@ -1171,10 +1155,10 @@
         <item quantity="other">Branych jest tylko pierwszych %d kanału</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Subskrybuj %d kanał</item>
-        <item quantity="few">Subskrybuj %d kanały</item>
-        <item quantity="many">Subskrybuj %d kanałów</item>
-        <item quantity="other">Subskrybuj %d kanału</item>
+        <item quantity="one">Dodaj %d kanał</item>
+        <item quantity="few">Dodaj %d kanały</item>
+        <item quantity="many">Dodaj %d kanałów</item>
+        <item quantity="other">Dodaj %d kanału</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">Dodano %d kanał</item>
@@ -1183,22 +1167,22 @@
         <item quantity="other">Dodano %d kanału</item>
     </plurals>
     <plurals name="channel_import_joined">
-        <item quantity="one">Zasubskrybowano %d kanał</item>
-        <item quantity="few">Zasubskrybowano %d kanały</item>
-        <item quantity="many">Zasubskrybowano %d kanałów</item>
-        <item quantity="other">Zasubskrybowano %d kanału</item>
+        <item quantity="one">Dołączono do %d kanału</item>
+        <item quantity="few">Dołączono do %d kanałów</item>
+        <item quantity="many">Dołączono do %d kanałów</item>
+        <item quantity="other">Dołączono do %d kanału</item>
     </plurals>
     <plurals name="channel_import_joined_partial">
-        <item quantity="one">Zasubskrybowano %1$d z %2$d kanału</item>
-        <item quantity="few">Zasubskrybowano %1$d z %2$d kanałów</item>
-        <item quantity="many">Zasubskrybowano %1$d z %2$d kanałów</item>
-        <item quantity="other">Zasubskrybowano %1$d z %2$d kanału</item>
+        <item quantity="one">Dołączono do %1$d z %2$d kanału</item>
+        <item quantity="few">Dołączono do %1$d z %2$d kanałów</item>
+        <item quantity="many">Dołączono do %1$d z %2$d kanałów</item>
+        <item quantity="other">Dołączono do %1$d z %2$d kanału</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
-        <item quantity="one">Telegram wstrzymał subskrypcje: dodano %1$d z %2$d kanału. Resztę zaimportuj później</item>
-        <item quantity="few">Telegram wstrzymał subskrypcje: dodano %1$d z %2$d kanałów. Resztę zaimportuj później</item>
-        <item quantity="many">Telegram wstrzymał subskrypcje: dodano %1$d z %2$d kanałów. Resztę zaimportuj później</item>
-        <item quantity="other">Telegram wstrzymał subskrypcje: dodano %1$d z %2$d kanału. Resztę zaimportuj później</item>
+        <item quantity="one">Telegram wstrzymał dołączanie: dołączono do %1$d z %2$d kanału. Resztę zaimportuj później</item>
+        <item quantity="few">Telegram wstrzymał dołączanie: dołączono do %1$d z %2$d kanałów. Resztę zaimportuj później</item>
+        <item quantity="many">Telegram wstrzymał dołączanie: dołączono do %1$d z %2$d kanałów. Resztę zaimportuj później</item>
+        <item quantity="other">Telegram wstrzymał dołączanie: dołączono do %1$d z %2$d kanału. Resztę zaimportuj później</item>
     </plurals>
     <plurals name="channel_export_saved">
         <item quantity="one">Zapisano listę %d kanału</item>

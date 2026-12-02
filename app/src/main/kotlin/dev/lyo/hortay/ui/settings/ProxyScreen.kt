@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -83,6 +84,10 @@ import kotlinx.coroutines.launch
  * [readingWithoutAccount] (guest mode) marks the proxies that can't carry guest mode's HTTPS —
  * MTProto and HTTP-only, see [dev.lyo.hortay.data.proxy.WebProxyRoute] — so a user in a blocked
  * network isn't left believing t.me goes through a proxy that the app can't use for it.
+ *
+ * In either mode, the row of the proxy an automatic switch left the app's own HTTPS held on
+ * ([ProxyRepository.webHoldProxyId]) says that those connections are paused and how to resume
+ * them, instead of the "not used" note: any choice on this page releases the hold.
  */
 @Composable
 internal fun ProxyScreen(
@@ -92,9 +97,13 @@ internal fun ProxyScreen(
     readingWithoutAccount: Boolean = false,
 ) {
     val state by repo.state.collectAsStateWithLifecycle()
+    val webHoldProxyId by repo.webHoldProxyId.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var showAdd by remember { mutableStateOf(false) }
+    // Removal asks first: the trash button sits next to Test, and a removed server's
+    // details (secret included) can't be brought back without the original link.
+    var pendingRemove by remember { mutableStateOf<ProxyUi?>(null) }
     val active = state.entries.firstOrNull { it.isEnabled }
 
     Scaffold(
@@ -208,19 +217,42 @@ internal fun ProxyScreen(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     state.entries.forEachIndexed { index, entry ->
+                        val webHeld = entry.isEnabled && entry.id == webHoldProxyId
                         ProxyRow(
                             entry = entry,
                             index = index,
                             count = state.entries.size,
                             notUsedForGuest = readingWithoutAccount && !entry.kind.carriesWebTraffic(),
+                            webHeld = webHeld,
                             onActivate = { scope.launch { repo.enable(entry.id) } },
                             onTest = { scope.launch { repo.ping(entry.id) } },
-                            onRemove = { scope.launch { repo.remove(entry.id) } },
+                            onRemove = { pendingRemove = entry },
                         )
                     }
                 }
             }
         }
+    }
+
+    pendingRemove?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRemove = null
+                    scope.launch { repo.remove(entry.id) }
+                }) {
+                    Text(stringResource(R.string.proxy_remove), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.chrome_proxy_remove_title)) },
+            text = { Text(stringResource(R.string.chrome_proxy_remove_body, "${entry.server}:${entry.port}")) },
+        )
     }
 
     if (showAdd) {
@@ -266,6 +298,8 @@ private fun ProxyRow(
     index: Int,
     count: Int,
     notUsedForGuest: Boolean,
+    /** The app's own HTTPS is paused on this proxy (see [ProxyScreen]); replaces [notUsedForGuest]. */
+    webHeld: Boolean,
     onActivate: () -> Unit,
     onTest: () -> Unit,
     onRemove: () -> Unit,
@@ -297,7 +331,9 @@ private fun ProxyRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (notUsedForGuest) {
+                if (webHeld) {
+                    WebHoldNote(Modifier.padding(top = 8.dp))
+                } else if (notUsedForGuest) {
                     Text(
                         text = stringResource(R.string.proxy_not_used_for_guest),
                         style = MaterialTheme.typography.bodySmall,
@@ -351,6 +387,37 @@ private fun ProxyRow(
             }
         },
     )
+}
+
+/**
+ * The held proxy's state and its way out, on the caution container pair (≥ 7:1 text contrast
+ * on its own tint, unlike the bare caution tone).
+ */
+@Composable
+private fun WebHoldNote(modifier: Modifier = Modifier) {
+    val status = LocalHortayStatusColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .background(status.cautionContainer)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Symbol(name = "warning", size = 18.dp, tint = status.onCautionContainer)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.chrome_proxy_web_hold_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = status.onCautionContainer,
+            )
+            Text(
+                text = stringResource(R.string.chrome_proxy_web_hold_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = status.onCautionContainer,
+            )
+        }
+    }
 }
 
 @Composable

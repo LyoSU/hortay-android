@@ -28,11 +28,8 @@
     <string name="web_feed_title">Лента</string>
     <string name="web_channels_title">Каналы</string>
     <string name="web_saved_title">Сохранённое</string>
-    <string name="web_settings_title">Настройки</string>
     <string name="web_add_channel">Добавить канал</string>
     <string name="web_loading">Загружаем…</string>
-    <string name="web_empty_posts">Здесь пока пусто. Проверьте подписки</string>
-    <string name="web_empty_channels">Подписок пока нет.\nДобавьте каналы на вкладке Лента</string>
     <string name="web_empty_channels_title">Здесь пока пусто</string>
     <string name="web_empty_channels_body">Добавьте публичный канал, и его посты начнут появляться в ленте</string>
     <string name="web_add_mentioned_title">Упоминается в ваших каналах</string>
@@ -43,9 +40,8 @@
         <item quantity="other">Упомянут %1$d раза в ваших подписках</item>
     </plurals>
     <string name="web_empty_saved">Пока ничего не сохранено</string>
-    <string name="web_welcome_title">Без входа</string>
     <string name="web_welcome_body">Добавьте несколько публичных каналов и читайте их без входа в Telegram</string>
-    <string name="web_refresh_error">Не удалось обновить. Проверьте соединение и попробуйте снова. (%1$s)</string>
+    <string name="web_refresh_error">Не удалось обновить. Проверьте соединение и попробуйте снова. Подробности: %1$s</string>
     <string name="web_unsubscribe_title">Отписаться?</string>
     <string name="web_unsubscribe_body">Канал @%1$s исчезнет из ленты. Сохранённые посты останутся</string>
     <string name="web_unsubscribe_confirm">Отписаться</string>
@@ -60,7 +56,7 @@
     <string name="web_status_private">приватный канал</string>
     <string name="web_status_rate_limited">Telegram просит притормозить</string>
     <string name="web_status_error">Не удалось обновить</string>
-    <string name="web_status_parse_failure">формат страницы изменился</string>
+    <string name="web_status_parse_failure">не удалось прочитать страницу канала, попробуйте позже</string>
     <string name="web_status_loading">обновляется…</string>
     <string name="web_retry_for">Повторить для %1$s</string>
     <string name="web_settings_subtitle">Без входа в Telegram</string>
@@ -80,8 +76,7 @@
     <string name="web_channel_older_failed">Не удалось загрузить предыдущие посты. Нажмите, чтобы попробовать ещё раз</string>
     <string name="web_comments_unavailable_title">Комментарии недоступны</string>
     <string name="web_settings_privacy_title">Что видит Telegram в этом режиме</string>
-    <string name="web_settings_privacy_body">Ваш IP и User-Agent десктопного браузера. Без куки, аккаунта и личных данных</string>
-    <string name="web_add_paste_clipboard">Вставить из буфера: %1$s</string>
+    <string name="web_settings_privacy_body">Ваш IP-адрес — как при открытии страницы канала в браузере. Без куки, аккаунта и личных данных</string>
     <string name="web_add_validating">Проверяем…</string>
     <string name="web_add_lookup">Найти</string>
     <string name="web_add_confirm">Добавить</string>
@@ -89,9 +84,9 @@
     <string name="web_add_invalid">Введите @username или ссылку t.me/…</string>
     <string name="web_add_not_found">Канал @%1$s не найден</string>
     <string name="web_add_private">Канал приватный. Публичные посты недоступны</string>
-    <string name="web_add_parse_failure">Не удалось обработать ответ Telegram</string>
+    <string name="web_add_parse_failure">Не удалось прочитать ответ Telegram. Попробуйте позже</string>
     <string name="web_add_rate_limited">Telegram просит притормозить. Попробуйте через %1$d с</string>
-    <string name="web_add_network_error">Не удалось связаться с Telegram. Проверьте соединение и попробуйте снова. (%1$s)</string>
+    <string name="web_add_network_error">Не удалось связаться с Telegram. Проверьте соединение и попробуйте снова. Подробности: %1$s</string>
     <!-- %1$s — предварительно отформатированная строка с t.me ("1.5K", "262K", "12 345"),
          не Int. Число не парсится, поэтому <plurals> по количеству здесь неприменим.
          Если в будущем сюда передадут Int, переведите тот вызов на новый ресурс-plurals —
@@ -158,7 +153,7 @@
     <string name="auth_err_app_misconfigured">Ошибка конфигурации. Перезапустите Hortay или проверьте обновления</string>
     <string name="auth_err_token_invalid">Данные не совпадают. Начните вход заново</string>
     <string name="auth_err_generic">Что-то пошло не так. Попробуйте снова</string>
-    <string name="auth_err_step_failed">Не удалось выполнить шаг. Попробуйте снова. (%1$s)</string>
+    <string name="auth_err_step_failed">Не удалось выполнить шаг. Попробуйте снова. Подробности: %1$s</string>
     <string name="auth_err_email_required">Подтвердите электронную почту в официальном Telegram и вернитесь</string>
     <string name="auth_err_phone_unregistered">На этом номере ещё нет аккаунта. Создайте его в официальном Telegram</string>
     <string name="auth_err_other_device">Подтвердите вход в Telegram на другом устройстве</string>
@@ -201,7 +196,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Лента</string>
-    <string name="timeline_empty">Здесь тихо. Подпишитесь на каналы в Telegram, и они появятся в ленте</string>
     <string name="timeline_empty_default_helper">Подпишитесь на каналы в Telegram, и они появятся в ленте</string>
     <string name="timeline_empty_saved_title">Ничего не сохранено</string>
     <string name="timeline_empty_saved_helper">Откройте меню ⋯ поста и нажмите «Сохранить пост», чтобы вернуться к нему позже</string>
@@ -223,7 +217,6 @@
     <string name="time_days_short">%1$d д</string>
 
     <!-- New posts pill -->
-    <string name="new_posts_overflow">99+ новых постов</string>
     <plurals name="new_posts">
         <item quantity="one">%d новый пост</item>
         <item quantity="few">%d новых поста</item>
@@ -342,7 +335,7 @@
     <string name="comments_open_original">Оригинальный пост в %1$s</string>
     <string name="comments_empty_body">Новые комментарии появятся здесь по мере поступления</string>
     <string name="comments_disabled_title">Комментарии отключены</string>
-    <string name="comments_disabled_body">У этого канала нет привязанной группы для обсуждений</string>
+    <string name="comments_disabled_body">В этом канале не включены комментарии</string>
     <string name="comments_unavailable">Обсуждение недоступно</string>
     <string name="comments_load_failed_title">Не удалось загрузить комментарии</string>
     <string name="comments_load_failed_body">Проверьте подключение и попробуйте ещё раз</string>
@@ -358,17 +351,13 @@
     <string name="channel_media_keep_looking">Искать дальше</string>
     <string name="channels_loading">Загружаем…</string>
     <string name="channels_subscribers">Подписчики: %1$s</string>
-    <string name="channels_unmute">Включить уведомления</string>
-    <string name="channels_mute">Отключить уведомления</string>
-    <string name="channels_tile_mute">Без звука</string>
-    <string name="channels_tile_unmute">Со звуком</string>
     <string name="channels_leave">Покинуть канал</string>
     <string name="channels_join">Подписаться</string>
     <string name="channels_hide_from_feed">Скрыть из ленты</string>
     <string name="channels_unhide_from_feed">Вернуть в ленту</string>
     <string name="channels_hide_from_feed_for">Скрыть %1$s из ленты</string>
     <string name="channels_unhide_from_feed_for">Вернуть %1$s в ленту</string>
-    <string name="channels_feed_menu">Каналы в ленте</string>
+    <string name="channels_feed_menu">Действия со всеми каналами</string>
     <string name="channels_hide_all">Скрыть все из ленты</string>
     <string name="channels_show_all">Показать все в ленте</string>
     <string name="channels_hide_all_confirm">Все каналы будут скрыты из ленты. Затем смахни в сторону те, которые хочешь оставить, чтобы вернуть их.</string>
@@ -396,7 +385,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Через Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">По мобильным данным</string>
     <string name="settings_subtitle_auto_download_category_roaming">В роуминге</string>
-    <string name="timeline_subtitle_saved">Сохранённые посты</string>
     <string name="settings_section_feed">Лента</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_dynamic_color_title">Цвета из обоев</string>
@@ -409,7 +397,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Лента изменена — новые снизу, как в чате</string>
     <string name="settings_snap_scroll_title">Пролистывание с фиксацией</string>
     <string name="settings_snap_scroll_subtitle">Каждый свайп останавливается на следующем посте</string>
-    <string name="settings_archive_in_all_title">Архив во «Все»</string>
+    <string name="settings_archive_in_all_title">Архивные каналы во «Все»</string>
     <string name="settings_archive_in_all_subtitle">Показывать посты из архивированных каналов и в ленте «Все»</string>
     <string name="settings_group_feed_title">Группировать репосты и серии</string>
     <string name="settings_group_feed_subtitle">Одна карточка для поста, который переслали несколько каналов, а серия постов канала сворачивается под первый</string>
@@ -453,7 +441,7 @@
     <string name="settings_section_about">О приложении</string>
     <string name="settings_category_data_title">Данные и хранилище</string>
     <string name="settings_category_data_subtitle">Трафик, хранилище, автозагрузка</string>
-    <string name="settings_category_privacy_subtitle">Невидимое чтение, политики</string>
+    <string name="settings_category_privacy_subtitle">Онлайн-статус, политики</string>
     <string name="settings_category_privacy_subtitle_guest">Просмотры, прокси, политики</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_summary_system">Системный</string>
@@ -516,7 +504,7 @@
     <!-- Media -->
     <string name="media_video_quality">Качество видео</string>
     <string name="media_video_speed">Скорость воспроизведения</string>
-    <string name="media_retry">повторить</string>
+    <string name="media_retry">Повторить</string>
     <string name="media_load_stalled">загрузка зависла</string>
     <string name="spoiler_sensitive_tap">Деликатный контент. Нажмите, чтобы посмотреть</string>
     <string name="web_media_placeholder_photo">[изображение]</string>
@@ -552,7 +540,7 @@
     <string name="err_flood_with_time">Telegram просит притормозить. Попробуйте через %1$s</string>
     <string name="err_flood_generic">Telegram просит притормозить. Попробуйте позже</string>
     <string name="err_unauthorized">Сессия сброшена. Войдите снова</string>
-    <string name="err_forbidden">Нельзя %1$s: действие запрещено</string>
+    <string name="err_forbidden">Telegram не позволяет %1$s</string>
     <string name="err_not_found">Не найдено: %1$s</string>
     <string name="err_server">Сервер Telegram временно недоступен. Попробуйте через минуту</string>
     <string name="err_no_connection">Нет соединения. Проверьте интернет и попробуйте снова</string>
@@ -567,18 +555,18 @@
     <string name="op_close_poll">закрыть опрос</string>
     <string name="op_mute">отключить уведомления</string>
     <string name="op_unmute">включить уведомления</string>
-    <string name="op_join_channel">вступить в канал</string>
+    <string name="op_join_channel">подписаться на канал</string>
     <string name="op_leave_channel">покинуть канал</string>
     <string name="op_translate">перевести сообщение</string>
     <string name="op_search">искать в канале</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">Перенести анонимные подписки?</string>
+    <string name="migration_title">Перенести каналы из гостевого режима в этот аккаунт?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Вы читали %1$d канал без входа. Подписаться на него с аккаунта?</item>
-        <item quantity="few">Вы читали %1$d канала без входа. Выберите, на какие подписаться с аккаунта</item>
-        <item quantity="many">Вы читали %1$d каналов без входа. Выберите, на какие подписаться с аккаунта</item>
-        <item quantity="other">Вы читали %1$d каналов без входа. Выберите, на какие подписаться с аккаунта</item>
+        <item quantity="one">Вы добавили %1$d канал в гостевом режиме. Подписаться на него с аккаунта?</item>
+        <item quantity="few">Вы добавили %1$d канала в гостевом режиме. Выберите, на какие подписаться с аккаунта</item>
+        <item quantity="many">Вы добавили %1$d каналов в гостевом режиме. Выберите, на какие подписаться с аккаунта</item>
+        <item quantity="other">Вы добавили %1$d канала в гостевом режиме. Выберите, на какие подписаться с аккаунта</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Подписка добавит канал в ваш Telegram. Администратор увидит вас как нового участника</string>
     <string name="migration_select_all">Выбрать все</string>
@@ -624,7 +612,7 @@
     <!-- Основной CTA на пустых экранах (TimelineEmptyHero default + пустая вкладка каналов).
          Та же логика, что у тупиков авторизации: открыть официальный Telegram,
          подписаться там — Hortay подхватит через поток обновлений TDLib. -->
-    <string name="empty_action_open_telegram">Открыть Telegram, чтобы подписаться</string>
+    <string name="empty_action_open_telegram">Открыть Telegram, чтобы подписаться на каналы</string>
     <!-- Снекбар при нажатии на платную реакцию (поставить её из Hortay нельзя). -->
     <string name="reactions_paid_explainer">Платные реакции можно ставить только из Telegram</string>
     <!-- Тосты после сохранения / копирования / отправки в полноэкранном просмотре. -->
@@ -654,15 +642,10 @@
     <string name="link_unsupported_group">Группы открываются в Telegram</string>
     <string name="link_unsupported_other">Эта ссылка откроется в Telegram</string>
     <string name="link_not_found">Ссылка не найдена</string>
-    <!-- Снекбар при нажатии на #тег без контекста канала — из тела комментария,
-         tg://search?query=…, настроек. %1$s — тег с решёткой. -->
-    <string name="link_hashtag_search">Поиск по хештегу работает только внутри канала — откройте любой, чтобы искать %1$s</string>
-    <!-- Снекбар при нажатии на #тег@канал или в PostBody. %1$s — тег с #, %2$s — канал с @. -->
-    <string name="link_hashtag_search_in_channel">Откройте %2$s, чтобы искать %1$s — глобального поиска по хештегам пока нет</string>
     <!-- Диалог подтверждения вступления в канал по пригласительной ссылке. -->
-    <string name="invite_dialog_title">Вступить в канал</string>
+    <string name="invite_dialog_title">Подписаться на канал</string>
     <string name="invite_dialog_unknown_chat">Канал Telegram</string>
-    <string name="invite_dialog_join">Вступить</string>
+    <string name="invite_dialog_join">Подписаться</string>
 
     <!-- Settings → Safety section (CSAE-compliance) -->
     <string name="settings_section_safety">Безопасность</string>
@@ -811,7 +794,7 @@
     <string name="archive_row_kind_deleted">Удалено</string>
     <string name="archive_scope_comments">Комментарии</string>
     <string name="archive_scope_posts">Посты</string>
-    <string name="archive_screen_title">Архив</string>
+    <string name="archive_screen_title">Архив постов</string>
     <string name="archive_search_placeholder">Поиск в архиве</string>
     <string name="post_deleted_badge">удалено</string>
     <plurals name="post_edited_chip_count">
@@ -950,7 +933,7 @@
     <string name="op_search_all">искать в ваших каналах</string>
     <string name="post_summarize">Кратко</string>
     <string name="post_summary_title">Краткое содержание</string>
-    <string name="media_download">загрузить</string>
+    <string name="media_download">Загрузить</string>
     <string name="onboarding_got_it">Понятно</string>
     <string name="onboarding_feed_order_title">Как вам удобнее читать?</string>
     <string name="onboarding_feed_order_newest_desc">Как в ленте новостей</string>
@@ -1150,9 +1133,9 @@
     <string name="channel_import_nothing_found">Ссылки на каналы не найдены</string>
     <string name="channel_import_nothing_shared">В отправленном тексте нет ссылок на каналы</string>
     <string name="channel_import_read_failed">Не удалось прочитать файл</string>
-    <string name="channel_import_account_note">Каналы добавляются по одному в секунду, поэтому длинный список займёт время. Администраторы каналов увидят вас как нового подписчика.</string>
-    <string name="channel_import_nothing_new">Вы уже подписаны на все эти каналы</string>
-    <string name="channel_import_already_following">Уже в подписках</string>
+    <string name="channel_import_account_note">Подписываемся на один канал в секунду, поэтому длинный список займёт время. Администраторы каналов увидят вас как нового подписчика.</string>
+    <string name="channel_import_nothing_new">Все эти каналы уже добавлены</string>
+    <string name="channel_import_already_following">Уже добавлен</string>
     <string name="channel_import_progress">%1$d из %2$d</string>
     <string name="channel_import_stop">Остановить</string>
     <plurals name="channel_import_found_only">
@@ -1174,10 +1157,10 @@
         <item quantity="other">Берутся только первые %d канала</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Подписаться на %d канал</item>
-        <item quantity="few">Подписаться на %d канала</item>
-        <item quantity="many">Подписаться на %d каналов</item>
-        <item quantity="other">Подписаться на %d канала</item>
+        <item quantity="one">Добавить %d канал</item>
+        <item quantity="few">Добавить %d канала</item>
+        <item quantity="many">Добавить %d каналов</item>
+        <item quantity="other">Добавить %d канала</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">Добавлен %d канал</item>

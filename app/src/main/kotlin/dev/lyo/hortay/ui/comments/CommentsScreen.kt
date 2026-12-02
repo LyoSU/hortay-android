@@ -9,15 +9,22 @@ import dev.lyo.hortay.ui.text.LocalQuoteHighlight
 import dev.lyo.hortay.ui.text.QuoteHighlights
 import dev.lyo.hortay.ui.text.quoteRange
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -129,7 +136,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.lifecycle.repeatOnLifecycle
 import dev.lyo.hortay.data.CommentThreadSource
+import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.data.OlderComments
+import dev.lyo.hortay.data.TranslationsStore
+import dev.lyo.hortay.ui.components.ContextMenuDivider
+import dev.lyo.hortay.ui.theme.HortayMotion
+import androidx.compose.foundation.lazy.LazyListState
 
 /**
  * Disabled-state copy + glyph used when the screen renders without a live thread
@@ -288,6 +300,18 @@ fun CommentsScreen(
     guestThread: CommentThreadSource? = null,
     /** "Sign in" on the guest failure states. Null hides the button. */
     onSignIn: (() -> Unit)? = null,
+    /**
+     * Translation cache behind Translate / Show original on the anchor post and on comments
+     * — the same store and the same rule as the feed's post menu (offered when the message
+     * has text). Null (guest mode, previews) offers no Translate.
+     */
+    translations: TranslationsStore? = null,
+    /**
+     * Opens the report flow for a message: the anchor post (channel chat + post id) when
+     * [TimelinePost.canReportChat], or a comment (discussion chat + comment id) when the
+     * discussion chat can be reported. Null (guest mode, previews) offers no Report.
+     */
+    onReport: ((chatId: Long, messageId: Long?) -> Unit)? = null,
 ) {
     // Live anchor: track the feed entry whose chat+id matches the post we were
     // opened with so reactions / view count / comment count stay fresh while the
@@ -429,6 +453,23 @@ fun CommentsScreen(
         bookmarks?.bookmarks ?: kotlinx.coroutines.flow.flowOf(emptySet())
     }.collectAsStateWithLifecycle(initialValue = emptySet())
     val bookmarkedState = rememberUpdatedState(bookmarkedKeys)
+    // Translations of the anchor post and of comments, read through one State so a landed
+    // translation recomposes only the cards that read it. Album members share one
+    // translation, so the lookup scans every member id (as the feed and ChannelScreen do).
+    val translationsMap by remember(translations) {
+        translations?.translations
+            ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap<TranslationsStore.Key, FormattedText>())
+    }.collectAsStateWithLifecycle()
+    val translationsState = rememberUpdatedState(translationsMap)
+    val translationOf: (chatId: Long, ids: List<Long>) -> FormattedText? = remember(translations) {
+        { chatId, ids ->
+            translations?.let { t ->
+                val lang = t.currentTargetLanguage()
+                val map = translationsState.value
+                ids.firstNotNullOfOrNull { id -> map[TranslationsStore.Key(chatId, id, lang)] }
+            }
+        }
+    }
     val pinnedPostInteractions = remember(
         viewer,
         context,
@@ -442,6 +483,9 @@ fun CommentsScreen(
         onReactionToggle,
         fetchAvailableReactions,
         onPollVote,
+        translations,
+        translationOf,
+        onReport,
     ) {
         PostInteractions(
             onMediaClick = { p, idx ->
@@ -491,6 +535,20 @@ fun CommentsScreen(
             onCopyLinkClick = { p -> actionScope.launch { PostActions.copyLink(context, channels, p) } },
             onOpenClick = { p -> actionScope.launch { PostActions.openInTelegram(context, channels, p) } },
             isBookmarked = { p -> p.bookmarkKey() in bookmarkedState.value },
+            // Translate / Show original and Report — the feed's post menu wiring.
+            onTranslateClick = { p ->
+                translations?.let { t ->
+                    actionScope.launch { t.translate(p.chatId, p.albumMessageIds.ifEmpty { listOf(p.id) }.first()) }
+                }
+            },
+            onClearTranslationClick = { p ->
+                p.albumMessageIds.ifEmpty { listOf(p.id) }.forEach { translations?.clear(p.chatId, it) }
+            },
+            isTranslated = { p -> translationOf(p.chatId, listOf(p.id) + p.albumMessageIds) != null },
+            translationFor = { p -> translationOf(p.chatId, listOf(p.id) + p.albumMessageIds) },
+            translateEnabled = translations != null,
+            onReportClick = { p -> onReport?.invoke(p.chatId, p.id.takeIf { it != 0L }) },
+            canReport = { p -> onReport != null && p.canReportChat },
         )
     }
 
@@ -644,10 +702,33 @@ fun CommentsScreen(
     val forwardedFrom = anchor.forwardOrigin as? ForwardOrigin.Channel
     val showOriginalRow = onForwardSourceClick != null && forwardedFrom?.sourceMessageId != null
     val showRichFooter = feedRepo != null && richPartialActive
-    val showOlderRow = guestThread != null && guestOlder != OlderComments.None
+    // The thread's older end: the guest source reports it on its own flow, a signed-in thread
+    // on each Ready ([CommentsRepository.ThreadState.Ready.older]). Either way the same
+    // earlier-comments row sits above the oldest loaded comment and fetches the page before
+    // it when it comes into view (see [EarlierCommentsRow]).
+    val olderState = when {
+        guestThread != null -> guestOlder
+        else -> (threadState as? CommentsRepository.ThreadState.Ready)?.older ?: OlderComments.None
+    }
+    val onLoadOlder: () -> Unit = remember(guestThread, repo, post.chatId, candidateIds) {
+        {
+            if (guestThread != null) guestThread.loadOlder() else repo?.loadOlder(post.chatId, candidateIds)
+        }
+    }
+    val showOlderRow = olderState != OlderComments.None
     val leadingItemCount = 1 + listOf(showOriginalRow, showRichFooter, showOlderRow).count { it }
     val latestThreadItems = rememberUpdatedState(threadItems)
     val latestLeadingCount = rememberUpdatedState(leadingItemCount)
+    KeepReaderInPlaceOnOlderPage(listState, threadItems, leadingItemCount)
+    // Report on a comment: asked once per thread chat whether the discussion chat can be
+    // reported at all (a local read in the repository), like a post's canReportChat.
+    val readyThreadChatId = (threadState as? CommentsRepository.ThreadState.Ready)?.threadChatId
+    var canReportComments by remember(readyThreadChatId) { mutableStateOf(false) }
+    if (repo != null && onReport != null && readyThreadChatId != null) {
+        LaunchedEffect(repo, readyThreadChatId) {
+            canReportComments = repo.canReportThreadChat(readyThreadChatId)
+        }
+    }
 
     /**
      * Scrolls to comment [commentId] of [rows], opening its collapsed branch first, and lights
@@ -712,9 +793,17 @@ fun CommentsScreen(
             // title — the "Допис" header visibly jumped as the count loaded. Once the thread is
             // Ready the live row count takes over (it's the authoritative figure); until then the
             // header sits at its final position with the cached count already shown.
+            // A signed-in thread loads only its newest page(s) until the reader pages back, so
+            // while its older end is still open the post's own (live) reply count stays the
+            // header figure; the loaded row count takes over once the start is loaded.
             val readyState = state as? CommentsRepository.ThreadState.Ready
-            val replyCount = readyState?.let { it.totalCount ?: it.rows.size }
-                ?: (post.commentCount ?: 0)
+            val replyCount = readyState?.let { ready ->
+                ready.totalCount ?: if (ready.older != OlderComments.None) {
+                    maxOf(anchor.commentCount ?: 0, ready.rows.size)
+                } else {
+                    ready.rows.size
+                }
+            } ?: (post.commentCount ?: 0)
             val subtitleText = if (replyCount > 0) {
                 pluralStringResource(R.plurals.comments_count, replyCount, replyCount)
             } else {
@@ -961,11 +1050,12 @@ fun CommentsScreen(
                         )
                     }
                 } else {
-                    if (showOlderRow && guestThread != null) {
+                    if (showOlderRow) {
                         item(key = "older") {
                             EarlierCommentsRow(
-                                state = guestOlder,
-                                onLoad = guestThread::loadOlder,
+                                state = olderState,
+                                onLoad = onLoadOlder,
+                                autoPages = if (guestThread != null) AUTO_LOAD_PAGES else 1,
                             )
                         }
                     }
@@ -981,9 +1071,9 @@ fun CommentsScreen(
                                 rails = rails,
                                 onClick = { expandedBranches = expandedBranches.add(item.rootId) },
                                 modifier = Modifier.animateItem(
-                                    fadeInSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
-                                    placementSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>(),
-                                    fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
+                                    fadeInSpec = HortayMotion.quietEffects<Float>(),
+                                    placementSpec = HortayMotion.quietSpatial<IntOffset>(),
+                                    fadeOutSpec = HortayMotion.quietEffects<Float>(),
                                 ),
                             )
                             return@itemsIndexed
@@ -995,12 +1085,17 @@ fun CommentsScreen(
                         // possible if TDLib migrates the discussion group) routes
                         // subsequent taps to the new chat without a screen rebuild.
                         var pickerOpen by remember(row.message.id) { mutableStateOf(false) }
+                        var selectTextOpen by remember(row.message.id) { mutableStateOf(false) }
                         // Picker → chip hand-off for the choose animation (see
                         // [ReactionEffectRequest]); per item, so a recycled row starts clean.
                         val reactionEffect = rememberReactionEffectRequest()
                         val menuAnchor = remember { ContextMenuAnchor() }
+                        val commentIds = row.message.albumMessageIds.ifEmpty { listOf(row.message.id) }
+                        // Reads [translationsMap] so a landed translation recomposes this row.
+                        val translation = if (translationsMap.isEmpty()) null else translationOf(row.message.chatId, commentIds)
                         CommentNode(
                             row = row,
+                            translation = translation,
                             effectRequest = reactionEffect,
                             rails = rails,
                             // Inserted / removed / reordered comments fade and glide instead of
@@ -1009,11 +1104,13 @@ fun CommentsScreen(
                             // gate position the list against it. (The main feed retired
                             // animateItem for good — see TimelineFeedColumn — but a thread
                             // has no arrivals pill or anchored smart-scroll for placement
-                            // springs to fight.)
+                            // springs to fight.) The quiet, non-overshooting tier: a comment row
+                            // is a recurring surface, and the expressive spring made every
+                            // arrival and re-nest bounce (see [HortayMotion]).
                             modifier = Modifier.animateItem(
-                                fadeInSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
-                                placementSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>(),
-                                fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>(),
+                                fadeInSpec = HortayMotion.quietEffects<Float>(),
+                                placementSpec = HortayMotion.quietSpatial<IntOffset>(),
+                                fadeOutSpec = HortayMotion.quietEffects<Float>(),
                             ).contextMenuAnchor(menuAnchor)
                                 .dissolveSource(dissolve, s.threadChatId, row.message.id),
                             onQuoteClick = { reply ->
@@ -1086,7 +1183,29 @@ fun CommentsScreen(
                                         )
                                     }
                                 } else null,
+                                onSelectText = { selectTextOpen = true },
+                                // Same rule as the post menu: offered whenever there is text
+                                // and a translator, protected chats included.
+                                translated = if (translations != null && row.message.content.captionPlain.isNotBlank()) {
+                                    translation != null
+                                } else null,
+                                onToggleTranslation = {
+                                    if (translation != null) {
+                                        commentIds.forEach { translations?.clear(row.message.chatId, it) }
+                                    } else if (translations != null) {
+                                        actionScope.launch { translations.translate(row.message.chatId, commentIds.first()) }
+                                    }
+                                },
+                                onReport = if (canReportComments && onReport != null) {
+                                    { onReport(s.threadChatId, row.message.id) }
+                                } else null,
                                 onDismiss = { pickerOpen = false },
+                            )
+                        }
+                        if (selectTextOpen && !row.message.protectedContent) {
+                            CommentSelectTextSheet(
+                                text = row.message.content.captionPlain,
+                                onDismiss = { selectTextOpen = false },
                             )
                         }
                     }
@@ -1297,19 +1416,31 @@ private fun CommentsEmptyState(
 }
 
 /**
- * Guest threads hold a window of the comments: this row, between the post and the oldest
- * loaded comment, fetches the page before it.
+ * Guest threads hold a window of the comments, and a signed-in thread opens with only its
+ * newest pages: this row, between the post and the oldest loaded comment, fetches the page
+ * before it.
  *
  * It loads on its own each time it comes into view (enters composition) — including a
  * fresh open — and keeps loading page after page while it stays in view, showing only a
  * loading indicator, so an ordinary thread fills in completely and the row never asks for
- * a tap it doesn't need. The chain stops after [AUTO_LOAD_PAGES] pages per visit: the
- * loaded page lands BELOW the row, so an unbounded chain would walk a thousand-comment
- * thread to its start while the reader sits still. Past that cap (more pages, row still in
+ * a tap it doesn't need. The chain stops after [autoPages] pages per visit: while the
+ * pinned post fills the screen the loaded page lands BELOW the row, so an unbounded chain
+ * would walk a thousand-comment thread to its start while the reader sits still (with a
+ * comment on screen the page lands above it and the row scrolls away, see
+ * [KeepReaderInPlaceOnOlderPage]). Past that cap (more pages, row still in
  * view) and after a failure it is a plain button — never an automatic retry loop.
  */
 @Composable
-private fun EarlierCommentsRow(state: OlderComments, onLoad: () -> Unit) {
+private fun EarlierCommentsRow(
+    state: OlderComments,
+    onLoad: () -> Unit,
+    /**
+     * Pages fetched on their own per visit. A signed-in thread passes 1: each of its pages is
+     * a `GetMessageThreadHistory` request against Telegram's per-window history cap, so it
+     * fetches one page per arrival at the edge and leaves further ones to the button.
+     */
+    autoPages: Int = AUTO_LOAD_PAGES,
+) {
     val latestOnLoad by rememberUpdatedState(onLoad)
     val latestState by rememberUpdatedState(state)
     // Spinner from the first frame until the fired load moves the state on, so the button
@@ -1319,7 +1450,7 @@ private fun EarlierCommentsRow(state: OlderComments, onLoad: () -> Unit) {
     var autoLoading by remember { mutableStateOf(state == OlderComments.Available) }
     LaunchedEffect(Unit) {
         var fired = 0
-        while (fired < AUTO_LOAD_PAGES && latestState == OlderComments.Available) {
+        while (fired < autoPages && latestState == OlderComments.Available) {
             latestOnLoad()
             fired++
             val settled = withTimeoutOrNull(AUTO_LOAD_SETTLE_MS) {
@@ -1348,6 +1479,60 @@ private fun EarlierCommentsRow(state: OlderComments, onLoad: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Keeps the comment the reader is looking at in place when a page of older comments lands
+ * above it. The list is keyed, so Compose already holds the first visible item still — but
+ * near the top of a thread that first item is the pinned post or the earlier-comments row,
+ * not a comment, and anchoring on it pushed the comments the reader was on down by a whole
+ * page. When an older page was prepended (the previous first comment now sits further down)
+ * and the first visible item was such a leading row, this re-anchors on the first visible
+ * comment at its previous offset, in the same frame: [SideEffect] runs after the new items
+ * are composed and before they are measured, so `requestScrollToItem` applies to that very
+ * measure and the reader never sees the jump. A comment as first visible item is left to
+ * Compose's key anchoring, and so is a pinned post that still covers most of the screen —
+ * there the reader is on the post, and the page opens below it.
+ */
+@Composable
+private fun KeepReaderInPlaceOnOlderPage(
+    listState: LazyListState,
+    items: List<ThreadItem>,
+    leadingCount: Int,
+) {
+    val tracker = remember(listState) { OlderPageTracker() }
+    SideEffect { tracker.onItems(listState, items, leadingCount) }
+}
+
+/** Last list contents seen by [KeepReaderInPlaceOnOlderPage]; plain fields, written only in [SideEffect]. */
+private class OlderPageTracker {
+    private var lastItems: List<ThreadItem> = emptyList()
+    private var lastLeading = 0
+
+    fun onItems(listState: LazyListState, items: List<ThreadItem>, leading: Int) {
+        val before = lastItems
+        val beforeLeading = lastLeading
+        lastItems = items
+        lastLeading = leading
+        if (before === items || before.isEmpty() || items.isEmpty()) return
+        val oldFirstKey = before.first().key
+        if (items.first().key == oldFirstKey) return
+        // Not a prepend (a full replacement, or the old first comment was deleted).
+        if (items.none { it.key == oldFirstKey }) return
+        // Layout of the frame before these items: what the reader is looking at now.
+        val layout = listState.layoutInfo
+        val visible = layout.visibleItemsInfo
+        val first = visible.firstOrNull() ?: return
+        if (first.index >= beforeLeading) return
+        // The pinned post still fills most of the screen (a fresh open, a long post): the
+        // reader is on the post, which Compose's own anchoring keeps still.
+        if (first.index == 0 && (first.offset + first.size) * 2 > layout.viewportEndOffset) return
+        val anchor = visible.firstOrNull { it.index >= beforeLeading } ?: return
+        val at = items.indexOfFirst { it.key == anchor.key }
+        if (at < 0) return
+        // A negative scroll offset puts the item that far below the viewport start.
+        listState.requestScrollToItem(leading + at, -anchor.offset)
     }
 }
 
@@ -1457,7 +1642,6 @@ private const val MORE_REPLIES_FACE_OVERLAP_DP = 6
  * ([drawWithCache] behind the content) — no extra layout nodes — at [RAIL_STROKE_DP] in
  * `outlineVariant`, and mirrored for RTL.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CommentNode(
     row: ThreadRow,
@@ -1470,6 +1654,8 @@ private fun CommentNode(
     onOpenInTelegram: (TimelinePost) -> Unit,
     modifier: Modifier = Modifier,
     effectRequest: ReactionEffectRequest? = null,
+    /** The comment's text in the reader's language, shown instead of the original; null = original. */
+    translation: FormattedText? = null,
 ) {
     val visualDepth = row.depth.coerceAtMost(MAX_VISUAL_DEPTH)
     val avatarSize = if (row.depth >= 1) REPLY_AVATAR_DP.dp else TOP_AVATAR_DP.dp
@@ -1481,19 +1667,36 @@ private fun CommentNode(
     // padding — the press highlight paints edge-to-edge like a list item instead of
     // a bare rectangle hugging the bubble's text. Inner tap targets (avatar, author
     // name, reaction chips, media) still win over this surface.
+    //
+    // A comment has no tap action, so this is a long-press detector, not a
+    // `combinedClickable(onClick = {})`: that one rippled on every tap and announced every
+    // comment as a button that did nothing. The ripple now plays only when the long-press
+    // fires, and screen readers get the long-press as a labelled action of the row.
+    val interactionSource = remember { MutableInteractionSource() }
+    val currentLongPress by rememberUpdatedState(onLongPress)
+    val longPressLabel = stringResource(R.string.post_more_actions)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .drawThreadRails(rails, visualDepth, railColor)
-            .combinedClickable(
-                // No tap action on a comment — long-press opens the reaction picker.
-                onClick = {},
-                onLongClickLabel = stringResource(R.string.post_more_actions),
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongPress()
-                },
-            )
+            .indication(interactionSource, ripple())
+            .pointerInput(interactionSource) {
+                detectTapGestures(
+                    onLongPress = { offset ->
+                        val press = PressInteraction.Press(offset)
+                        interactionSource.tryEmit(press)
+                        interactionSource.tryEmit(PressInteraction.Release(press))
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentLongPress()
+                    },
+                )
+            }
+            .semantics {
+                onLongClick(label = longPressLabel) {
+                    currentLongPress()
+                    true
+                }
+            }
             .padding(horizontal = ROW_HORIZONTAL_DP.dp),
     ) {
         if (indent > 0.dp) {
@@ -1509,6 +1712,7 @@ private fun CommentNode(
             onOpenInTelegram = onOpenInTelegram,
             modifier = Modifier.weight(1f),
             effectRequest = effectRequest,
+            translation = translation,
         )
     }
 }
@@ -1531,6 +1735,7 @@ private fun CommentBubble(
     onOpenInTelegram: (TimelinePost) -> Unit,
     modifier: Modifier = Modifier,
     effectRequest: ReactionEffectRequest? = null,
+    translation: FormattedText? = null,
 ) {
     val message = row.message
     // Reads the latest message so the lambda stays stable across reaction / view updates.
@@ -1638,6 +1843,7 @@ private fun CommentBubble(
                         message.content.toAlbumItems()?.let { items -> onMediaClick(items, idx) }
                     },
                     expanded = true,
+                    translation = translation,
                     // File rows, open-in-Telegram cards and the unsupported placeholder
                     // open the comment in Telegram, as they do in the feed.
                     onOpenInSource = openMessage,
@@ -1711,8 +1917,9 @@ private fun CommentBubble(
 }
 
 /**
- * Long-press menu of a single comment: the reaction capsule above it and a Copy action
- * below, anchored to the comment row — the same [AnchoredContextMenu] and
+ * Long-press menu of a single comment: the reaction capsule above it and Reactions, Copy
+ * text, Select text, Translate and Report below (each only when it applies, by the post
+ * menu's rules), anchored to the comment row — the same [AnchoredContextMenu] and
  * [dev.lyo.hortay.ui.timeline.ReactionPickerStrip] the feed's post menu uses, so feed and
  * thread reactions look and behave identically. If the chat exposes no reactions and the
  * comment has no text there is nothing to offer, and the menu dismisses itself.
@@ -1726,11 +1933,22 @@ private fun CommentContextMenu(
     onPick: (kind: ReactionKind, alreadyChosen: Boolean) -> Unit,
     /** Opens the "who reacted" sheet; null when the comment has no listable reactions. */
     onShowReactors: (() -> Unit)?,
+    /** Opens [CommentSelectTextSheet]; offered with Copy text, under the same text rule. */
+    onSelectText: () -> Unit,
+    /**
+     * Whether the comment is shown translated; null when Translate isn't offered (no text,
+     * or no translator). Drives the Translate / Show original row.
+     */
+    translated: Boolean?,
+    onToggleTranslation: () -> Unit,
+    /** Opens the report flow for this comment; null when the discussion chat can't be reported. */
+    onReport: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val canCopy = commentText.isNotBlank()
+    val hasListActions = canCopy || onShowReactors != null || translated != null
     var available by remember { mutableStateOf<List<ReactionKind>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -1738,7 +1956,7 @@ private fun CommentContextMenu(
         loaded = true
     }
     LaunchedEffect(loaded, available) {
-        if (loaded && available.isEmpty() && !canCopy && onShowReactors == null) onDismiss()
+        if (loaded && available.isEmpty() && !hasListActions && onReport == null) onDismiss()
     }
     val chosenKeys = remember(currentReactions) {
         currentReactions.items.filter { it.isChosen }.map { it.kind.stableKey }.toSet()
@@ -1764,7 +1982,7 @@ private fun CommentContextMenu(
             }
         },
         actions = {
-            if (canCopy || onShowReactors != null) {
+            if (hasListActions || onReport != null) {
                 ContextMenuCard {
                     if (onShowReactors != null) {
                         ContextMenuItem(
@@ -1784,11 +2002,55 @@ private fun CommentContextMenu(
                                 }
                             },
                         )
+                        ContextMenuItem(
+                            symbol = "description",
+                            label = stringResource(R.string.post_select_text),
+                            onClick = { close { onSelectText() } },
+                        )
+                    }
+                    if (translated != null) {
+                        ContextMenuItem(
+                            symbol = "translate",
+                            label = stringResource(if (translated) R.string.post_show_original else R.string.post_translate),
+                            onClick = { close { onToggleTranslation() } },
+                        )
+                    }
+                    if (onReport != null) {
+                        if (hasListActions) ContextMenuDivider()
+                        ContextMenuItem(
+                            symbol = "flag",
+                            label = stringResource(R.string.report_action),
+                            destructive = true,
+                            onClick = { close { onReport() } },
+                        )
                     }
                 }
             }
         },
     )
+}
+
+/**
+ * "Select text" for a comment — the comment's text in a [SelectionContainer] with no
+ * long-press gesture around it, so the system text toolbar works uncontested. The same
+ * reconciliation of "long-press = menu" with partial selection as the post menu's sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CommentSelectTextSheet(text: String, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            SelectionContainer {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 40.dp),
+                )
+            }
+        }
+    }
 }
 
 /**

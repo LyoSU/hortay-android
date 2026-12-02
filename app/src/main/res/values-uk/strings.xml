@@ -7,7 +7,7 @@
     <string name="auth_password_label">Пароль двоетапної перевірки</string>
     <string name="auth_password_hint">Підказка: %1$s</string>
     <string name="auth_password_helper">Пароль із розділу «Двоетапна перевірка» в офіційному Telegram</string>
-    <string name="auth_password_forgot">Не пам\'ятаю пароль</string>
+    <string name="auth_password_forgot">Не памʼятаю пароль</string>
     <string name="auth_password_recovery_sent">Код для скидання надіслано на %1$s. Введи його, щоб увійти без пароля</string>
     <string name="auth_password_recovery_code_label">Код з пошти</string>
     <string name="auth_password_recovery_back">Ввести пароль</string>
@@ -28,11 +28,8 @@
     <string name="web_feed_title">Стрічка</string>
     <string name="web_channels_title">Канали</string>
     <string name="web_saved_title">Збережене</string>
-    <string name="web_settings_title">Налаштування</string>
     <string name="web_add_channel">Додати канал</string>
     <string name="web_loading">Завантажуємо…</string>
-    <string name="web_empty_posts">Тут поки порожньо. Перевір підписки</string>
-    <string name="web_empty_channels">Поки немає підписок.\nДодай канал зі стрічки</string>
     <string name="web_empty_channels_title">Тут поки порожньо</string>
     <string name="web_empty_channels_body">Додай публічний канал, і його пости зʼявляться у стрічці</string>
     <string name="web_add_mentioned_title">Згадуються у твоїх каналах</string>
@@ -43,9 +40,8 @@
         <item quantity="other">Згадано %1$d раза у твоїх підписках</item>
     </plurals>
     <string name="web_empty_saved">Поки нічого не збережено</string>
-    <string name="web_welcome_title">Без входу</string>
     <string name="web_welcome_body">Додай кілька публічних каналів і читай їх без входу в Telegram</string>
-    <string name="web_refresh_error">Не вдалося оновити. Перевір зʼєднання й спробуй ще раз. (%1$s)</string>
+    <string name="web_refresh_error">Не вдалося оновити. Перевір зʼєднання й спробуй ще раз. Подробиці: %1$s</string>
     <string name="web_unsubscribe_title">Відписатися?</string>
     <string name="web_unsubscribe_body">Канал @%1$s зникне зі стрічки. Збережені пости залишаться</string>
     <string name="web_unsubscribe_confirm">Відписатися</string>
@@ -60,7 +56,7 @@
     <string name="web_status_private">приватний канал</string>
     <string name="web_status_rate_limited">Telegram просить пригальмувати</string>
     <string name="web_status_error">Не вдалося оновити</string>
-    <string name="web_status_parse_failure">змінився формат сторінки</string>
+    <string name="web_status_parse_failure">не вдалося прочитати сторінку каналу, спробуй пізніше</string>
     <string name="web_status_loading">оновлюється…</string>
     <string name="web_retry_for">Повторити для %1$s</string>
     <string name="web_settings_subtitle">Без входу в Telegram</string>
@@ -73,15 +69,14 @@
     <string name="web_settings_clear_cache_confirm_body">Кешовані на пристрої пости й зображення буде видалено. Підписки та збережені пости залишаться. Вміст знову завантажиться з t.me</string>
     <string name="web_settings_clear_cache_confirm_action">Очистити</string>
     <string name="web_settings_clear_cache_cancel">Скасувати</string>
-    <string name="web_comments_not_shown">Telegram не показує коментарі до цього допису без акаунта. Відкрий допис у Telegram або увійди, щоб читати їх тут</string>
-    <string name="web_comments_load_failed_body">Не вдалося отримати коментарі з Telegram. Спробуй ще раз, відкрий допис у Telegram або увійди</string>
+    <string name="web_comments_not_shown">Telegram не показує коментарі до цього поста без акаунта. Відкрий пост у Telegram або увійди, щоб читати їх тут</string>
+    <string name="web_comments_load_failed_body">Не вдалося отримати коментарі з Telegram. Спробуй ще раз, відкрий пост у Telegram або увійди</string>
     <string name="comments_show_earlier">Показати попередні коментарі</string>
     <string name="comments_earlier_failed">Не вдалося завантажити попередні коментарі. Торкнись, щоб спробувати ще раз</string>
-    <string name="web_channel_older_failed">Не вдалося завантажити попередні дописи. Торкнись, щоб спробувати ще раз</string>
+    <string name="web_channel_older_failed">Не вдалося завантажити попередні пости. Торкнись, щоб спробувати ще раз</string>
     <string name="web_comments_unavailable_title">Коментарі недоступні</string>
     <string name="web_settings_privacy_title">Що бачить Telegram у цьому режимі</string>
-    <string name="web_settings_privacy_body">Твій IP і User-Agent настільного браузера. Без файлів cookie, акаунта чи персональних даних</string>
-    <string name="web_add_paste_clipboard">Вставити з буфера: %1$s</string>
+    <string name="web_settings_privacy_body">Твою IP-адресу, як коли відкриваєш сторінку каналу в браузері. Без файлів cookie, акаунта чи персональних даних</string>
     <string name="web_add_validating">Перевіряємо…</string>
     <string name="web_add_lookup">Знайти</string>
     <string name="web_add_confirm">Додати</string>
@@ -89,9 +84,9 @@
     <string name="web_add_invalid">Введи @username або посилання t.me/…</string>
     <string name="web_add_not_found">Канал @%1$s не знайдено</string>
     <string name="web_add_private">Канал приватний. Публічні пости недоступні</string>
-    <string name="web_add_parse_failure">Не вдалося обробити відповідь Telegram</string>
+    <string name="web_add_parse_failure">Не вдалося прочитати відповідь Telegram. Спробуй пізніше</string>
     <string name="web_add_rate_limited">Telegram просить пригальмувати. Спробуй за %1$d с</string>
-    <string name="web_add_network_error">Не вдалося звʼязатися з Telegram. Перевір зʼєднання й спробуй ще раз. (%1$s)</string>
+    <string name="web_add_network_error">Не вдалося звʼязатися з Telegram. Перевір зʼєднання й спробуй ще раз. Подробиці: %1$s</string>
     <!-- %1$s — попередньо відформатований рядок з t.me ("1.5K", "262K", "12 345"),
          не Int. Ми не парсимо число, тому <plurals> по кількості тут не застосовний. -->
     <string name="web_subscribers">Підписники: %1$s</string>
@@ -156,7 +151,7 @@
     <string name="auth_err_app_misconfigured">Застосунок налаштовано неправильно. Перезапусти Hortay або перевір оновлення</string>
     <string name="auth_err_token_invalid">Дані не підходять. Почни вхід заново</string>
     <string name="auth_err_generic">Щось пішло не так. Спробуй ще раз</string>
-    <string name="auth_err_step_failed">Не вдалося завершити крок. Спробуй ще раз. (%1$s)</string>
+    <string name="auth_err_step_failed">Не вдалося завершити крок. Спробуй ще раз. Подробиці: %1$s</string>
     <string name="auth_err_email_required">Підтверди електронну пошту в офіційному Telegram і повернися сюди</string>
     <string name="auth_err_phone_unregistered">На цьому номері ще немає акаунта. Створи його в офіційному Telegram</string>
     <string name="auth_err_other_device">Підтверди вхід у Telegram на іншому пристрої</string>
@@ -199,7 +194,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Стрічка</string>
-    <string name="timeline_empty">Тут поки порожньо. Підпишись на канали в Telegram, і вони зʼявляться у стрічці</string>
     <string name="timeline_empty_default_helper">Підпишись на канали в Telegram, і вони зʼявляться у стрічці</string>
     <string name="timeline_empty_saved_title">Нічого не збережено</string>
     <string name="timeline_empty_saved_helper">Відкрий меню ⋯ поста й натисни «Зберегти пост», щоб повернутися до нього пізніше</string>
@@ -221,7 +215,6 @@
     <string name="time_days_short">%1$d д</string>
 
     <!-- New posts pill -->
-    <string name="new_posts_overflow">99+ нових постів</string>
     <plurals name="new_posts">
         <item quantity="one">%d новий пост</item>
         <item quantity="few">%d нові пости</item>
@@ -337,7 +330,7 @@
     <string name="comments_open_original">Оригінальний пост у %1$s</string>
     <string name="comments_empty_body">Нові коментарі зʼявляться тут одразу після публікації</string>
     <string name="comments_disabled_title">Коментарі вимкнено</string>
-    <string name="comments_disabled_body">Автор каналу не підключив групу для обговорень</string>
+    <string name="comments_disabled_body">У цьому каналі не ввімкнено коментарі</string>
     <string name="comments_unavailable">Обговорення недоступне</string>
     <string name="comments_load_failed_title">Не вдалося завантажити коментарі</string>
     <string name="comments_load_failed_body">Перевір зʼєднання й спробуй ще раз</string>
@@ -353,21 +346,17 @@
     <string name="channel_media_keep_looking">Шукати далі</string>
     <string name="channels_loading">Завантажуємо…</string>
     <string name="channels_subscribers">Підписники: %1$s</string>
-    <string name="channels_unmute">Увімкнути сповіщення</string>
-    <string name="channels_mute">Вимкнути сповіщення</string>
-    <string name="channels_tile_mute">Без звуку</string>
-    <string name="channels_tile_unmute">Зі звуком</string>
     <string name="channels_leave">Покинути канал</string>
     <string name="channels_join">Підписатися</string>
     <string name="channels_hide_from_feed">Сховати зі стрічки</string>
     <string name="channels_unhide_from_feed">Повернути у стрічку</string>
     <string name="channels_hide_from_feed_for">Сховати %1$s зі стрічки</string>
     <string name="channels_unhide_from_feed_for">Повернути %1$s у стрічку</string>
-    <string name="channels_feed_menu">Канали у стрічці</string>
+    <string name="channels_feed_menu">Дії з усіма каналами</string>
     <string name="channels_hide_all">Сховати всі зі стрічки</string>
     <string name="channels_show_all">Показати всі в стрічці</string>
     <string name="channels_hide_all_confirm">Усі канали зникнуть зі стрічки. Потім проведи вбік ті, які хочеш залишити, щоб повернути їх.</string>
-    <string name="channels_show_all_confirm">Сховані канали знову з\'являться у стрічці</string>
+    <string name="channels_show_all_confirm">Сховані канали знову зʼявляться у стрічці</string>
     <string name="channels_search_hint">Пошук каналів</string>
     <string name="channels_swipe_hint">Проведи канал убік, щоб сховати його зі стрічки</string>
     <string name="channels_hidden_label">Приховано зі стрічки</string>
@@ -391,7 +380,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Через Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Через мобільний інтернет</string>
     <string name="settings_subtitle_auto_download_category_roaming">У роумінгу</string>
-    <string name="timeline_subtitle_saved">Збережені пости</string>
     <string name="settings_section_feed">Стрічка</string>
     <string name="settings_section_appearance">Вигляд</string>
     <string name="settings_dynamic_color_title">Кольори зі шпалер</string>
@@ -403,13 +391,13 @@
     <string name="settings_feed_order_snackbar_to_newest">Порядок стрічки змінено — нові зверху</string>
     <string name="settings_feed_order_snackbar_to_oldest">Порядок стрічки змінено — нові внизу, як у чаті</string>
     <string name="settings_snap_scroll_title">Покрокове гортання</string>
-    <string name="settings_snap_scroll_subtitle">Кожен свайп зупиняється на наступному пості</string>
-    <string name="settings_archive_in_all_title">Архів у «Усі»</string>
+    <string name="settings_snap_scroll_subtitle">Кожне гортання зупиняється на наступному пості</string>
+    <string name="settings_archive_in_all_title">Архівні канали в «Усі»</string>
     <string name="settings_archive_in_all_subtitle">Показувати пости з архівованих каналів і в стрічці «Усі»</string>
     <string name="settings_group_feed_title">Групувати репости й серії</string>
     <string name="settings_group_feed_subtitle">Одна картка для поста, який переслали кілька каналів, а серія постів каналу згортається під перший</string>
-    <string name="settings_quick_reaction_title">Реакція подвійним тапом</string>
-    <string name="settings_quick_reaction_subtitle">Подвійний тап по посту ставить обрану реакцію. Звичайний тап тоді відкриває пост на мить пізніше.</string>
+    <string name="settings_quick_reaction_title">Реакція подвійним дотиком</string>
+    <string name="settings_quick_reaction_subtitle">Торкнись поста двічі, щоб поставити обрану реакцію. Звичайний дотик тоді відкриває пост на мить пізніше.</string>
     <string name="feed_also_forwarded_by">Також переслали %1$s</string>
     <string name="feed_also_covered_by">Про це також пишуть %1$s</string>
     <string name="feed_also_covered_title">Про це також пишуть</string>
@@ -433,7 +421,7 @@
     <string name="settings_inline_autoplay_title">Автозапуск відео у стрічці</string>
     <string name="settings_inline_autoplay_subtitle">Короткі відео, які вже в кеші, без звуку відтворюються під час прокручування. Натисни, щоб відкрити на весь екран зі звуком.</string>
     <string name="settings_section_privacy">Приватність</string>
-    <string name="settings_hide_online_title">Без онлайн-статусу</string>
+    <string name="settings_hide_online_title">Приховувати онлайн-статус</string>
     <string name="settings_hide_online_subtitle">Не показує контактам Telegram, що ти в мережі, поки читаєш Hortay. В офіційному застосунку Telegram статус працює як завжди. Діє лише в Hortay.</string>
     <string name="settings_count_web_views_title">Враховувати мої перегляди</string>
     <string name="settings_count_web_views_subtitle">Канали бачать тебе в лічильнику переглядів, а Telegram — які пости ти читаєш.</string>
@@ -448,7 +436,7 @@
     <string name="settings_section_about">Про застосунок</string>
     <string name="settings_category_data_title">Дані та сховище</string>
     <string name="settings_category_data_subtitle">Трафік, сховище, автозавантаження</string>
-    <string name="settings_category_privacy_subtitle">Невидиме читання, правила</string>
+    <string name="settings_category_privacy_subtitle">Онлайн-статус, правила</string>
     <string name="settings_category_privacy_subtitle_guest">Перегляди, проксі, правила</string>
     <string name="settings_language">Мова</string>
     <string name="settings_language_summary_system">Системна</string>
@@ -547,7 +535,7 @@
     <string name="err_flood_with_time">Telegram просить пригальмувати. Спробуй за %1$s</string>
     <string name="err_flood_generic">Telegram просить пригальмувати. Спробуй пізніше</string>
     <string name="err_unauthorized">Сесію скинуто. Увійди знову</string>
-    <string name="err_forbidden">Не можна %1$s: дію заборонено</string>
+    <string name="err_forbidden">Telegram не дозволяє %1$s</string>
     <string name="err_not_found">Не знайдено: %1$s</string>
     <string name="err_server">Сервер Telegram тимчасово недоступний. Спробуй за хвилину</string>
     <string name="err_no_connection">Немає мережі. Перевір інтернет і спробуй ще раз</string>
@@ -562,13 +550,13 @@
     <string name="op_close_poll">закрити опитування</string>
     <string name="op_mute">вимкнути сповіщення</string>
     <string name="op_unmute">увімкнути сповіщення</string>
-    <string name="op_join_channel">приєднатися до каналу</string>
+    <string name="op_join_channel">підписатися на канал</string>
     <string name="op_leave_channel">відписатися від каналу</string>
     <string name="op_translate">перекласти повідомлення</string>
     <string name="op_search">шукати в каналі</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">Перенести анонімні підписки?</string>
+    <string name="migration_title">Перенести канали з гостьового режиму в цей акаунт?</string>
     <plurals name="migration_subtitle">
         <item quantity="one">%1$d канал у гостьовому режимі. Підписатися на нього з твого акаунта?</item>
         <item quantity="few">%1$d канали у гостьовому режимі. Вибери, на які підписатися з акаунта</item>
@@ -579,7 +567,7 @@
     <string name="migration_select_all">Вибрати всі</string>
     <string name="migration_deselect_all">Зняти всі</string>
     <!-- Чесний текст: натискання назавжди ховає пропозицію (proposalShown=true у
-         MigrationCoordinator). Це не «пізніше» — пропозиція більше не з\'явиться. -->
+         MigrationCoordinator). Це не «пізніше» — пропозиція більше не зʼявиться. -->
     <string name="migration_skip">Більше не показувати</string>
     <string name="migration_confirm">Підписатися (%1$d)</string>
     <string name="migration_progress_label">%1$d з %2$d</string>
@@ -617,10 +605,10 @@
     <string name="action_open_telegram">Відкрити Telegram</string>
     <string name="action_sign_in">Увійти</string>
     <!-- Основний CTA на empty-станах (TimelineEmptyHero default + порожня вкладка каналів). -->
-    <string name="empty_action_open_telegram">Відкрити Telegram, щоб підписатися</string>
+    <string name="empty_action_open_telegram">Відкрити Telegram, щоб підписатися на канали</string>
     <!-- Long-press snackbar для тапу на платну реакцію (її не можна поставити з Hortay). -->
     <string name="reactions_paid_explainer">Платні реакції можна ставити лише в Telegram</string>
-    <!-- Тост, що з\'являється після збереження / копіювання / поширення в повноекранному перегляді. -->
+    <!-- Тост, що зʼявляється після збереження / копіювання / поширення в повноекранному перегляді. -->
     <string name="media_saved_photo">Фото збережено в галерею</string>
     <string name="media_saved_video">Відео збережено в галерею</string>
     <string name="media_save_failed">Не вдалося зберегти (%1$s)</string>
@@ -647,12 +635,10 @@
     <string name="link_unsupported_group">Групи відкриваються в Telegram</string>
     <string name="link_unsupported_other">Це посилання відкриється в Telegram</string>
     <string name="link_not_found">Посилання не знайдено</string>
-    <string name="link_hashtag_search">Пошук за хештегом працює лише всередині каналу — відкрий якийсь, щоб шукати %1$s</string>
-    <string name="link_hashtag_search_in_channel">Відкрий %2$s, щоб шукати %1$s — глобального пошуку за хештегом поки немає</string>
-    <!-- Підтвердження приєднання до каналу за запрошувальним посиланням. -->
-    <string name="invite_dialog_title">Приєднатися до каналу</string>
+    <!-- Підтвердження підписки на канал за запрошувальним посиланням. -->
+    <string name="invite_dialog_title">Підписатися на канал</string>
     <string name="invite_dialog_unknown_chat">Канал Telegram</string>
-    <string name="invite_dialog_join">Приєднатися</string>
+    <string name="invite_dialog_join">Підписатися</string>
 
     <!-- Settings → Safety section (CSAE-compliance) -->
     <string name="settings_section_safety">Безпека</string>
@@ -778,7 +764,7 @@
     </plurals>
 
     <!-- Archive: list screen -->
-    <string name="archive_screen_title">Архів</string>
+    <string name="archive_screen_title">Архів постів</string>
     <string name="archive_filter_all">Усі</string>
     <string name="archive_filter_edited">Редаговані</string>
     <string name="archive_filter_deleted">Видалені</string>
@@ -801,7 +787,7 @@
     <string name="revision_media_audio_caption">Аудіо · %1$dс</string>
     <string name="revision_media_document">Документ</string>
     <string name="revision_media_unavailable">Медіа не вдалося зберегти</string>
-    <string name="revision_media_low_res_overlay">Лише прев\'ю</string>
+    <string name="revision_media_low_res_overlay">Лише превʼю</string>
     <plurals name="revision_versions_count">
         <item quantity="one">%d версія</item>
         <item quantity="few">%d версії</item>
@@ -861,7 +847,7 @@
     <string name="discover_no_results">Каналів не знайдено</string>
     <string name="discover_subscribe">Підписатися</string>
     <string name="discover_subscribed">Підписано</string>
-    <string name="discover_subscribing">Підписуємось…</string>
+    <string name="discover_subscribing">Підписуємося…</string>
     <string name="discover_recommended_title">Радять твої канали</string>
     <string name="discover_recommended_finding">Шукаємо канали, схожі на твої…</string>
     <string name="discover_recommended_by_one">Радить %1$s</string>
@@ -873,8 +859,8 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">Проксі</string>
-    <string name="proxy_section">З\'єднання</string>
-    <string name="proxy_row_subtitle">З\'єднання через SOCKS5, HTTP або MTProto</string>
+    <string name="proxy_section">Зʼєднання</string>
+    <string name="proxy_row_subtitle">Зʼєднання через SOCKS5, HTTP або MTProto</string>
     <string name="proxy_add">Додати проксі</string>
     <string name="proxy_add_from_link">Додати з посилання</string>
     <string name="proxy_link_label">Посилання на проксі</string>
@@ -882,12 +868,12 @@
     <string name="proxy_field_server">Сервер</string>
     <string name="proxy_field_port">Порт</string>
     <string name="proxy_field_secret">Секрет</string>
-    <string name="proxy_field_username">Ім\'я користувача</string>
+    <string name="proxy_field_username">Імʼя користувача</string>
     <string name="proxy_field_password">Пароль</string>
     <string name="proxy_field_http_only">Лише HTTP (без CONNECT)</string>
     <string name="proxy_use_toggle">Використовувати проксі</string>
-    <string name="proxy_use_toggle_subtitle">Спрямувати з\'єднання через вибраний проксі</string>
-    <string name="proxy_empty">Проксі ще немає. Додай, щоб спрямувати з\'єднання через нього.</string>
+    <string name="proxy_use_toggle_subtitle">Спрямувати зʼєднання через вибраний проксі</string>
+    <string name="proxy_empty">Проксі ще немає. Додай, щоб спрямувати зʼєднання через нього.</string>
     <string name="proxy_test">Перевірити</string>
     <string name="proxy_remove">Видалити</string>
     <string name="proxy_health_unknown">Не перевірено</string>
@@ -897,7 +883,7 @@
     <string name="proxy_health_unreachable">Недоступний</string>
     <string name="proxy_error_generic">Не вдалося додати проксі</string>
     <string name="proxy_error_not_link">Це не схоже на посилання на проксі</string>
-    <string name="proxy_trouble">Проблема зі з\'єднанням через проксі</string>
+    <string name="proxy_trouble">Проблема зі зʼєднанням через проксі</string>
     <string name="proxy_switching">Перемикаюся на інший проксі…</string>
     <string name="proxy_all_unreachable">Усі проксі недоступні — повторюю спроби</string>
     <plurals name="proxy_count">
@@ -936,7 +922,7 @@
     <string name="media_cancel_download">Скасувати завантаження</string>
     <string name="post_badge_scam">ШАХРАЙ</string>
     <string name="post_badge_fake">ФЕЙК</string>
-    <string name="user_profile_copy_handle">Скопіювати ім\'я користувача</string>
+    <string name="user_profile_copy_handle">Скопіювати імʼя користувача</string>
     <string name="feed_refresh_action">Оновити стрічку</string>
     <string name="media_desc_photo">Фото</string>
     <string name="media_desc_video">Відео</string>
@@ -954,7 +940,7 @@
     <string name="op_search_all">шукати у твоїх каналах</string>
     <string name="post_summarize">Підсумок</string>
     <string name="post_summary_title">Підсумок</string>
-    <string name="media_download">завантажити</string>
+    <string name="media_download">Завантажити</string>
     <string name="onboarding_got_it">Зрозуміло</string>
     <string name="onboarding_feed_order_title">Як тобі зручніше читати?</string>
     <string name="onboarding_feed_order_newest_desc">Як у стрічці новин</string>
@@ -1001,7 +987,7 @@
     <string name="audio_error_download">Не вдалося завантажити аудіо. Перевір зʼєднання й спробуй ще раз.</string>
     <string name="audio_error_decode">Цей аудіофайл не вдається відтворити.</string>
     <string name="audio_speed_pick">Вибрати швидкість відтворення</string>
-    <string name="audio_mini_open_post">Відкрити допис</string>
+    <string name="audio_mini_open_post">Відкрити пост</string>
     <string name="now_playing_title">Зараз грає</string>
     <string name="audio_open_player">Відкрити плеєр</string>
     <string name="audio_previous">Попередній трек</string>
@@ -1079,7 +1065,7 @@
     <string name="archive_section_channels">Канали</string>
     <string name="archive_retention_label">Скільки зберігати</string>
     <string name="archive_max_records_label">Ліміт записів</string>
-    <string name="archive_max_records_subtitle">Коли ліміт вичерпано, першими зникають дописи без змін, далі найстаріші</string>
+    <string name="archive_max_records_subtitle">Коли ліміт вичерпано, першими зникають пости без змін, далі найстаріші</string>
     <string name="archive_storage_label">Займає місця</string>
     <string name="archive_clear_confirm">Усе з архіву буде видалено назавжди. Канали цього не помітять.</string>
     <string name="archive_disable_body">Нові зміни більше не зберігатимуться. Що зробити з тим, що вже є в архіві?</string>
@@ -1154,9 +1140,9 @@
     <string name="channel_import_nothing_found">Посилань на канали не знайдено</string>
     <string name="channel_import_nothing_shared">У надісланому тексті немає посилань на канали</string>
     <string name="channel_import_read_failed">Не вдалося прочитати файл</string>
-    <string name="channel_import_account_note">Канали додаються по одному на секунду, тож довгий список забере трохи часу. Адміни каналів побачать тебе як нового підписника.</string>
-    <string name="channel_import_nothing_new">Усі ці канали вже є в підписках</string>
-    <string name="channel_import_already_following">Уже в підписках</string>
+    <string name="channel_import_account_note">Підписуємося на один канал за секунду, тож довгий список забере трохи часу. Адміни каналів побачать тебе як нового підписника.</string>
+    <string name="channel_import_nothing_new">Усі ці канали вже додано</string>
+    <string name="channel_import_already_following">Уже додано</string>
     <string name="channel_import_progress">%1$d з %2$d</string>
     <string name="channel_import_stop">Зупинити</string>
     <plurals name="channel_import_found_only">
@@ -1178,10 +1164,10 @@
         <item quantity="other">Беруться лише перші %d каналу</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Підписатися на %d канал</item>
-        <item quantity="few">Підписатися на %d канали</item>
-        <item quantity="many">Підписатися на %d каналів</item>
-        <item quantity="other">Підписатися на %d каналу</item>
+        <item quantity="one">Додати %d канал</item>
+        <item quantity="few">Додати %d канали</item>
+        <item quantity="many">Додати %d каналів</item>
+        <item quantity="other">Додати %d каналу</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">Додано %d канал</item>
@@ -1226,7 +1212,7 @@
     <string name="web_notify_new_post">Новий пост</string>
     <string name="web_notify_turn_on">Сповіщати про нові пости</string>
     <string name="web_notify_turn_off">Не сповіщати про нові пости</string>
-    <string name="web_notify_enabled">Нові пости цього каналу з\'являтимуться в сповіщеннях</string>
+    <string name="web_notify_enabled">Нові пости цього каналу зʼявлятимуться в сповіщеннях</string>
     <string name="web_notify_permission_denied">Сповіщення для Hortay вимкнені</string>
     <string name="web_notify_open_settings">Налаштування</string>
     <string name="settings_section_notifications">Сповіщення</string>

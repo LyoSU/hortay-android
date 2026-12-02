@@ -36,6 +36,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -74,7 +75,9 @@ import dev.lyo.hortay.data.archive.PostSnapshot
 import dev.lyo.hortay.data.archive.SourceKind
 import dev.lyo.hortay.ui.archive.components.ArchiveDayHeader
 import dev.lyo.hortay.ui.archive.components.ArchiveEntryRow
+import dev.lyo.hortay.data.UserMessageBus
 import dev.lyo.hortay.ui.components.HortaySnackbarHost
+import dev.lyo.hortay.ui.components.HortaySnackbarVisuals
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.discover.DiscoverSearchField
@@ -97,7 +100,7 @@ import java.util.TimeZone
  * grouped by day, newest first. A search field and one row of filters (All / Deleted /
  * Edited with counts, plus a posts-vs-comments menu when the archive holds comments) sit
  * above the list. Tapping a row opens its [PostRevisionSheet]; swiping it away removes the
- * message's whole history from the archive.
+ * message's whole history from the archive once the Undo snackbar's window has run out.
  *
  * The list reads [ArchiveViewModel.state] only, built from the repository's
  * [ArchiveEntry] model — never raw snapshot rows.
@@ -124,6 +127,7 @@ fun ArchiveScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val removedMessage = stringResource(R.string.archive_purged)
+    val undoLabel = stringResource(R.string.action_undo)
 
     LaunchedEffect(queryText) {
         delay(SEARCH_DEBOUNCE_MS)
@@ -182,9 +186,33 @@ fun ArchiveScreen(
                     onScope = viewModel::setScope,
                     onOpenSettings = onOpenSettings,
                     onOpen = { openEntry = it },
+                    // The archive is often the only copy of a deleted post, so a swipe only
+                    // hides the row: the purge waits for the undo window to run out, the
+                    // message to be swiped away, or the screen to close (the cancelled
+                    // coroutine still commits in `finally`; the ViewModel commits whatever
+                    // is left when it is cleared).
                     onRemove = { entry ->
-                        viewModel.remove(entry)
-                        scope.launch { snackbarHostState.showSnackbar(removedMessage) }
+                        viewModel.stageRemove(entry)
+                        // A new removal settles the previous one: only the newest is undoable.
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        scope.launch {
+                            var undone = false
+                            try {
+                                val result = snackbarHostState.showSnackbar(
+                                    HortaySnackbarVisuals(
+                                        message = removedMessage,
+                                        actionLabel = undoLabel,
+                                        undoWindowMs = UserMessageBus.UNDO_WINDOW_MS,
+                                    ),
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    undone = true
+                                    viewModel.undoRemove(entry)
+                                }
+                            } finally {
+                                if (!undone) viewModel.commitRemove(entry)
+                            }
+                        }
                     },
                     contentPadding = PaddingValues(
                         top = padding.calculateTopPadding(),

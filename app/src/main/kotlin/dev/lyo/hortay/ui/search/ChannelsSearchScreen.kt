@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +29,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +52,10 @@ import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.timeline.PostCard
 import dev.lyo.hortay.ui.timeline.PostInteractions
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -62,9 +64,11 @@ import kotlinx.coroutines.launch
  * server-side `searchMessages`, so they reach posts that never scrolled through the
  * feed — not just the locally cached ones.
  *
- * [textFieldState] is hoisted to the scaffold so reopening search keeps the last query.
- * A result tap closes search and opens its channel AT the post ([onOpenPost]): the
- * search bar is a full-screen dialog, so a pushed screen would otherwise sit under it.
+ * Query, results and scroll live in the scaffold-hoisted [state] ([SearchOverlayState]).
+ * A result tap ([onOpenPost]) closes search and opens its channel AT the post: the search
+ * bar is a full-screen dialog, so a pushed screen would otherwise sit under it. Back from
+ * that channel reopens search with the same results ([SearchOverlayState.armReturn]); they
+ * are reused as they were, without asking the server again.
  *
  * Being its own window, the dialog also covers the scaffold's audio mini-player; it hosts one
  * of its own ([SearchOverlayMiniPlayer]) so playback stays controllable while searching, and
@@ -73,7 +77,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChannelsSearchScreen(
-    textFieldState: TextFieldState,
+    state: SearchOverlayState,
     repo: PostsRepository,
     channels: ChannelDirectory,
     bookmarks: BookmarkStore,
@@ -87,27 +91,69 @@ fun ChannelsSearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
+    val textFieldState = state.textFieldState
     val query by remember { derivedStateOf { textFieldState.text.toString().trim() } }
 
-    var results by remember { mutableStateOf<ImmutableList<TimelinePost>>(persistentListOf()) }
+    val results = state.results
     var searching by remember { mutableStateOf(false) }
     LaunchedEffect(query) {
         if (query.length < MIN_QUERY_LENGTH) {
-            results = persistentListOf()
+            state.storeResults(query, persistentListOf())
+            searching = false
+            return@LaunchedEffect
+        }
+        // Back from a result: the list on screen is the one the reader left, keep it.
+        if (state.resultsReusable && state.resultsFor(query) != null) {
             searching = false
             return@LaunchedEffect
         }
         searching = true
         // A server round-trip per query: wait for typing to settle first.
         delay(SEARCH_DEBOUNCE_MS)
-        results = repo.searchAllChannels(query).toImmutableList()
+        state.storeResults(query, repo.searchAllChannels(query).toImmutableList())
         searching = false
+    }
+
+    // Reopened by Back from a result: the field takes focus again as the bar expands, and the
+    // keyboard it raises would cover the results the reader came back to.
+    LaunchedEffect(state) {
+        if (state.consumeRestoredFromResult()) {
+            snapshotFlow { searchBarState.isAnimating }.first { !it }
+            repeat(KEYBOARD_SETTLE_FRAMES) { withFrameNanos { } }
+            keyboard?.hide()
+        }
+    }
+
+    // One-shot dismiss: the collapse observer below and the explicit paths (toolbar back
+    // arrow, Activity-level Back) can both fire for one close, and the parent's close must
+    // happen exactly once.
+    val onDismissState = rememberUpdatedState(onDismiss)
+    val dismissed = remember { booleanArrayOf(false) }
+    val dismissOnce: () -> Unit = remember {
+        {
+            if (!dismissed[0]) {
+                dismissed[0] = true
+                onDismissState.value()
+            }
+        }
+    }
+    // The search bar's dialog window handles system Back itself by collapsing
+    // [searchBarState]; the Activity-level BackHandler never sees that press. The bar's own
+    // collapse is therefore the dismiss signal (same fix as the guest WebSearchScreen), gated
+    // on having been expanded first so a collapsed first frame never closes the overlay.
+    LaunchedEffect(searchBarState) {
+        var seenExpanded = false
+        snapshotFlow { searchBarState.progress to searchBarState.isAnimating }
+            .collect { (progress, animating) ->
+                if (progress > 0f) seenExpanded = true
+                if (seenExpanded && progress == 0f && !animating) dismissOnce()
+            }
     }
 
     val close: () -> Unit = {
         scope.launch {
             runCatching { searchBarState.animateToCollapsed() }
-            onDismiss()
+            dismissOnce()
         }
     }
     BackHandler(onBack = close)
@@ -175,6 +221,7 @@ fun ChannelsSearchScreen(
                 )
                 results.isEmpty() -> SearchHint(stringResource(R.string.web_search_no_results, query))
                 else -> LazyColumn(
+                    state = state.listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         bottom = contentPadding.calculateBottomPadding() +
@@ -213,3 +260,6 @@ private fun SearchHint(text: String) {
 
 private const val MIN_QUERY_LENGTH = 2
 private const val SEARCH_DEBOUNCE_MS = 400L
+
+/** Frames to wait after the expand settles before lowering the keyboard the field raised. */
+internal const val KEYBOARD_SETTLE_FRAMES = 2

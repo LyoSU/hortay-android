@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Усі канали приховано</string>
+    <string name="feed_empty_hidden_helper">Ти приховав зі стрічки кожен канал. Поверни їх, щоб знову бачити тут їхні пости.</string>
+    <string name="feed_empty_hidden_action">Показати канали</string>
+    <string name="feed_empty_filtered_title">Усе відфільтровано</string>
+    <string name="feed_empty_filtered_helper">Фільтр слів ховає всі пости твоїх каналів. Змінити його можна в Налаштуваннях → Стрічка.</string>
+    <string name="feed_empty_scope_title">У цій вкладці порожньо</string>
+    <string name="feed_empty_scope_helper">Жоден канал цієї вкладки не має постів для показу.</string>
+    <string name="feed_empty_scope_action">Показати всі канали</string>
+    <string name="feed_empty_archived_title">Твої канали в архіві</string>
+    <string name="feed_empty_archived_helper">Усі канали з постами лежать в архіві Telegram. Відкрий вкладку «Архів», щоб їх читати.</string>
+    <string name="feed_empty_archived_action">Відкрити архів</string>
+    <string name="feed_empty_not_loaded_title">Не вдалося завантажити пости</string>
+    <string name="feed_empty_not_loaded_helper">Telegram ще не надіслав пости твоїх каналів. Перевір зʼєднання і спробуй ще раз.</string>
+    <string name="feed_empty_retry">Спробувати ще раз</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Показати %d новий пост</item>
+        <item quantity="few">Показати %d нові пости</item>
+        <item quantity="many">Показати %d нових постів</item>
+        <item quantity="other">Показати %d нового поста</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d непрочитаний пост, перейти до наступного непрочитаного</item>
+        <item quantity="few">%d непрочитані пости, перейти до наступного непрочитаного</item>
+        <item quantity="many">%d непрочитаних постів, перейти до наступного непрочитаного</item>
+        <item quantity="other">%d непрочитаного поста, перейти до наступного непрочитаного</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Відкрити архів постів</string>
+</resources>

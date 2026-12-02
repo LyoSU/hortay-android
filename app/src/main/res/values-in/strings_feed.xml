@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Semua kanal disembunyikan</string>
+    <string name="feed_empty_hidden_helper">Kamu menyembunyikan semua kanal dari feed. Tampilkan lagi untuk melihat postingannya di sini.</string>
+    <string name="feed_empty_hidden_action">Tampilkan kanal</string>
+    <string name="feed_empty_filtered_title">Semuanya tersaring</string>
+    <string name="feed_empty_filtered_helper">Filter kata kamu menyembunyikan semua postingan dari kanalmu. Kamu bisa mengubahnya di Setelan → Feed.</string>
+    <string name="feed_empty_scope_title">Tidak ada apa-apa di tab ini</string>
+    <string name="feed_empty_scope_helper">Tidak ada kanal di tab ini yang punya postingan untuk ditampilkan.</string>
+    <string name="feed_empty_scope_action">Tampilkan semua kanal</string>
+    <string name="feed_empty_archived_title">Kanalmu diarsipkan</string>
+    <string name="feed_empty_archived_helper">Semua kanal yang punya postingan ada di arsip Telegram-mu. Buka tab Arsip untuk membacanya.</string>
+    <string name="feed_empty_archived_action">Buka arsip</string>
+    <string name="feed_empty_not_loaded_title">Postingan tidak dapat dimuat</string>
+    <string name="feed_empty_not_loaded_helper">Telegram belum mengirim postingan dari kanalmu. Periksa koneksi lalu coba lagi.</string>
+    <string name="feed_empty_retry">Coba lagi</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="other">Tampilkan %d postingan baru</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="other">%d postingan belum dibaca, buka yang belum dibaca berikutnya</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Buka arsip postingan</string>
+</resources>

@@ -157,6 +157,8 @@ internal fun RenderNavKey(
             channels = graph.channelDirectory,
             archiveRepository = graph.archiveRepository,
             archiveMediaResolver = graph.archivedMediaResolver,
+            translations = graph.translations,
+            onReport = onOpenReport,
         )
 
         is ArchiveKey -> {

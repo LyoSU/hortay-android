@@ -28,11 +28,8 @@
     <string name="web_feed_title">Akış</string>
     <string name="web_channels_title">Kanallar</string>
     <string name="web_saved_title">Kaydedilenler</string>
-    <string name="web_settings_title">Ayarlar</string>
     <string name="web_add_channel">Kanal ekle</string>
     <string name="web_loading">Yükleniyor…</string>
-    <string name="web_empty_posts">Henüz bir şey yok. Aboneliklerini kontrol et</string>
-    <string name="web_empty_channels">Henüz abonelik yok.\nAkış sekmesinden kanal ekle</string>
     <string name="web_empty_channels_title">Henüz kanal yok</string>
     <string name="web_empty_channels_body">Herkese açık bir kanal ekle; gönderileri akışında görünmeye başlasın</string>
     <string name="web_add_mentioned_title">Kanallarında bahsedilen</string>
@@ -41,9 +38,8 @@
         <item quantity="other">Aboneliklerinde %1$d kez geçiyor</item>
     </plurals>
     <string name="web_empty_saved">Henüz kaydedilen yok</string>
-    <string name="web_welcome_title">Giriş yapmadan</string>
     <string name="web_welcome_body">Birkaç herkese açık kanal ekle ve Telegram\'a giriş yapmadan oku</string>
-    <string name="web_refresh_error">Güncellenemedi. Bağlantını kontrol edip tekrar dene. (%1$s)</string>
+    <string name="web_refresh_error">Güncellenemedi. Bağlantını kontrol edip tekrar dene. Ayrıntılar: %1$s</string>
     <string name="web_unsubscribe_title">Aboneliği iptal et?</string>
     <string name="web_unsubscribe_body">@%1$s kanalı akışından çıkacak. Yer imlerine eklenen gönderiler Kaydedilenlerde kalır</string>
     <string name="web_unsubscribe_confirm">Aboneliği iptal et</string>
@@ -58,7 +54,7 @@
     <string name="web_status_private">özel kanal</string>
     <string name="web_status_rate_limited">Telegram yavaşlamamızı istedi</string>
     <string name="web_status_error">Güncellenemedi</string>
-    <string name="web_status_parse_failure">sayfa biçimi değişti</string>
+    <string name="web_status_parse_failure">kanal sayfası okunamadı, sonra tekrar dene</string>
     <string name="web_status_loading">güncelleniyor…</string>
     <string name="web_retry_for">%1$s için yeniden dene</string>
     <string name="web_settings_subtitle">Telegram girişi yok</string>
@@ -78,8 +74,7 @@
     <string name="web_channel_older_failed">Önceki gönderiler yüklenemedi. Tekrar denemek için dokun</string>
     <string name="web_comments_unavailable_title">Yorumlar kullanılamıyor</string>
     <string name="web_settings_privacy_title">Bu modda Telegram ne görüyor</string>
-    <string name="web_settings_privacy_body">IP adresin ve masaüstü tarayıcı User-Agent\'ı. Çerez, hesap veya kişisel bilgi yok</string>
-    <string name="web_add_paste_clipboard">Panodan yapıştır: %1$s</string>
+    <string name="web_settings_privacy_body">IP adresin; tıpkı bir kanalın sayfasını tarayıcıda açtığındaki gibi. Çerez, hesap veya kişisel bilgi yok</string>
     <string name="web_add_validating">Doğrulanıyor…</string>
     <string name="web_add_lookup">Bul</string>
     <string name="web_add_confirm">Ekle</string>
@@ -87,9 +82,9 @@
     <string name="web_add_invalid">@kullanıcıadı veya t.me/… bağlantısı gir</string>
     <string name="web_add_not_found">@%1$s kanalı bulunamadı</string>
     <string name="web_add_private">Kanal özel. Herkese açık gönderiler kullanılamıyor</string>
-    <string name="web_add_parse_failure">Telegram\'ın yanıtı işlenemedi</string>
+    <string name="web_add_parse_failure">Telegram\'ın yanıtı okunamadı. Sonra tekrar dene</string>
     <string name="web_add_rate_limited">Telegram yavaşlamamızı istedi. %1$d saniye sonra tekrar dene</string>
-    <string name="web_add_network_error">Telegram\'a ulaşılamadı. Bağlantını kontrol edip tekrar dene. (%1$s)</string>
+    <string name="web_add_network_error">Telegram\'a ulaşılamadı. Bağlantını kontrol edip tekrar dene. Ayrıntılar: %1$s</string>
     <!-- %1$s is a pre-formatted string from t.me (e.g. "1.5K", "262K", "12 345"),
          not an Int. We don't parse the count, so this can't use <plurals> keyed
          by quantity. If a future call site ever passes an Int, switch *that
@@ -156,7 +151,7 @@
     <string name="auth_err_app_misconfigured">Uygulama yapılandırma hatası. Hortay\'ı yeniden başlat veya güncellemeleri kontrol et</string>
     <string name="auth_err_token_invalid">Kimlik bilgileri eşleşmiyor. Girişi yeniden başlat</string>
     <string name="auth_err_generic">Bir şeyler ters gitti. Tekrar dene</string>
-    <string name="auth_err_step_failed">Adım tamamlanamadı. Tekrar dene. (%1$s)</string>
+    <string name="auth_err_step_failed">Adım tamamlanamadı. Tekrar dene. Ayrıntılar: %1$s</string>
     <string name="auth_err_email_required">Resmi Telegram\'da e-postayı onayla, sonra geri dön</string>
     <string name="auth_err_phone_unregistered">Bu numaraya bağlı Telegram hesabı yok. Resmi uygulamada bir tane oluştur</string>
     <string name="auth_err_other_device">Başka bir cihazdaki Telegram üzerinden girişi onayla</string>
@@ -193,7 +188,6 @@
 
     <!-- Zaman tüneli -->
     <string name="timeline_title">Akış</string>
-    <string name="timeline_empty">Burada henüz bir şey yok. Telegram\'da kanallara abone ol; akışında görünmeye başlasınlar</string>
     <string name="timeline_empty_default_helper">Telegram\'da kanallara abone ol; akışında görünmeye başlasınlar</string>
     <string name="timeline_empty_saved_title">Henüz kaydedilen yok</string>
     <string name="timeline_empty_saved_helper">Sonra bakmak için bir gönderinin ⋯ menüsünü aç ve Gönderiyi kaydet\'e dokun</string>
@@ -215,7 +209,6 @@
     <string name="time_days_short">%1$d g</string>
 
     <!-- Yeni gönderiler hapsi -->
-    <string name="new_posts_overflow">99+ yeni gönderi</string>
     <plurals name="new_posts">
         <item quantity="one">%d yeni gönderi</item>
         <item quantity="other">%d yeni gönderi</item>
@@ -322,7 +315,7 @@
     <string name="comments_open_original">Özgün gönderi: %1$s</string>
     <string name="comments_empty_body">Yeni yorumlar geldikçe burada görünecek</string>
     <string name="comments_disabled_title">Yorumlar kapalı</string>
-    <string name="comments_disabled_body">Bu kanalın bağlı bir tartışma grubu yok</string>
+    <string name="comments_disabled_body">Bu kanalda yorumlar açık değil</string>
     <string name="comments_unavailable">Tartışma kullanılamıyor</string>
     <string name="comments_load_failed_title">Yorumlar yüklenemedi</string>
     <string name="comments_load_failed_body">Bağlantını kontrol edip tekrar dene</string>
@@ -338,17 +331,13 @@
     <string name="channel_media_keep_looking">Aramaya devam et</string>
     <string name="channels_loading">Yükleniyor…</string>
     <string name="channels_subscribers">Abone: %1$s</string>
-    <string name="channels_unmute">Bildirimleri aç</string>
-    <string name="channels_mute">Bildirimleri kapat</string>
-    <string name="channels_tile_mute">Sessize al</string>
-    <string name="channels_tile_unmute">Sesi aç</string>
     <string name="channels_leave">Kanaldan ayrıl</string>
     <string name="channels_join">Abone ol</string>
     <string name="channels_hide_from_feed">Akıştan gizle</string>
     <string name="channels_unhide_from_feed">Akışta göster</string>
     <string name="channels_hide_from_feed_for">%1$s kanalını akıştan gizle</string>
     <string name="channels_unhide_from_feed_for">%1$s kanalını akışta göster</string>
-    <string name="channels_feed_menu">Akıştaki kanallar</string>
+    <string name="channels_feed_menu">Tüm kanallar için işlemler</string>
     <string name="channels_hide_all">Tümünü akıştan gizle</string>
     <string name="channels_show_all">Tümünü akışta göster</string>
     <string name="channels_hide_all_confirm">Tüm kanallar akıştan gizlenecek. Sonra tutmak istediklerini geri getirmek için yana kaydır.</string>
@@ -374,7 +363,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Wi-Fi üzerinden</string>
     <string name="settings_subtitle_auto_download_category_mobile">Mobil veriyle</string>
     <string name="settings_subtitle_auto_download_category_roaming">Dolaşımda</string>
-    <string name="timeline_subtitle_saved">Yer imlerine alınan gönderiler</string>
     <string name="settings_section_feed">Akış</string>
     <string name="settings_section_appearance">Görünüm</string>
     <string name="settings_dynamic_color_title">Duvar kâğıdı renkleri</string>
@@ -387,7 +375,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Akış yeniden sıralandı — sohbet gibi, en yeni altta</string>
     <string name="settings_snap_scroll_title">Tutturmalı kaydırma</string>
     <string name="settings_snap_scroll_subtitle">Her kaydırma bir sonraki gönderide durur</string>
-    <string name="settings_archive_in_all_title">Arşiv “Tümü” akışında</string>
+    <string name="settings_archive_in_all_title">Arşivlenmiş kanallar “Tümü” akışında</string>
     <string name="settings_archive_in_all_subtitle">Arşivlenmiş kanalların gönderilerini “Tümü” akışında da göster</string>
     <string name="settings_group_feed_title">İletmeleri ve serileri grupla</string>
     <string name="settings_group_feed_subtitle">Birden çok kanalın ilettiği gönderi için tek kart; bir kanalın art arda gönderileri ilkinin altında toplanır</string>
@@ -427,7 +415,7 @@
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_category_data_title">Veri ve depolama</string>
     <string name="settings_category_data_subtitle">Trafik, depolama, otomatik indirme</string>
-    <string name="settings_category_privacy_subtitle">Görünmez okuma, ilkeler</string>
+    <string name="settings_category_privacy_subtitle">Çevrimiçi durumu, ilkeler</string>
     <string name="settings_category_privacy_subtitle_guest">Görüntülemeler, proxy, ilkeler</string>
     <string name="settings_language">Dil</string>
     <string name="settings_language_summary_system">Sistem varsayılanı</string>
@@ -490,7 +478,7 @@
     <!-- Medya -->
     <string name="media_video_quality">Video kalitesi</string>
     <string name="media_video_speed">Oynatma hızı</string>
-    <string name="media_retry">yeniden dene</string>
+    <string name="media_retry">Yeniden dene</string>
     <string name="media_load_stalled">indirme takıldı</string>
     <string name="spoiler_sensitive_tap">Hassas içerik. Görmek için tıkla</string>
     <string name="web_media_placeholder_photo">[görsel]</string>
@@ -526,7 +514,7 @@
     <string name="err_flood_with_time">Telegram yavaşlamamızı istedi. %1$s içinde tekrar dene</string>
     <string name="err_flood_generic">Telegram yavaşlamamızı istedi. Daha sonra tekrar dene</string>
     <string name="err_unauthorized">Oturum sıfırlandı. Yeniden giriş yap</string>
-    <string name="err_forbidden">%1$s yapılamıyor: eylem yasak</string>
+    <string name="err_forbidden">Telegram buna izin vermiyor: %1$s</string>
     <string name="err_not_found">Bulunamadı: %1$s</string>
     <string name="err_server">Telegram sunucusu geçici olarak kullanılamıyor. Bir dakika sonra tekrar dene</string>
     <string name="err_no_connection">Bağlantı yok. İnterneti kontrol edip tekrar dene</string>
@@ -547,12 +535,12 @@
     <string name="op_search">kanalda ara</string>
 
     <!-- Anonim → kimlik doğrulamalı geçiş öneri sayfası -->
-    <string name="migration_title">Anonim abonelikler taşınsın mı?</string>
+    <string name="migration_title">Misafir modundaki kanallar bu hesaba taşınsın mı?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Giriş yapmadan %1$d kanali takip ettin. Hesabınla abone olmak ister misin?</item>
-        <item quantity="other">Giriş yapmadan %1$d kanalı takip ettin. Hesabınla abone olmak istediklerini seç</item>
+        <item quantity="one">Misafir modunda %1$d kanal ekledin. Hesabınla abone olmak ister misin?</item>
+        <item quantity="other">Misafir modunda %1$d kanal ekledin. Hesabınla abone olmak istediklerini seç</item>
     </plurals>
-    <string name="migration_subtitle_disclaimer">Katılmak kanalı Telegram\'ına ekler. Yönetici seni yeni üye olarak görecek</string>
+    <string name="migration_subtitle_disclaimer">Abone olmak kanalı Telegram\'ına ekler. Yönetici seni yeni üye olarak görecek</string>
     <string name="migration_select_all">Tümünü seç</string>
     <string name="migration_deselect_all">Tümünü kaldır</string>
     <!-- Dürüst metin: buna dokunmak öneriyi kalıcı olarak kapatır (proposalShown=true,
@@ -622,16 +610,10 @@
     <string name="link_unsupported_group">Grup sohbetleri Telegram\'da açılır</string>
     <string name="link_unsupported_other">Bu bağlantı Telegram\'da açılır</string>
     <string name="link_not_found">Bağlantı bulunamadı</string>
-    <!-- Kanal kapsamı olmaksızın bir #etiket bağlantısı / tıklaması geldiğinde gösterilir.
-         %1$s önünde # ile etikettir. -->
-    <string name="link_hashtag_search">Etiket araması şimdilik yalnızca kanal içinde çalışıyor — %1$s için aramak üzere bir kanal aç</string>
-    <!-- Bilinen bir kanala çözümlenen #etiket@kanal varlığı veya kapsamlı PostBody tıklamasında gösterilir.
-         %1$s # ile etiket, %2$s @ ile kanal kullanıcıadıdır. -->
-    <string name="link_hashtag_search_in_channel">%1$s aramak için %2$s\'ı aç — global etiket araması henüz mevcut değil</string>
     <!-- Davet bağlantısı (t.me/+abc...) için onay iletişim kutusu. -->
-    <string name="invite_dialog_title">Kanala katıl</string>
+    <string name="invite_dialog_title">Kanala abone ol</string>
     <string name="invite_dialog_unknown_chat">Telegram kanalı</string>
-    <string name="invite_dialog_join">Katıl</string>
+    <string name="invite_dialog_join">Abone ol</string>
 
     <!-- Ayarlar → Güvenlik bölümü (CSAE uyumluluğu) -->
     <string name="settings_section_safety">Güvenlik</string>
@@ -768,7 +750,7 @@
     <string name="archive_row_kind_deleted">Silindi</string>
     <string name="archive_scope_comments">Yorumlar</string>
     <string name="archive_scope_posts">Gönderiler</string>
-    <string name="archive_screen_title">Arşiv</string>
+    <string name="archive_screen_title">Gönderi arşivi</string>
     <string name="archive_search_placeholder">Arşivde ara</string>
     <string name="post_deleted_badge">silindi</string>
     <plurals name="post_edited_chip_count">
@@ -899,7 +881,7 @@
     <string name="op_search_all">kanallarında aramak</string>
     <string name="post_summarize">Özetle</string>
     <string name="post_summary_title">Özet</string>
-    <string name="media_download">indir</string>
+    <string name="media_download">İndir</string>
     <string name="onboarding_got_it">Anladım</string>
     <string name="onboarding_feed_order_title">Nasıl okumak istersin?</string>
     <string name="onboarding_feed_order_newest_desc">Haber akışı gibi</string>
@@ -1081,9 +1063,9 @@
     <string name="channel_import_nothing_found">Kanal bağlantısı bulunamadı</string>
     <string name="channel_import_nothing_shared">Paylaşılan metinde kanal bağlantısı yok</string>
     <string name="channel_import_read_failed">Dosya okunamadı</string>
-    <string name="channel_import_account_note">Kanallara saniyede bir katılınır, bu yüzden uzun bir liste biraz sürer. Kanal yöneticileri seni yeni abone olarak görür.</string>
-    <string name="channel_import_nothing_new">Bu kanalların hepsini zaten takip ediyorsun</string>
-    <string name="channel_import_already_following">Takip ediliyor</string>
+    <string name="channel_import_account_note">Saniyede bir kanala abone olunur, bu yüzden uzun bir liste biraz sürer. Kanal yöneticileri seni yeni abone olarak görür.</string>
+    <string name="channel_import_nothing_new">Bu kanalların hepsi zaten ekli</string>
+    <string name="channel_import_already_following">Zaten ekli</string>
     <string name="channel_import_progress">%1$d / %2$d</string>
     <string name="channel_import_stop">Durdur</string>
     <plurals name="channel_import_found_only">
@@ -1099,24 +1081,24 @@
         <item quantity="other">Yalnızca ilk %d kanal alınır</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">%d kanalı takip et</item>
-        <item quantity="other">%d kanalı takip et</item>
+        <item quantity="one">%d kanal ekle</item>
+        <item quantity="other">%d kanal ekle</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">%d yeni kanal eklendi</item>
         <item quantity="other">%d yeni kanal eklendi</item>
     </plurals>
     <plurals name="channel_import_joined">
-        <item quantity="one">%d kanala katılındı</item>
-        <item quantity="other">%d kanala katılındı</item>
+        <item quantity="one">%d kanala abone olundu</item>
+        <item quantity="other">%d kanala abone olundu</item>
     </plurals>
     <plurals name="channel_import_joined_partial">
-        <item quantity="one">%2$d kanalın %1$d tanesine katılındı</item>
-        <item quantity="other">%2$d kanalın %1$d tanesine katılındı</item>
+        <item quantity="one">%2$d kanalın %1$d tanesine abone olundu</item>
+        <item quantity="other">%2$d kanalın %1$d tanesine abone olundu</item>
     </plurals>
     <plurals name="channel_import_flood_limited">
-        <item quantity="one">Telegram katılmayı duraklattı: %2$d kanalın %1$d tanesine katılındı. Kalanını sonra içe aktar</item>
-        <item quantity="other">Telegram katılmayı duraklattı: %2$d kanalın %1$d tanesine katılındı. Kalanını sonra içe aktar</item>
+        <item quantity="one">Telegram abone olmayı duraklattı: %2$d kanalın %1$d tanesine abone olundu. Kalanını sonra içe aktar</item>
+        <item quantity="other">Telegram abone olmayı duraklattı: %2$d kanalın %1$d tanesine abone olundu. Kalanını sonra içe aktar</item>
     </plurals>
     <plurals name="channel_export_saved">
         <item quantity="one">%d kanallık liste kaydedildi</item>

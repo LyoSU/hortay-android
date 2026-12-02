@@ -44,8 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -828,7 +826,11 @@ fun ChannelScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding()),
+                .padding(top = padding.calculateTopPadding())
+                // The Scaffold insets nothing (the scaffolds above pass zero content
+                // insets), so in landscape with 3-button navigation or a short-edge cutout
+                // the posts, the join bar and the jump button would run under them.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             val pullState = rememberPullToRefreshState()
             PullToRefreshBox(
@@ -975,22 +977,25 @@ fun ChannelScreen(
                                 else listState.firstVisibleItemIndex
                             }
                         }
-                        LaunchedEffect(prefetchAnchor, displayedList) {
+                        // Keyed on the anchor only: keyed on the list as well, every live
+                        // ingest tick (a view or reaction count) restarted the effect and
+                        // re-issued the same ensure() calls. The window's rows are watched
+                        // instead and the ensures re-run only when they actually change.
+                        val displayedListState = rememberUpdatedState(displayedList)
+                        LaunchedEffect(prefetchAnchor) {
                             val firstVisible = prefetchAnchor ?: return@LaunchedEffect
-                            if (firstVisible >= displayedList.size) return@LaunchedEffect
-                            val end = (firstVisible + CHANNEL_PREFETCH_AHEAD)
-                                .coerceAtMost(displayedList.lastIndex)
-                            for (idx in (firstVisible + 1)..end) {
-                                val item = displayedList.getOrNull(idx) ?: continue
-                                for (post in item.posts()) {
-                                    if (cache.allowsPosterPrefetch()) {
-                                        for (fileId in post.content.posterFileIds()) {
-                                            cache.ensure(fileId, DownloadPriority.Prefetch)
+                            prefetchWindow(displayedListState, firstVisible, CHANNEL_PREFETCH_AHEAD).collect { window ->
+                                for ((offset, item) in window.withIndex()) {
+                                    for (post in item.posts()) {
+                                        if (cache.allowsPosterPrefetch()) {
+                                            for (fileId in post.content.posterFileIds()) {
+                                                cache.ensure(fileId, DownloadPriority.Prefetch)
+                                            }
                                         }
-                                    }
-                                    if (idx == firstVisible + 1 && cache.allowsPlaybackPrefetch()) {
-                                        for (fileId in post.content.playbackFileIds()) {
-                                            cache.ensure(fileId, DownloadPriority.Prefetch)
+                                        if (offset == 0 && cache.allowsPlaybackPrefetch()) {
+                                            for (fileId in post.content.playbackFileIds()) {
+                                                cache.ensure(fileId, DownloadPriority.Prefetch)
+                                            }
                                         }
                                     }
                                 }
@@ -1028,12 +1033,7 @@ fun ChannelScreen(
                                 items(
                                     items = displayedList,
                                     key = { it.key },
-                                    contentType = { item ->
-                                        when (item) {
-                                            is FeedItem.Boundary -> "boundary"
-                                            is FeedItem.Post -> "post"
-                                        }
-                                    },
+                                    contentType = { item -> feedRowContentType(item) },
                                 ) { item ->
                                     when (item) {
                                         is FeedItem.Boundary -> UnreadBoundaryRow()
@@ -1045,34 +1045,25 @@ fun ChannelScreen(
                                             val highlighted = highlightedPostKey?.let { (cid, mid) ->
                                                 post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
                                             } == true
-                                            // Captured ABSOLUTE screen-Y of this card's top (see
-                                            // TimelineFeedColumn for the rationale) — tap / "Показати
-                                            // більше" pin the full-post hero to this exact Y.
-                                            val topY = remember(item.key) { floatArrayOf(0f) }
-                                            val showFull = remember(post, interactions, topY) {
-                                                interactions.onShowFull?.let { hero -> { hero(post, topY[0].toInt()) } }
-                                            }
-                                            val itemInteractions = remember(post, interactions, topY) {
-                                                val hero = interactions.onShowFull
-                                                if (hero != null) {
-                                                    interactions.copy(onPostClick = { hero(post, topY[0].toInt()) })
-                                                } else {
-                                                    interactions
-                                                }
-                                            }
+                                            // ABSOLUTE screen-Y of this card's top, resolved at tap
+                                            // time (see [CardWindowTop]) — tap / "Показати більше" pin
+                                            // the full-post hero to this exact Y. Handlers keyed on the
+                                            // row, not the post instance (see [rememberRowHandlers]).
+                                            val cardTop = remember(item.key) { CardWindowTop() }
+                                            val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
                                             CompositionLocalProvider(
                                                 LocalIsCenteredItem provides isCenteredState,
                                                 LocalIsHighlightedItem provides highlighted,
-                                                LocalShowFullPost provides showFull,
+                                                LocalShowFullPost provides rowHandlers.showFull,
                                             ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .onGloballyPositioned { topY[0] = it.positionInWindow().y }
+                                                        .then(cardTop.modifier)
                                                         .dissolveSource(dissolve, post.chatId, post.id),
                                                 ) {
                                                     PostCard(
                                                         post = post,
-                                                        interactions = itemInteractions,
+                                                        interactions = rowHandlers.interactions,
                                                         onTapRevisions = onTapRevisions,
                                                         showHostChannel = false,
                                                         chain = item.chain,
@@ -1163,6 +1154,16 @@ fun ChannelScreen(
     }
 
     if (infoSheetVisible) {
+        // "Mark as read" shows only while the channel has something unread: Telegram's unread
+        // count for a joined channel; for a followed (not joined) one, which Telegram keeps no
+        // count for, a post above the local cursor — the same split as the Channels tab.
+        val unreadCounts by repo.chatUnreadCounts.collectAsStateWithLifecycle()
+        val hasUnread = if (joinState == ChannelJoinState.Followed) {
+            val newest = posts.maxOfOrNull { p -> p.albumMessageIds.maxOrNull() ?: p.id } ?: 0L
+            newest > (cursorHolder[chatId] ?: 0L)
+        } else {
+            (unreadCounts[chatId] ?: 0) > 0
+        }
         ChannelInfoSheet(
             chatId = chatId,
             actions = channelActions,
@@ -1177,6 +1178,13 @@ fun ChannelScreen(
             onOpenMedia = onOpenMedia,
             avatarFileId = channelAvatarFileId,
             avatarThumb = channelAvatarThumb,
+            // NonCancellable: one local read plus one ack, which must not be dropped when the
+            // reader leaves the channel right after tapping.
+            onMarkRead = if (hasUnread) {
+                { scope.launch { withContext(NonCancellable) { repo.markChannelsRead(listOf(chatId)) } } }
+            } else {
+                null
+            },
         )
     }
 
@@ -1297,9 +1305,10 @@ private fun ChannelJumpButton(
  *     Navigation icon = back (also closes search). Mirrors the in-channel search
  *     bar that previously lived in TimelineScreen's TimelineTopBar.
  *
- * Window insets are [WindowInsets.Zero] here because the caller ([ChannelScreen]) already
- * owns a persistent zone-1 status-bar strip above this composable — passing zero
- * prevents double-padding (same contract as TimelineScreen's TimelineTopBar).
+ * Window insets are horizontal-only here because the caller ([ChannelScreen]) already
+ * owns a persistent zone-1 status-bar strip above this composable — no top inset
+ * prevents double-padding (same contract as TimelineScreen's TimelineTopBar), while the
+ * side insets keep the bar's icons clear of a landscape navigation bar or cutout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1318,7 +1327,7 @@ private fun ChannelTopBar(
     onTitleTap: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val barInsets = WindowInsets(0)
+    val barInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     // M3E motion: search-mode swap rides MotionScheme spring instead of a hard
     // instant snap. Both bar variants are the same Compact size (64 dp), so there
     // is no height delta to negotiate — just the content inside the title slot

@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import dev.lyo.hortay.ui.search.ChannelsSearchScreen
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import dev.lyo.hortay.ui.search.rememberSearchOverlayState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -172,11 +172,13 @@ fun MainScaffold(graph: AppGraph) {
     // inside the prefetch await would otherwise push a second ChannelKey on top of the
     // first. Main-thread only (composition scope), so a plain set is enough.
     val channelPushesInFlight = remember { HashSet<Long>() }
-    // Cross-channel search overlay. The query outlives the overlay so reopening search
-    // shows what the reader looked for last.
-    var searchOpen by remember { mutableStateOf(false) }
-    val searchText = rememberTextFieldState()
-    val pushChannel: (Long, Long?) -> Unit = { chatId, scrollTo ->
+    // Cross-channel search overlay. Query, results and scroll are hoisted here (plain
+    // `remember`, see [SearchOverlayState]) so reopening search shows what the reader looked
+    // for last, and Back from a result reopens it as it was.
+    val searchOverlay = rememberSearchOverlayState()
+    // [onPushed] runs right after the ChannelKey lands on the stack (not when the push is
+    // dropped: a dedupe, or the user navigated elsewhere during the prefetch await).
+    val pushChannelThen: (Long, Long?, (() -> Unit)?) -> Unit = { chatId, scrollTo, onPushed ->
         if (channelPushesInFlight.add(chatId)) {
             val topAtTap = graph.backStack.lastOrNull()
             scope.launch {
@@ -188,6 +190,7 @@ fun MainScaffold(graph: AppGraph) {
                     // tap also opened comments); a late channel must not land on top of that.
                     if (graph.backStack.lastOrNull() == topAtTap) {
                         graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = scrollTo))
+                        onPushed?.invoke()
                     }
                 } finally {
                     channelPushesInFlight.remove(chatId)
@@ -195,6 +198,23 @@ fun MainScaffold(graph: AppGraph) {
             }
         }
         Unit
+    }
+    val pushChannel: (Long, Long?) -> Unit = { chatId, scrollTo -> pushChannelThen(chatId, scrollTo, null) }
+    // A channel opened while the search overlay is up (a result tap, or a link / mention
+    // tapped inside a result): close search first — it is a full-screen dialog and the pushed
+    // channel would sit under it — and have Back from that channel reopen it.
+    val pushChannelOverSearch: (Long, Long?) -> Unit = { chatId, scrollTo ->
+        if (searchOverlay.isOpen) {
+            searchOverlay.close()
+            pushChannelThen(chatId, scrollTo) { searchOverlay.armReturn(graph.backStack.size) }
+        } else {
+            pushChannel(chatId, scrollTo)
+        }
+    }
+    // Back from a result's channel: once the stack drops below the depth recorded at the
+    // push, the overlay comes back with its results.
+    LaunchedEffect(searchOverlay, graph) {
+        snapshotFlow { graph.backStack.size }.collect { searchOverlay.onBackStackSize(it) }
     }
     // Same parallel-prefetch contract as [pushChannel], applied to the
     // comments overlay. [primeCommentsForOpen] kicks off [prefetchThread]
@@ -221,6 +241,12 @@ fun MainScaffold(graph: AppGraph) {
     // Monotonic counter: each re-tap on Home (or brand) bumps it once. The Feed observes the
     // value and decides scroll-to-top vs refresh based on its own scroll position.
     var homeTapTrigger by remember { mutableLongStateOf(0L) }
+    // Same for a re-tap on the active Saved tab; Channels / Profile hear [tabReselect].
+    var savedTapTrigger by remember { mutableLongStateOf(0L) }
+    // Bumped by the feed's "every channel is hidden" empty state: the Channels tab selects
+    // its Hidden filter once per new value.
+    var channelsHiddenFilterRequest by remember { mutableLongStateOf(0L) }
+    val tabReselect = remember { TabReselectSignal() }
     val connection by graph.tdClient.connection.collectAsStateWithLifecycle()
     val floodWaitUntilMs by graph.tdClient.floodWaitUntilMs.collectAsStateWithLifecycle()
 
@@ -327,8 +353,10 @@ fun MainScaffold(graph: AppGraph) {
         resolvePublicHandle = graph.channelDirectory::resolvePublicHandle,
         resolveChatKind = graph.channelDirectory::resolveChatKind,
         previewChatInvite = graph.channelActions::previewChatInvite,
-        onPushChannel = pushChannel,
+        onPushChannel = pushChannelOverSearch,
         onOpenUser = { userId -> userProfileOpener.open(userId) },
+        // Hashtag taps land in the all-channels search, prefilled with the tag.
+        onHashtagSearch = { tag, _ -> searchOverlay.open(prefill = tag) },
     )
 
     // Pending report: (chatId, messageId, token). Hoisted off local state onto
@@ -548,6 +576,7 @@ fun MainScaffold(graph: AppGraph) {
                                     LocalNavBarCollapse provides navBarCollapse,
                                     LocalPinnedBottomChrome provides pinnedBottomChrome,
                                     LocalGlassBackdrop provides glassBackdrop,
+                                    LocalTabReselect provides tabReselect,
                                 ) {
                                 Scaffold(
                                     modifier = Modifier.fillMaxSize(),
@@ -567,12 +596,18 @@ fun MainScaffold(graph: AppGraph) {
                                                 modifier = navBarModifier,
                                                 selected = selectedTab,
                                                 onSelect = { tab ->
-                                                    // Re-tapping the active Feed pill bumps
-                                                    // homeTapTrigger (scroll-to-top, or refresh if
-                                                    // already there); otherwise switch tab.
-                                                    val reselectingActiveFeed =
-                                                        tab == NavTab.Feed && tab == selectedTab
-                                                    if (reselectingActiveFeed) homeTapTrigger = System.nanoTime()
+                                                    // Re-tapping the active pill scrolls that tab to
+                                                    // its top: Feed / Saved bump their trigger
+                                                    // (scroll-to-top, or refresh if already there),
+                                                    // every tab hears [tabReselect]; otherwise switch.
+                                                    if (tab == selectedTab) {
+                                                        when (tab) {
+                                                            NavTab.Feed -> homeTapTrigger = System.nanoTime()
+                                                            NavTab.Saved -> savedTapTrigger = System.nanoTime()
+                                                            NavTab.Channels, NavTab.Profile -> Unit
+                                                        }
+                                                        tabReselect.reselect(tab)
+                                                    }
                                                     selectedTab = tab
                                                 },
                                             )
@@ -600,7 +635,13 @@ fun MainScaffold(graph: AppGraph) {
                                         onPostReportClick = onPostReportClick,
                                         canReportPost = canReportPost,
                                         tdlibMarkAsRead = tdlibMarkAsRead,
-                                        onSearchClick = { searchOpen = true },
+                                        onSearchClick = { searchOverlay.open() },
+                                        savedTapTrigger = savedTapTrigger,
+                                        channelsHiddenFilterRequest = channelsHiddenFilterRequest,
+                                        onShowHiddenChannels = {
+                                            selectedTab = NavTab.Channels
+                                            channelsHiddenFilterRequest = System.nanoTime()
+                                        },
                                     )
                                     }
                                 }
@@ -684,20 +725,18 @@ fun MainScaffold(graph: AppGraph) {
                 }
             }
 
-            if (searchOpen) {
+            if (searchOverlay.isOpen) {
                 ChannelsSearchScreen(
-                    textFieldState = searchText,
+                    state = searchOverlay,
                     repo = graph.postsRepository,
                     channels = graph.channelDirectory,
                     bookmarks = graph.bookmarkStore,
-                    onOpenPost = { chatId, messageId ->
-                        searchOpen = false
-                        pushChannel(chatId, messageId)
-                    },
-                    onDismiss = { searchOpen = false },
+                    // Closes search, opens the channel at the post; Back reopens search.
+                    onOpenPost = pushChannelOverSearch,
+                    onDismiss = { searchOverlay.close() },
                     // The search bar is a full-screen dialog: a pushed channel would sit under it.
                     onOpenAudioSource = { ref ->
-                        searchOpen = false
+                        searchOverlay.close()
                         openAudioSource(ref)
                     },
                 )

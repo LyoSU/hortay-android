@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -84,9 +85,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -538,7 +541,22 @@ private fun WelcomeStep(
                     onClick = onSignIn,
                 )
                 Spacer(Modifier.height(12.dp))
-                GuestButton(onClick = onGuest)
+                // Loading only reaches this screen when MainActivity's startup hold timed out
+                // with TDLib still starting — possibly a signed-in user whose session is
+                // about to restore. A tap here would flip a returning reader into guest mode
+                // under their own account, so the way in waits for TDLib like sign-in does —
+                // but only for GUEST_UNLOCK_MS: guest mode doesn't need TDLib, and a TDLib
+                // that never comes up must not lock the reader out of the app entirely.
+                val loading = stage is AuthStage.Loading
+                var loadingTooLong by remember { mutableStateOf(false) }
+                LaunchedEffect(loading) {
+                    loadingTooLong = false
+                    if (loading) {
+                        delay(GUEST_UNLOCK_MS)
+                        loadingTooLong = true
+                    }
+                }
+                GuestButton(onClick = onGuest, enabled = !loading || loadingTooLong)
                 Spacer(Modifier.height(4.dp))
                 PrivacyLink()
                 Spacer(Modifier.height(8.dp))
@@ -646,6 +664,22 @@ private fun PhoneForm(graph: AppGraph, draft: PhoneDraft, errorMessage: String?,
         draft.national.length >= 5 &&
         (!selected.isCustom || draft.customDial.length >= 2)
 
+    // The button and the keyboard's Done key share this path. `submitting` flips
+    // synchronously before the launch, so a Done press and a button tap can't both send
+    // (a double submit used to clear the typed number).
+    val submit: () -> Unit = submit@{
+        // `submitting` is re-read from state: `canSubmit` is this composition's snapshot,
+        // and a second key press can arrive before the next recomposition.
+        if (!canSubmit || submitting) return@submit
+        val country = selected ?: return@submit
+        val prefix = if (country.isCustom) draft.customDial else country.dialCode
+        val full = prefix + draft.national
+        submitting = true
+        scope.launch {
+            try { client.submitPhone(full) } finally { submitting = false }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         CountrySelectorRow(
             country = selected,
@@ -666,6 +700,7 @@ private fun PhoneForm(graph: AppGraph, draft: PhoneDraft, errorMessage: String?,
             onValueChange = { draft.national = it.toAsciiDigits().take(15) },
             isError = errorMessage != null,
             focusRequester = numberFocus,
+            onDone = submit,
         )
         AnimatedFieldError(text = errorMessage)
         Spacer(Modifier.height(24.dp))
@@ -674,15 +709,7 @@ private fun PhoneForm(graph: AppGraph, draft: PhoneDraft, errorMessage: String?,
             enabled = canSubmit,
             // Also while TDLib is still coming back to WaitPhone (after "Change number").
             loading = submitting || !ready,
-            onClick = {
-                val country = selected ?: return@PrimaryActionButton
-                val prefix = if (country.isCustom) draft.customDial else country.dialCode
-                val full = prefix + draft.national
-                submitting = true
-                scope.launch {
-                    try { client.submitPhone(full) } finally { submitting = false }
-                }
-            },
+            onClick = submit,
         )
     }
 
@@ -741,8 +768,10 @@ private fun PhoneNumberRow(
     onValueChange: (String) -> Unit,
     isError: Boolean,
     focusRequester: FocusRequester,
+    onDone: () -> Unit,
 ) {
     val isCustom = country?.isCustom == true
+    val dialCodeLabel = stringResource(R.string.chrome_auth_country_code)
     // Dial code then national number is a fixed left-to-right sequence in every locale.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(
@@ -768,7 +797,11 @@ private fun PhoneNumberRow(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 disabledTextColor = MaterialTheme.colorScheme.onSurface,
             ),
-            modifier = Modifier.width(110.dp),
+            // No visible label (the "+380" speaks for itself on screen), but TalkBack would
+            // otherwise announce a bare "+380, edit box" with nothing saying what it is.
+            modifier = Modifier
+                .width(110.dp)
+                .semantics { contentDescription = dialCodeLabel },
         )
         OutlinedTextField(
             value = value,
@@ -778,6 +811,7 @@ private fun PhoneNumberRow(
                 keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Done,
             ),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
             singleLine = true,
             isError = isError,
             shape = MaterialTheme.shapes.medium,
@@ -869,6 +903,14 @@ private fun CodeForm(graph: AppGraph, stage: AuthStage.WaitCode, errorMessage: S
                 shape = MaterialTheme.shapes.medium,
                 placeholder = { Text(stringResource(R.string.auth_code_placeholder)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (code.length >= minSubmitLength(stage)) {
+                            focusManager.clearFocus()
+                            onSubmit(code)
+                        }
+                    },
+                ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1025,6 +1067,27 @@ private fun PasswordForm(graph: AppGraph, stage: AuthStage.WaitPassword, errorMe
         if (errorMessage != null) client.clearAuthError()
     }
 
+    // One submit path for the button and the keyboard's Done key; `submitting` flips
+    // synchronously, so a Done press racing a button tap can't send twice.
+    val submitPassword: () -> Unit = {
+        if (!submitting && password.isNotEmpty()) {
+            focusManager.clearFocus()
+            submitting = true
+            scope.launch {
+                try { client.submitPassword(password) } finally { submitting = false }
+            }
+        }
+    }
+    val submitRecovery: () -> Unit = {
+        if (!submitting && recoveryCode.isNotEmpty()) {
+            focusManager.clearFocus()
+            submitting = true
+            scope.launch {
+                try { client.recoverPassword(recoveryCode) } finally { submitting = false }
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         if (recoveryMode != RecoveryMode.Sent) {
             OutlinedTextField(
@@ -1039,6 +1102,7 @@ private fun PasswordForm(graph: AppGraph, stage: AuthStage.WaitPassword, errorMe
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
+                keyboardActions = KeyboardActions(onDone = { submitPassword() }),
                 shape = MaterialTheme.shapes.medium,
                 trailingIcon = {
                     IconButton(onClick = { visible = !visible }) {
@@ -1116,6 +1180,7 @@ private fun PasswordForm(graph: AppGraph, stage: AuthStage.WaitPassword, errorMe
                     keyboardType = KeyboardType.NumberPassword,
                     imeAction = ImeAction.Done,
                 ),
+                keyboardActions = KeyboardActions(onDone = { submitRecovery() }),
                 shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1164,26 +1229,14 @@ private fun PasswordForm(graph: AppGraph, stage: AuthStage.WaitPassword, errorMe
                 text = stringResource(R.string.auth_continue),
                 enabled = !submitting && recoveryCode.isNotEmpty(),
                 loading = submitting,
-                onClick = {
-                    focusManager.clearFocus()
-                    submitting = true
-                    scope.launch {
-                        try { client.recoverPassword(recoveryCode) } finally { submitting = false }
-                    }
-                },
+                onClick = submitRecovery,
             )
             RecoveryMode.Unavailable -> Unit
             RecoveryMode.Idle -> PrimaryActionButton(
                 text = stringResource(R.string.auth_continue),
                 enabled = !submitting && password.isNotEmpty(),
                 loading = submitting,
-                onClick = {
-                    focusManager.clearFocus()
-                    submitting = true
-                    scope.launch {
-                        try { client.submitPassword(password) } finally { submitting = false }
-                    }
-                },
+                onClick = submitPassword,
             )
         }
     }
@@ -1305,9 +1358,10 @@ private fun StageHeading(stage: AuthStage) {
  * reading public channels without an account is a real first choice, not an opt-out.
  */
 @Composable
-private fun GuestButton(onClick: () -> Unit) {
+private fun GuestButton(onClick: () -> Unit, enabled: Boolean = true) {
     FilledTonalButton(
         onClick = onClick,
+        enabled = enabled,
         shapes = ButtonDefaults.shapes(
             shape = CircleShape,
             pressedShape = MaterialTheme.shapes.medium,
@@ -1455,6 +1509,12 @@ private val TOP_BAR_MIN_HEIGHT = 56.dp
 private const val STEP_SLIDE_DIVISOR = 5
 
 /** How far the phone step follows a back swipe before the step switch takes over. */
+/**
+ * How long "Read without an account" stays disabled while TDLib is still starting on the
+ * Welcome step (it only gets there after MainActivity's startup hold timed out).
+ */
+private const val GUEST_UNLOCK_MS = 8_000L
+
 private val PHONE_PEEK_DISTANCE = 48.dp
 private const val PHONE_PEEK_FADE = 0.25f
 
@@ -1477,6 +1537,10 @@ private fun LoadingForm() {
 private fun AnimatedFieldError(text: String?) {
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    // Polite live region on a container that is always composed, so the error is announced
+    // when it appears or changes: it shows up away from the focused field, and a
+    // screen-reader user would otherwise never hear why the submit failed.
+    Box(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
     AnimatedVisibility(
         visible = text != null,
         enter = fadeIn(effects) + slideInVertically(spatial) { -it / 2 },
@@ -1500,6 +1564,7 @@ private fun AnimatedFieldError(text: String?) {
                 )
             }
         }
+    }
     }
 }
 

@@ -31,11 +31,8 @@
     <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Channels</string>
     <string name="web_saved_title">Saved</string>
-    <string name="web_settings_title">Settings</string>
     <string name="web_add_channel">Add channel</string>
     <string name="web_loading">Loading…</string>
-    <string name="web_empty_posts">Nothing here yet. Check your subscriptions</string>
-    <string name="web_empty_channels">No subscriptions yet.\nAdd channels from the Feed tab</string>
     <string name="web_empty_channels_title">No channels yet</string>
     <string name="web_empty_channels_body">Add a public channel and its posts will start showing up in your feed</string>
     <string name="web_add_mentioned_title">Mentioned in your channels</string>
@@ -44,9 +41,8 @@
         <item quantity="other">Mentioned %1$d times in your subscriptions</item>
     </plurals>
     <string name="web_empty_saved">Nothing saved yet</string>
-    <string name="web_welcome_title">Without sign-in</string>
     <string name="web_welcome_body">Add a few public channels and read them without signing in to Telegram</string>
-    <string name="web_refresh_error">Couldn\'t refresh. Check your connection and try again. (%1$s)</string>
+    <string name="web_refresh_error">Couldn\'t refresh. Check your connection and try again. Details: %1$s</string>
     <string name="web_unsubscribe_title">Unsubscribe?</string>
     <string name="web_unsubscribe_body">Channel @%1$s will leave your feed. Bookmarked posts stay in Saved</string>
     <string name="web_unsubscribe_confirm">Unsubscribe</string>
@@ -61,7 +57,7 @@
     <string name="web_status_private">private channel</string>
     <string name="web_status_rate_limited">Telegram asked us to slow down</string>
     <string name="web_status_error">Couldn\'t update</string>
-    <string name="web_status_parse_failure">page format changed</string>
+    <string name="web_status_parse_failure">couldn\'t read the channel\'s page, try again later</string>
     <string name="web_status_loading">updating…</string>
     <string name="web_retry_for">Retry for %1$s</string>
     <string name="web_settings_subtitle">No Telegram sign-in</string>
@@ -81,8 +77,7 @@
     <string name="web_channel_older_failed">Couldn\'t load earlier posts. Tap to try again</string>
     <string name="web_comments_unavailable_title">Comments unavailable</string>
     <string name="web_settings_privacy_title">What Telegram sees in this mode</string>
-    <string name="web_settings_privacy_body">Your IP and a desktop-browser User-Agent. No cookies, no account, nothing about you personally</string>
-    <string name="web_add_paste_clipboard">Paste from clipboard: %1$s</string>
+    <string name="web_settings_privacy_body">Your IP address, the same as when you open a channel\'s page in a browser. No cookies, no account, nothing about you personally</string>
     <string name="web_add_validating">Validating…</string>
     <string name="web_add_lookup">Find</string>
     <string name="web_add_confirm">Add</string>
@@ -90,9 +85,9 @@
     <string name="web_add_invalid">Enter @username or a t.me/… link</string>
     <string name="web_add_not_found">Channel @%1$s not found</string>
     <string name="web_add_private">Channel is private. Public posts unavailable</string>
-    <string name="web_add_parse_failure">Couldn\'t parse Telegram\'s response</string>
+    <string name="web_add_parse_failure">Couldn\'t read Telegram\'s reply. Try again later</string>
     <string name="web_add_rate_limited">Telegram asked us to slow down. Try again in %1$d s</string>
-    <string name="web_add_network_error">Couldn\'t reach Telegram. Check your connection and try again. (%1$s)</string>
+    <string name="web_add_network_error">Couldn\'t reach Telegram. Check your connection and try again. Details: %1$s</string>
     <!-- %1$s is a pre-formatted string from t.me (e.g. "1.5K", "262K", "12 345"),
          not an Int. We don't parse the count, so this can't use <plurals> keyed
          by quantity. If a future call site ever passes an Int, switch *that
@@ -159,7 +154,7 @@
     <string name="auth_err_app_misconfigured">App configuration error. Try restarting Hortay or check for updates</string>
     <string name="auth_err_token_invalid">Credentials don\'t match. Restart sign-in</string>
     <string name="auth_err_generic">Something went wrong. Try again</string>
-    <string name="auth_err_step_failed">Couldn\'t complete this step. Try again. (%1$s)</string>
+    <string name="auth_err_step_failed">Couldn\'t complete this step. Try again. Details: %1$s</string>
     <string name="auth_err_email_required">Confirm email in the official Telegram, then come back</string>
     <string name="auth_err_phone_unregistered">No Telegram account on this number yet. Create one in the official app</string>
     <string name="auth_err_other_device">Confirm sign-in via Telegram on another device</string>
@@ -196,8 +191,7 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Feed</string>
-    <string name="timeline_empty">It\'s quiet here. Subscribe to channels in Telegram and they\'ll show up in the feed</string>
-    <string name="timeline_empty_default_helper">Subscribe to channels in Telegram and they\'ll show up in the feed</string>
+    <string name="timeline_empty_default_helper">Join channels in Telegram and they\'ll show up in the feed</string>
     <string name="timeline_empty_saved_title">Nothing saved yet</string>
     <string name="timeline_empty_saved_helper">Open a post\'s ⋯ menu and tap Save post to keep it for later</string>
     <string name="timeline_empty_default_title">It\'s quiet here</string>
@@ -218,7 +212,6 @@
     <string name="time_days_short">%1$d d</string>
 
     <!-- New posts pill -->
-    <string name="new_posts_overflow">99+ new posts</string>
     <plurals name="new_posts">
         <item quantity="one">%d new post</item>
         <item quantity="other">%d new posts</item>
@@ -323,7 +316,7 @@
     <string name="comments_open_original">Original post in %1$s</string>
     <string name="comments_empty_body">New comments will appear here as they arrive</string>
     <string name="comments_disabled_title">Comments are off</string>
-    <string name="comments_disabled_body">This channel doesn\'t have a linked discussion group</string>
+    <string name="comments_disabled_body">This channel hasn\'t turned on comments</string>
     <string name="comments_unavailable">Discussion unavailable</string>
     <string name="comments_load_failed_title">Couldn\'t load comments</string>
     <string name="comments_load_failed_body">Check your connection and try again</string>
@@ -339,17 +332,13 @@
     <string name="channel_media_keep_looking">Keep looking</string>
     <string name="channels_loading">Loading…</string>
     <string name="channels_subscribers">Subscribers: %1$s</string>
-    <string name="channels_unmute">Unmute notifications</string>
-    <string name="channels_mute">Mute notifications</string>
-    <string name="channels_tile_mute">Mute</string>
-    <string name="channels_tile_unmute">Unmute</string>
     <string name="channels_leave">Leave channel</string>
     <string name="channels_join">Join</string>
     <string name="channels_hide_from_feed">Hide from feed</string>
     <string name="channels_unhide_from_feed">Show in feed</string>
     <string name="channels_hide_from_feed_for">Hide %1$s from feed</string>
     <string name="channels_unhide_from_feed_for">Show %1$s in feed</string>
-    <string name="channels_feed_menu">Feed channels</string>
+    <string name="channels_feed_menu">Actions for all channels</string>
     <string name="channels_hide_all">Hide all from feed</string>
     <string name="channels_show_all">Show all in feed</string>
     <string name="channels_hide_all_confirm">All channels will be hidden from the feed. Then swipe the ones you want to keep to bring them back.</string>
@@ -362,7 +351,7 @@
         <item quantity="other">%d unread posts</item>
     </plurals>
     <string name="channels_empty_title">No channels yet</string>
-    <string name="channels_empty_helper">Subscribe to channels in Telegram and they\'ll show up here</string>
+    <string name="channels_empty_helper">Join channels in Telegram and they\'ll show up here</string>
 
     <!-- Folders -->
     <string name="folder_all">All</string>
@@ -375,7 +364,6 @@
     <string name="settings_subtitle_auto_download_category_wifi">Over Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">On mobile data</string>
     <string name="settings_subtitle_auto_download_category_roaming">When roaming</string>
-    <string name="timeline_subtitle_saved">Bookmarked posts</string>
     <string name="settings_section_feed">Feed</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_dynamic_color_title">Wallpaper colours</string>
@@ -388,7 +376,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed reordered — newest at the bottom, like a chat</string>
     <string name="settings_snap_scroll_title">Snap scroll</string>
     <string name="settings_snap_scroll_subtitle">Each swipe stops at the next post</string>
-    <string name="settings_archive_in_all_title">Archive in “All”</string>
+    <string name="settings_archive_in_all_title">Archived channels in “All”</string>
     <string name="settings_archive_in_all_subtitle">Show posts from archived channels in the “All” feed too</string>
     <string name="settings_group_feed_title">Group reposts and series</string>
     <string name="settings_group_feed_subtitle">One card for a post several channels forwarded, and a channel\'s burst of posts folds under its first one</string>
@@ -428,7 +416,7 @@
     <string name="settings_section_about">About</string>
     <string name="settings_category_data_title">Data and storage</string>
     <string name="settings_category_data_subtitle">Traffic, storage, auto-download</string>
-    <string name="settings_category_privacy_subtitle">Invisible reading, policies</string>
+    <string name="settings_category_privacy_subtitle">Online status, policies</string>
     <string name="settings_category_privacy_subtitle_guest">Views, proxy, policies</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_summary_system">System default</string>
@@ -505,7 +493,7 @@
     <!-- Media -->
     <string name="media_video_quality">Video quality</string>
     <string name="media_video_speed">Playback speed</string>
-    <string name="media_retry">retry</string>
+    <string name="media_retry">Retry</string>
     <string name="media_load_stalled">download stalled</string>
     <string name="spoiler_sensitive_tap">Sensitive. Tap to view</string>
     <string name="web_media_placeholder_photo">[image]</string>
@@ -541,7 +529,7 @@
     <string name="err_flood_with_time">Telegram asked us to slow down. Try again in %1$s</string>
     <string name="err_flood_generic">Telegram asked us to slow down. Try again later</string>
     <string name="err_unauthorized">Session reset. Sign in again</string>
-    <string name="err_forbidden">Can\'t %1$s: action forbidden</string>
+    <string name="err_forbidden">Telegram doesn\'t allow you to %1$s</string>
     <string name="err_not_found">Not found: %1$s</string>
     <string name="err_server">Telegram server is temporarily unavailable. Try in a minute</string>
     <string name="err_no_connection">No connection. Check the internet and try again</string>
@@ -562,10 +550,10 @@
     <string name="op_search">search the channel</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">Migrate anonymous subscriptions?</string>
+    <string name="migration_title">Bring your guest-mode channels to this account?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">You followed %1$d channel without signing in. Subscribe with your account?</item>
-        <item quantity="other">You followed %1$d channels without signing in. Pick the ones to subscribe to with your account</item>
+        <item quantity="one">You added %1$d channel in guest mode. Join it with your account?</item>
+        <item quantity="other">You added %1$d channels in guest mode. Pick the ones to join with your account</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Joining adds the channel to your Telegram. The admin will see you as a new member</string>
     <string name="migration_select_all">Select all</string>
@@ -573,7 +561,7 @@
     <!-- Honest copy: tapping this permanently dismisses the sheet (proposalShown=true in
          MigrationCoordinator). It does NOT defer to "later" — the sheet never reappears. -->
     <string name="migration_skip">Don\'t show again</string>
-    <string name="migration_confirm">Subscribe (%1$d)</string>
+    <string name="migration_confirm">Join (%1$d)</string>
     <string name="migration_progress_label">%1$d of %2$d</string>
 
     <!-- Avatar / image content descriptions for Talkback. -->
@@ -613,7 +601,7 @@
          Same intent the auth-mode dead-ends use: launch the official Telegram client
          so the user can subscribe to channels there; Hortay picks them up via the
          existing TDLib update stream. -->
-    <string name="empty_action_open_telegram">Open Telegram to subscribe</string>
+    <string name="empty_action_open_telegram">Open Telegram to join channels</string>
     <!-- Long-press snackbar surfaced when the user taps a paid-reaction chip (which
          can\'t be voted from Hortay — paid reactions are a Telegram-client surface). -->
     <string name="reactions_paid_explainer">Paid reactions can only be cast from Telegram</string>
@@ -644,14 +632,6 @@
     <string name="link_unsupported_group">Group chats open in Telegram</string>
     <string name="link_unsupported_other">This link opens in Telegram</string>
     <string name="link_not_found">Link not found</string>
-    <!-- Surfaced when a `#tag` link/tap arrives without a channel scope —
-         Comments-thread bodies, `tg://search?query=…` URLs, settings text. %1$s
-         is the tag with its leading `#`. -->
-    <string name="link_hashtag_search">Hashtag search works inside a channel for now — open one to search %1$s</string>
-    <!-- Surfaced when a `#tag@channel` entity or a scoped PostBody tap resolves
-         to a known channel. %1$s is the tag with `#`, %2$s is the channel
-         handle with `@`. -->
-    <string name="link_hashtag_search_in_channel">Open %2$s to search %1$s — global hashtag search isn\'t available yet</string>
     <!-- Confirmation dialog for an invite link (t.me/+abc...). -->
     <string name="invite_dialog_title">Join channel</string>
     <string name="invite_dialog_unknown_chat">Telegram channel</string>
@@ -769,7 +749,7 @@
     </plurals>
 
     <!-- Archive: list screen -->
-    <string name="archive_screen_title">Archive</string>
+    <string name="archive_screen_title">Post archive</string>
     <string name="archive_filter_all">All</string>
     <string name="archive_filter_edited">Edited</string>
     <string name="archive_filter_deleted">Deleted</string>
@@ -846,9 +826,9 @@
     <string name="discover_add_channel">Find channels</string>
     <string name="discover_search_hint">Search channels</string>
     <string name="discover_no_results">No channels found</string>
-    <string name="discover_subscribe">Subscribe</string>
-    <string name="discover_subscribed">Subscribed</string>
-    <string name="discover_subscribing">Subscribing…</string>
+    <string name="discover_subscribe">Join</string>
+    <string name="discover_subscribed">Joined</string>
+    <string name="discover_subscribing">Joining…</string>
     <string name="discover_recommended_title">Recommended by your channels</string>
     <string name="discover_recommended_finding">Finding channels like yours…</string>
     <string name="discover_recommended_by_one">Recommended by %1$s</string>
@@ -940,7 +920,7 @@
     <string name="op_search_all">search your channels</string>
     <string name="post_summarize">Summarize</string>
     <string name="post_summary_title">Summary</string>
-    <string name="media_download">download</string>
+    <string name="media_download">Download</string>
     <string name="onboarding_got_it">Got it</string>
     <string name="onboarding_feed_order_title">How do you want to read?</string>
     <string name="onboarding_feed_order_newest_desc">Like a news feed</string>
@@ -1126,9 +1106,9 @@
     <string name="channel_import_nothing_found">No channel links found</string>
     <string name="channel_import_nothing_shared">The shared text has no channel links</string>
     <string name="channel_import_read_failed">Couldn\'t read the file</string>
-    <string name="channel_import_account_note">Channels are joined one per second, so a long list takes a while. Channel admins will see you as a new subscriber.</string>
-    <string name="channel_import_nothing_new">You already follow all of them</string>
-    <string name="channel_import_already_following">Following</string>
+    <string name="channel_import_account_note">Channels are joined one per second, so a long list takes a while. Channel admins will see you as a new member.</string>
+    <string name="channel_import_nothing_new">You already have all of them</string>
+    <string name="channel_import_already_following">Already added</string>
     <string name="channel_import_progress">%1$d of %2$d</string>
     <string name="channel_import_stop">Stop</string>
     <plurals name="channel_import_found_only">
@@ -1144,8 +1124,8 @@
         <item quantity="other">Only the first %d channels are taken</item>
     </plurals>
     <plurals name="channel_import_confirm">
-        <item quantity="one">Follow %d channel</item>
-        <item quantity="other">Follow %d channels</item>
+        <item quantity="one">Add %d channel</item>
+        <item quantity="other">Add %d channels</item>
     </plurals>
     <plurals name="channel_import_followed_guest">
         <item quantity="one">Following %d new channel</item>

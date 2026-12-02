@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels tab, channel info sheet, Add channel sheet: leave confirmation, mute scope, mark read, timed hides. -->
+<resources>
+    <string name="channels_add_paste_clipboard">جای‌گذاری از کلیپ‌بورد</string>
+    <string name="channels_hidden_until">پنهان تا %1$s</string>
+    <string name="channels_shown_in_feed">در فید نمایش داده می‌شود</string>
+    <string name="channels_mark_read">علامت‌گذاری به‌عنوان خوانده‌شده</string>
+    <string name="channels_tile_mute_telegram">بی‌صدا در تلگرام</string>
+    <string name="channels_tile_unmute_telegram">باصدا در تلگرام</string>
+    <string name="channels_mute_telegram">بی‌صدا کردن اعلان‌ها در برنامه‌های تلگرام</string>
+    <string name="channels_unmute_telegram">باصدا کردن اعلان‌ها در برنامه‌های تلگرام</string>
+    <string name="channels_leave_confirm_title">از %1$s خارج می‌شوید؟</string>
+    <string name="channels_leave_confirm_public">هر زمان بخواهید می‌توانید دوباره عضو شوید.</string>
+    <string name="channels_leave_confirm_private">این کانال خصوصی است: برای بازگشت به پیوند دعوت جدید نیاز دارید.</string>
+    <string name="channels_leave_action">خروج</string>
+    <string name="channels_add_state_added">افزوده شد</string>
+    <string name="channels_add_state_adding">در حال افزودن…</string>
+</resources>

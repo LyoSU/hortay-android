@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Tüm kanalların gizli</string>
+    <string name="feed_empty_hidden_helper">Akıştan her kanalı gizledin. Gönderilerini burada görmek için onları yeniden göster.</string>
+    <string name="feed_empty_hidden_action">Kanalları göster</string>
+    <string name="feed_empty_filtered_title">Her şey filtreleniyor</string>
+    <string name="feed_empty_filtered_helper">Kelime filtren kanallarındaki tüm gönderileri gizliyor. Bunu Ayarlar → Akış bölümünden değiştirebilirsin.</string>
+    <string name="feed_empty_scope_title">Bu sekmede bir şey yok</string>
+    <string name="feed_empty_scope_helper">Bu sekmedeki kanalların hiçbirinde gösterilecek gönderi yok.</string>
+    <string name="feed_empty_scope_action">Tüm kanalları göster</string>
+    <string name="feed_empty_archived_title">Kanalların arşivde</string>
+    <string name="feed_empty_archived_helper">Gönderisi olan tüm kanallar Telegram arşivinde. Okumak için Arşiv sekmesini aç.</string>
+    <string name="feed_empty_archived_action">Arşivi aç</string>
+    <string name="feed_empty_not_loaded_title">Gönderiler yüklenemedi</string>
+    <string name="feed_empty_not_loaded_helper">Telegram kanallarının gönderilerini henüz göndermedi. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="feed_empty_retry">Tekrar dene</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">%d yeni gönderiyi göster</item>
+        <item quantity="other">%d yeni gönderiyi göster</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d okunmamış gönderi, sonraki okunmamışa git</item>
+        <item quantity="other">%d okunmamış gönderi, sonraki okunmamışa git</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Gönderi arşivini aç</string>
+</resources>

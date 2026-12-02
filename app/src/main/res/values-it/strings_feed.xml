@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Tutti i tuoi canali sono nascosti</string>
+    <string name="feed_empty_hidden_helper">Hai nascosto ogni canale dal feed. Mostrali di nuovo per vedere qui i loro post.</string>
+    <string name="feed_empty_hidden_action">Mostra i canali</string>
+    <string name="feed_empty_filtered_title">È tutto filtrato</string>
+    <string name="feed_empty_filtered_helper">Il tuo filtro di parole nasconde tutti i post dei tuoi canali. Puoi cambiarlo in Impostazioni → Feed.</string>
+    <string name="feed_empty_scope_title">Niente in questa scheda</string>
+    <string name="feed_empty_scope_helper">Nessuno dei canali di questa scheda ha post da mostrare.</string>
+    <string name="feed_empty_scope_action">Mostra tutti i canali</string>
+    <string name="feed_empty_archived_title">I tuoi canali sono archiviati</string>
+    <string name="feed_empty_archived_helper">Tutti i canali con dei post sono nel tuo archivio di Telegram. Apri la scheda Archivio per leggerli.</string>
+    <string name="feed_empty_archived_action">Apri l\'archivio</string>
+    <string name="feed_empty_not_loaded_title">Impossibile caricare i post</string>
+    <string name="feed_empty_not_loaded_helper">Telegram non ha ancora inviato i post dei tuoi canali. Controlla la connessione e riprova.</string>
+    <string name="feed_empty_retry">Riprova</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Mostra %d nuovo post</item>
+        <item quantity="other">Mostra %d nuovi post</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d post non letto, vai al prossimo non letto</item>
+        <item quantity="other">%d post non letti, vai al prossimo non letto</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Apri l\'archivio dei post</string>
+</resources>

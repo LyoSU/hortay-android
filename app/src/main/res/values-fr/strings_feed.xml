@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Toutes tes chaînes sont masquées</string>
+    <string name="feed_empty_hidden_helper">Tu as masqué toutes les chaînes du fil. Affiche-les de nouveau pour voir leurs publications ici.</string>
+    <string name="feed_empty_hidden_action">Afficher les chaînes</string>
+    <string name="feed_empty_filtered_title">Tout est filtré</string>
+    <string name="feed_empty_filtered_helper">Ton filtre de mots masque toutes les publications de tes chaînes. Tu peux le modifier dans Paramètres → Fil.</string>
+    <string name="feed_empty_scope_title">Rien dans cet onglet</string>
+    <string name="feed_empty_scope_helper">Aucune chaîne de cet onglet n\'a de publication à afficher.</string>
+    <string name="feed_empty_scope_action">Afficher toutes les chaînes</string>
+    <string name="feed_empty_archived_title">Tes chaînes sont archivées</string>
+    <string name="feed_empty_archived_helper">Toutes les chaînes avec des publications sont dans ton archive Telegram. Ouvre l\'onglet Archive pour les lire.</string>
+    <string name="feed_empty_archived_action">Ouvrir l\'archive</string>
+    <string name="feed_empty_not_loaded_title">Impossible de charger les publications</string>
+    <string name="feed_empty_not_loaded_helper">Telegram n\'a pas encore envoyé les publications de tes chaînes. Vérifie ta connexion et réessaie.</string>
+    <string name="feed_empty_retry">Réessayer</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Afficher %d nouvelle publication</item>
+        <item quantity="many">Afficher %d nouvelles publications</item>
+        <item quantity="other">Afficher %d nouvelles publications</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d publication non lue, aller à la suivante non lue</item>
+        <item quantity="many">%d publications non lues, aller à la suivante non lue</item>
+        <item quantity="other">%d publications non lues, aller à la suivante non lue</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Ouvrir l\'archive des publications</string>
+</resources>

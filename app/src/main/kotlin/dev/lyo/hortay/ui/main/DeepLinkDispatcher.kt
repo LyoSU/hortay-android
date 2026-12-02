@@ -62,6 +62,9 @@ internal fun DeepLinkDispatcher(
      *  user / bot. Same surface as in-text `TextEntityTypeMentionName` taps — an
      *  `@username` mention shouldn't bounce out to the official Telegram client. */
     onOpenUser: (userId: Long) -> Unit,
+    /** Open the cross-channel search prefilled with a tapped hashtag ([DeepLink.HashtagSearch.tag],
+     *  leading `#` included). [channelHandle] is the scope the tap carried, if any. */
+    onHashtagSearch: (tag: String, channelHandle: String?) -> Unit,
 ) {
     val platformUriHandler: UriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -183,26 +186,11 @@ internal fun DeepLinkDispatcher(
                         return@collect
                     }
                     is DeepLink.HashtagSearch -> {
-                        // No in-app hashtag-search UI yet — surface a snackbar that
-                        // tells the user what scope was inferred. Scoped form
-                        // ("Пошук #foo у @channel") arrives when:
-                        //   - the user tapped a `#tag@channel` entity (suffix carried
-                        //     the scope), or
-                        //   - PostBody's scoped LocalHashtagTap captured the
-                        //     enclosing channel handle for a bare `#tag`.
-                        // Unscoped form ("Пошук #foo") arrives for global taps —
-                        // Comments thread bodies, settings text, and `tg://search`
-                        // URLs (no channel scope is documented for that shape).
-                        val msg = if (link.channelHandle != null) {
-                            res.getString(
-                                R.string.link_hashtag_search_in_channel,
-                                link.tag,
-                                "@${link.channelHandle}",
-                            )
-                        } else {
-                            res.getString(R.string.link_hashtag_search, link.tag)
-                        }
-                        userMessages.post(msg, UserMessageBus.Severity.Info)
+                        // Opens the all-channels search prefilled with the tag. A channel
+                        // scope (a `#tag@channel` entity, or PostBody's scoped LocalHashtagTap)
+                        // is handed along; Telegram's cross-channel search already ranks that
+                        // channel's posts in, so the global search is the landing either way.
+                        onHashtagSearch(link.tag, link.channelHandle)
                         return@collect
                     }
                     is DeepLink.ChatInvite -> {
@@ -211,10 +199,12 @@ internal fun DeepLinkDispatcher(
                             preview == null -> {
                                 userMessages.post(res.getString(R.string.link_not_found))
                             }
-                            preview.chatId != null -> {
+                            preview.chatId != null && preview.kind == InviteLinkKind.Channel -> {
                                 // Already a member — drill into the channel via the back-stack
                                 // so Back returns the user to where they came from rather than
-                                // clearing the filter to all-feed.
+                                // clearing the filter to all-feed. Gated on the kind: a group the
+                                // account is in has no feed surface here (an empty channel screen),
+                                // so it falls through to the "open in Telegram" branch below.
                                 onPushChannel(preview.chatId, null)
                             }
                             preview.kind == InviteLinkKind.Channel -> {
@@ -239,7 +229,8 @@ internal fun DeepLinkDispatcher(
                 onPushChannel(targetChat, tdMessageId)
             } catch (t: Throwable) {
                 if (t is kotlin.coroutines.cancellation.CancellationException) throw t
-                Log.w("MainScaffold", "deep-link dispatch failed for $link", t)
+                // Link type only: the link itself can carry a private invite hash.
+                Log.w("MainScaffold", "deep-link dispatch failed for ${link::class.simpleName}", t)
             }
         }
     }

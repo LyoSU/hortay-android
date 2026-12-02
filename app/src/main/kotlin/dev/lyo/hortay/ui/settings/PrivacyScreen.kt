@@ -38,8 +38,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Privacy & safety sub-screen. "Invisible reading" toggle (TDLib mode only), "Count my
- * views for channels" (guest mode only), "Track details on the lock screen" (both modes) + the two
- * CSAE policy links (kept discoverable for Play review). Pushed from the Main page.
+ * views for channels" + "What Telegram sees in this mode" (guest mode only), "Track details on the
+ * lock screen" (both modes) + the two CSAE policy links (kept discoverable for Play review).
+ * Pushed from the Main page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +110,16 @@ internal fun PrivacyScreen(
                         onToggle = { next -> if (next != countViews) scope.launch { settings.setCountWebViews(next) } },
                     )
                 }
+                // The guest-mode disclosure also lives under Data and storage, next to the
+                // cache it explains; a reader looking for "what does Telegram learn about me"
+                // looks here first, so it is shown on both pages.
+                Spacer(Modifier.height(8.dp))
+                SectionLabel(stringResource(R.string.web_settings_privacy_title))
+                SettingsRow(
+                    symbol = "shield",
+                    title = stringResource(R.string.web_settings_privacy_title),
+                    subtitle = stringResource(R.string.web_settings_privacy_body),
+                )
                 Spacer(Modifier.height(8.dp))
             }
             val lockScreenDetails by settings.lockScreenTrackDetails.collectAsStateWithLifecycle(true)

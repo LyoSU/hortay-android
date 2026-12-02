@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home feed: empty-state variants and the floating "new posts" / "next unread" control. -->
+<resources>
+    <string name="feed_empty_hidden_title">All your channels are hidden</string>
+    <string name="feed_empty_hidden_helper">You hid every channel from the feed. Show them again to see their posts here.</string>
+    <string name="feed_empty_hidden_action">Show channels</string>
+    <string name="feed_empty_filtered_title">Everything is filtered out</string>
+    <string name="feed_empty_filtered_helper">Your word filter hides every post from your channels. You can change it in Settings → Feed.</string>
+    <string name="feed_empty_scope_title">Nothing in this tab</string>
+    <string name="feed_empty_scope_helper">None of the channels in this tab have posts to show.</string>
+    <string name="feed_empty_scope_action">Show all channels</string>
+    <string name="feed_empty_archived_title">Your channels are archived</string>
+    <string name="feed_empty_archived_helper">Every channel with posts is in your Telegram archive. Open the Archive tab to read them.</string>
+    <string name="feed_empty_archived_action">Open archive</string>
+    <string name="feed_empty_not_loaded_title">Couldn\'t load posts</string>
+    <string name="feed_empty_not_loaded_helper">Telegram hasn\'t sent your channels\' posts yet. Check your connection and try again.</string>
+    <string name="feed_empty_retry">Try again</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Show %d new post</item>
+        <item quantity="other">Show %d new posts</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d unread post, go to the next unread</item>
+        <item quantity="other">%d unread posts, go to the next unread</item>
+    </plurals>
+    <!-- Content description of the icon button in the Saved tab header that opens the post archive (edited and deleted posts). -->
+    <string name="feed_saved_open_archive">Open the post archive</string>
+</resources>

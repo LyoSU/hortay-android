@@ -64,6 +64,7 @@ internal fun DataStorageScreen(
     var storage by remember { mutableStateOf<StorageUsage?>(null) }
     var clearing by remember { mutableStateOf(false) }
     var confirmClearWebCache by remember { mutableStateOf(false) }
+    var confirmClearMediaCache by remember { mutableStateOf(false) }
 
     suspend fun refreshStats() {
         val s = stats ?: return
@@ -118,21 +119,9 @@ internal fun DataStorageScreen(
                 StorageCard(
                     storage = storage,
                     clearing = clearing,
-                    onClearCache = {
-                        scope.launch {
-                            clearing = true
-                            // finally: the spinner must clear on failure / cancellation too.
-                            // A failed clear is reported by StatsRepository itself; the
-                            // Coil disk cache is local and still worth wiping either way.
-                            try {
-                                stats.clearCache()
-                                SingletonImageLoader.get(context).diskCache?.clear()
-                                refreshStats()
-                            } finally {
-                                clearing = false
-                            }
-                        }
-                    },
+                    // Confirmed first, like the guest-mode clear below: one tap used to wipe
+                    // every downloaded photo and video with no way back.
+                    onClearCache = { if (!clearing) confirmClearMediaCache = true },
                 )
                 if (autoDownloadAvailable) {
                     Spacer(Modifier.height(8.dp))
@@ -165,6 +154,44 @@ internal fun DataStorageScreen(
                 )
             }
         }
+    }
+
+    if (confirmClearMediaCache && stats != null) {
+        AlertDialog(
+            onDismissRequest = { confirmClearMediaCache = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClearMediaCache = false
+                    if (!clearing) {
+                        scope.launch {
+                            clearing = true
+                            // finally: the spinner must clear on failure / cancellation too.
+                            // A failed clear is reported by StatsRepository itself; the
+                            // Coil disk cache is local and still worth wiping either way.
+                            try {
+                                stats.clearCache()
+                                SingletonImageLoader.get(context).diskCache?.clear()
+                                refreshStats()
+                            } finally {
+                                clearing = false
+                            }
+                        }
+                    }
+                }) {
+                    Text(
+                        stringResource(R.string.web_settings_clear_cache_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearMediaCache = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.chrome_clear_media_cache_title)) },
+            text = { Text(stringResource(R.string.settings_storage_clear_helper)) },
+        )
     }
 
     if (confirmClearWebCache && onClearWebCache != null) {

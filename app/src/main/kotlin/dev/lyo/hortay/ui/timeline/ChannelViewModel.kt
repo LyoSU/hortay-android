@@ -7,6 +7,8 @@ import dev.lyo.hortay.data.ChannelDirectory
 import dev.lyo.hortay.data.ChannelMembership
 import dev.lyo.hortay.ui.channels.ChannelJoinState
 import dev.lyo.hortay.ui.channels.channelJoinState
+import dev.lyo.hortay.data.posts.HistoryGap
+import dev.lyo.hortay.data.posts.HistoryRanges
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.data.PinnedPreview
 import dev.lyo.hortay.data.TimelinePost
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Per-channel ViewModel created (and keyed) by [ChannelScreen] on entry.
@@ -336,11 +339,32 @@ class ChannelViewModel(
                 //
                 // Skipped when we're already Loaded (warm re-entry from
                 // [initialData] — see [ChannelData] KDoc).
+                //
+                // Bounded: [loadChannelHistory] waits out an armed FLOOD_WAIT gate (up
+                // to minutes) and an offline connection, and Loading had no other way
+                // out — the screen showed a skeleton for the whole wait although the
+                // repository already held this channel's posts (the feed's cold-start
+                // post, the snapshot, an earlier visit). Past [LOADING_REVEAL_MS] the
+                // slice on hand is shown and the load keeps running; the live-ingest
+                // pump below then folds its result in. A load that returns inside the
+                // bound (the common case, and every open after the channel-push
+                // prefetch) still lands atomically as one full slice.
+                //
+                // When the wait is certain — the FLOOD_WAIT gate is armed or there is no
+                // connection ([PostsRepository.historyLoadBlocked]) — the cached slice is
+                // shown at once instead of after [LOADING_REVEAL_MS]: the load cannot land
+                // inside the bound anyway, so holding the skeleton only delays content.
                 if (_data.value is ChannelData.Loading) {
+                    val earlyReveal = launch {
+                        withTimeoutOrNull(LOADING_REVEAL_MS) { repo.historyLoadBlocked.first { it } }
+                        val slice = channelSlice.first { it.isNotEmpty() }
+                        if (_data.value is ChannelData.Loading) _data.value = ChannelData.Loaded(slice)
+                    }
                     launch {
                         try {
                             repo.loadChannelHistory(chatId)
                         } finally {
+                            earlyReveal.cancel()
                             _data.value = ChannelData.Loaded(channelSliceNow())
                         }
                     }
@@ -522,17 +546,90 @@ class ChannelViewModel(
      * avoids queuing dozens of redundant calls from the near-bottom
      * snapshotFlow.
      */
-    fun loadOlderIfPossible() {
+    fun loadOlderIfPossible(anchorMessageId: Long? = null) {
         if (_paginationLoading.value) return
         viewModelScope.launch {
             _paginationLoading.value = true
             try {
-                repo.loadOlder(chatId)
+                // No anchor: the repository pages below the oldest post on hand — the bottom
+                // of the list, where the near-older-edge trigger fires. Paging a run higher up
+                // from here would insert posts above the viewport while the reader stays at
+                // the edge, re-triggering page after page.
+                repo.loadOlder(chatId, anchorMessageId = anchorMessageId)
             } finally {
                 _paginationLoading.value = false
             }
         }
     }
+
+    /**
+     * Unloaded stretches between this channel's loaded history runs, newest first — e.g. the
+     * posts between the head and an island a jump to a pinned post or reply loaded. A screen
+     * can draw a loader at either edge; the gaps also fill on their own as the reader reaches
+     * an edge (see [viewMessages]).
+     */
+    val historyGaps: StateFlow<List<HistoryGap>> = repo.historyRanges
+        .map { all -> HistoryRanges.gapsOf(all[chatId].orEmpty()) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    /**
+     * Fill the gap ABOVE the run holding [anchorMessageId] (one page newer than its top) —
+     * for a reader in a jump island scrolling toward newer posts. No-op inside the head run.
+     */
+    fun loadNewerIfPossible(anchorMessageId: Long) {
+        launchGapPage { repo.loadNewerGap(chatId, anchorMessageId) }
+    }
+
+    /** Single-flight for gap pages: one page into any gap of this channel at a time. */
+    private val gapLoading = AtomicBoolean(false)
+
+    private fun launchGapPage(page: suspend () -> Unit) {
+        if (!gapLoading.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                page()
+            } finally {
+                gapLoading.set(false)
+            }
+        }
+    }
+
+    /**
+     * Reader-paced gap filling, driven by the read-ack dwell the screen already reports
+     * through [viewMessages]: a post the reader actually stayed on that sits at the edge of a
+     * [HistoryGap] — among the [GAP_EDGE_POSTS] oldest cards of the run above it, or the
+     * newest of the run below — requests ONE page into the gap from that side. Each new edge
+     * post repeats it, so a gap fills only as fast as someone reads toward it: never a
+     * multi-page walk, never a page for a gap nobody scrolls to.
+     */
+    private fun fillGapsTouchedBy(messageIds: List<Long>) {
+        if (messageIds.isEmpty() || gapLoading.get()) return
+        val gaps = repo.historyGaps(chatId)
+        if (gaps.isEmpty()) return
+        val viewed = messageIds.toHashSet()
+        val slice = channelSliceNow()
+        for (gap in gaps) {
+            val aboveEdge = slice.asSequence()
+                .filter { it.id >= gap.newerRangeLow }
+                .sortedBy { it.id }
+                .take(GAP_EDGE_POSTS)
+            if (aboveEdge.any { post -> post.memberIds().any { it in viewed } }) {
+                launchGapPage { repo.loadOlder(chatId, anchorMessageId = gap.newerRangeLow) }
+                return
+            }
+            val belowEdge = slice.asSequence()
+                .filter { it.id <= gap.olderRangeHigh }
+                .sortedByDescending { it.id }
+                .take(GAP_EDGE_POSTS)
+            if (belowEdge.any { post -> post.memberIds().any { it in viewed } }) {
+                loadNewerIfPossible(gap.olderRangeHigh)
+                return
+            }
+        }
+    }
+
+    private fun TimelinePost.memberIds(): List<Long> = albumMessageIds.ifEmpty { listOf(id) }
 
     fun setSearchActive(active: Boolean) {
         _searchActive.value = active
@@ -549,10 +646,22 @@ class ChannelViewModel(
 
     suspend fun viewMessages(chatId: Long, messageIds: List<Long>) {
         repo.viewMessages(chatId, messageIds)
+        if (chatId == this.chatId) fillGapsTouchedBy(messageIds)
     }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /**
+         * How long a cold channel open waits for [PostsRepository.loadChannelHistory]
+         * before showing the posts it already has. Well past a normal load (the slice
+         * usually lands in 50–200 ms, and the channel push already awaited up to 400 ms),
+         * well short of a FLOOD_WAIT or an offline stall.
+         */
+        const val LOADING_REVEAL_MS = 1_500L
+
+        /** Cards on each side of a [HistoryGap] whose dwell requests a page into the gap. */
+        const val GAP_EDGE_POSTS = 3
 
         /**
          * How long after the last keystroke before issuing a

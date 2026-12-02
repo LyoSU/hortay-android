@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels tab, channel info sheet, Add channel sheet: leave confirmation, mute scope, mark read, timed hides. -->
+<resources>
+    <string name="channels_add_paste_clipboard">Aus Zwischenablage einfügen</string>
+    <string name="channels_hidden_until">Ausgeblendet bis %1$s</string>
+    <string name="channels_shown_in_feed">Im Feed sichtbar</string>
+    <string name="channels_mark_read">Als gelesen markieren</string>
+    <string name="channels_tile_mute_telegram">In Telegram stumm</string>
+    <string name="channels_tile_unmute_telegram">In Telegram laut</string>
+    <string name="channels_mute_telegram">Benachrichtigungen in den Telegram-Apps stummschalten</string>
+    <string name="channels_unmute_telegram">Benachrichtigungen in den Telegram-Apps einschalten</string>
+    <string name="channels_leave_confirm_title">%1$s verlassen?</string>
+    <string name="channels_leave_confirm_public">Du kannst jederzeit wieder beitreten.</string>
+    <string name="channels_leave_confirm_private">Dieser Kanal ist privat: Um zurückzukehren, brauchst du einen neuen Einladungslink.</string>
+    <string name="channels_leave_action">Verlassen</string>
+    <string name="channels_add_state_added">Hinzugefügt</string>
+    <string name="channels_add_state_adding">Wird hinzugefügt…</string>
+</resources>

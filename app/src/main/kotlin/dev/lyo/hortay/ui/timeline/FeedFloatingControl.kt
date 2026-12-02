@@ -49,6 +49,7 @@ import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.CappedFontScale
 import dev.lyo.hortay.ui.theme.HortayExpressive
+import dev.lyo.hortay.ui.theme.HortayMotion
 import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.tabularFigures
 import kotlinx.collections.immutable.ImmutableList
@@ -103,9 +104,16 @@ import kotlinx.collections.immutable.toImmutableList
  * under them. The count stays legible at the chrome cap, and each segment's spoken label
  * (below) carries the full phrase regardless.
  *
- * a11y: each element carries its own merged `contentDescription`
- * (`mergeDescendants`), both phrased via [R.plurals.new_posts] — the shared
- * "things I haven't read" vocabulary the two former pills already used.
+ * a11y: each element carries its own merged `contentDescription` (`mergeDescendants`), and
+ * the two say what a tap does, not just a count: [R.plurals.feed_arrivals_action] ("Show 24
+ * new posts") and [R.plurals.feed_unread_action] ("93 unread posts, go to the next unread").
+ * Both used to speak the same "N new posts" phrase, so TalkBack read two identical-sounding
+ * buttons with different meanings side by side.
+ *
+ * Counts: the visible numbers are compact ("1.2K", [formatViews]), never clamped. A former
+ * "99+" cap hid progress through a large backlog — reading 40 posts of a 600-post queue
+ * changed nothing on screen. Tabular figures keep a ticking count from jittering the
+ * segment's width.
  */
 @Composable
 fun FeedFloatingControl(
@@ -191,7 +199,7 @@ private fun ArrivalsSegment(
     joinedToUnread: Boolean,
     onClick: () -> Unit,
 ) {
-    val label = newPostsLabel(LocalContext.current.resources, count)
+    val label = LocalContext.current.resources.getQuantityString(R.plurals.feed_arrivals_action, count, count)
     Surface(
         onClick = onClick,
         shape = segmentShape(roundStart = true, roundEnd = !joinedToUnread),
@@ -239,10 +247,12 @@ private fun UnreadSegment(
     // a rendering defect on device; interactive surfaces keep regular geometry.
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.94f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        // Quiet tier: a press on a control tapped again and again must not bounce. The
+        // segments' appear / disappear above stays expressive — the screen's one key moment.
+        animationSpec = HortayMotion.quietSpatial(),
         label = "feed-unread-press",
     )
-    val label = newPostsLabel(LocalContext.current.resources, count)
+    val label = LocalContext.current.resources.getQuantityString(R.plurals.feed_unread_action, count, count)
     Surface(
         onClick = onClick,
         shape = segmentShape(roundStart = !joinedToArrivals, roundEnd = true),
@@ -290,7 +300,7 @@ private fun AvatarStack(channels: ImmutableList<ChannelBadge>) {
                     fileId = ch.fileId,
                     remoteUrl = ch.avatarUrl,
                     size = AVATAR_SIZE,
-                    textStyle = MaterialTheme.typography.labelMedium,
+                    textStyle = MaterialTheme.typography.labelSmall,
                 )
             }
         }
@@ -298,24 +308,18 @@ private fun AvatarStack(channels: ImmutableList<ChannelBadge>) {
 }
 
 /**
- * Plural form for "new post(s)" / unread count. Defers to Android's CLDR-driven
- * [android.content.res.Resources.getQuantityString]. Counts above 99 clamp to a
- * static overflow label so transient state flickers can't surface alarming numbers.
- * Shared by both affordances (and the former two pills).
+ * The unread half's visible count: exact below 1,000, then compact ("1.2K", "15K", "2M") —
+ * [formatViews], the form the view counters under a post use, so a count reads the same
+ * everywhere.
  */
-private fun newPostsLabel(res: android.content.res.Resources, n: Int): String {
-    if (n > 99) return res.getString(R.string.new_posts_overflow)
-    return res.getQuantityString(R.plurals.new_posts, n, n)
-}
-
-private fun countText(n: Int): String = if (n > 99) "99+" else n.toString()
+private fun countText(n: Int): String = formatViews(n)
 
 /**
  * "+N" for the arrivals half. The leading LEFT-TO-RIGHT MARK pins the run's direction:
  * "+24" has no strong character, so in an RTL layout the paragraph would resolve RTL and
  * render it as "24+".
  */
-private fun arrivalsCountText(n: Int): String = if (n > 99) "\u200E99+" else "\u200E+$n"
+private fun arrivalsCountText(n: Int): String = "\u200E+" + formatViews(n)
 
 private val AVATAR_SIZE = 32.dp
 private val AVATAR_OFFSET = 20.dp

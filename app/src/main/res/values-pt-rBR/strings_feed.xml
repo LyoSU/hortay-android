@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_empty_hidden_title">Todos os seus canais estão ocultos</string>
+    <string name="feed_empty_hidden_helper">Você ocultou todos os canais do feed. Mostre-os de novo para ver as publicações deles aqui.</string>
+    <string name="feed_empty_hidden_action">Mostrar canais</string>
+    <string name="feed_empty_filtered_title">Tudo foi filtrado</string>
+    <string name="feed_empty_filtered_helper">Seu filtro de palavras oculta todas as publicações dos seus canais. Você pode mudá-lo em Configurações → Feed.</string>
+    <string name="feed_empty_scope_title">Nada nesta aba</string>
+    <string name="feed_empty_scope_helper">Nenhum canal desta aba tem publicações para mostrar.</string>
+    <string name="feed_empty_scope_action">Mostrar todos os canais</string>
+    <string name="feed_empty_archived_title">Seus canais estão arquivados</string>
+    <string name="feed_empty_archived_helper">Todos os canais com publicações estão no seu arquivo do Telegram. Abra a aba Arquivo para lê-los.</string>
+    <string name="feed_empty_archived_action">Abrir arquivo</string>
+    <string name="feed_empty_not_loaded_title">Não foi possível carregar as publicações</string>
+    <string name="feed_empty_not_loaded_helper">O Telegram ainda não enviou as publicações dos seus canais. Verifique sua conexão e tente de novo.</string>
+    <string name="feed_empty_retry">Tentar de novo</string>
+    <plurals name="feed_arrivals_action">
+        <item quantity="one">Mostrar %d publicação nova</item>
+        <item quantity="many">Mostrar %d publicações novas</item>
+        <item quantity="other">Mostrar %d publicações novas</item>
+    </plurals>
+    <plurals name="feed_unread_action">
+        <item quantity="one">%d publicação não lida, ir para a próxima não lida</item>
+        <item quantity="many">%d publicações não lidas, ir para a próxima não lida</item>
+        <item quantity="other">%d publicações não lidas, ir para a próxima não lida</item>
+    </plurals>
+    <string name="feed_saved_open_archive">Abrir o arquivo de publicações</string>
+</resources>

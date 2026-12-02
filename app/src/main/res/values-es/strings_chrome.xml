@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_auth_country_code">Código de país</string>
+    <string name="chrome_connection_flood_wait_a11y">Telegram nos pidió ir más despacio. Esperando…</string>
+    <string name="chrome_clear_media_cache_title">¿Limpiar caché de medios?</string>
+    <string name="chrome_proxy_remove_title">¿Eliminar proxy?</string>
+    <string name="chrome_proxy_remove_body">%1$s se eliminará de tu lista de proxies.</string>
+    <string name="chrome_lock_screen_details_privacy">Desactívalo para que quien vea tu pantalla no sepa qué estás escuchando.</string>
+    <string name="chrome_settings_connection_title">Conexión y proxy</string>
+    <string name="chrome_proxy_web_hold_title">Las demás conexiones están en pausa hasta que elijas un proxy</string>
+    <string name="chrome_proxy_web_hold_body">Este proxy solo lleva Telegram, así que las vistas previas de canales, las imágenes y la búsqueda de actualizaciones esperan en lugar de saltárselo. Elige un proxy SOCKS5 o HTTP, toca este para que se conecten directamente o desactiva el proxy.</string>
+</resources>

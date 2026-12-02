@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +35,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -118,6 +122,9 @@ internal fun ChannelHeaderBar(
     scrollBehavior: TopAppBarScrollBehavior,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    // The title row is the only way into channel info, so it says so: TalkBack reads
+    // "<title>, <subtitle>, button, double-tap to open channel info".
+    val infoLabel = stringResource(R.string.channel_info_action)
     HortayTopBar(
         size = HortayTopBarSize.Compact,
         title = {
@@ -127,7 +134,7 @@ internal fun ChannelHeaderBar(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .clickable(onClick = onTitleTap, role = Role.Button)
+                    .clickable(onClickLabel = infoLabel, role = Role.Button, onClick = onTitleTap)
                     .padding(end = 8.dp),
             ) {
                 if (avatar != null) {
@@ -172,7 +179,10 @@ internal fun ChannelHeaderBar(
         },
         actions = actions,
         scrollBehavior = scrollBehavior,
-        windowInsets = WindowInsets(0, 0, 0, 0),
+        // The wrapper ([ChannelTopBarColumn]) owns the status-bar inset, so only the sides
+        // remain: in landscape with 3-button navigation or a short-edge cutout the back
+        // arrow and actions would otherwise sit under the system bar / cutout.
+        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     )
 }
 
@@ -238,7 +248,9 @@ fun ChannelTopBarColumn(
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "channel-bar-tint",
     )
-    Column(modifier = Modifier.background(barBg)) {
+    // Painted in the draw phase: the crossfade then redraws the column each frame instead
+    // of recomposing the whole bar.
+    Column(modifier = Modifier.drawBehind { drawRect(barBg) }) {
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
