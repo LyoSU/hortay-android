@@ -14,16 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +28,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.data.WebPreview
 import dev.lyo.hortay.data.WebPreviewKind
+import dev.lyo.hortay.ui.components.MediaPlayBadge
+import dev.lyo.hortay.ui.components.accentBar
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.theme.mediaFrame
@@ -103,7 +101,8 @@ private fun LargeWebPreview(preview: WebPreview, onClick: () -> Unit) {
 }
 
 /**
- * Web-preview cards share the block-quote silhouette: a left [accent] bar over a
+ * Web-preview cards share the block-quote silhouette: a start-edge [accent] bar (left in LTR,
+ * right in RTL) over a
  * `primary @ 10%` tint with [MaterialTheme.shapes.extraSmall] corners — the same look as
  * [dev.lyo.hortay.ui.text.RichText]'s quote BlockBox, so a pulled-in link reads as the same
  * kind of reference as a quote. The bar is painted with `drawBehind` (full node height,
@@ -124,7 +123,7 @@ private fun WebPreviewQuoteFrame(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraSmall)
             .background(accent.copy(alpha = 0.10f))
-            .drawBehind { drawRect(accent, size = Size(3.dp.toPx(), size.height)) }
+            .accentBar(accent, 3.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(start = 13.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
     ) {
@@ -262,16 +261,7 @@ private fun WebPreviewIcon(kind: WebPreviewKind, size: Dp = 22.dp, onContainer: 
 @Composable
 private fun BoxScope.WebPreviewKindBadge(kind: WebPreviewKind) {
     when (kind) {
-        WebPreviewKind.Video, WebPreviewKind.Animation -> Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Symbol(name = "play_circle", tint = Color.White, size = 36.dp)
-        }
+        WebPreviewKind.Video, WebPreviewKind.Animation -> MediaPlayBadge(Modifier.align(Alignment.Center))
         else -> Unit
     }
 }

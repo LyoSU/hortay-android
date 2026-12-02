@@ -54,6 +54,7 @@ import dev.lyo.hortay.data.VideoQuality
 import dev.lyo.hortay.data.rich.RichBlock
 import dev.lyo.hortay.data.rich.RichCaption
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.theme.mediaFrame
 import dev.lyo.hortay.ui.timeline.MediaPositionPill
@@ -100,8 +101,9 @@ internal fun RichPhoto(block: RichBlock.Photo) {
     }
     RichMediaColumn(block.caption) {
         val viewer = LocalMediaViewer.current
+        val protectedContent = LocalContentProtected.current
         val items = remember(item) { listOf(item) }
-        SingleMedia(item, onClick = { viewer.open(items, 0) })
+        SingleMedia(item, onClick = { viewer.open(items, 0, protectedContent) })
     }
 }
 
@@ -114,8 +116,9 @@ internal fun RichVideo(block: RichBlock.Video) {
     }
     RichMediaColumn(block.caption) {
         val viewer = LocalMediaViewer.current
+        val protectedContent = LocalContentProtected.current
         val items = remember(item) { listOf(item) }
-        SingleMedia(item, onClick = { viewer.open(items, 0) })
+        SingleMedia(item, onClick = { viewer.open(items, 0, protectedContent) })
     }
 }
 
@@ -128,8 +131,9 @@ internal fun RichAnimation(block: RichBlock.Animation) {
     }
     RichMediaColumn(block.caption) {
         val viewer = LocalMediaViewer.current
+        val protectedContent = LocalContentProtected.current
         val items = remember(item) { listOf(item) }
-        SingleMedia(item, onClick = { viewer.open(items, 0) })
+        SingleMedia(item, onClick = { viewer.open(items, 0, protectedContent) })
     }
 }
 
@@ -176,12 +180,13 @@ internal fun RichCollage(block: RichBlock.Collage) {
     }
     RichMediaColumn(block.caption) {
         val viewer = LocalMediaViewer.current
+        val protectedContent = LocalContentProtected.current
         if (items.size == 1) {
             // A one-member collage isn't really a collage; render it as a plain photo rather
             // than a degenerate single-tile mosaic.
-            SingleMedia(items.first(), onClick = { viewer.open(items, 0) })
+            SingleMedia(items.first(), onClick = { viewer.open(items, 0, protectedContent) })
         } else {
-            RichCollageMosaic(items, onItemClick = { idx -> viewer.open(items, idx) })
+            RichCollageMosaic(items, onItemClick = { idx -> viewer.open(items, idx, protectedContent) })
         }
     }
 }
@@ -289,10 +294,11 @@ internal fun RichSlideshow(block: RichBlock.Slideshow) {
         return
     }
     val viewer = LocalMediaViewer.current
+    val protectedContent = LocalContentProtected.current
     val items = remember(pages) { pages.map { it.item } }
     if (items.size == 1) {
         RichMediaColumn(block.caption) {
-            SingleMedia(items.first(), onClick = { viewer.open(items, 0) })
+            SingleMedia(items.first(), onClick = { viewer.open(items, 0, protectedContent) })
         }
         return
     }
@@ -323,7 +329,7 @@ internal fun RichSlideshow(block: RichBlock.Slideshow) {
                 ) {
                     MediaWithSpoiler(
                         item = item,
-                        onClick = { viewer.open(items, page) },
+                        onClick = { viewer.open(items, page, protectedContent) },
                         isActive = page == pagerState.currentPage,
                     )
                 }

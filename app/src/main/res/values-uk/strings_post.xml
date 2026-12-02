@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">Власна реакція</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d перегляд</item>
+        <item quantity="few">%d перегляди</item>
+        <item quantity="many">%d переглядів</item>
+        <item quantity="other">%d перегляду</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">Переслано %d раз</item>
+        <item quantity="few">Переслано %d рази</item>
+        <item quantity="many">Переслано %d разів</item>
+        <item quantity="other">Переслано %d раза</item>
+    </plurals>
+</resources>

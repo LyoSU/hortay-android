@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbnb.lottie.LottieComposition
 import com.airbnb.lottie.compose.LottieAnimatable
 import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.rememberLottieAnimatable
 import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.MediaCache
 import dev.lyo.hortay.data.MediaState
@@ -44,7 +43,6 @@ import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalReactionEmojiIcons
 import dev.lyo.hortay.ui.media.LottieCompositionStore
 import dev.lyo.hortay.ui.media.TdMediaImage
-import dev.lyo.hortay.ui.media.rememberMediaBinding
 import dev.lyo.hortay.ui.media.rememberRevealAlpha
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.async
@@ -116,18 +114,24 @@ internal fun ReactionEmojiGlyph(
     fitTextToBox: Boolean = false,
 ) {
     val resolver = LocalReactionEmojiIcons.current
-    val icon: ReactionEmojiIcon? = if (resolver != null) {
+    // Per-emoji snapshot state: this glyph recomposes when ITS emoji resolves, not when any
+    // other emoji of the session does (a collector of the whole icons map did, per chip).
+    val iconState = if (resolver != null) remember(resolver, emoji) { resolver.iconState(emoji) } else null
+    val icon: ReactionEmojiIcon? = iconState?.value
+    if (resolver != null && icon == null) {
         // Lazy, per composed glyph — the resolver dedupes, so N chips of one emoji cost
-        // one TDLib call per session at most.
+        // one TDLib call per session at most. Not composed once the icon is known.
         LaunchedEffect(resolver, emoji) { resolver.request(emoji) }
-        val store = resolver.icons.collectAsStateWithLifecycle()
-        val resolved = remember(resolver, emoji) { derivedStateOf { store.value[emoji] } }
-        resolved.value
-    } else {
-        null
     }
-    val fileReady = if (icon != null) {
-        rememberMediaBinding(fileId = icon.media.fileId, priority = DownloadPriority.Avatar).isReady
+    val cache = LocalMediaCache.current
+    // Whether the artwork file is on disk. Observe-only: the [TdMediaImage] below owns the
+    // download (ensure / resync / cancel), so a second full binding here only duplicated that
+    // work per chip. Read through derivedStateOf, so download progress ticks don't recompose
+    // the glyph — only the flip to Ready does.
+    val iconFileId = icon?.media?.fileId
+    val fileReady = if (iconFileId != null) {
+        val fileState = remember(cache, iconFileId) { cache.observe(iconFileId) }.collectAsStateWithLifecycle()
+        remember(fileState) { derivedStateOf { fileState.value is MediaState.Ready } }.value
     } else {
         false
     }
@@ -137,73 +141,88 @@ internal fun ReactionEmojiGlyph(
 
     val reducedMotion = rememberReducedMotion()
     val canAnimate = icon != null && fileReady && !reducedMotion
-    // Re-checked right before a play starts: the files may land after the icon state
-    // changed (style switched to System, reduced motion turned on).
-    val canAnimateNow by rememberUpdatedState(canAnimate)
-    val iconNow by rememberUpdatedState(icon)
-    val cache = LocalMediaCache.current
     // Warm the choose effect while the reaction is merely on screen: fetched on the tap
     // instead, the files missed the start budget and the first pick played nothing.
-    LaunchedEffect(icon, canAnimate) {
-        if (!canAnimate) return@LaunchedEffect
-        cache.prefetchReactionAnimation(icon?.centerAnimation)
-        cache.prefetchReactionAnimation(icon?.aroundAnimation)
+    if (canAnimate) {
+        LaunchedEffect(icon) {
+            cache.prefetchReactionAnimation(icon?.centerAnimation)
+            cache.prefetchReactionAnimation(icon?.aroundAnimation)
+        }
+    }
+    // The choose effect's state (Lottie animatables, the playing compositions) exists only
+    // once a choose was asked for: a resting chip — nearly every chip — carries none of it.
+    // The trigger never returns to 0 within one composition (the caller owns it in
+    // `remember`), so the state, once created, stays for the glyph's lifetime.
+    val effect = if (chooseEffectTrigger > 0) remember(emoji) { ChooseEffect() } else null
+    if (effect != null) {
+        // Re-checked right before a play starts: the files may land after the icon state
+        // changed (style switched to System, reduced motion turned on).
+        val canAnimateNow by rememberUpdatedState(canAnimate)
+        val iconNow by rememberUpdatedState(icon)
+        LaunchedEffect(chooseEffectTrigger) {
+            if (reducedMotion) return@LaunchedEffect
+            val startedAt = SystemClock.uptimeMillis()
+            // A chip created by this pick has no resolved icon on its first frames.
+            withTimeoutOrNull(CHOOSE_START_BUDGET_MS) { snapshotFlow { canAnimateNow }.first { it } }
+                ?: return@LaunchedEffect
+            val target = iconNow ?: return@LaunchedEffect
+            val centerMedia = target.centerAnimation
+            val aroundMedia = target.aroundAnimation
+            if (centerMedia == null && aroundMedia == null) return@LaunchedEffect
+            // Kick both downloads first and outside the budget, so a skipped effect still
+            // leaves the files on disk for the next tap.
+            cache.prefetchReactionAnimation(centerMedia)
+            cache.prefetchReactionAnimation(aroundMedia)
+            val budget = CHOOSE_START_BUDGET_MS - (SystemClock.uptimeMillis() - startedAt)
+            val (centerComp, aroundComp) = coroutineScope {
+                val c = async { centerMedia?.let { cache.loadReactionAnimation(it, budget) } }
+                val a = async { aroundMedia?.let { cache.loadReactionAnimation(it, budget) } }
+                c.await() to a.await()
+            }
+            if (!canAnimateNow) return@LaunchedEffect
+            coroutineScope {
+                if (centerComp != null) {
+                    launch {
+                        playOnce(centerComp, effect.innerProgress) { effect.inner = it }
+                    }
+                }
+                if (aroundComp != null) launch { playOnce(aroundComp, effect.aroundProgress) { effect.around = it } }
+            }
+        }
     }
     // Compositions currently playing; null = at rest on the static icon. Set only while
     // a one-shot runs, so the card never recomposes per frame — Lottie reads the
     // animatable's progress in its draw phase.
-    var inner by remember(emoji) { mutableStateOf<LottieComposition?>(null) }
-    var around by remember(emoji) { mutableStateOf<LottieComposition?>(null) }
-    val innerProgress = rememberLottieAnimatable()
-    val aroundProgress = rememberLottieAnimatable()
+    val inner = effect?.inner
+    val around = effect?.around
 
-    LaunchedEffect(chooseEffectTrigger) {
-        if (chooseEffectTrigger == 0 || reducedMotion) return@LaunchedEffect
-        val startedAt = SystemClock.uptimeMillis()
-        // A chip created by this pick has no resolved icon on its first frames.
-        withTimeoutOrNull(CHOOSE_START_BUDGET_MS) { snapshotFlow { canAnimateNow }.first { it } }
-            ?: return@LaunchedEffect
-        val target = iconNow ?: return@LaunchedEffect
-        val centerMedia = target.centerAnimation
-        val aroundMedia = target.aroundAnimation
-        if (centerMedia == null && aroundMedia == null) return@LaunchedEffect
-        // Kick both downloads first and outside the budget, so a skipped effect still
-        // leaves the files on disk for the next tap.
-        cache.prefetchReactionAnimation(centerMedia)
-        cache.prefetchReactionAnimation(aroundMedia)
-        val budget = CHOOSE_START_BUDGET_MS - (SystemClock.uptimeMillis() - startedAt)
-        val (centerComp, aroundComp) = coroutineScope {
-            val c = async { centerMedia?.let { cache.loadReactionAnimation(it, budget) } }
-            val a = async { aroundMedia?.let { cache.loadReactionAnimation(it, budget) } }
-            c.await() to a.await()
-        }
-        if (!canAnimateNow) return@LaunchedEffect
-        coroutineScope {
-            if (centerComp != null) {
-                launch {
-                    playOnce(centerComp, innerProgress) { inner = it }
-                }
-            }
-            if (aroundComp != null) launch { playOnce(aroundComp, aroundProgress) { around = it } }
-        }
-    }
-
+    // The picker entrance. Armed by the glyph's first composition only, like the Animatable's
+    // starting value always was: a glyph that composed at rest never runs the effect or
+    // carries the layer, and one that started its entrance finishes it even if reduced motion
+    // turns on meanwhile.
     val appears = appearOrder >= 0 && !reducedMotion
+    val appearArmed = remember(emoji) { appears }
     val appear = remember(emoji) { Animatable(if (appears) APPEAR_FROM else 1f) }
     val appearSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    LaunchedEffect(appear) {
-        if (appear.value == 1f) return@LaunchedEffect
-        delay(appearOrder * APPEAR_STAGGER_MS)
-        appear.animateTo(1f, appearSpec)
+    if (appearArmed) {
+        LaunchedEffect(appear) {
+            if (appear.value == 1f) return@LaunchedEffect
+            delay(appearOrder * APPEAR_STAGGER_MS)
+            appear.animateTo(1f, appearSpec)
+        }
     }
 
     val innerPlaying = inner != null
     Box(
-        modifier = modifier.graphicsLayer {
-            val value = appear.value
-            scaleX = value
-            scaleY = value
-            alpha = ((value - APPEAR_FROM) / APPEAR_FADE_SPAN).coerceIn(0f, 1f)
+        modifier = if (appearArmed) {
+            modifier.graphicsLayer {
+                val value = appear.value
+                scaleX = value
+                scaleY = value
+                alpha = ((value - APPEAR_FROM) / APPEAR_FADE_SPAN).coerceIn(0f, 1f)
+            }
+        } else {
+            modifier
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -241,20 +260,29 @@ internal fun ReactionEmojiGlyph(
         inner?.let { comp ->
             LottieAnimation(
                 composition = comp,
-                progress = { innerProgress.progress },
+                progress = { effect?.innerProgress?.progress ?: 0f },
                 modifier = Modifier.matchParentSize().drawOversized(CENTER_SCALE),
             )
         }
         around?.let { comp ->
             LottieAnimation(
                 composition = comp,
-                progress = { aroundProgress.progress },
+                progress = { effect?.aroundProgress?.progress ?: 0f },
                 modifier = Modifier
                     .matchParentSize()
                     .drawOversized(AROUND_SCALE),
             )
         }
     }
+}
+
+/** A glyph's choose-effect state; created on the first choose only (see [ReactionEmojiGlyph]). */
+@Stable
+private class ChooseEffect {
+    val innerProgress: LottieAnimatable = LottieAnimatable()
+    val aroundProgress: LottieAnimatable = LottieAnimatable()
+    var inner: LottieComposition? by mutableStateOf(null)
+    var around: LottieComposition? by mutableStateOf(null)
 }
 
 /**

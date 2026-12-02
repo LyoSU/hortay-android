@@ -1,6 +1,8 @@
 package dev.lyo.hortay.ui.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -95,12 +97,22 @@ val DarkInverseOnSurface = Color(0xFF303038)
 val DarkInversePrimary = Color(0xFF5A5BA8)
 
 /**
- * Telegram Premium gold. One shared swatch for both light and dark themes — Telegram
- * itself doesn't recolour the premium star per theme; the gold reads as a brand mark,
- * not as part of the M3 tonal scheme. Tuned to sit between Telegram-Android's
- * `R.color.premium_gradient1/2` (#FBD55E → #E3A33F).
+ * Telegram Premium gold. Tuned to sit between Telegram-Android's `R.color.premium_gradient1/2`
+ * (#FBD55E → #E3A33F); the gold reads as a brand mark, not as part of the M3 tonal scheme, so it
+ * ignores dynamic colour.
+ *
+ * Two tones, not one: the bright gold that reads well on the dark canvas (≈ 9.7:1 on
+ * [DarkSurface]) drops to ≈ 1.8:1 on the light canvas — under the 3:1 a meaningful icon needs —
+ * so the light theme uses a deeper amber of the same hue (≈ 3.6:1 on [LightSurface]).
  */
-val PremiumGold = Color(0xFFE9B33B)
+val PremiumGoldOnDark = Color(0xFFE9B33B)
+val PremiumGoldOnLight = Color(0xFFB07A00)
+
+/** [PremiumGoldOnDark] or [PremiumGoldOnLight] for the theme in effect ([LocalHortayDarkTheme]). */
+val PremiumGold: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = if (LocalHortayDarkTheme.current) PremiumGoldOnDark else PremiumGoldOnLight
 
 /**
  * Traffic-light "status" tones (reachable / mid-latency / high-latency), used by proxy-health
@@ -120,16 +132,36 @@ data class HortayStatusColors(
     val success: Color,
     val caution: Color,
     val degraded: Color,
+    /**
+     * Tonal container pairs for text on a status-tinted fill (a green bot button, the yellow
+     * "FAKE" pill). The bare [success] / [caution] tones are tuned for a surface background;
+     * on their own translucent tint they fall under 4.5:1 (≈ 4.0:1 measured for a 16 % green
+     * tint), so text on a tinted fill uses these instead: every on-container tone is ≥ 7:1 on
+     * its container. Dark containers are deep enough to separate from the pure-black canvas
+     * too, so pure black needs no third set.
+     */
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val cautionContainer: Color,
+    val onCautionContainer: Color,
 )
 
 val LightStatusColors = HortayStatusColors(
     success = Color(0xFF2E7D32),
     caution = Color(0xFF8F6C00),
     degraded = Color(0xFF9C4400),
+    successContainer = Color(0xFFC3EFC7),
+    onSuccessContainer = Color(0xFF00210B),
+    cautionContainer = Color(0xFFFFDF9E),
+    onCautionContainer = Color(0xFF261A00),
 )
 
 val DarkStatusColors = HortayStatusColors(
     success = Color(0xFF6DD58C),
     caution = Color(0xFFFFCB66),
     degraded = Color(0xFFFFB68C),
+    successContainer = Color(0xFF0F5223),
+    onSuccessContainer = Color(0xFFB7F1BD),
+    cautionContainer = Color(0xFF5B4300),
+    onCautionContainer = Color(0xFFFFDF9E),
 )

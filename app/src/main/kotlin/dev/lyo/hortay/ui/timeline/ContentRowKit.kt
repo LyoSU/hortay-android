@@ -56,6 +56,12 @@ import java.util.Locale
 /** Corner of every in-body content container (file / audio / voice / location / contact). */
 internal val ContentBlockShape = RoundedCornerShape(12.dp)
 
+/**
+ * Inner padding of every in-body content container — content rows, poll options, the fact-check
+ * plate and the series button — so siblings in one card line their content up on the same inset.
+ */
+internal val ContentBlockPadding = 12.dp
+
 /** Corner of a leading badge inside a [ContentBlockShape] row — concentric with the 12 dp outer. */
 internal val ContentBadgeShape = RoundedCornerShape(10.dp)
 
@@ -115,7 +121,7 @@ internal fun ContentRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(ContentBlockPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading()

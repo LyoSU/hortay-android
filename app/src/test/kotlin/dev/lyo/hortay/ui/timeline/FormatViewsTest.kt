@@ -15,6 +15,14 @@ class FormatViewsTest {
     }
 
     @Test
+    fun roundsUpIntoTheNextUnitInsteadOfShowingThousandK() {
+        assertEquals("999.9K", formatViews(999_949))
+        assertEquals("1M", formatViews(999_950))
+        assertEquals("1M", formatViews(999_999))
+        assertEquals("1K", formatViews(1_049))
+    }
+
+    @Test
     fun ignoresDefaultLocaleDecimalSeparator() {
         val saved = Locale.getDefault()
         try {

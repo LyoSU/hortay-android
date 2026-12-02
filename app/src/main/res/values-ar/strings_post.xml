@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">تفاعل مخصص</string>
+    <plurals name="post_views_count">
+        <item quantity="zero">%d مشاهدة</item>
+        <item quantity="one">%d مشاهدة</item>
+        <item quantity="two">%d مشاهدة</item>
+        <item quantity="few">%d مشاهدات</item>
+        <item quantity="many">%d مشاهدةً</item>
+        <item quantity="other">%d مشاهدة</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="zero">أُعيد توجيهه %d مرة</item>
+        <item quantity="one">أُعيد توجيهه %d مرة</item>
+        <item quantity="two">أُعيد توجيهه %d مرة</item>
+        <item quantity="few">أُعيد توجيهه %d مرات</item>
+        <item quantity="many">أُعيد توجيهه %d مرةً</item>
+        <item quantity="other">أُعيد توجيهه %d مرة</item>
+    </plurals>
+</resources>

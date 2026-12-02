@@ -52,7 +52,29 @@ fun Modifier.linkLongPress(
     val cfg = LocalViewConfiguration.current
     return this.pointerInput(linkRanges, layoutResult, cfg) {
         val layout = layoutResult ?: return@pointerInput
-        watchLinkLongPress(layout, linkRanges, cfg.longPressTimeoutMillis, cfg.touchSlop * cfg.touchSlop, onLongPress)
+        watchLinkLongPress({ layout }, linkRanges, cfg.longPressTimeoutMillis, cfg.touchSlop * cfg.touchSlop, onLongPress)
+    }
+}
+
+/**
+ * [linkLongPress] with the layout read through [layoutResult] at each pointer-down instead of
+ * taken by value as a `pointerInput` key. The caller can then keep its layout in a plain
+ * holder written from `onTextLayout`: a by-value key forces a snapshot-state copy of the
+ * layout, i.e. a second composition of the text after its first layout, only so the gesture
+ * detector restarts. Pass a provider that is stable for the text's identity — it is a key.
+ * A down before the first layout (provider returns null) is ignored, as the by-value form
+ * ignored every gesture until its layout arrived.
+ */
+@Composable
+fun Modifier.linkLongPress(
+    linkRanges: List<LinkRange>,
+    layoutResult: () -> TextLayoutResult?,
+    onLongPress: (LinkRange) -> Unit,
+): Modifier {
+    if (linkRanges.isEmpty()) return this
+    val cfg = LocalViewConfiguration.current
+    return this.pointerInput(linkRanges, layoutResult, cfg) {
+        watchLinkLongPress(layoutResult, linkRanges, cfg.longPressTimeoutMillis, cfg.touchSlop * cfg.touchSlop, onLongPress)
     }
 }
 
@@ -72,31 +94,58 @@ fun Modifier.linkPressHighlight(
     val cfg = LocalViewConfiguration.current
     return this.pointerInput(ranges, layoutResult, cfg) {
         val layout = layoutResult ?: return@pointerInput
-        val slopSq = cfg.touchSlop * cfg.touchSlop
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val offset = runCatching { layout.getOffsetForPosition(down.position) }.getOrNull()
-                ?: return@awaitEachGesture
-            val range = ranges.firstOrNull { offset in it } ?: return@awaitEachGesture
-            onPressedRangeChange(range)
-            try {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: continue
-                    if (!change.pressed) break
-                    val dx = change.position.x - down.position.x
-                    val dy = change.position.y - down.position.y
-                    if (dx * dx + dy * dy > slopSq) break
-                }
-            } finally {
-                onPressedRangeChange(null)
+        watchPressedRange({ layout }, ranges, cfg.touchSlop * cfg.touchSlop, onPressedRangeChange)
+    }
+}
+
+/**
+ * [linkPressHighlight] with the layout read through [layoutResult] at each pointer-down; see
+ * the provider overload of [linkLongPress] for why. The provider is a key, so keep it stable
+ * for the text's identity.
+ */
+@Composable
+fun Modifier.linkPressHighlight(
+    ranges: ImmutableList<IntRange>,
+    layoutResult: () -> TextLayoutResult?,
+    onPressedRangeChange: (IntRange?) -> Unit,
+): Modifier {
+    if (ranges.isEmpty()) return this
+    val cfg = LocalViewConfiguration.current
+    return this.pointerInput(ranges, layoutResult, cfg) {
+        watchPressedRange(layoutResult, ranges, cfg.touchSlop * cfg.touchSlop, onPressedRangeChange)
+    }
+}
+
+private suspend fun PointerInputScope.watchPressedRange(
+    layoutResult: () -> TextLayoutResult?,
+    ranges: List<IntRange>,
+    touchSlopSq: Float,
+    onPressedRangeChange: (IntRange?) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val layout = layoutResult() ?: return@awaitEachGesture
+        val offset = runCatching { layout.getOffsetForPosition(down.position) }.getOrNull()
+            ?: return@awaitEachGesture
+        val range = ranges.firstOrNull { offset in it } ?: return@awaitEachGesture
+        onPressedRangeChange(range)
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: continue
+                if (!change.pressed) break
+                val dx = change.position.x - down.position.x
+                val dy = change.position.y - down.position.y
+                if (dx * dx + dy * dy > touchSlopSq) break
             }
+        } finally {
+            onPressedRangeChange(null)
         }
     }
 }
 
 private suspend fun PointerInputScope.watchLinkLongPress(
-    layout: TextLayoutResult,
+    layoutResult: () -> TextLayoutResult?,
     linkRanges: List<LinkRange>,
     longPressTimeoutMs: Long,
     touchSlopSq: Float,
@@ -104,6 +153,7 @@ private suspend fun PointerInputScope.watchLinkLongPress(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        val layout = layoutResult() ?: return@awaitEachGesture
         val offset = runCatching { layout.getOffsetForPosition(down.position) }.getOrNull()
             ?: return@awaitEachGesture
         val range = linkRanges.firstOrNull { offset in it.start until it.end }

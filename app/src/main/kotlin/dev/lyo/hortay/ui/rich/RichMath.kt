@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.lyo.hortay.R
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.components.copyPlainText
 import dev.lyo.hortay.ui.icons.Symbol
 import ru.noties.jlatexmath.JLatexMathDrawable
@@ -232,6 +233,8 @@ internal fun RichMathBlock(expression: String) {
     val description = stringResource(R.string.rich_math_description).format(expression)
     val enlargeLabel = stringResource(R.string.rich_math_enlarge)
     val copyLabel = stringResource(R.string.rich_math_copy)
+    // A chat that forbids saving its content gets no copy of the formula source either.
+    val protectedContent = LocalContentProtected.current
 
     val copy = {
         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -246,9 +249,9 @@ internal fun RichMathBlock(expression: String) {
             .combinedClickable(
                 role = Role.Button,
                 onClickLabel = enlargeLabel,
-                onLongClickLabel = copyLabel,
+                onLongClickLabel = if (protectedContent) null else copyLabel,
                 onClick = { enlarged = true },
-                onLongClick = copy,
+                onLongClick = if (protectedContent) null else copy,
             )
             .semantics { contentDescription = description },
     ) {
@@ -282,7 +285,11 @@ internal fun RichMathBlock(expression: String) {
     }
 
     if (enlarged) {
-        RichMathViewerDialog(expression = expression, onDismiss = { enlarged = false })
+        RichMathViewerDialog(
+            expression = expression,
+            copyAllowed = !protectedContent,
+            onDismiss = { enlarged = false },
+        )
     }
 }
 
@@ -300,7 +307,7 @@ private const val MATH_VIEWER_MAX_ZOOM = 5f
  * blank canvas.
  */
 @Composable
-private fun RichMathViewerDialog(expression: String, onDismiss: () -> Unit) {
+private fun RichMathViewerDialog(expression: String, copyAllowed: Boolean, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -321,7 +328,7 @@ private fun RichMathViewerDialog(expression: String, onDismiss: () -> Unit) {
 
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(modifier = Modifier.fillMaxSize()) {
-                RichMathViewerBar(expression = expression, onClose = onDismiss)
+                RichMathViewerBar(expression = expression, copyAllowed = copyAllowed, onClose = onDismiss)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -361,7 +368,7 @@ private fun RichMathViewerDialog(expression: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun RichMathViewerBar(expression: String, onClose: () -> Unit) {
+private fun RichMathViewerBar(expression: String, copyAllowed: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val copiedMsg = stringResource(R.string.post_copied_toast)
@@ -376,14 +383,16 @@ private fun RichMathViewerBar(expression: String, onClose: () -> Unit) {
             Symbol(name = "close", contentDescription = stringResource(R.string.action_close))
         }
         Spacer(modifier = Modifier.weight(1f))
-        IconButton(
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                context.copyPlainText("formula", expression)
-                Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
-            },
-        ) {
-            Symbol(name = "content_copy", contentDescription = stringResource(R.string.rich_math_copy))
+        if (copyAllowed) {
+            IconButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    context.copyPlainText("formula", expression)
+                    Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                },
+            ) {
+                Symbol(name = "content_copy", contentDescription = stringResource(R.string.rich_math_copy))
+            }
         }
     }
 }

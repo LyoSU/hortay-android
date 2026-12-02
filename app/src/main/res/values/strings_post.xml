@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Post card: screen-reader names for the action line's stats and reaction chips. -->
+<resources>
+    <string name="post_reaction_custom">Custom reaction</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d view</item>
+        <item quantity="other">%d views</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">Forwarded %d time</item>
+        <item quantity="other">Forwarded %d times</item>
+    </plurals>
+</resources>

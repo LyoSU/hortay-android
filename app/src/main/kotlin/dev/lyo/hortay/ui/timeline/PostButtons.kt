@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -190,15 +189,15 @@ private fun InlineButtonStyle.colors(): ButtonColors {
         InlineButtonStyle.Default -> ButtonColors(scheme.secondaryContainer, scheme.onSecondaryContainer)
         InlineButtonStyle.Primary -> ButtonColors(scheme.primaryContainer, scheme.onPrimaryContainer)
         InlineButtonStyle.Danger -> ButtonColors(scheme.errorContainer, scheme.onErrorContainer)
-        // The scheme has no green role; the app's status palette does, light and dark.
+        // The scheme has no green role; the app's status palette does, light and dark. Its
+        // tonal container pair, not the bare green on a 16 % tint of itself: that measured
+        // ≈ 4.0:1 for the label, under the 4.5:1 body text needs.
         InlineButtonStyle.Success -> {
-            val success = dev.lyo.hortay.ui.theme.LocalHortayStatusColors.current.success
-            ButtonColors(success.copy(alpha = SUCCESS_TINT_ALPHA).compositeOver(scheme.surface), success)
+            val status = dev.lyo.hortay.ui.theme.LocalHortayStatusColors.current
+            ButtonColors(status.successContainer, status.onSuccessContainer)
         }
     }
 }
-
-private const val SUCCESS_TINT_ALPHA = 0.16f
 
 @Composable
 private fun InlineKeyboardButton(

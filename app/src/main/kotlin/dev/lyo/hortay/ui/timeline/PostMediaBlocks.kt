@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,14 +14,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -54,6 +51,8 @@ import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.data.hasSpoiler
 import dev.lyo.hortay.data.isSecret
 import dev.lyo.hortay.data.isUnplayableVideo
+import dev.lyo.hortay.ui.components.MediaChipScrim
+import dev.lyo.hortay.ui.components.MediaPlayBadge
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay
 import dev.lyo.hortay.ui.media.LocalMediaPassive
@@ -156,6 +155,12 @@ internal fun MediaWithSpoiler(
     // ExoPlayer streams from the URL directly; the [inlineAutoplayEnabled]
     // toggle is the only off-switch in that mode.
     val asVideo = item as? AlbumItem.Video
+    // On-screen gate: a LazyColumn composes rows ahead of the viewport (prefetch), and every
+    // composed clip used to mount its decoder there. The player now mounts only while the tile
+    // is actually on screen ([AUTOPLAY_MIN_VISIBLE_FRACTION] of it); the poster stands in
+    // otherwise. Tracked for motion tiles only — a photo never autoplays.
+    val isMotion = item is AlbumItem.Video || item is AlbumItem.Animation
+    var onScreen by remember { mutableStateOf(false) }
     // Cheap gates first; the cache-presence probe ([isCachedReady]) goes
     // LAST because it spins up a per-mount [StateFlow] collector and a
     // [LaunchedEffect] resync. Probing every video slot eagerly — including
@@ -166,6 +171,7 @@ internal fun MediaWithSpoiler(
     // only candidate-eligible videos pay the probe cost.
     val autoplayEligible = revealed
         && isActive
+        && onScreen
         && asVideo != null
         && !unplayable
         // Feed video keeps the duration heuristic via [InlineAutoplay.ShortClip];
@@ -189,6 +195,7 @@ internal fun MediaWithSpoiler(
     val asAnimation = item as? AlbumItem.Animation
     val animationAutoplayEligible = revealed
         && isActive
+        && onScreen
         && asAnimation != null
         && asAnimation.autoplay == InlineAutoplay.Always
         && inlineAutoplayEnabled
@@ -210,7 +217,6 @@ internal fun MediaWithSpoiler(
     // we keep the badge visible for them (Coil's HTTP fetch is fast and we
     // don't have a state signal to drive the hide).
     // Letterbox: see [LetterboxBackdrop]. Measured slot aspect vs the media's own.
-    val isMotion = item is AlbumItem.Video || item is AlbumItem.Animation
     var slotAspect by remember { mutableFloatStateOf(0f) }
     val letterboxed = isMotion && isLetterboxed(slotAspect, item.media.aspectRatio)
     val posterLoading = !autoplayVideo &&
@@ -233,7 +239,12 @@ internal fun MediaWithSpoiler(
         modifier = Modifier
             .fillMaxSize()
             .viewerSource(viewerAnchor)
-            .let { m -> if (isMotion) m.onSizeChanged { slotAspect = slotAspectOf(it.width, it.height) } else m }
+            .let { m ->
+                if (isMotion) {
+                    m.onSizeChanged { slotAspect = slotAspectOf(it.width, it.height) }
+                        .onVisibilityChanged(minFractionVisible = AUTOPLAY_MIN_VISIBLE_FRACTION) { onScreen = it }
+                } else m
+            }
             .clickable(enabled = revealed && !passive, role = Role.Button, onClick = onClick),
     ) {
         if (letterboxed) {
@@ -359,7 +370,7 @@ private fun OpenInTelegramHint(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(Color.Black.copy(alpha = 0.65f))
+            .background(MediaChipScrim)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -395,7 +406,7 @@ private fun OpenInTelegramHint(modifier: Modifier = Modifier) {
  * item still starts at the text edge and the last one ends at the content end edge, but while
  * swiping the photos travel all the way to the card edge instead of being clipped at the
  * content inset (a visible gutter before). Sizing (row height, min / max item width) still
- * derives from the CONTENT width — the [BoxWithConstraints] sits outside the bleed — so a
+ * derives from the CONTENT width — the aspect-ratio box sits outside the bleed — so a
  * photo is exactly as large as before; only the clip window grew. Hosts whose surroundings
  * must not be overflowed (comment rows indented past an avatar) keep the default 0.
  *
@@ -424,12 +435,12 @@ internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, bleed:
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val rowWidth = maxWidth
-            val rowHeight = rowWidth * 0.75f
-            val maxItemWidth = rowWidth * 0.92f
-            val minItemWidth = rowWidth * 0.42f
-
+        // Row height = [ALBUM_ROW_HEIGHT_RATIO] of the CONTENT width (the aspect box sits outside
+        // the bleed), and each item's width is its own aspect at that height, clamped to
+        // [ALBUM_ITEM_MIN_WIDTH_RATIO]..[ALBUM_ITEM_MAX_WIDTH_RATIO] of the content width — the
+        // clamp is expressed against the row height so a plain aspectRatio does it. Pure layout
+        // modifiers: no BoxWithConstraints subcomposition inside the feed's lazy item.
+        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f / ALBUM_ROW_HEIGHT_RATIO)) {
             LazyRow(
                 state = state,
                 flingBehavior = flingBehavior,
@@ -438,15 +449,17 @@ internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, bleed:
                 modifier = Modifier
                     .bleedHorizontal(bleed)
                     .fillMaxWidth()
-                    .height(rowHeight),
+                    .fillMaxHeight(),
             ) {
                 itemsIndexed(items) { index, item ->
                     val ratio = mediaAspectRatio(item.media.width, item.media.height)
-                    val itemWidth = (rowHeight * ratio).coerceIn(minItemWidth, maxItemWidth)
                     Box(
                         modifier = Modifier
-                            .width(itemWidth)
                             .fillMaxHeight()
+                            .aspectRatio(
+                                ratio.coerceIn(ALBUM_ITEM_MIN_ASPECT, ALBUM_ITEM_MAX_ASPECT),
+                                matchHeightConstraintsFirst = true,
+                            )
                             // D2 — album inner tiles are nested media, so they take the
                             // tighter nested radius (shapes.small, 12 dp) rather than the
                             // in-card shapes.medium used by the single-media block.
@@ -478,15 +491,19 @@ internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, bleed:
 
 @Composable
 internal fun VideoBlock(content: PostContent.Video, onMediaClick: (List<AlbumItem>, Int) -> Unit, maxLines: Int, translation: FormattedText?) {
-    val item = AlbumItem.Video(
-        media = content.media,
-        durationSec = content.durationSec,
-        playbackFileId = content.playbackFileId,
-        qualities = content.qualities,
-        hasSpoiler = content.hasSpoiler,
-        isSecret = content.isSecret,
-    )
-    val items = listOf(item)
+    // Remembered on [content]: a fresh item / list per recomposition defeated the memoised
+    // click lambda that captures them.
+    val item = remember(content) {
+        AlbumItem.Video(
+            media = content.media,
+            durationSec = content.durationSec,
+            playbackFileId = content.playbackFileId,
+            qualities = content.qualities,
+            hasSpoiler = content.hasSpoiler,
+            isSecret = content.isSecret,
+        )
+    }
+    val items = remember(item) { listOf(item) }
     val caption = translation ?: content.caption
     MediaCaption(caption, maxLines, above = true, show = content.captionAbove)
     SingleMedia(item, onClick = { onMediaClick(items, 0) })
@@ -498,14 +515,16 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
     // Inline auto-loop playback: Telegram animations are silent MP4s, so we drive them via
     // ExoPlayer (Coil cannot decode MP4). Tap escalates to full-screen.
     val ratio = mediaAspectRatio(content.media.width, content.media.height)
-    val items = listOf(
-        AlbumItem.Animation(
-            media = content.media,
-            playbackFileId = content.playbackFileId,
-            hasSpoiler = content.hasSpoiler,
-            isSecret = content.isSecret,
-        ),
-    )
+    val items = remember(content) {
+        listOf(
+            AlbumItem.Animation(
+                media = content.media,
+                playbackFileId = content.playbackFileId,
+                hasSpoiler = content.hasSpoiler,
+                isSecret = content.isSecret,
+            ),
+        )
+    }
     val caption = translation ?: content.caption
 
     val spoiler = rememberMediaSpoilerState(content.playbackFileId, covered = content.hasSpoiler || content.isSecret)
@@ -516,6 +535,9 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
     val viewerAnchor = rememberViewerSourceAnchor(content.media, MaterialTheme.shapes.medium)
     // Same letterbox as [MediaWithSpoiler]: the slot is [ratio], the media its own aspect.
     val letterboxed = isLetterboxed(ratio, content.media.aspectRatio)
+    // Same on-screen gate as [MediaWithSpoiler]: a prefetched row keeps the poster until it
+    // scrolls into view, instead of decoding off screen.
+    var onScreen by remember { mutableStateOf(false) }
 
     MediaCaption(caption, maxLines, above = true, show = content.captionAbove)
     Box(
@@ -526,6 +548,7 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
             // D1 — inline animation (silent MP4 GIF) is opaque rectangular video content.
             .mediaFrame(MaterialTheme.shapes.medium)
             .viewerSource(viewerAnchor)
+            .onVisibilityChanged(minFractionVisible = AUTOPLAY_MIN_VISIBLE_FRACTION) { onScreen = it }
             .clickable(enabled = revealed && !passive, role = Role.Button) { onMediaClick(items, 0) },
     ) {
         // Same suppression as MediaWithSpoiler: when the GIF autoplayer is mounted, its own
@@ -550,7 +573,7 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
         // Passive tombstones likewise keep the static poster only — the "GIF" chip stays so
         // the reader still knows what the deleted post carried.
         if (revealed) {
-            if (!passive) {
+            if (!passive && onScreen) {
                 TdVideoPlayer(
                     fileId = content.playbackFileId,
                     remoteUrl = content.remoteVideoUrl,
@@ -638,20 +661,7 @@ internal fun BoxScope.PlayBadge(durationSec: Int, hideCircle: Boolean = false) {
     // even while the poster spinner is up. The outer Box's `.clickable` is
     // unaffected: tapping the slot still mounts the player.
     if (!hideCircle) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Symbol(
-                name = "play_circle",
-                tint = Color.White,
-                size = 36.dp,
-            )
-        }
+        MediaPlayBadge(Modifier.align(Alignment.Center))
     }
     // durationSec == 0 marks an unplayable video (currently only guest-mode
     // "Media is too big" posts where t.me strips `<video src>`). Showing a
@@ -670,7 +680,7 @@ internal fun DurationChip(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(MediaChipScrim)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
@@ -711,6 +721,19 @@ private fun slotAspectOf(width: Int, height: Int): Float =
 /** True when fitting media of [mediaAspect] into a slot of [slotAspect] leaves visible bands. */
 private fun isLetterboxed(slotAspect: Float, mediaAspect: Float): Boolean =
     slotAspect > 0f && mediaAspect > 0f && abs(slotAspect - mediaAspect) > mediaAspect * LETTERBOX_ASPECT_TOLERANCE
+
+/** Share of a clip's tile that must be on screen before its inline player mounts. */
+private const val AUTOPLAY_MIN_VISIBLE_FRACTION = 0.2f
+
+/** Album strip row height as a share of the content width (a 4:3 strip). */
+private const val ALBUM_ROW_HEIGHT_RATIO = 0.75f
+
+/** Album item width limits as shares of the content width, re-expressed as aspect ratios at
+ *  the row height so a plain [aspectRatio] clamps them. */
+private const val ALBUM_ITEM_MIN_WIDTH_RATIO = 0.42f
+private const val ALBUM_ITEM_MAX_WIDTH_RATIO = 0.92f
+private const val ALBUM_ITEM_MIN_ASPECT = ALBUM_ITEM_MIN_WIDTH_RATIO / ALBUM_ROW_HEIGHT_RATIO
+private const val ALBUM_ITEM_MAX_ASPECT = ALBUM_ITEM_MAX_WIDTH_RATIO / ALBUM_ROW_HEIGHT_RATIO
 
 private val LETTERBOX_BLUR_RADIUS = 24.dp
 private const val LETTERBOX_SCRIM_ALPHA = 0.25f

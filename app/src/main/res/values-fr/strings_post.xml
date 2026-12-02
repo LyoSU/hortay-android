@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">Réaction personnalisée</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d vue</item>
+        <item quantity="many">%d de vues</item>
+        <item quantity="other">%d vues</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">Transféré %d fois</item>
+        <item quantity="many">Transféré %d de fois</item>
+        <item quantity="other">Transféré %d fois</item>
+    </plurals>
+</resources>

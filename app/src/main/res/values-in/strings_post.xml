@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">Reaksi khusus</string>
+    <plurals name="post_views_count">
+        <item quantity="other">%d kali dilihat</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="other">Diteruskan %d kali</item>
+    </plurals>
+</resources>

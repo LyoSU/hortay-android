@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.ui.theme.HortayMotion
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -21,12 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.R
+import dev.lyo.hortay.ui.components.MediaChipScrim
 import dev.lyo.hortay.ui.theme.tabularFigures
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 
 /**
- * A position indicator rendered OVER media, inside a translucent scrim pill so it stays legible on
- * any photo — shared by the rich-message slideshow (`RichSlideshow`) and the feed's swipe-scrolling
+ * A position indicator rendered OVER media, inside the shared [MediaChipScrim] pill so it stays
+ * legible on any photo — shared by the rich-message slideshow (`RichSlideshow`) and the feed's swipe-scrolling
  * [AlbumRow]. Up to [MEDIA_PILL_DOT_LIMIT] items show a dot row (the [current] one widens to an
  * accent lozenge); past that a compact "n / total" counter takes over so a long strip doesn't grow
  * an unreadable stripe of dots.
@@ -39,7 +41,7 @@ internal fun MediaPositionPill(current: Int, count: Int, modifier: Modifier = Mo
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(MediaChipScrim)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -103,7 +105,7 @@ private fun MediaPositionDots(count: Int, selected: Int, activeColor: Color, idl
             val width by animateDpAsState(
                 targetValue = if (active) DOT_SELECTED_WIDTH else DOT_SIZE,
                 // Reduced motion snaps the active-dot lozenge instead of animating its width.
-                animationSpec = if (reducedMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+                animationSpec = if (reducedMotion) snap() else HortayMotion.quietSpatial(),
                 label = "media-position-dot",
             )
             Box(

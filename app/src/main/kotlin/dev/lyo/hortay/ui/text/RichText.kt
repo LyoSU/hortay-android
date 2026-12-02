@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.theme.withReadingLineBreak
+import dev.lyo.hortay.ui.components.overhangVertical
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.ui.icons.Symbol
 import kotlinx.collections.immutable.ImmutableList
@@ -386,9 +387,12 @@ internal fun ClampedContent(
 
 /**
  * The "Show more" text toggle under a clamped post body. Deliberately kept at its natural
- * size: reserving a 48 dp target would add blank space under every collapsed post, the main
- * reading surface. The tap relies on Compose's automatic touch-bounds expansion for pointer
- * targets under the minimum touch size (same reasoning as `EditedChip`).
+ * size in layout: reserving a 48 dp target would add blank space under every collapsed post,
+ * the main reading surface. Compose's automatic touch-bounds expansion alone was not enough —
+ * it only catches touches that hit no other target, and the toggle sits on a clickable card, so
+ * a near-miss opened the card instead. The touch area therefore grows by [SHOW_MORE_TOUCH_SLOP]
+ * above and below through [overhangVertical]: the slack is laid out but not reported, so it
+ * overlaps the line spacing above and the gap before the action row without moving anything.
  *
  * [text] defaults to "Показати більше"; the rich feed preview passes its own "Read full post"
  * label so both kinds of collapsed post end with the same quiet link.
@@ -401,10 +405,17 @@ internal fun ShowMoreToggle(onClick: () -> Unit, text: String = stringResource(R
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .padding(top = 4.dp)
+            .overhangVertical(SHOW_MORE_TOUCH_SLOP)
             .clip(MaterialTheme.shapes.extraSmall)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = SHOW_MORE_TOUCH_SLOP),
     )
 }
+
+/** Invisible touch slack above and below [ShowMoreToggle]: its ~20 dp label grows to a ~36 dp
+ *  target, which still fits in the 4 dp gap plus the last body line's leading above and the
+ *  spacing before the post's action row below. */
+private val SHOW_MORE_TOUCH_SLOP = 8.dp
 
 /** Lines an explicitly-collapsible quote previews at on an interactive surface (full post /
  *  comments, or a post expanded inline) before its chevron reveals the rest, so a long

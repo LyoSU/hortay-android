@@ -47,6 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.rich.RichBlock
 import dev.lyo.hortay.data.rich.RichPlainText
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.components.copyPlainText
 import dev.lyo.hortay.ui.icons.Symbol
 
@@ -76,11 +77,19 @@ internal fun RichTableViewerHost(
 ) {
     var open by remember { mutableStateOf<RichBlock.Table?>(null) }
     val controller = remember { RichTableViewer { open = it } }
+    // Read at the host (inside the post body), not in the Dialog: a chat that forbids saving its
+    // content gets no "copy as TSV" in the viewer.
+    val copyAllowed = !LocalContentProtected.current
     CompositionLocalProvider(LocalTableViewer provides controller) {
         content()
     }
     open?.let { table ->
-        RichTableViewerDialog(table = table, layoutDirection = layoutDirection, onDismiss = { open = null })
+        RichTableViewerDialog(
+            table = table,
+            layoutDirection = layoutDirection,
+            copyAllowed = copyAllowed,
+            onDismiss = { open = null },
+        )
     }
 }
 
@@ -106,6 +115,7 @@ private val VIEWER_MAX_COLUMN_WIDTH = 4000.dp
 private fun RichTableViewerDialog(
     table: RichBlock.Table,
     layoutDirection: LayoutDirection,
+    copyAllowed: Boolean,
     onDismiss: () -> Unit,
 ) {
     Dialog(
@@ -132,7 +142,7 @@ private fun RichTableViewerDialog(
 
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(modifier = Modifier.fillMaxSize()) {
-                RichTableViewerBar(table = table, onClose = onDismiss)
+                RichTableViewerBar(table = table, copyAllowed = copyAllowed, onClose = onDismiss)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -201,7 +211,7 @@ private fun RichTableViewerDialog(
 }
 
 @Composable
-private fun RichTableViewerBar(table: RichBlock.Table, onClose: () -> Unit) {
+private fun RichTableViewerBar(table: RichBlock.Table, copyAllowed: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val copiedMsg = stringResource(R.string.post_copied_toast)
     Row(
@@ -215,13 +225,15 @@ private fun RichTableViewerBar(table: RichBlock.Table, onClose: () -> Unit) {
             Symbol(name = "close", contentDescription = stringResource(R.string.action_close))
         }
         Spacer(modifier = Modifier.weight(1f))
-        IconButton(
-            onClick = {
-                context.copyPlainText("table", tableToTsv(table))
-                Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
-            },
-        ) {
-            Symbol(name = "content_copy", contentDescription = stringResource(R.string.rich_table_copy))
+        if (copyAllowed) {
+            IconButton(
+                onClick = {
+                    context.copyPlainText("table", tableToTsv(table))
+                    Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
+                },
+            ) {
+                Symbol(name = "content_copy", contentDescription = stringResource(R.string.rich_table_copy))
+            }
         }
     }
 }

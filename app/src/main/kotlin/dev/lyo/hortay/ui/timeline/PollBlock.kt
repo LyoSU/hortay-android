@@ -70,6 +70,8 @@ import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.text.rememberRenderableText
+import dev.lyo.hortay.ui.theme.HortayMotion
+import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
 import dev.lyo.hortay.ui.theme.mediaFrame
 import dev.lyo.hortay.ui.theme.tabularFigures
 import dev.lyo.hortay.ui.util.rememberReducedMotion
@@ -292,8 +294,6 @@ private fun PollDescription(content: PostContent.Poll) {
         inlineContent = rt.inlineContent,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 4,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -318,8 +318,10 @@ private fun PollOptionsList(content: PostContent.Poll, voting: PollVoting?, stag
     // A poll nobody voted in has nothing to chart: no percentages, no fill.
     val showNumbers = showResults && content.totalVotes > 0
     val reduced = rememberReducedMotion()
+    // Quiet tier: result bars sit in the post body and fill on every vote that streams in,
+    // so they settle on their share instead of bouncing past it ([HortayMotion]).
     val fillSpec: AnimationSpec<Float> =
-        if (reduced) snap() else MaterialTheme.motionScheme.fastSpatialSpec()
+        if (reduced) snap() else HortayMotion.quietSpatial()
     val quiz = content.kind as? PollKind.Quiz
 
     // The control is centred on the option's FIRST text line, so a three-line option keeps
@@ -390,11 +392,14 @@ private fun PollOptionRow(
         else -> OptionOutcome.None
     }
     // Fill discipline: the accent (primaryContainer) is reserved for the user's own pick;
-    // quiz answers use tertiary (right) / error (wrong); everybody else's share is a
-    // neutral onSurface veil so it never reads as "your choice".
+    // quiz answers use the fixed success green (right) / error (wrong) — not tertiary, which
+    // the card already spends on informational marks (translation, fact check) and which
+    // dynamic colour can turn into any hue; everybody else's share is a neutral onSurface
+    // veil so it never reads as "your choice".
+    val status = LocalHortayStatusColors.current
     val fillColor = when (outcome) {
         OptionOutcome.Chosen -> cs.primaryContainer
-        OptionOutcome.Correct -> cs.tertiaryContainer
+        OptionOutcome.Correct -> status.successContainer
         OptionOutcome.Wrong -> cs.errorContainer
         OptionOutcome.None -> cs.onSurface.copy(alpha = 0.08f)
     }
@@ -447,7 +452,7 @@ private fun PollOptionRow(
                 }
             }
             .then(interaction)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(ContentBlockPadding),
         verticalAlignment = Alignment.Top,
     ) {
         if (!showResults) {
@@ -482,9 +487,9 @@ private fun PollOptionRow(
             style = MaterialTheme.typography.bodyLarge,
             color = cs.onSurface,
             fontWeight = if (outcome == OptionOutcome.None) null else FontWeight.Medium,
+            // No line clamp: this is the answer the reader is about to vote for, and a clamp
+            // cut it mid-sentence at large font scales. The row grows ([heightIn] min 48 dp).
             modifier = Modifier.weight(1f),
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
         )
         if (showResults && (outcome != OptionOutcome.None || showNumbers || option.isBeingChosen)) {
             Spacer(Modifier.width(8.dp))
@@ -550,13 +555,18 @@ private fun PollControl(multiSelect: Boolean, checked: Boolean, pending: Boolean
     }
 }
 
-/** Trailing result mark: check on a primary / tertiary disc, cross on an error disc. */
+/**
+ * Trailing result mark: check on a primary / success-green disc, cross on an error disc. The
+ * green disc carries its own container tone as the check colour — the status palette has no
+ * "on success" role, and white on the light dark-theme green would fall under 3:1.
+ */
 @Composable
 private fun OutcomeMark(outcome: OptionOutcome) {
     val cs = MaterialTheme.colorScheme
+    val status = LocalHortayStatusColors.current
     val (container, content) = when (outcome) {
         OptionOutcome.Wrong -> cs.error to cs.onError
-        OptionOutcome.Correct -> cs.tertiary to cs.onTertiary
+        OptionOutcome.Correct -> status.success to status.successContainer
         else -> cs.primary to cs.onPrimary
     }
     Box(

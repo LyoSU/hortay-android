@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.media
 
+import dev.lyo.hortay.ui.theme.HortayMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -225,7 +226,7 @@ fun PlaybackScrubArea(
     val dragging = progress.dragFraction != null
     val emphasis by animateFloatAsState(
         targetValue = if (dragging) 1f else 0f,
-        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap() else HortayMotion.quietSpatial(),
         label = "scrubEmphasis",
     )
 

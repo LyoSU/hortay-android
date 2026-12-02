@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import dev.lyo.hortay.data.AlbumItem
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.data.MediaState
 import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.rich.RichFeedPreview
 import dev.lyo.hortay.ui.rich.RichMessageBody
@@ -106,57 +108,63 @@ fun PostBody(
     // entry that re-renders this body with `selectable = true` in a sheet of its own,
     // where no long-press competes.
     //
-    // ProvideReadingTypography scales `bodyLarge` — the style the text body, media captions and
-    // the rich feed preview's clamp resolve — by the user's reading text size (Settings →
-    // Reading), so only reading text grows; chips, counters and labels inside the blocks keep
-    // their stock styles. Read here, not threaded through PostCard, so PostCard's parameter
-    // list (and skippability) is untouched; a no-op at the default size.
+    // ProvideReadingTypography scales the reading set (body and title styles — the text body,
+    // captions, poll, link preview, file rows) by the user's reading text size (Settings →
+    // Reading), so in-post text grows together; chips, counters and labels inside the blocks use
+    // `label*` styles and keep their stock size. Read here, not threaded through PostCard, so
+    // PostCard's parameter list (and skippability) is untouched; a no-op at the default size.
+    //
+    // LocalContentProtected carries [contentProtected] to renderers with no post context of
+    // their own — rich-message media, tables and formulas — so a no-save chat's rich post offers
+    // no Save / Share / Copy either.
     val body: @Composable () -> Unit = {
-        ProvideReadingTypography {
-            Column {
-                when (content) {
-                    is PostContent.Text -> TextBlock(content, textLimit, translation)
-                    is PostContent.PhotoAlbum -> AlbumBlock(content, onMediaClick, captionLimit, translation, albumBleed)
-                    is PostContent.Video -> VideoBlock(content, onMediaClick, captionLimit, translation)
-                    is PostContent.Animation -> AnimationBlock(content, onMediaClick, captionLimit, translation)
-                    is PostContent.Document -> DocumentBlock(content, captionLimit, translation, onOpenInSource, contentProtected)
-                    is PostContent.Audio -> AudioWithCaption(content, captionLimit, translation, onOpenInSource)
-                    is PostContent.FileAlbum -> FileAlbumBlock(content, captionLimit, translation, onOpenInSource, contentProtected)
-                    is PostContent.VoiceNote -> VoiceNoteBlock(content, onOpenInSource)
-                    is PostContent.VideoNote -> VideoNoteBlock(content, onOpenInSource)
-                    is PostContent.Sticker -> StickerBlock(content)
-                    is PostContent.Poll -> PollBlock(content, pollVoting, onOpenInSource)
-                    is PostContent.Location -> LocationBlock(content)
-                    is PostContent.Contact -> ContactBlock(content)
-                    is PostContent.Dice -> DiceBlock(content)
-                    is PostContent.AnimatedEmoji -> AnimatedEmojiBlock(content)
-                    is PostContent.Checklist -> ChecklistBlock(content, captionLimit)
-                    is PostContent.ExpiredMedia -> ExpiredMediaBlock(content)
-                    is PostContent.Service -> ServiceBlock(content)
-                    is PostContent.PaidMedia -> PaidMediaBlock(content, onMediaClick, captionLimit, translation, onOpenInSource, albumBleed)
-                    is PostContent.OpenInSource -> OpenInSourceBlock(content, onOpenInSource)
-                    // Rich (instant-view-style) message: headings, lists, tables, media blocks.
-                    // Detail surfaces render the whole document; feed / channel clamp it to the
-                    // same post-wide height a Text post uses ([ClampedContent] with the same
-                    // `textLimit`), so a rich post reads as one unit with exactly one
-                    // "Показати більше". A partial document (isFull == false) renders its
-                    // truncated prefix here; the detail-mount trigger fetches the rest and the
-                    // repository swaps in the full content reactively (see
-                    // PostsRepository.ensureFullRichMessage).
-                    is PostContent.RichMessage ->
-                        if (expanded) {
-                            RichMessageBody(content.document, mode = RichMessageMode.Reading)
-                        } else {
-                            // Clamp budget stays the feed body style so a rich post collapses to the
-                            // same height as a text post; the fade + single "Read full post" affordance
-                            // live in RichFeedPreview.
-                            RichFeedPreview(
-                                document = content.document,
-                                maxLines = textLimit,
-                                clampStyle = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    is PostContent.Unsupported -> UnsupportedBlock(content, onOpenInSource)
+        CompositionLocalProvider(LocalContentProtected provides contentProtected) {
+            ProvideReadingTypography {
+                Column {
+                    when (content) {
+                        is PostContent.Text -> TextBlock(content, textLimit, translation)
+                        is PostContent.PhotoAlbum -> AlbumBlock(content, onMediaClick, captionLimit, translation, albumBleed)
+                        is PostContent.Video -> VideoBlock(content, onMediaClick, captionLimit, translation)
+                        is PostContent.Animation -> AnimationBlock(content, onMediaClick, captionLimit, translation)
+                        is PostContent.Document -> DocumentBlock(content, captionLimit, translation, onOpenInSource, contentProtected)
+                        is PostContent.Audio -> AudioWithCaption(content, captionLimit, translation, onOpenInSource)
+                        is PostContent.FileAlbum -> FileAlbumBlock(content, captionLimit, translation, onOpenInSource, contentProtected)
+                        is PostContent.VoiceNote -> VoiceNoteBlock(content, onOpenInSource)
+                        is PostContent.VideoNote -> VideoNoteBlock(content, onOpenInSource)
+                        is PostContent.Sticker -> StickerBlock(content)
+                        is PostContent.Poll -> PollBlock(content, pollVoting, onOpenInSource)
+                        is PostContent.Location -> LocationBlock(content)
+                        is PostContent.Contact -> ContactBlock(content)
+                        is PostContent.Dice -> DiceBlock(content)
+                        is PostContent.AnimatedEmoji -> AnimatedEmojiBlock(content)
+                        is PostContent.Checklist -> ChecklistBlock(content, captionLimit)
+                        is PostContent.ExpiredMedia -> ExpiredMediaBlock(content)
+                        is PostContent.Service -> ServiceBlock(content)
+                        is PostContent.PaidMedia -> PaidMediaBlock(content, onMediaClick, captionLimit, translation, onOpenInSource, albumBleed)
+                        is PostContent.OpenInSource -> OpenInSourceBlock(content, onOpenInSource)
+                        // Rich (instant-view-style) message: headings, lists, tables, media blocks.
+                        // Detail surfaces render the whole document; feed / channel clamp it to the
+                        // same post-wide height a Text post uses ([ClampedContent] with the same
+                        // `textLimit`), so a rich post reads as one unit with exactly one
+                        // "Показати більше". A partial document (isFull == false) renders its
+                        // truncated prefix here; the detail-mount trigger fetches the rest and the
+                        // repository swaps in the full content reactively (see
+                        // PostsRepository.ensureFullRichMessage).
+                        is PostContent.RichMessage ->
+                            if (expanded) {
+                                RichMessageBody(content.document, mode = RichMessageMode.Reading)
+                            } else {
+                                // Clamp budget stays the feed body style so a rich post collapses to the
+                                // same height as a text post; the fade + single "Read full post" affordance
+                                // live in RichFeedPreview.
+                                RichFeedPreview(
+                                    document = content.document,
+                                    maxLines = textLimit,
+                                    clampStyle = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        is PostContent.Unsupported -> UnsupportedBlock(content, onOpenInSource)
+                    }
                 }
             }
         }

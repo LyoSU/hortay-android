@@ -14,11 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.lyo.hortay.ui.components.accentBar
 
 /**
  * The ONE editorial block-quote container shared by regular posts ([dev.lyo.hortay.ui.text]'s
@@ -56,14 +54,8 @@ internal fun EditorialQuoteFrame(
         modifier = modifier
             .clip(RoundedCornerShape(EDITORIAL_QUOTE_RADIUS))
             .background(accent.copy(alpha = 0.06f))
-            .drawBehind {
-                val barWidth = EDITORIAL_QUOTE_BAR.toPx()
-                drawRoundRect(
-                    color = accent,
-                    size = Size(barWidth, size.height),
-                    cornerRadius = CornerRadius(barWidth / 2f),
-                )
-            }
+            // Start edge: mirrors to the right in an RTL layout.
+            .accentBar(accent, EDITORIAL_QUOTE_BAR, rounded = true)
             // Applied INSIDE the clip so the toggle ripple follows the rounded silhouette. Null for
             // rich quotes (they don't collapse) — only a collapsible regular-post quote wires it.
             .then(

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">Özel tepki</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d görüntülenme</item>
+        <item quantity="other">%d görüntülenme</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">%d kez iletildi</item>
+        <item quantity="other">%d kez iletildi</item>
+    </plurals>
+</resources>

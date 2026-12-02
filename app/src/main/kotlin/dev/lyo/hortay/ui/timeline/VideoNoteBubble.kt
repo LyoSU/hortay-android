@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.ui.components.MediaChipScrim
 import android.view.TextureView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.TransformOrigin
@@ -531,7 +532,7 @@ private fun VideoNoteChip(text: String?, mutedMark: Boolean, modifier: Modifier 
         modifier = modifier
             .clearAndSetSemantics {}
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(MediaChipScrim)
             .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -35,6 +35,7 @@ import dev.lyo.hortay.ui.media.LocalMediaPassive
 import dev.lyo.hortay.ui.media.QueueEntry
 import dev.lyo.hortay.ui.media.LocalPlaybackSource
 import dev.lyo.hortay.ui.theme.HortaySpacing
+import kotlinx.collections.immutable.ImmutableList
 
 /** Gap between two members of a file group — the files read as one list, not separate cards. */
 private val FILE_ALBUM_GAP = 8.dp
@@ -109,7 +110,7 @@ internal fun AudioWithCaption(
  * recognise the playing track. Hidden below two playable tracks.
  */
 @Composable
-private fun AlbumPlayAll(items: List<FileAlbumItem>, albumSource: AudioPlaybackSession.MessageRef?) {
+private fun AlbumPlayAll(items: ImmutableList<FileAlbumItem>, albumSource: AudioPlaybackSession.MessageRef?) {
     val session = LocalAudioPlaybackSession.current
     val fallbackTitle = stringResource(R.string.content_audio_fallback)
     val entries = remember(items, albumSource, fallbackTitle) {

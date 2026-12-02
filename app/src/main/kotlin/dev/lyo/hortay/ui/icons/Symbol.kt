@@ -198,6 +198,7 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "volume_off" -> R.drawable.sym_volume_off
         "volume_up" -> R.drawable.sym_volume_up
         "vpn_key" -> R.drawable.sym_vpn_key
+        "warning" -> R.drawable.sym_warning
         "wifi" -> R.drawable.sym_wifi
         "wifi_off" -> R.drawable.sym_wifi_off
         else -> R.drawable.sym_help

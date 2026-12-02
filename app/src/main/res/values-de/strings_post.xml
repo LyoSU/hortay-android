@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">Eigene Reaktion</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d Aufruf</item>
+        <item quantity="other">%d Aufrufe</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">%d-mal weitergeleitet</item>
+        <item quantity="other">%d-mal weitergeleitet</item>
+    </plurals>
+</resources>

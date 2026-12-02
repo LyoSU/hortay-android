@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -96,31 +97,42 @@ fun LinkAwareText(
     // a spoiler is revealed (Transparent → onSurface). contentKey is stable across
     // both, so long-press sheet and captured TextLayout survive reactions / edits /
     // expand-toggles / spoiler reveals.
-    var layoutResult by remember(renderable.contentKey) { mutableStateOf<TextLayoutResult?>(null) }
+    //
+    // The captured layout lives in a plain holder, NOT a snapshot state: every draw-phase reader
+    // (block boxes, highlights, spoiler cover, code labels) reads it from the holder, so a text
+    // block composes ONCE when it appears instead of twice (the second pass used to be the
+    // recomposition triggered by writing the layout from onTextLayout). A relayout always
+    // redraws the node, so the draw readers never see a stale layout.
+    val layoutHolder = remember(renderable.contentKey) { TextLayoutHolder() }
+    // The gesture modifiers ([linkLongPress], [linkPressHighlight]) read the layout from the
+    // same holder at each pointer-down, through a provider that is stable per text. They used
+    // to take it by value as a pointerInput key, which forced a snapshot copy of the layout and
+    // so a second composition of every text with tappable entities; now those compose once too.
+    val layoutProvider = remember(layoutHolder) { { layoutHolder.layout } }
+    val pressableRanges = renderable.pressableRanges
     var pressedLink by remember(renderable.contentKey) { mutableStateOf<String?>(null) }
     var pressedRange by remember(renderable.contentKey) { mutableStateOf<IntRange?>(null) }
 
     val linkMod = if (renderable.linkRanges.isNotEmpty()) {
         Modifier.linkLongPress(
             linkRanges = renderable.linkRanges,
-            layoutResult = layoutResult,
+            layoutResult = layoutProvider,
             onLongPress = { range -> pressedLink = range.url },
         )
     } else Modifier
 
     // ---- Pressed-link highlight (all tappable entity kinds) ----
-    val pressableRanges = renderable.pressableRanges
     val linkHighlight = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
     val pressMod = if (pressableRanges.isNotEmpty()) {
         Modifier.linkPressHighlight(
             ranges = pressableRanges,
-            layoutResult = layoutResult,
+            layoutResult = layoutProvider,
             onPressedRangeChange = { pressedRange = it },
         )
     } else Modifier
     val highlightMod = if (pressableRanges.isNotEmpty()) {
         Modifier.drawBehind {
-            val layout = layoutResult ?: return@drawBehind
+            val layout = layoutHolder.layout ?: return@drawBehind
             val range = pressedRange ?: return@drawBehind
             val chars = layout.layoutInput.text
             val len = chars.length
@@ -211,7 +223,7 @@ fun LinkAwareText(
     val quoteColor = MaterialTheme.colorScheme.primary
     val quoteMod = if (quoteSpan != null) {
         Modifier.drawBehind {
-            val layout = layoutResult ?: return@drawBehind
+            val layout = layoutHolder.layout ?: return@drawBehind
             val a = quoteAlpha.value
             if (a <= 0f) return@drawBehind
             if (layout.lineCount == 0) return@drawBehind
@@ -238,7 +250,7 @@ fun LinkAwareText(
 
     val blockMod = if (blockDecorations.isNotEmpty()) {
         Modifier.drawBehind {
-            val layout = layoutResult ?: return@drawBehind
+            val layout = layoutHolder.layout ?: return@drawBehind
             val len = layout.layoutInput.text.length
             if (len == 0 || layout.lineCount == 0) return@drawBehind
             // Last character actually laid out — anything past it was clipped by maxLines.
@@ -270,8 +282,15 @@ fun LinkAwareText(
                         val clip = Path().apply {
                             addRoundRect(RoundRect(Rect(0f, top, size.width, bottom), corner))
                         }
+                        // The bar sits on the paragraph's START edge, the side its text indent
+                        // is on: the right edge for an RTL paragraph (ar, fa), whatever the
+                        // UI direction.
+                        val barWidth = QUOTE_BAR_WIDTH.toPx()
+                        val barX = if (layout.getParagraphDirection(s) == ResolvedTextDirection.Rtl) {
+                            size.width - barWidth
+                        } else 0f
                         clipPath(clip) {
-                            drawRect(quoteBar, Offset(0f, top), Size(QUOTE_BAR_WIDTH.toPx(), bottom - top))
+                            drawRect(quoteBar, Offset(barX, top), Size(barWidth, bottom - top))
                         }
                     }
                     BlockDecoration.Kind.Code -> {
@@ -292,14 +311,6 @@ fun LinkAwareText(
     val spoilerFx = remember(renderable.contentKey) { SpoilerTextFx() }
     val spoilerPaints = remember(renderable.contentKey) { HashMap<Int, SpoilerTilePaint>() }
     val spoilerSlop = with(density) { SPOILER_TAP_SLOP.toPx() }
-
-    // Line-box geometry per group, rebuilt ONLY when the text layout changes — never per frame.
-    val spoilerGeometry: List<SpoilerGeometry> = remember(layoutResult, spoilerGroups, density) {
-        val layout = layoutResult ?: return@remember emptyList()
-        with(density) {
-            buildSpoilerGeometry(layout, spoilerGroups, SPOILER_CORNER.toPx(), SPOILER_INSET.toPx())
-        }
-    }
 
     // Records where a tap lands (Initial pass, never consumed) so the ripple starts under the
     // finger; the reveal itself comes from the spoiler's own click annotation.
@@ -333,6 +344,13 @@ fun LinkAwareText(
     val overlayMod = if (spoilerGroups.isNotEmpty() || codeLabels.isNotEmpty()) {
         Modifier.drawWithContent {
             val canvas = drawContext.canvas.nativeCanvas
+            // Line-box geometry per group, rebuilt ONLY when the text layout changes — never per
+            // frame (cached in the holder on layout identity).
+            val spoilerGeometry = layoutHolder.spoilerGeometry(
+                groups = spoilerGroups,
+                cornerPx = SPOILER_CORNER.toPx(),
+                insetPx = SPOILER_INSET.toPx(),
+            )
             // A running ripple masks the freshly revealed glyphs outside its front, which needs
             // an offscreen layer — only for the few hundred ms of a reveal, never while idle.
             var rippling = false
@@ -390,7 +408,7 @@ fun LinkAwareText(
                 drawSpoilerParticles(paint, spoilerMotion, spoilerColor, alpha = 1f - eased, path = geo.cover)
                 canvas.restoreToCount(save)
             }
-            val layout = layoutResult
+            val layout = layoutHolder.layout
             if (layout != null && codeLabels.isNotEmpty() && layout.lineCount > 0) {
                 val len = layout.layoutInput.text.length
                 val lastVisible = layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)
@@ -435,7 +453,7 @@ fun LinkAwareText(
         overflow = overflow,
         softWrap = softWrap,
         onTextLayout = { layout ->
-            layoutResult = layout
+            layoutHolder.layout = layout
             onTextLayout(layout)
         },
         // Draw order (behind → front): block boxes, pressed-link highlight, then the
@@ -460,6 +478,31 @@ fun LinkAwareText(
 
     pressedLink?.let { url ->
         LinkActionsSheet(url = url, onDismiss = { pressedLink = null })
+    }
+}
+
+/**
+ * The last [TextLayoutResult] of one [LinkAwareText], plus the spoiler geometry derived from it.
+ * Plain fields, not snapshot state: written from `onTextLayout` (measure) and read only in the
+ * draw phase, which always follows a relayout — so nothing has to recompose to see it. Main
+ * thread only.
+ */
+private class TextLayoutHolder {
+    var layout: TextLayoutResult? = null
+
+    private var geometryLayout: TextLayoutResult? = null
+    private var geometryGroups: List<SpoilerGroupInfo>? = null
+    private var geometry: List<SpoilerGeometry> = emptyList()
+
+    /** Spoiler geometry for the current [layout], rebuilt only when the layout or [groups] change. */
+    fun spoilerGeometry(groups: List<SpoilerGroupInfo>, cornerPx: Float, insetPx: Float): List<SpoilerGeometry> {
+        val current = layout ?: return emptyList()
+        if (current !== geometryLayout || groups != geometryGroups) {
+            geometry = buildSpoilerGeometry(current, groups, cornerPx, insetPx)
+            geometryLayout = current
+            geometryGroups = groups
+        }
+        return geometry
     }
 }
 

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.components.copyPlainText
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.delay
@@ -114,7 +115,9 @@ internal fun CodeBlock(
                 ) {
                     if (!language.isNullOrBlank()) CodeLanguagePill(language)
                     Spacer(Modifier.weight(1f))
-                    CodeCopyButton(rawText)
+                    // A channel that forbids saving its content gets no copy affordance, as
+                    // with Copy and Select text in the post menu; the header keeps its height.
+                    if (!LocalContentProtected.current) CodeCopyButton(rawText)
                 }
                 CodeScrollViewport(
                     fadeColor = containerColor,

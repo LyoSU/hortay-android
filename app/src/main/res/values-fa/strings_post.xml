@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="post_reaction_custom">واکنش سفارشی</string>
+    <plurals name="post_views_count">
+        <item quantity="one">%d بازدید</item>
+        <item quantity="other">%d بازدید</item>
+    </plurals>
+    <plurals name="post_forwards_count">
+        <item quantity="one">%d بار هدایت شده</item>
+        <item quantity="other">%d بار هدایت شده</item>
+    </plurals>
+</resources>

@@ -59,11 +59,19 @@ fun TextStyle.withReadingLineBreak(): TextStyle =
     if (lineBreak == LineBreak.Paragraph) this else copy(lineBreak = LineBreak.Paragraph)
 
 /**
- * Re-provides the theme's typography with `bodyLarge` — the post-body style every reading
- * block (plain text, media captions, the rich feed preview's clamp) resolves — scaled by
- * [LocalReadingScale]. Wrap ONLY reading content in it: everything else inside keeps the
- * stock scale because only `bodyLarge` changes, and [LocalTextStyle] is restored to the outer
- * value so un-styled `Text`s inside don't silently grow.
+ * Re-provides the theme's typography with the READING set — `bodyLarge`, `bodyMedium`,
+ * `bodySmall`, `titleMedium` and `titleSmall` — scaled together by [LocalReadingScale]. These are
+ * the styles in-post content resolves: the post body, media captions and the rich feed preview's
+ * clamp (`bodyLarge`), poll questions / descriptions and options, link-preview titles and
+ * descriptions, file / audio / location rows, table cells and captions. Scaling only `bodyLarge`
+ * left a 20 sp poll option under a 16 sp question, or a link preview at 12–14 sp next to a 20 sp
+ * body, at the largest size.
+ *
+ * The `label*`, `headline*` and `display*` styles keep the stock scale: chips, counters, the
+ * "Show more" link and media overlay badges inside the provider are all `label*`, so they stay
+ * put. Wrap ONLY a post's content in it — never the card chrome (channel header, action row),
+ * which uses the title / body styles too. [LocalTextStyle] is restored to the outer value so
+ * un-styled `Text`s inside don't silently grow.
  *
  * A no-op at the default size, so the common path adds no provider at all.
  */
@@ -77,7 +85,13 @@ fun ProvideReadingTypography(content: @Composable () -> Unit) {
     val typography = MaterialTheme.typography
     val outerTextStyle = LocalTextStyle.current
     val scaled = remember(typography, scale) {
-        typography.copy(bodyLarge = typography.bodyLarge.scaledForReading(scale))
+        typography.copy(
+            bodyLarge = typography.bodyLarge.scaledForReading(scale),
+            bodyMedium = typography.bodyMedium.scaledForReading(scale),
+            bodySmall = typography.bodySmall.scaledForReading(scale),
+            titleMedium = typography.titleMedium.scaledForReading(scale),
+            titleSmall = typography.titleSmall.scaledForReading(scale),
+        )
     }
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,

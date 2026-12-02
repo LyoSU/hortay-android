@@ -26,7 +26,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -54,11 +53,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -130,16 +134,32 @@ import dev.lyo.hortay.ui.archive.components.DeletedBadge
 import dev.lyo.hortay.ui.archive.components.EditedChip
 import dev.lyo.hortay.ui.theme.HortayAlpha
 import dev.lyo.hortay.ui.theme.HortayExpressive
+import dev.lyo.hortay.ui.theme.HortayMotion
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.theme.InlineChipCorner
+import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
 import dev.lyo.hortay.ui.theme.MorphShape
 import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.mediaFrame
-import dev.lyo.hortay.ui.theme.rememberPressedSelectedCornerRadius
+import dev.lyo.hortay.ui.theme.ProvideReadingTypography
 import dev.lyo.hortay.ui.theme.tabularFigures
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import dev.lyo.hortay.data.AlbumItem
+import dev.lyo.hortay.ui.components.accentBar
+import dev.lyo.hortay.ui.components.overhangVertical
+import kotlinx.coroutines.coroutineScope
 
 // Card body chrome — the header Row's horizontal padding, the avatar diameter, and the gap between
 // avatar and the body column. Named so the reading-mode bleed inset (declared at the PostBody call)
@@ -153,6 +173,18 @@ private val AVATAR_GAP = HortaySpacing.md
 // Vertical padding of the card body. 16 dp (was 14): with the hairline now spanning the full
 // width, a little more air above and below each post keeps the stack from reading as a table.
 private val CARD_V_PADDING = HortaySpacing.lg
+
+/**
+ * The card geometry [SkeletonFeed] lays its placeholder rows out with, so the swap from skeleton
+ * to the loaded card never jumps. An object rather than `internal` top-level values: other files
+ * of this package keep private constants with the same short names.
+ */
+internal object PostCardGeometry {
+    val HorizontalPadding: Dp get() = CARD_H_PADDING
+    val VerticalPadding: Dp get() = CARD_V_PADDING
+    val AvatarSize: Dp get() = AVATAR_SIZE
+    val AvatarGap: Dp get() = AVATAR_GAP
+}
 
 // Reply-thread connector ([PostChain]): a thin quiet stroke that lives only in the vertical
 // padding of the two cards it links, so it never crosses content, stopping short of the
@@ -180,6 +212,31 @@ private fun DrawScope.drawThreadConnector(
         drawLine(color, Offset(xPx, size.height - reach), Offset(xPx, size.height), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
+
+/**
+ * How an archived deleted post (a tombstone) differs from a live one: the whole card loses its
+ * colour — photos, avatars, link and accent tints all turn grey — while every tone keeps its
+ * lightness, so the text stays exactly as readable as on a live post. The "Deleted" badge in
+ * the header carries the state in words.
+ *
+ * It used to dim the whole card to [HortayAlpha.FAINT] (55 %), which pushed the body text to
+ * ≈ 3.8:1 and the already-quiet timestamp to ≈ 2.2:1 — on content the archive exists to let
+ * people read. Desaturation still needs ONE offscreen layer (the colour filter applies to the
+ * composited card), the same single layer the alpha used to cost; callers install it only for
+ * a deleted post, so a live card stays layer-free.
+ */
+private fun Modifier.tombstoneLook(): Modifier = drawWithCache {
+    val paint = Paint().apply { colorFilter = TombstoneColorFilter }
+    onDrawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(Offset.Zero, size), paint)
+            drawContent()
+            canvas.restore()
+        }
+    }
+}
+
+private val TombstoneColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -240,6 +297,14 @@ fun PostCard(
     // header fields, body content reference) remain identical, so Compose's skipping
     // logic prunes their recompositions. Without this split every interaction-info hit
     // re-runs the whole card.
+    //
+    // The same goes for the sections' callbacks: a lambda that captured `post` was a new
+    // instance on every tick and kept its section from skipping. They read [latestPost]
+    // instead and are remembered on stable identity (the per-row `interactions`), so they
+    // stay the same instance across interaction-info updates and still act on the newest post.
+    val latestPost by rememberUpdatedState(post)
+    val latestOnTapRevisions by rememberUpdatedState(onTapRevisions)
+    val tapRevisions = remember { { latestOnTapRevisions(latestPost) } }
 
     // Highlight tint when this card is the deep-link / quote-tap scroll target. Fades
     // from primaryContainer to transparent so the user can spot the just-landed post
@@ -248,12 +313,14 @@ fun PostCard(
     // tab-swap / button-press chains use, so the highlight pop reads as part of the
     // app's motion vocabulary rather than a one-off tween.
     val isHighlighted = dev.lyo.hortay.ui.media.LocalIsHighlightedItem.current
+    // Read only in the draw lambda below, so the fade repaints the card without recomposing
+    // it on every frame.
     val highlightAlpha by animateFloatAsState(
         targetValue = if (isHighlighted) 0.35f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "post-highlight",
     )
-    val highlightColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = highlightAlpha)
+    val highlightBase = MaterialTheme.colorScheme.primaryContainer
 
     // Unread accent strip on the left edge. A 3 dp vertical bar in
     // [MaterialTheme.colorScheme.primary] painted via [Modifier.drawBehind] (no
@@ -263,10 +330,9 @@ fun PostCard(
     // (CommentsScreen anchor — you're reading it now) and on discussion-thread
     // replies (their per-thread read state isn't tracked through this cursor).
     //
-    // Animation rides [MotionScheme.fastEffectsSpec] so a dwell-driven ack —
-    // [ChatPresence.viewMessages] flips this card's strip from full alpha to
-    // zero on the same spring the navbar selection / button press / connection
-    // banner use. One motion vocabulary across the app.
+    // Animation rides the quiet motion tier ([HortayMotion]): the strip is feed-body chrome
+    // repeated on every unread card, so a dwell-driven ack ([ChatPresence.viewMessages]
+    // flipping it from full alpha to zero) settles without the expressive overshoot.
     // Per-key cursor read: the holder's `get` registers a Compose snapshot
     // dependency on this post's chatId only, so an UpdateChatReadInbox for
     // a different chat does not invalidate this card.
@@ -281,17 +347,17 @@ fun PostCard(
         )
     // Twin animations on the strip transition: alpha fade (effects spec) for the
     // colour disappearing, and a spatial-spring shrink that compresses the strip
-    // toward its vertical centre. Together they read as "the read marker just
+    // toward its vertical centre (quiet tier: no overshoot past full height). Together they read as "the read marker just
     // collapsed and vanished" instead of a passive fade-out — informative
     // feedback for the dwell-ack the user might otherwise miss.
     val unreadAlpha by animateFloatAsState(
         targetValue = if (isUnread) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        animationSpec = HortayMotion.quietEffects(),
         label = "post-unread-strip-alpha",
     )
     val unreadShrink by animateFloatAsState(
         targetValue = if (isUnread) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = HortayMotion.quietSpatial(),
         label = "post-unread-strip-shrink",
     )
     val unreadStripColor = MaterialTheme.colorScheme.primary
@@ -321,18 +387,23 @@ fun PostCard(
 
     // C3 — card press scale. Riding ONE shared interactionSource: the inner Row's
     // combinedClickable feeds it, [collectIsPressedAsState] reads it, and the Column
-    // animates 1.0 → 0.985 on press via a spatial spring. The graphicsLayer is gated
-    // behind `pressScale != 1f` with the same `.then(if …)` idiom the deleted-dim uses
+    // animates 1.0 → 0.985 on press via the quiet-tier spatial spring (a press on every card
+    // of the feed is not an expressive moment, so no bounce back past 1.0). The graphicsLayer is gated
+    // behind "scale != 1f" ([pressLayer]) with the same `.then(if …)` idiom the deleted-dim uses
     // — a resting card installs NO compositing layer, so the common feed case stays
     // layer-free and skippable. The source is `remember`-stable so it captures no new
     // unstable scope.
     val cardInteractionSource = remember { MutableInteractionSource() }
     val isPressed by cardInteractionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
+    val pressScaleState = animateFloatAsState(
         targetValue = if (isPressed && (clickable || actionsEnabled)) 0.985f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = HortayMotion.quietSpatial(),
         label = "post-press-scale",
     )
+    // Composition reads only WHETHER the card is off its resting scale, which flips twice per
+    // press; the scale itself is read in the layer block. Reading the animated value here
+    // recomposed the whole card on every frame of the press spring.
+    val pressLayer by remember { derivedStateOf { pressScaleState.value != 1f } }
 
     Column(
         modifier = Modifier
@@ -345,20 +416,22 @@ fun PostCard(
                 )
                 if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
             }
-            // Only deleted posts dim. `.then(...)` instead of `.alpha(if … 1f)` so a live
-            // post never installs an offscreen compositing layer it doesn't need — the
-            // common case stays layer-free.
-            .then(if (post.isDeleted) Modifier.alpha(HortayAlpha.FAINT) else Modifier)
-            // Press-scale layer is installed ONLY while pressed (pressScale < 1f); a
+            // Only deleted posts change. `.then(...)` instead of an always-on modifier so a
+            // live post never installs an offscreen compositing layer it doesn't need — the
+            // common case stays layer-free. See [tombstoneLook] for why it greys instead of
+            // dimming.
+            .then(if (post.isDeleted) Modifier.tombstoneLook() else Modifier)
+            // Press-scale layer is installed ONLY while pressed (scale < 1f); a
             // resting card stays compositing-layer-free. It drops at once when the
             // long-press menu opens: the menu lifts a snapshot of this card taken on the
             // next frame, and a card still springing back from 0.985 would be lifted
             // shrunk and leave a seam against the original on the way back.
             .then(
-                if (pressScale != 1f && !sheetOpen) {
+                if (pressLayer && !sheetOpen) {
                     Modifier.graphicsLayer {
-                        scaleX = pressScale
-                        scaleY = pressScale
+                        val scale = pressScaleState.value
+                        scaleX = scale
+                        scaleY = scale
                     }
                 } else Modifier,
             )
@@ -366,7 +439,10 @@ fun PostCard(
             // not the post: the long-press menu's snapshot frame leaves them out
             // ([ContextMenuAnchor.isCapturing], read here in the draw phase only), so the
             // lifted copy and a shared screenshot show the post alone.
-            .drawBehind { if (!menuAnchor.isCapturing) drawRect(highlightColor) }
+            .drawBehind {
+                val alpha = highlightAlpha
+                if (alpha > 0f && !menuAnchor.isCapturing) drawRect(highlightBase.copy(alpha = alpha))
+            }
             .drawBehind {
                 if (unreadAlpha <= 0f || menuAnchor.isCapturing) return@drawBehind
                 val stripWidth = 3.dp.toPx()
@@ -464,16 +540,14 @@ fun PostCard(
             //      entry surface at all.
             //   3. Channel-as-sender post → open the host channel filter.
             val userOpener = dev.lyo.hortay.ui.users.LocalUserProfileOpener.current
-            val onSenderClick: () -> Unit = when {
-                post.senderUserId != null -> {
-                    val uid = post.senderUserId
-                    ({ userOpener.open(uid) })
+            val onSenderClick: () -> Unit = remember(post.senderUserId, post.senderChatId, userOpener, interactions) {
+                val uid = post.senderUserId
+                val cid = post.senderChatId
+                when {
+                    uid != null -> ({ userOpener.open(uid) })
+                    cid != null -> ({ interactions.onAuthorChatClick(cid) })
+                    else -> ({ interactions.onChannelClick(latestPost) })
                 }
-                post.senderChatId != null -> {
-                    val cid = post.senderChatId
-                    ({ interactions.onAuthorChatClick(cid) })
-                }
-                else -> ({ interactions.onChannelClick(post) })
             }
             // Scope inline `#tag` taps to the post's channel when this is a channel
             // post with a known handle (matches Telegram-Android: tap `#foo` inside
@@ -498,11 +572,13 @@ fun PostCard(
                 val source = remember(origin) { origin?.headerSource() }
                 // Forwarded from a user we can resolve → user-profile sheet. Legacy
                 // forwards without a userId stay inert (no target to open).
-                val onSourceClick: (() -> Unit)? = when (origin) {
-                    is ForwardOrigin.User -> origin.userId?.let { uid -> { userOpener.open(uid) } }
-                    is ForwardOrigin.Channel,
-                    is ForwardOrigin.Chat -> ({ interactions.onForwardSourceClick(post) })
-                    is ForwardOrigin.HiddenUser, null -> null
+                val onSourceClick: (() -> Unit)? = remember(origin, userOpener, interactions) {
+                    when (origin) {
+                        is ForwardOrigin.User -> origin.userId?.let { uid -> { userOpener.open(uid) } }
+                        is ForwardOrigin.Channel,
+                        is ForwardOrigin.Chat -> ({ interactions.onForwardSourceClick(latestPost) })
+                        is ForwardOrigin.HiddenUser, null -> null
+                    }
                 }
                 val alsoForwardedBy = annotation?.forwardedBy ?: kotlinx.collections.immutable.persistentListOf()
                 if (source != null) {
@@ -538,7 +614,7 @@ fun PostCard(
                         onClick = onOpenCoverage,
                         onClickLabel = R.string.feed_also_covered_show,
                         glyph = "dynamic_feed",
-                        touchSlop = COVERAGE_LINE_TOUCH_SLOP,
+                        touchSlop = INLINE_LINE_TOUCH_SLOP,
                     )
                     Spacer(Modifier.height(HortaySpacing.sm))
                 }
@@ -552,7 +628,7 @@ fun PostCard(
                                 pinned = post.isPinned,
                                 isDeleted = post.isDeleted,
                                 revisionCount = post.revisionCount,
-                                onTapRevisions = { onTapRevisions(post) },
+                                onTapRevisions = tapRevisions,
                             )
                         }
                         if (actionsEnabled && !post.isDeleted) {
@@ -587,9 +663,9 @@ fun PostCard(
                     onChannelClick = onHeaderClick,
                     isDeleted = post.isDeleted,
                     revisionCount = post.revisionCount,
-                    onTapRevisions = { onTapRevisions(post) },
+                    onTapRevisions = tapRevisions,
                     hostChannel = hostChannel.takeIf { source == null },
-                    onHostChannelClick = { interactions.onChannelClick(post) },
+                    onHostChannelClick = remember(interactions) { { interactions.onChannelClick(latestPost) } },
                 )
 
                 // Quiet second line: the author signature of a signed channel post. Kept off
@@ -623,27 +699,33 @@ fun PostCard(
 
                 // A row continuing the thread above drops the quote: the post it answers (or a
                 // sibling answering the same post, which shows the quote) is right above.
-                post.reply?.takeIf { !chain.joinsAbove }?.let {
+                post.reply?.takeIf { !chain.joinsAbove }?.let { reply ->
                     Spacer(Modifier.height(HortaySpacing.sm))
-                    ReplyBlock(
-                        it,
-                        // A reply to the same sender's own earlier post: the header right
-                        // above already names them.
-                        showAuthor = it.otherChannelAvatar != null ||
-                            it.replyToChatId != post.chatId ||
-                            it.authorName != post.senderName,
-                        onClick = {
-                            // A hand-picked quote lights up its fragment where the tap lands.
-                            if (it.isQuote) QuoteHighlights.show(it.replyToChatId, it.replyToMessageId, it.excerpt)
-                            interactions.onQuotedSourceClick(post)
-                        },
-                    )
+                    // The excerpt is post content, so it follows the reading size like the body;
+                    // the author line is `label*` and keeps the stock scale.
+                    ProvideReadingTypography {
+                        ReplyBlock(
+                            reply,
+                            // A reply to the same sender's own earlier post: the header right
+                            // above already names them.
+                            showAuthor = reply.otherChannelAvatar != null ||
+                                reply.replyToChatId != post.chatId ||
+                                reply.authorName != post.senderName,
+                            onClick = remember(reply, interactions) {
+                                {
+                                    // A hand-picked quote lights up its fragment where the tap lands.
+                                    if (reply.isQuote) QuoteHighlights.show(reply.replyToChatId, reply.replyToMessageId, reply.excerpt)
+                                    interactions.onQuotedSourceClick(latestPost)
+                                }
+                            },
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(HortaySpacing.sm))
                 val translation = interactions.translationFor(post)
                 if (translation != null) {
-                    TranslationChip(onDismiss = { interactions.onClearTranslationClick(post) })
+                    TranslationChip(onDismiss = remember(interactions) { { interactions.onClearTranslationClick(latestPost) } })
                     Spacer(Modifier.height(HortaySpacing.sm))
                 }
                 // Capture (post → onPollVote(post, …)) once so PollBlock keeps its
@@ -652,9 +734,13 @@ fun PostCard(
                 // [PostInteractions.pollVotingEnabled].
                 val pollVoting = remember(post.id, post.chatId, interactions) {
                     if (interactions.pollVotingEnabled) {
-                        PollVoting { indices -> interactions.onPollVote(post, indices) }
+                        PollVoting { indices -> interactions.onPollVote(latestPost, indices) }
                     } else null
                 }
+                val onMediaClick = remember(interactions) {
+                    { _: List<AlbumItem>, idx: Int -> interactions.onMediaClick(latestPost, idx) }
+                }
+                val openInSource = remember(interactions) { { interactions.onOpenClick(latestPost) } }
                 // A deleted post keeps its original content (with valid TDLib fileIds) so
                 // the card can still show what was there — but the message is gone
                 // server-side and its media can't be re-fetched. [LocalMediaPassive] flips
@@ -684,10 +770,10 @@ fun PostCard(
                     val body: @Composable () -> Unit = {
                         PostBody(
                             content = post.content,
-                            onMediaClick = { _, idx -> interactions.onMediaClick(post, idx) },
+                            onMediaClick = onMediaClick,
                             expanded = expanded,
                             translation = translation,
-                            onOpenInSource = { interactions.onOpenClick(post) },
+                            onOpenInSource = openInSource,
                             pollVoting = pollVoting,
                             // Album strips scroll edge to edge across the card's own padding.
                             albumBleed = CARD_H_PADDING,
@@ -708,7 +794,9 @@ fun PostCard(
 
                 post.factCheck?.let { note ->
                     Spacer(Modifier.height(10.dp))
-                    FactCheckPlate(note)
+                    // The note is post content and follows the reading size; its `label*` title
+                    // keeps the stock scale.
+                    ProvideReadingTypography { FactCheckPlate(note) }
                 }
                 // The bot's inline keyboard, under the content (rich posts included) and above
                 // the action row, as in Telegram. A tombstone's buttons would act on a message
@@ -717,13 +805,11 @@ fun PostCard(
                 // across interaction-info updates and the keyboard skips recomposition.
                 val keyboard = post.inlineKeyboard?.takeIf { !post.isDeleted }
                 if (keyboard != null) {
-                    val latestPost by rememberUpdatedState(post)
-                    val openKeyboardSource = remember(interactions) { { interactions.onOpenClick(latestPost) } }
                     Spacer(Modifier.height(10.dp))
                     InlineKeyboardBlock(
                         keyboard = keyboard,
                         chatId = post.chatId,
-                        onOpenInSource = openKeyboardSource,
+                        onOpenInSource = openInSource,
                     )
                 }
                 val seriesHidden = annotation?.seriesHidden ?: 0
@@ -750,12 +836,12 @@ fun PostCard(
                         reactions = post.reactions,
                         // The comments anchor (clickable = false) is already the thread, so its
                         // count stays a read-only stat there.
-                        onCommentsClick = if (clickable) ({ interactions.onPostClick(post) }) else null,
+                        onCommentsClick = if (clickable) remember(interactions) { { interactions.onPostClick(latestPost) } } else null,
                         showPostActions = showPostActions,
                         isSaved = isSaved,
-                        onSaveClick = { interactions.onBookmarkClick(post) },
-                        onShareClick = { interactions.onShareClick(post) },
-                        onReactionTap = { item -> interactions.onReactionToggle(post, item) },
+                        onSaveClick = remember(interactions) { { interactions.onBookmarkClick(latestPost) } },
+                        onShareClick = remember(interactions) { { interactions.onShareClick(latestPost) } },
+                        onReactionTap = remember(interactions) { { item: ReactionItem -> interactions.onReactionToggle(latestPost, item) } },
                         effectRequest = reactionEffect,
                         // Paid (⭐) reactions can't be cast from Hortay — the snackbar action
                         // route opens THIS SPECIFIC post in Telegram (not the client root),
@@ -763,7 +849,7 @@ fun PostCard(
                         // canonical share URL via PostActions.openInTelegram. Going through
                         // the snackbar (vs auto-opening on tap) gives the user a beat to
                         // bail in case the tap was a misclick.
-                        onPaidReactionOpenPost = { interactions.onOpenClick(post) },
+                        onPaidReactionOpenPost = openInSource,
                     )
                 }
                 }
@@ -874,24 +960,14 @@ private fun ForwardedByRow(
     ) {
         Symbol(name = glyph, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
         Spacer(Modifier.width(6.dp))
-        Box {
-            forwarders.take(3).forEachIndexed { i, ch ->
-                Box(
-                    modifier = Modifier
-                        .padding(start = (i * 12).dp)
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape),
-                ) {
-                    TdAvatar(
-                        name = ch.title,
-                        thumb = ch.thumb,
-                        fileId = ch.fileId,
-                        remoteUrl = ch.avatarUrl,
-                        size = 20.dp,
-                    )
-                }
-            }
+        AvatarStack(
+            count = minOf(forwarders.size, 3),
+            faceSize = FORWARDER_FACE_SIZE,
+            step = FORWARDER_FACE_STEP,
+            ringColor = MaterialTheme.colorScheme.background,
+        ) { i ->
+            val ch = forwarders[i]
+            StackedAvatar(name = ch.title, thumb = ch.thumb, fileId = ch.fileId, remoteUrl = ch.avatarUrl, faceSize = FORWARDER_FACE_SIZE)
         }
         Spacer(Modifier.width(6.dp))
         Text(
@@ -904,15 +980,24 @@ private fun ForwardedByRow(
     }
 }
 
-/** Telegram's official fact-check note, as a warm-tinted plate under the post body. */
+/** Face size and leading-edge step of the forwarders' [AvatarStack] on the "Forwarded by" line. */
+private val FORWARDER_FACE_SIZE = 20.dp
+private val FORWARDER_FACE_STEP = 12.dp
+
+/**
+ * Telegram's official fact-check note, as a tinted plate under the post body. Built on the
+ * body's content-block vocabulary ([ContentBlockShape], 12 dp padding) like the series button
+ * and the file / audio / poll rows, so one card reads as one system; only the fill differs,
+ * since the note is informational rather than an action.
+ */
 @Composable
 private fun FactCheckPlate(note: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(ContentBlockShape)
             .background(MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(ContentBlockPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Symbol(name = "verified", tint = MaterialTheme.colorScheme.onTertiaryContainer, size = 16.dp)
@@ -933,16 +1018,20 @@ private fun FactCheckPlate(note: String) {
     }
 }
 
-/** "N more posts in this series" — expands a burst [clusterFeed] folded under this post. */
+/**
+ * "N more posts in this series" — expands a burst [clusterFeed] folded under this post. Same
+ * container as the body's content rows ([ContentBlockShape], [contentBlockColor], 12 dp
+ * padding), so it sits beside a file or a poll as a sibling, not a different design system.
+ */
 @Composable
 private fun SeriesMoreButton(count: Int, latest: String?, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(ContentBlockShape)
+            .background(contentBlockColor)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(ContentBlockPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Symbol(name = "dynamic_feed", tint = MaterialTheme.colorScheme.primary, size = 18.dp)
@@ -1360,8 +1449,10 @@ private fun TimestampText(date: Long) {
 private fun TranslationChip(onDismiss: () -> Unit) {
     Row(
         modifier = Modifier
+            .overhangVertical(INLINE_LINE_TOUCH_SLOP)
             .clip(InlineChipCorner)
-            .clickable(role = Role.Button, onClick = onDismiss),
+            .clickable(role = Role.Button, onClick = onDismiss)
+            .padding(vertical = INLINE_LINE_TOUCH_SLOP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Symbol(
@@ -1381,7 +1472,13 @@ private fun TranslationChip(onDismiss: () -> Unit) {
 /**
  * 12dp verification mark next to the channel name. Verified is a Material 3 primary check;
  * scam / fake mirror Telegram's red-pill / yellow-pill chips at miniature size so the eye
- * recognises them at a glance even without colour cues (the icon shape carries the meaning).
+ * recognises them at a glance even without colour cues (the label carries the meaning).
+ *
+ * The pills use status roles, not `tertiary`: tertiary already means "informational" in the
+ * card (the translation chip, the fact-check plate), and under dynamic colour it can be any
+ * hue — a FAKE warning in the same colour as "Translated" no longer read as a warning. SCAM
+ * takes the scheme's error container; FAKE takes the fixed caution (yellow) container from
+ * [LocalHortayStatusColors], which survives every wallpaper palette.
  */
 @Composable
 private fun VerificationBadge(verification: SenderVerification) {
@@ -1394,27 +1491,33 @@ private fun VerificationBadge(verification: SenderVerification) {
         )
         SenderVerification.Scam -> WarningPill(
             label = stringResource(R.string.post_badge_scam),
-            color = MaterialTheme.colorScheme.error,
+            container = MaterialTheme.colorScheme.errorContainer,
+            content = MaterialTheme.colorScheme.onErrorContainer,
         )
-        SenderVerification.Fake -> WarningPill(
-            label = stringResource(R.string.post_badge_fake),
-            color = MaterialTheme.colorScheme.tertiary,
-        )
+        SenderVerification.Fake -> {
+            val status = LocalHortayStatusColors.current
+            WarningPill(
+                label = stringResource(R.string.post_badge_fake),
+                container = status.cautionContainer,
+                content = status.onCautionContainer,
+            )
+        }
     }
 }
 
+/** Opaque container + on-container text, so the label keeps ≥ 4.5:1 on any canvas. */
 @Composable
-private fun WarningPill(label: String, color: Color) {
+private fun WarningPill(label: String, container: Color, content: Color) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(color.copy(alpha = 0.15f))
+            .background(container)
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = color,
+            color = content,
         )
     }
 }
@@ -1445,7 +1548,11 @@ private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
     }
     Row(
         modifier = if (onClick != null) {
-            Modifier.clip(InlineChipCorner).clickable(role = Role.Button, onClick = onClick)
+            Modifier
+                .overhangVertical(INLINE_LINE_TOUCH_SLOP)
+                .clip(InlineChipCorner)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = INLINE_LINE_TOUCH_SLOP)
         } else Modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1516,18 +1623,17 @@ private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick:
             .background(accent.copy(alpha = 0.10f))
             .clickable(role = Role.Button, onClick = onClick),
     ) {
+        // The accent bar is drawn down the row's start edge, over a spacer that keeps its
+        // width in the layout. It used to be a `fillMaxHeight` box inside a row measured at
+        // `IntrinsicSize.Min`, which cost every reply block an extra intrinsic measure pass
+        // just to stretch a 3 dp stripe.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+                .accentBar(accent, REPLY_ACCENT_WIDTH),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
+            Spacer(Modifier.width(REPLY_ACCENT_WIDTH))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -1636,6 +1742,9 @@ private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick:
 
 /** Lines of a hand-picked quote shown in the reply block. */
 private const val REPLY_QUOTE_MAX_LINES = 3
+
+/** Width of the reply block's start-edge accent bar. */
+private val REPLY_ACCENT_WIDTH = 3.dp
 
 /** The parent's media thumbnail in the reply block. */
 private val REPLY_THUMB_SIZE = 36.dp
@@ -1751,10 +1860,9 @@ private fun ActionRow(
     // star-amount confirmation flow we don't host. Tap surfaces a snackbar
     // explaining the situation, with an action button that opens *this
     // specific* post in Telegram (via the per-post callback, routed
-    // through [PostActions.openInTelegram]). The chip is rendered at the
-    // [HortayAlpha.FAINT] alpha to read as informational rather than interactive (see
-    // [ReactionChip.disabled]); the snackbar gate keeps a misclick from
-    // bouncing the user out of Hortay before they can change their mind.
+    // through [PostActions.openInTelegram]). The ⭐ glyph marks the chip as paid (see
+    // [ReactionChip.disabled]; its count stays at full contrast); the snackbar gate keeps a
+    // misclick from bouncing the user out of Hortay before they can change their mind.
     val res = LocalContext.current.resources
     val bus = dev.lyo.hortay.ui.main.LocalUserMessageBus.current
     val openTelegramLabel = res.getString(R.string.action_open_telegram)
@@ -1785,6 +1893,7 @@ private fun ActionRow(
                 ActionItem(
                     symbol = "line_comment",
                     count = safeCommentCount,
+                    a11yLabel = pluralStringResource(R.plurals.comments_count, safeCommentCount, safeCommentCount),
                     onClick = onCommentsClick,
                     // On the comments anchor the thread is right below — no need to preview it.
                     // With reactions on the post the faces give way: they are decoration, and the
@@ -1800,10 +1909,15 @@ private fun ActionRow(
             // which asked the reader to tell a stat from a button by trial. A count of how many
             // times a post was shared belongs on the control that shares it (Threads, X).
             if (showPostActions || forwardCount > 0) {
+                val forwardsLabel = if (forwardCount > 0) {
+                    pluralStringResource(R.plurals.post_forwards_count, forwardCount, forwardCount)
+                } else null
+                val shareLabel = if (showPostActions) stringResource(R.string.post_share) else null
                 ActionItem(
                     symbol = "line_forward",
                     count = forwardCount.takeIf { it > 0 },
-                    contentDescription = if (showPostActions) stringResource(R.string.post_share) else null,
+                    // "Share, Forwarded 3 times" on the button; the bare stat where it is one.
+                    a11yLabel = listOfNotNull(shareLabel, forwardsLabel).joinToString(", "),
                     onClick = if (showPostActions) onShareClick else null,
                 )
             }
@@ -1961,7 +2075,11 @@ private fun ActionRow(
         // [ACTION_ITEM_H_PADDING] is the gap after the last chip and, at the end, the bleed
         // that puts the count on the content edge.
         if (views > 0) {
-            ActionItem(symbol = "line_views", count = views)
+            ActionItem(
+                symbol = "line_views",
+                count = views,
+                a11yLabel = pluralStringResource(R.plurals.post_views_count, views, views),
+            )
         }
         },
         ),
@@ -2061,32 +2179,23 @@ private fun Modifier.trimBottom(trim: Dp): Modifier = layout { measurable, const
 }
 
 /**
- * Lays the content out at full height but reports [overhang] less at the top and at the
- * bottom, centring it on the reported box: content padded by [overhang] vertically keeps its
- * visible position while that padding (invisible touch-target slack) overlaps the spacing
- * above and below. Nothing is clipped — the slack must land on spacing, not a neighbour.
+ * Touch slack above and below the card's one-line inline affordances — the "Also covered by"
+ * line, the translation chip and the "Forwarded from" fallback chip. A 16–20 dp line grows to a
+ * 28–32 dp target through [overhangVertical], so nothing moves: the slack lands on the spacing
+ * around the line (the card's top padding, the 6 dp gap under the header, the 8 dp spacers),
+ * never on a neighbour's own target. Don't raise it past the smallest of those gaps (6 dp).
  */
-private fun Modifier.overhangVertical(overhang: Dp): Modifier = layout { measurable, constraints ->
-    val overhangPx = overhang.roundToPx()
-    val widened = if (constraints.hasBoundedHeight) {
-        constraints.copy(maxHeight = constraints.maxHeight + overhangPx * 2)
-    } else constraints
-    val placeable = measurable.measure(widened)
-    val trimPx = (overhangPx * 2).coerceAtMost(placeable.height)
-    layout(placeable.width, placeable.height - trimPx) {
-        placeable.placeRelative(0, -trimPx / 2)
-    }
-}
-
-/**
- * Touch slack above and below the "Also covered by" line: its 20 dp avatars grow to a 32 dp
- * target, which still fits inside the card's top padding and the 8 dp spacer under the line.
- */
-private val COVERAGE_LINE_TOUCH_SLOP = 6.dp
+private val INLINE_LINE_TOUCH_SLOP = 6.dp
 
 /**
  * One item of the post's action line: a [ACTION_ICON_SIZE] line glyph with an optional count
- * after it. Tappable items (comments, Save, Share) get a 48 dp touch target and a pill ripple;
+ * after it.
+ *
+ * [a11yLabel] is the item's whole spoken name ("4 comments", "Share, Forwarded 3 times",
+ * "2534 views"): the glyph and the compact count ("2.5K") are hidden from screen readers under
+ * it, since on their own TalkBack announced a bare "4, button" or "2.5K". The label sits on the
+ * item's merged node, so a tappable item keeps its Button role and click action. Without a
+ * label the glyph's [contentDescription] and the count are read as before. Tappable items (comments, Save, Share) get a 48 dp touch target and a pill ripple;
  * read-only stats (views at the end of the line, the comment count on the comments anchor, the
  * forward count on a card without actions) are the same shape without a click, so the whole line
  * shares one rhythm. Every item carries [ACTION_ITEM_H_PADDING] on both sides — that padding
@@ -2100,24 +2209,33 @@ private fun ActionItem(
     count: Int? = null,
     onClick: (() -> Unit)? = null,
     contentDescription: String? = null,
+    a11yLabel: String? = null,
     filled: Boolean = false,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     /** Optional content after the count (the commenters' face pile). */
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val shape = HortayExpressive.Pill.asComposeShape()
+    val label = a11yLabel?.takeIf { it.isNotEmpty() }
+    // `this.contentDescription` below: the plain name would resolve to this function's own
+    // `contentDescription` parameter, not the semantics property.
     Row(
         modifier = if (onClick != null) {
             // The M3 IconButton recipe: minimum touch size first, then shape + clickable.
             Modifier
                 .minimumInteractiveComponentSize()
+                .then(if (label != null) Modifier.semantics { this.contentDescription = label } else Modifier)
                 .clip(shape)
                 .clickable(role = Role.Button, onClick = onClick)
+        } else if (label != null) {
+            Modifier.semantics(mergeDescendants = true) { this.contentDescription = label }
         } else Modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = ACTION_ITEM_H_PADDING, vertical = HortaySpacing.xs),
+            modifier = Modifier
+                .then(if (label != null) Modifier.clearAndSetSemantics {} else Modifier)
+                .padding(horizontal = ACTION_ITEM_H_PADDING, vertical = HortaySpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Symbol(
@@ -2161,28 +2279,64 @@ internal fun ReplierFacePile(
     /** Ring around each face; pass the colour of the surface the pile sits on. */
     ringColor: Color = MaterialTheme.colorScheme.background,
 ) {
+    AvatarStack(count = repliers.size, faceSize = faceSize, step = step, ringColor = ringColor, modifier = modifier) { i ->
+        val replier = repliers[i]
+        StackedAvatar(name = replier.name, thumb = replier.thumb, fileId = replier.fileId, remoteUrl = null, faceSize = faceSize)
+    }
+}
+
+/**
+ * The one overlapping-avatar stack of the post card — the commenters' faces after the comment
+ * count, the reactors' faces in a group reaction chip, and the channels on the "Forwarded by" /
+ * "Also covered by" line all draw through it, so they share the ring, the overlap and the
+ * initial-letter fallback. [count] faces, [step] apart at their leading edges (the rest
+ * overlaps), each on an [AVATAR_STACK_RING] ring of [ringColor] that keeps the overlap legible
+ * on any photo. [face] draws face `i`, normally a [StackedAvatar] of the same [faceSize].
+ */
+@Composable
+private fun AvatarStack(
+    count: Int,
+    faceSize: Dp,
+    step: Dp,
+    ringColor: Color,
+    modifier: Modifier = Modifier,
+    face: @Composable (index: Int) -> Unit,
+) {
     Box(modifier) {
-        repliers.forEachIndexed { i, replier ->
+        repeat(count) { i ->
             Box(
                 modifier = Modifier
                     .padding(start = step * i)
                     .size(faceSize)
                     .clip(CircleShape)
                     .background(ringColor)
-                    .padding(1.5.dp),
+                    .padding(AVATAR_STACK_RING),
             ) {
-                TdAvatar(
-                    name = replier.name,
-                    thumb = replier.thumb,
-                    fileId = replier.fileId,
-                    size = faceSize - 3.dp,
-                    background = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    textStyle = MaterialTheme.typography.labelSmall,
-                )
+                face(i)
             }
         }
     }
 }
+
+/**
+ * A face inside an [AvatarStack] of [faceSize]: the avatar fills the ring's inside, and its
+ * initial-letter fallback uses `labelSmall` — a 20 dp face cannot hold the 16 sp default.
+ */
+@Composable
+private fun StackedAvatar(name: String, thumb: ByteArray?, fileId: Int?, remoteUrl: String?, faceSize: Dp) {
+    TdAvatar(
+        name = name,
+        thumb = thumb,
+        fileId = fileId,
+        remoteUrl = remoteUrl,
+        size = faceSize - AVATAR_STACK_RING * 2,
+        background = MaterialTheme.colorScheme.surfaceContainerHigh,
+        textStyle = MaterialTheme.typography.labelSmall,
+    )
+}
+
+/** Width of the page-coloured ring around each face of an [AvatarStack]. */
+private val AVATAR_STACK_RING = 1.5.dp
 
 private val REPLIER_FACE_SIZE = 22.dp
 
@@ -2240,14 +2394,19 @@ private val REACTION_TOUCH_MIN_HEIGHT = 40.dp
  *     interaction-states spec.
  *   - **Selected (own reaction)**: 24 dp corners — fully pill-rounded, the
  *     persistent "this one is yours" affordance. Container also crossfades to
- *     `primaryContainer`.
+ *     `primaryContainer` with a `primary` hairline.
  *
- * Fill discipline (visual-polish pass): the resting chip is a hairline-outlined
- * ghost, NOT a `surfaceContainer` fill. A grey pill under every reaction of every
- * post was the single largest contributor to the feed's "tonal soup" — with ~3
- * chips per card nothing else could read as interactive. Outline at rest /
- * tonal fill when chosen restores the figure-ground split: lavender fill now
- * means exactly one thing in the feed — "yours".
+ * The morph rides the quiet motion tier (see [ReactionChipMorph]): the chip repeats on every
+ * card, so it settles without the expressive bounce.
+ *
+ * Fill discipline (visual-polish pass): the resting chip is a faint ghost — a translucent
+ * `surfaceContainerHigh` wash with no outline — NOT an opaque `surfaceContainer` fill. A solid
+ * grey pill under every reaction of every post was the single largest contributor to the
+ * feed's "tonal soup" — with ~3 chips per card nothing else could read as interactive. Faint
+ * wash at rest / tonal fill plus hairline when chosen restores the figure-ground split:
+ * `primaryContainer` now means exactly one thing in the feed — "yours". The long-press
+ * picker marks a reaction the reader already cast with the same `primaryContainer` (see
+ * [ReactionPickerTarget]), so "yours" is one colour on both surfaces.
  *
  * Cookie/Burst/Heart polygons were considered but Google's Expressive guidance
  * reserves them for 1:1 elements (FAB, IconButton, avatar, hero badge).
@@ -2263,8 +2422,9 @@ internal fun ReactionChip(
     /**
      * Render the chip as informational rather than active. Currently used for
      * paid (⭐) reactions, which Hortay can't dispatch — the chip remains tappable
-     * (the tap raises an explainer snackbar with "Open Telegram") but the alpha
-     * + flat fill mark it as "secondary affordance" so users don't try to vote.
+     * (the tap raises an explainer snackbar with "Open Telegram"). Its content is NOT
+     * dimmed: it used to be drawn at [HortayAlpha.FAINT], which put the star total under
+     * 3:1 on a control that still answers a tap; the ⭐ glyph itself marks it as paid.
      */
     disabled: Boolean = false,
     /**
@@ -2296,10 +2456,13 @@ internal fun ReactionChip(
         val requested by remember(effectRequest, itemKey) {
             derivedStateOf { effectRequest.key == itemKey }
         }
-        LaunchedEffect(requested, item.isChosen) {
-            if (requested && item.isChosen) {
-                chooseEffectTrigger++
-                effectRequest.consume()
+        // Composed only while a request names this chip, so a resting chip runs no effect.
+        if (requested) {
+            LaunchedEffect(item.isChosen) {
+                if (item.isChosen) {
+                    chooseEffectTrigger++
+                    effectRequest.consume()
+                }
             }
         }
     }
@@ -2310,39 +2473,23 @@ internal fun ReactionChip(
         }
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val cornerRadius by rememberPressedSelectedCornerRadius(
-        interactionSource = interactionSource,
-        selected = item.isChosen,
-        rest = 14.dp,
-        pressed = 6.dp,
-        selectedRadius = 24.dp,
-        label = "reaction-corner",
-    )
-    val container by animateColorAsState(
-        targetValue = if (item.isChosen) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = HortayAlpha.FAINT),
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "reaction-bg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (item.isChosen) MaterialTheme.colorScheme.primary.copy(alpha = HortayAlpha.QUIET)
-        else Color.Transparent,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "reaction-border",
-    )
-    val countColor by animateColorAsState(
-        targetValue = if (item.isChosen) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "reaction-fg",
-    )
-    val tintForCustom by animateColorAsState(
-        targetValue = if (item.isChosen) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurface,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "reaction-tint",
-    )
-    val shape = RoundedCornerShape(cornerRadius)
+    // One holder for the chip's two animated values (corner radius, chosen-colour progress),
+    // driven by ONE effect and read in the draw phase — see [ReactionChipMorph].
+    val morph = remember { ReactionChipMorph(chosen = item.isChosen) }
+    val chosenNow by rememberUpdatedState(item.isChosen)
+    val cornerSpec = HortayMotion.quietSpatial<Dp>()
+    val colourSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    LaunchedEffect(morph, interactionSource) {
+        morph.drive(interactionSource, chosen = { chosenNow }, cornerSpec = cornerSpec, colourSpec = colourSpec)
+    }
+    val restContainer = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = HortayAlpha.FAINT)
+    val chosenContainer = MaterialTheme.colorScheme.primaryContainer
+    val chosenBorder = MaterialTheme.colorScheme.primary.copy(alpha = HortayAlpha.QUIET)
+    val restCount = MaterialTheme.colorScheme.onSurfaceVariant
+    val chosenCount = MaterialTheme.colorScheme.onPrimaryContainer
+    val countColor = remember(morph, restCount, chosenCount) {
+        ColorProducer { lerp(restCount, chosenCount, morph.progress) }
+    }
     // The N5 micro-burst (a generic particle spray on choose) was tried here and removed:
     // the particles flew outside the chip bounds by design and read as a rendering glitch
     // ("a stray piece of the digit above the button"), not celebration. What plays now is
@@ -2378,19 +2525,34 @@ internal fun ReactionChip(
         // above). The ripple keeps the pill shape through its own clipped layer, drawn
         // after the content exactly as the old `clip + indication` chain drew it.
         Box(
-            modifier = Modifier
-                .background(container, shape)
-                .border(1.dp, borderColor, shape),
+            modifier = Modifier.drawWithContent {
+                // What `.background(container, shape).border(1.dp, borderColor, shape)` drew —
+                // the fill under the content, the hairline over it — with the animated corner
+                // and colours read here, so a press or a chosen flip repaints the pill without
+                // recomposing the chip on every frame.
+                val p = morph.progress
+                val radius = morph.cornerPx(this)
+                drawRoundRect(color = lerp(restContainer, chosenContainer, p), cornerRadius = CornerRadius(radius))
+                drawContent()
+                if (p > 0f) {
+                    val stroke = 1.dp.toPx()
+                    val half = stroke / 2f
+                    drawRoundRect(
+                        color = lerp(Color.Transparent, chosenBorder, p),
+                        topLeft = Offset(half, half),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = CornerRadius((radius - half).coerceAtLeast(0f)),
+                        style = Stroke(stroke),
+                    )
+                }
+            },
         ) {
             Row(
                 modifier = Modifier
-                    .then(
-                        if (disabled) Modifier.alpha(HortayAlpha.FAINT) else Modifier,
-                    )
                     .padding(horizontal = 8.dp, vertical = 5.dp)
                     .then(
                         if (showSenderFaces) {
-                            Modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
+                            Modifier.animateContentSize(HortayMotion.quietSpatial())
                         } else Modifier,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2409,11 +2571,15 @@ internal fun ReactionChip(
                         chooseEffectTrigger = chooseEffectTrigger,
                         fitTextToBox = true,
                     )
+                    // A custom emoji has no text to speak; without a name TalkBack read the
+                    // chip as a bare count ("5, button").
                     is ReactionKind.CustomEmoji -> CustomEmojiInlineView(
                         customEmojiId = k.customEmojiId,
                         modifier = Modifier.size(REACTION_GLYPH_SIZE),
-                        tintColor = tintForCustom,
-                        contentDescription = null,
+                        // Read in composition (the view takes a plain colour), so only a custom
+                        // emoji chip recomposes while its chosen crossfade runs.
+                        tintColor = lerp(MaterialTheme.colorScheme.onSurface, chosenCount, morph.progress),
+                        contentDescription = stringResource(R.string.post_reaction_custom),
                     )
                     // Paid star reaction — Telegram renders a small ⭐ pill, no count
                     // separator needed because the count is already the star total.
@@ -2438,7 +2604,8 @@ internal fun ReactionChip(
                         repliers = faces,
                         faceSize = REACTION_FACE_SIZE,
                         step = REACTION_FACE_STEP,
-                        ringColor = if (item.isChosen) container else MaterialTheme.colorScheme.background,
+                        ringColor = if (item.isChosen) lerp(restContainer, chosenContainer, morph.progress)
+                        else MaterialTheme.colorScheme.background,
                         modifier = Modifier.clearAndSetSemantics { contentDescription = countText },
                     )
                 } else {
@@ -2447,7 +2614,8 @@ internal fun ReactionChip(
                         value = item.count,
                         text = formatViews(item.count),
                         style = MaterialTheme.typography.labelMedium.tabularFigures(),
-                        color = countColor,
+                        color = restCount,
+                        colorProducer = countColor,
                     )
                 }
             }
@@ -2455,10 +2623,96 @@ internal fun ReactionChip(
                 Box(
                     Modifier
                         .matchParentSize()
-                        .clip(shape)
+                        // `clip(shape)` with the animated corner read in the layer block.
+                        .graphicsLayer {
+                            shape = RoundedCornerShape(morph.corner.value)
+                            clip = true
+                        }
                         .indication(interactionSource, pillIndication),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The reaction chip's animated state: the corner radius (rest / pressed / chosen, quiet spatial
+ * spring) and the chosen-colour progress (0 = resting ghost, 1 = chosen; effects spring) that the
+ * fill, the hairline, the count and a custom emoji's tint are interpolated from.
+ *
+ * It replaces `rememberPressedSelectedCornerRadius` plus four `animateColorAsState`: six
+ * animation effects and as many state reads in composition per chip, on every chip of every
+ * card, so a press or a chosen flip recomposed the chip on each frame. Here ONE effect drives
+ * both values ([drive]) and the chip reads them in its draw and layer blocks. The targets and
+ * specs are the ones those helpers used (press wins over chosen, as in M3E SplitButton), and
+ * the colours are interpolated the way `animateColorAsState` does (`lerp` runs in Oklab, the
+ * colour converter's space), so the motion on screen is unchanged.
+ */
+@Stable
+private class ReactionChipMorph(chosen: Boolean) {
+    val corner = Animatable(cornerTarget(pressed = false, chosen = chosen), Dp.VectorConverter)
+    private val chosenProgress = Animatable(if (chosen) 1f else 0f)
+
+    /** Chosen-colour progress, clamped for colour interpolation. Read it in draw / layer blocks. */
+    val progress: Float get() = chosenProgress.value.coerceIn(0f, 1f)
+
+    /** The corner radius in px, clamped the way [RoundedCornerShape] clamps it. */
+    fun cornerPx(scope: DrawScope): Float = with(scope) {
+        corner.value.toPx().coerceIn(0f, size.minDimension / 2f)
+    }
+
+    suspend fun drive(
+        interactions: InteractionSource,
+        chosen: () -> Boolean,
+        cornerSpec: FiniteAnimationSpec<Dp>,
+        colourSpec: FiniteAnimationSpec<Float>,
+    ) = coroutineScope {
+        // Own record of the last targets: an animation launched but not started yet has not
+        // updated the animatable's targetValue, so comparing against that could skip a retarget.
+        var cornerGoal = corner.value
+        var colourGoal = chosenProgress.value
+        var pressed = false
+        fun retargetCorner() {
+            val goal = cornerTarget(pressed, chosen())
+            if (goal == cornerGoal) return
+            cornerGoal = goal
+            launch { corner.animateTo(goal, cornerSpec) }
+        }
+        launch {
+            // collectIsPressedAsState's bookkeeping.
+            val presses = ArrayList<PressInteraction.Press>()
+            interactions.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> presses.add(interaction)
+                    is PressInteraction.Release -> presses.remove(interaction.press)
+                    is PressInteraction.Cancel -> presses.remove(interaction.press)
+                }
+                val now = presses.isNotEmpty()
+                if (now != pressed) {
+                    pressed = now
+                    retargetCorner()
+                }
+            }
+        }
+        snapshotFlow { chosen() }.collect { isChosen ->
+            retargetCorner()
+            val goal = if (isChosen) 1f else 0f
+            if (goal != colourGoal) {
+                colourGoal = goal
+                launch { chosenProgress.animateTo(goal, colourSpec) }
+            }
+        }
+    }
+
+    private companion object {
+        val REST = 14.dp
+        val PRESSED = 6.dp
+        val CHOSEN = 24.dp
+
+        fun cornerTarget(pressed: Boolean, chosen: Boolean): Dp = when {
+            pressed -> PRESSED
+            chosen -> CHOSEN
+            else -> REST
         }
     }
 }
@@ -2682,11 +2936,12 @@ private fun SelectTextSheet(post: TimelinePost, onDismiss: () -> Unit) {
  * in the last slot. Expanded it is a grid of every available reaction on the same column
  * rhythm, scrolling inside a capped height — no sideways scrolling to hunt through.
  *
- * Reactions the user already cast read as "selected" (a tertiaryContainer disc); the rest
- * are bare emoji on the menu capsule the strip is hosted in. Tapping casts (or retracts) via the same optimistic
+ * Reactions the user already cast read as "selected" (a primaryContainer disc — the same
+ * "yours" colour as a chosen [ReactionChip]); the rest are bare emoji on the menu capsule the
+ * strip is hosted in. Tapping casts (or retracts) via the same optimistic
  * [PostInteractions.onReactionToggle] path the inline chips use. The emoji glyph itself
- * is the screen-reader label for unicode reactions; custom-emoji targets stay unlabeled,
- * matching the existing [ReactionChip] a11y contract.
+ * is the screen-reader label for unicode reactions; custom-emoji targets are named
+ * "Custom reaction", as the chips are, and a cast one carries the selected state.
  */
 @Composable
 internal fun ReactionPickerStrip(
@@ -2776,13 +3031,14 @@ private fun ReactionPickerTarget(
 ) {
     // The strip sits in a floating capsule, so only a reaction the user already cast
     // carries a disc; the rest are bare emoji on the capsule's own surface.
-    val background = if (chosen) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent
+    val background = if (chosen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     Box(
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .size(REACTION_DISC)
             .clip(CircleShape)
             .background(background)
+            .semantics { selected = chosen }
             .clickable(role = Role.Button) { onPick(kind) },
         contentAlignment = Alignment.Center,
     ) {
@@ -2795,7 +3051,7 @@ private fun ReactionPickerTarget(
             is ReactionKind.CustomEmoji -> CustomEmojiInlineView(
                 customEmojiId = kind.customEmojiId,
                 modifier = Modifier.size(28.dp),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.post_reaction_custom),
             )
             // Paid reactions are filtered out upstream (can't be cast from Hortay).
             is ReactionKind.Paid -> Unit
@@ -2817,10 +3073,15 @@ internal fun formatViews(count: Int): String {
     }
     return when {
         count < 1_000 -> count.toString()
-        count < 1_000_000 -> compact(count / 1_000.0, "K")
+        // Not `< 1_000_000`: from 999,950 the one-decimal K value rounds up to "1000.0",
+        // which printed "1000K" — those counts roll over to the next unit instead.
+        count < K_ROLLOVER -> compact(count / 1_000.0, "K")
         else -> compact(count / 1_000_000.0, "M")
     }
 }
+
+/** The first count whose one-decimal thousands value rounds to 1000.0 ("1000K" → "1M"). */
+private const val K_ROLLOVER = 999_950
 
 
 /**

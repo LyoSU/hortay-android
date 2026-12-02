@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.media
 
+import dev.lyo.hortay.ui.components.MediaChipScrim
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -279,7 +280,7 @@ fun SpoilerOverlay(
                     }
                     .padding(16.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(MediaChipScrim)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

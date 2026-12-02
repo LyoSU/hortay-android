@@ -2,6 +2,7 @@
 
 package dev.lyo.hortay.ui.media
 
+import dev.lyo.hortay.ui.components.MediaChipScrim
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -373,7 +374,7 @@ private fun CenterPlayPauseButton(
         modifier = modifier
             .size(72.dp)
             .clip(liveShape)
-            .background(Color.Black.copy(alpha = 0.55f))
+            .background(MediaChipScrim)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

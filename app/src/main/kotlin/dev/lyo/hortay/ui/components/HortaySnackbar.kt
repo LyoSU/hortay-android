@@ -4,13 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -51,14 +48,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.theme.DarkStatusColors
+import dev.lyo.hortay.ui.theme.LightStatusColors
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
@@ -147,13 +148,17 @@ class HortaySnackbarVisuals(
  *   (dark card on a light feed, light card on a dark one). Not the glass material of the nav
  *   bar: a translucent toast loses contrast over photos, and not the earlier tonal
  *   `surfaceContainerHighest`, which blended into sheets and cards in the light theme.
- * - **One line of text**, ellipsized. A toast is glanced at, not read: one line keeps the card
- *   short so it covers as little of the feed as possible, and the long part of such messages
- *   is almost always a channel name the user just acted on and already knows. Two lines are
- *   allowed only at large font scale, where one line would hold a couple of words. The full
- *   text stays in the semantics tree, so TalkBack reads it whole.
- * - **A leading icon** for the tone (info / warning / error), popping in with a short scale
- *   and fade — none under reduced motion.
+ * - **One line of text when it fits**, so a short toast stays a compact one-line card that
+ *   covers as little of the feed as possible. A longer message wraps to two lines (three at
+ *   large font scale) and ellipsizes only past that. It used to be clamped to one line
+ *   always, on the theory that the long part is a channel name the user already knows — but
+ *   next to an action that left ~170 dp, and messages that ARE the information ("Paid
+ *   reactions can only b…", 69 characters in German) could not be read at all. When the
+ *   message does not fit on one line beside its action, the action moves under the text
+ *   ([BulletinLayout]). The full text stays in the semantics tree, so TalkBack reads it whole.
+ * - **A leading icon** for the tone — info, a caution-tinted triangle for a warning, an
+ *   error-tinted circle for an error — popping in with a short scale and fade, none under
+ *   reduced motion.
  * - **A compact trailing text action** (Undo, Retry, Open Telegram…) in `inversePrimary`, the
  *   Material colour for an action on an inverse surface, with tight padding instead of a
  *   wide button container.
@@ -215,39 +220,109 @@ private fun Bulletin(data: SnackbarData) {
         contentColor = colors.inverseOnSurface,
         shadowElevation = 6.dp,
     ) {
-        Row(
+        BulletinLayout(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .padding(start = 12.dp, end = if (actionLabel != null) 4.dp else 16.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (countdown != null) {
-                UndoCountdownRing(countdown, reducedMotion, fontScale)
-            } else {
-                ToneIcon(tone, reducedMotion)
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = visuals.message,
-                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (fontScale >= LARGE_FONT_SCALE) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (actionLabel != null) {
-                TextButton(
-                    onClick = data::performAction,
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            leading = {
+                if (countdown != null) {
+                    UndoCountdownRing(countdown, reducedMotion, fontScale)
+                } else {
+                    ToneIcon(tone, reducedMotion)
                 }
+            },
+            message = {
+                Text(
+                    text = visuals.message,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = if (fontScale >= LARGE_FONT_SCALE) 3 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            action = actionLabel?.let { label ->
+                @Composable {
+                    TextButton(
+                        onClick = data::performAction,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Lays out the bulletin's leading icon, message and optional action.
+ *
+ * - **Inline** (the compact one-line card): icon, message, action on one row, all centred
+ *   vertically. Used whenever there is no action, or the message fits on one line beside it.
+ *   Without an action the message may still wrap to its line limit.
+ * - **Stacked**: when an action is present and the message would not fit on one line beside
+ *   it, the message takes the whole row (wrapping to its line limit) and the action drops
+ *   under it, aligned to the trailing edge, as Material's long-action snackbar does. The
+ *   earlier layout kept everything on one row and ellipsized the message to whatever the
+ *   action left over (~170 dp on a 360 dp phone), so messages like "Paid reactions can only
+ *   b…" could not be read at all.
+ */
+@Composable
+private fun BulletinLayout(
+    leading: @Composable () -> Unit,
+    message: @Composable () -> Unit,
+    action: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        contents = listOf(leading, message, action ?: NoAction),
+        modifier = modifier,
+    ) { (leadingMeasurables, messageMeasurables, actionMeasurables), constraints ->
+        val gap = LeadingGap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val leadingPlaceable = leadingMeasurables.firstOrNull()?.measure(loose)
+        val leadingWidth = leadingPlaceable?.width ?: 0
+        val textStart = leadingWidth + gap
+        val messageMeasurable = messageMeasurables.first()
+        val width = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            textStart + messageMeasurable.maxIntrinsicWidth(Constraints.Infinity) +
+                (actionMeasurables.firstOrNull()?.maxIntrinsicWidth(Constraints.Infinity) ?: 0)
+        }
+        val actionPlaceable = actionMeasurables.firstOrNull()
+            ?.measure(Constraints(maxWidth = (width - textStart).coerceAtLeast(0)))
+        val actionWidth = actionPlaceable?.width ?: 0
+        val inlineTextWidth = (width - textStart - actionWidth).coerceAtLeast(0)
+        if (actionPlaceable == null || messageMeasurable.maxIntrinsicWidth(Constraints.Infinity) <= inlineTextWidth) {
+            val messagePlaceable = messageMeasurable.measure(Constraints(maxWidth = inlineTextWidth))
+            val height = maxOf(
+                constraints.minHeight,
+                leadingPlaceable?.height ?: 0,
+                messagePlaceable.height,
+                actionPlaceable?.height ?: 0,
+            )
+            layout(width, height) {
+                leadingPlaceable?.let { it.placeRelative(0, (height - it.height) / 2) }
+                messagePlaceable.placeRelative(textStart, (height - messagePlaceable.height) / 2)
+                actionPlaceable?.let { it.placeRelative(width - actionWidth, (height - it.height) / 2) }
+            }
+        } else {
+            val textWidth = (width - textStart - StackedTextEndInset.roundToPx()).coerceAtLeast(0)
+            val messagePlaceable = messageMeasurable.measure(Constraints(maxWidth = textWidth))
+            val topHeight = maxOf(leadingPlaceable?.height ?: 0, messagePlaceable.height)
+            val height = maxOf(constraints.minHeight, topHeight + actionPlaceable.height)
+            layout(width, height) {
+                leadingPlaceable?.let { it.placeRelative(0, (topHeight - it.height) / 2) }
+                messagePlaceable.placeRelative(textStart, (topHeight - messagePlaceable.height) / 2)
+                actionPlaceable.placeRelative(width - actionWidth, topHeight)
             }
         }
     }
@@ -259,23 +334,32 @@ private fun ToneIcon(tone: HortaySnackbarTone, reducedMotion: Boolean) {
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     LaunchedEffect(appear) { if (appear.value < 1f) appear.animateTo(1f, spec) }
     val colors = MaterialTheme.colorScheme
-    val (name, tint) = when (tone) {
-        HortaySnackbarTone.Info -> "info" to colors.inversePrimary
-        HortaySnackbarTone.Warning, HortaySnackbarTone.Error -> "error" to inverseErrorTint(colors.inverseSurface)
+    val modifier = Modifier.graphicsLayer {
+        val p = appear.value
+        alpha = p.coerceIn(0f, 1f)
+        val scale = ICON_START_SCALE + (1f - ICON_START_SCALE) * p
+        scaleX = scale
+        scaleY = scale
     }
-    Symbol(
-        name = name,
-        tint = tint,
-        size = 24.dp,
-        modifier = Modifier.graphicsLayer {
-            val p = appear.value
-            alpha = p.coerceIn(0f, 1f)
-            val scale = ICON_START_SCALE + (1f - ICON_START_SCALE) * p
-            scaleX = scale
-            scaleY = scale
-        },
-    )
+    when (tone) {
+        HortaySnackbarTone.Info ->
+            Symbol(name = "info", tint = colors.inversePrimary, size = 24.dp, modifier = modifier)
+        HortaySnackbarTone.Error ->
+            Symbol(name = "error", tint = inverseErrorTint(colors.inverseSurface), size = 24.dp, modifier = modifier)
+        // A triangle in the caution tone, so a warning ("rate limited, retrying") no longer
+        // reads as the same failure as an error.
+        HortaySnackbarTone.Warning ->
+            Symbol(name = "warning", tint = inverseCautionTint(colors.inverseSurface), size = 24.dp, modifier = modifier)
+    }
 }
+
+/**
+ * The caution tone readable on [inverseSurface]: the dark-theme status tone on a dark card
+ * (light theme), the light-theme one on a light card (dark theme) — the inverse of the
+ * regular surface, the same swap [inverseErrorTint] makes.
+ */
+private fun inverseCautionTint(inverseSurface: Color): Color =
+    if (inverseSurface.luminance() < 0.5f) DarkStatusColors.caution else LightStatusColors.caution
 
 /**
  * The error tone readable on [inverseSurface]. The theme's own `error` is tuned for the
@@ -375,6 +459,11 @@ private fun UndoCountdownRing(countdown: UndoCountdown, reducedMotion: Boolean, 
     }
 }
 
+private val NoAction: @Composable () -> Unit = {}
+private val LeadingGap = 12.dp
+
+/** Extra end inset for a stacked message, so it keeps the no-action card's 16 dp end margin. */
+private val StackedTextEndInset = 12.dp
 private val BulletinShape = RoundedCornerShape(16.dp)
 private val BulletinMargin = 8.dp
 private val BulletinMaxWidth = 600.dp
