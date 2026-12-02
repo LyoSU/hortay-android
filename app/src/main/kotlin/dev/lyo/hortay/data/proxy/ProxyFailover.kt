@@ -10,8 +10,17 @@ package dev.lyo.hortay.data.proxy
  * without a live TDLib client or the connection-state machine.
  */
 sealed interface FailoverAction {
-    /** Enable this proxy next — the first one in rotation order not yet tried this cycle. */
-    data class SwitchTo(val proxyId: Int) : FailoverAction
+    /**
+     * Enable this proxy next — the first one in rotation order not yet tried this cycle, or, when
+     * the app's own HTTPS was riding the proxy pool, the first such one that can still carry it.
+     *
+     * [holdWebTraffic]: the app's HTTPS was going through a proxy (SOCKS5 / HTTP CONNECT), and the
+     * only proxies left can't carry it (MTProto, HTTP-only). TDLib still switches — the signed-in
+     * reader keeps Telegram — but the app's own HTTPS must not quietly fall back to the device's
+     * IP: the caller holds it (fail closed, see [WebProxyRoute.Blocked]) until the reader picks a
+     * proxy or failover reaches a web-capable one again.
+     */
+    data class SwitchTo(val proxyId: Int, val holdWebTraffic: Boolean = false) : FailoverAction
 
     /**
      * Every proxy in the pool failed this cycle. Caller should clear the failed set, back off,
@@ -28,11 +37,25 @@ sealed interface FailoverAction {
 /**
  * @param orderedProxyIds the pool in rotation order (TDLib's `getProxies` order).
  * @param failedIds proxies already tried — and failed — this cycle (the just-stalled one included).
+ * @param webCapableIds proxies that can carry the app's own HTTPS ([carriesWebTraffic]). Defaults
+ *   to every proxy, which is the plain pool-order rotation.
+ * @param webExpected the app's HTTPS was going through the proxy pool when the stall hit: the
+ *   stalled proxy carried it, or an earlier automatic switch is already holding it. Web-capable
+ *   proxies are then preferred, and a switch to one that can't carry it holds web traffic.
  */
 fun decideFailover(
     orderedProxyIds: List<Int>,
     failedIds: Set<Int>,
+    webCapableIds: Set<Int> = orderedProxyIds.toSet(),
+    webExpected: Boolean = false,
 ): FailoverAction {
-    val next = orderedProxyIds.firstOrNull { it !in failedIds }
-    return if (next != null) FailoverAction.SwitchTo(next) else FailoverAction.RetryCycle
+    val remaining = orderedProxyIds.filter { it !in failedIds }
+    val first = remaining.firstOrNull() ?: return FailoverAction.RetryCycle
+    if (!webExpected) return FailoverAction.SwitchTo(first)
+    val webCapable = remaining.firstOrNull { it in webCapableIds }
+    return if (webCapable != null) {
+        FailoverAction.SwitchTo(webCapable)
+    } else {
+        FailoverAction.SwitchTo(first, holdWebTraffic = true)
+    }
 }

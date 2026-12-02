@@ -1,5 +1,7 @@
 package dev.lyo.hortay.data.media
 
+import android.app.ActivityManager
+import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -24,15 +26,20 @@ import kotlinx.coroutines.launch
  *  so a sticker evicted while on-screen goes blank until its observer re-observes (and re-decodes) —
  *  [dev.lyo.hortay.ui.media.WebmAlphaImage] does that when its flow drops back to null.
  *  That's the price of actually releasing the bitmap bytes — keeping the flow would pin the decoded
- *  frames the counter already considers freed. With (w,h) keying and the 24 MB budget this only
- *  bites under genuine memory pressure. */
+ *  frames the counter already considers freed. With (w,h) keying and the device-sized budget this
+ *  only bites under genuine memory pressure.
+ *
+ *  Budget: [deviceBudgetBytes], sized once per process by [configureForDevice] from the device's
+ *  memory class ([budgetFor]), with [MAX_BUDGET_BYTES] as the ceiling a high-end phone gets.
+ *  [trim] drops decoded loops on `onTrimMemory`. */
 class WebmFrameCache(
     private val scope: CoroutineScope,
     // A single full-size video sticker can decode to tens of MB of RGBA frames (a ~3 s loop at a
     // ~320 px box is ~30 MB), so the budget has to hold at least a couple of those plus a screenful
     // of small emoji — otherwise one sticker's decode evicts everything around it. Only on-screen
     // loops are ever decoded, and eviction keeps the steady state bounded.
-    private val maxBytes: Long = 96L * 1024 * 1024,
+    // Upper bound [MAX_BUDGET_BYTES]; smaller on low-memory devices (see [budgetFor]).
+    private val maxBytes: Long = deviceBudgetBytes,
     private val decodeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val decode: (path: String, widthPx: Int, heightPx: Int) -> DecodedWebm? =
         WebmAlphaDecoder::decode,
@@ -106,17 +113,26 @@ class WebmFrameCache(
                 // can be). evictDown then trims OTHERS; it must never strand the entry we just
                 // decoded, or the sticker would vanish the moment it finished decoding.
                 flows[key]?.value = decoded
-                evictDown(keep = key)
+                evictTo(maxBytes, keep = key)
             }
         }
     }
 
     private fun sizeOf(d: DecodedWebm): Long = d.frames.size.toLong() * d.width * d.height * 4
 
+    /**
+     * Evict least-recently-used loops until at most [targetBytes] stay decoded. The memory-pressure
+     * path (`onTrimMemory`). Same contract as budget eviction: an evicted loop still on screen sees
+     * its flow go null and re-observes. In-flight decodes are left alone and publish as usual.
+     */
+    fun trim(targetBytes: Long = 0L) {
+        synchronized(lock) { evictTo(targetBytes.coerceAtLeast(0L), keep = null) }
+    }
+
     /** Caller holds [lock]. [keep] is exempt so a just-decoded entry is never evicted mid-deliver. */
-    private fun evictDown(keep: Key) {
+    private fun evictTo(limit: Long, keep: Key?) {
         val it = lru.entries.iterator()
-        while (bytes > maxBytes && it.hasNext()) {
+        while (bytes > limit && it.hasNext()) {
             val e = it.next()
             if (e.key == keep) continue
             bytes -= sizeOf(e.value)
@@ -129,7 +145,35 @@ class WebmFrameCache(
 
     internal fun currentBytes() = synchronized(lock) { bytes }
 
-    private companion object {
-        const val TAG = "WebmFrameCache"
+    companion object {
+        private const val TAG = "WebmFrameCache"
+        private const val MB = 1024L * 1024
+
+        /** Ceiling. A single full-size video sticker decodes to tens of MB, so a roomy device keeps
+         *  a couple of those plus a screenful of small emoji. */
+        const val MAX_BUDGET_BYTES: Long = 96L * MB
+
+        /** Floor: still holds one full-size sticker loop next to a few small emoji. */
+        const val MIN_BUDGET_BYTES: Long = 32L * MB
+
+        /** Default budget for caches built without an explicit `maxBytes`. Set once at process start
+         *  by [configureForDevice] (before the graph builds the cache); [MAX_BUDGET_BYTES] until then. */
+        @Volatile
+        var deviceBudgetBytes: Long = MAX_BUDGET_BYTES
+            private set
+
+        /** A quarter of the per-app heap class, clamped to [[MIN_BUDGET_BYTES], [MAX_BUDGET_BYTES]];
+         *  the floor on a low-RAM device. Decoded frames live in native bitmap memory, not the Java
+         *  heap, but the memory class is the device-tier signal the platform gives us: 256 MB → 64 MB,
+         *  384 MB and up → 96 MB. */
+        fun budgetFor(memoryClassMb: Int, isLowRamDevice: Boolean): Long {
+            if (isLowRamDevice) return MIN_BUDGET_BYTES
+            return (memoryClassMb.toLong() * MB / 4).coerceIn(MIN_BUDGET_BYTES, MAX_BUDGET_BYTES)
+        }
+
+        fun configureForDevice(context: Context) {
+            val am = context.getSystemService(ActivityManager::class.java) ?: return
+            deviceBudgetBytes = budgetFor(am.memoryClass, am.isLowRamDevice)
+        }
     }
 }

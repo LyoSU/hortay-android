@@ -1,6 +1,8 @@
 package dev.lyo.hortay.data.update
 
 import androidx.compose.runtime.Immutable
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.Locale
 
 /**
@@ -79,17 +81,50 @@ object UpdatePolicy {
     }
 
     /** An APK attached to one of this repository's releases, over https. */
-    fun isTrustedApkUrl(url: String): Boolean = isRepoUrl(url, "releases/download/")
+    fun isTrustedApkUrl(url: String): Boolean = trustedApkUrl(url) != null
+
+    /**
+     * [url] parsed by OkHttp — the parser that issues the download — when it is an APK of this
+     * repository's releases; null otherwise. The download fetches exactly this [HttpUrl], so the
+     * address that was checked is the address that is requested.
+     */
+    fun trustedApkUrl(url: String): HttpUrl? = repoUrl(url, "releases/download/")
+
+    /**
+     * The URL the APK download requests: [trustedApkUrl], or with [anyHost] (debug builds against
+     * a local manifest) any http(s) URL OkHttp can parse.
+     */
+    fun apkDownloadUrl(url: String, anyHost: Boolean): HttpUrl? =
+        if (anyHost) url.toHttpUrlOrNull() else trustedApkUrl(url)
 
     /** The release page the sheet links to: this repository on github.com, over https. */
-    fun isTrustedPageUrl(url: String): Boolean = isRepoUrl(url, "")
+    fun isTrustedPageUrl(url: String): Boolean = repoUrl(url, "") != null
 
-    private fun isRepoUrl(url: String, under: String): Boolean {
-        val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
-        if (uri.scheme != "https" || uri.host?.lowercase() != "github.com" || uri.userInfo != null) return false
-        val path = uri.normalize().path ?: return false
-        return path.startsWith(REPO_PATH + under, ignoreCase = true)
+    /**
+     * Checked with OkHttp's [HttpUrl], not `java.net.URI`: `URI.normalize()` leaves
+     * percent-encoded dot segments (`%2e%2e`) alone, while OkHttp (and browsers) resolve them,
+     * so `…/hortay-android/releases/download/%2e%2e/%2e%2e/%2e%2e/other/repo/…` passed the
+     * prefix check here and fetched another repository's file. On top of OkHttp's resolution,
+     * any encoded dot, slash or backslash and any raw backslash is refused outright: GitHub or
+     * a browser opening the page may decode them differently than this check did.
+     */
+    private fun repoUrl(url: String, under: String): HttpUrl? {
+        if (url.contains('\\') || ENCODED_PATH_TRICKS.containsMatchIn(url)) return null
+        val parsed = url.toHttpUrlOrNull() ?: return null
+        if (parsed.scheme != "https" || parsed.host != "github.com" || parsed.port != HTTPS_PORT) return null
+        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return null
+        if (parsed.pathSegments.any { it == "." || it == ".." }) return null
+        return parsed.takeIf { it.encodedPath.startsWith(REPO_PATH + under, ignoreCase = true) }
     }
+
+    /**
+     * Pre-install signer check of a downloaded APK against this install. Fails closed: when
+     * either side's signing certificates can't be read the archive is refused (Android would
+     * enforce the match at install too, but by then the reader has already been asked to
+     * confirm an APK nobody verified).
+     */
+    fun signersMatch(installed: Set<String>, archive: Set<String>): Boolean =
+        installed.isNotEmpty() && archive.isNotEmpty() && installed.any { it in archive }
 
     /**
      * Picks the changelog locale for a reader whose languages are [preferred] (most wanted
@@ -137,6 +172,8 @@ object UpdatePolicy {
         )
     }
 
+    private const val HTTPS_PORT = 443
+    private val ENCODED_PATH_TRICKS = Regex("%(2e|2f|5c)", RegexOption.IGNORE_CASE)
     private val BULLETS = listOf("•", "- ", "* ", "– ", "— ")
     private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
 }

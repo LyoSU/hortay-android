@@ -1,11 +1,14 @@
 package dev.lyo.hortay
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.StrictMode
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -15,11 +18,21 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import dev.lyo.hortay.data.LocaleStore
+import dev.lyo.hortay.data.media.WebmFrameCache
 
-class HortayApp : Application(), SingletonImageLoader.Factory {
+class HortayApp : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
     lateinit var graph: AppGraph
         private set
+
+    /**
+     * On-demand WorkManager initialisation: the manifest removes the androidx.startup
+     * `WorkManagerInitializer`, so WorkManager starts on the first `WorkManager.getInstance`
+     * (scheduling a guest-mode bell check, or the job service waking the worker) instead of
+     * in every process. The defaults are the same the startup initializer used.
+     */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 
     // Wrap application context with the user-picked locale on API 26-32. Strings reached
     // through `applicationContext.resources` (TDLib error toasts, Coil error messages,
@@ -33,23 +46,42 @@ class HortayApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) enableStrictMode()
+        // Before the graph builds the cache with its default budget.
+        WebmFrameCache.configureForDevice(this)
         graph = AppGraph(this)
         // Audible playback continues in the background through PlaybackService (media
         // session + mediaPlayback foreground service); the session only needs to know the
         // foreground state to drop a round video's surface, cancel a download nobody would
         // see start, and pause when no service is attached. Returning never auto-resumes.
         val audio = graph.audioPlaybackSession
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = audio.onAppForegrounded()
+        val pool = graph.exoPlayerPool
+        val processLifecycle = ProcessLifecycleOwner.get().lifecycle
+        processLifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) {
+                audio.onAppForegrounded()
+                // The ON_STOP drain left the pool empty; have one muted player ready before
+                // the first inline video mounts (see ExoPlayerPool.prewarmWhenIdle).
+                pool.prewarmWhenIdle { processLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+            }
             override fun onStop(owner: LifecycleOwner) = audio.onAppBackgrounded()
         })
     }
 
     // Drop idle pooled ExoPlayers under memory pressure — each pins MediaCodec decoders.
     // Players in use are untouched; the pool refills on the next acquire.
+    //
+    // From UI_HIDDEN up (nothing of ours on screen) the decoded WebM loops and idle custom-emoji
+    // entries go too: both are pure caches, rebuilt when a sticker is drawn again. Not at the
+    // RUNNING_* levels — the app is still visible there, and evicting on-screen WebM loops would
+    // blank them until they re-decode. The animator trim keeps entries with a mounted consumer.
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (::graph.isInitialized) graph.exoPlayerPool.drainIdle()
+        if (!::graph.isInitialized) return
+        graph.exoPlayerPool.drainIdle()
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            graph.webmFrameCache.trim()
+            graph.customEmojiAnimator.trim()
+        }
     }
 
     // Catch accidental main-thread disk/network I/O and leaked Closeables/registrations

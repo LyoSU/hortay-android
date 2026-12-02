@@ -75,6 +75,9 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.data.isResumable
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
+import dev.lyo.hortay.ui.theme.GlassPillElevation
 import dev.lyo.hortay.ui.theme.HortayAlpha
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
@@ -222,7 +225,15 @@ private fun MiniPlayerStrip(
             .onSizeChanged { hostState.measuredHeight = with(density) { it.height.toDp() } }
             // heightIn, not height: a fixed 52 dp clipped the two text lines at font scale 2.0.
             .heightIn(min = AudioMiniPlayerHeight)
-            .shadow(elevation = 6.dp, shape = MiniPlayerShape, clip = false)
+            // The glass nav bar's shadow tokens: the strip rides on that bar, and a heavier
+            // default-black shadow read as a dark band under it.
+            .shadow(
+                elevation = GlassPillElevation,
+                shape = MiniPlayerShape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = GLASS_SHADOW_AMBIENT_ALPHA),
+                spotColor = Color.Black.copy(alpha = GLASS_SHADOW_SPOT_ALPHA),
+            )
             .clip(MiniPlayerShape)
             .then(
                 if (backdrop != null) Modifier.hazeBlur(input = HazeInput.Sources(backdrop), style = glass)

@@ -42,6 +42,8 @@ class WebPostNotifier(context: Context) : WebPostNotifications {
     private val context = context.applicationContext
     private val manager = NotificationManagerCompat.from(this.context)
 
+    override fun enabled(): Boolean = manager.areNotificationsEnabled()
+
     override fun shown(username: String): WebNotifySelection.Shown? =
         activeNotification(username)?.let { extras ->
             val lines = extras.getStringArrayList(EXTRA_LINES) ?: return@let null

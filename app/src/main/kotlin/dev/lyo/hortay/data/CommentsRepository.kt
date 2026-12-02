@@ -4,14 +4,21 @@ import dev.lyo.hortay.data.posts.applyInteractionInfoUpdate
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -76,12 +83,19 @@ class CommentsRepository(
         data object Loading : ThreadState
         /**
          * [totalCount] is the thread's full size when only part of it is loaded (guest mode
-         * pages through the public widget); null means [rows] is the whole thread.
+         * pages through the public widget); null means the size isn't known from the source.
+         *
+         * [older] says whether earlier comments than the oldest in [rows] can still be fetched
+         * from this stream — a signed-in thread bootstraps only its newest [DEFAULT_LIMIT]
+         * comments and pages back through [loadOlder] on demand. [OlderComments.None] means
+         * [rows] reaches the start of the thread. Guest threads report this through
+         * [CommentThreadSource.older] instead and leave it at None here.
          */
         data class Ready(
             val rows: ImmutableList<ThreadRow>,
             val threadChatId: Long,
             val totalCount: Int? = null,
+            val older: OlderComments = OlderComments.None,
         ) : ThreadState
         data class Error(val message: String) : ThreadState
         /**
@@ -125,10 +139,17 @@ class CommentsRepository(
      * fired by viewport-stable racing [observeThread] from a user tap) used to
      * both check `resolvedAnchors` (miss), both fire `GetMessageThread`, both
      * receive the same answer — doubling the per-method rate-limit pressure
-     * for free. The deferred lets the second caller `await` the first caller's
-     * result; the entry is removed once the answer is cached.
+     * for free. The second caller now awaits the first one's lookup; the entry is
+     * removed once the lookup completes.
+     *
+     * The lookup runs as an `async` in this repository's [scope], NOT in the coroutine of
+     * whichever caller happened to start it. It used to run in the first caller and hand
+     * its result to the others through a CompletableDeferred: when that first caller was a
+     * viewport prefetch cancelled by a scroll, every joiner (the comments screen the user
+     * just opened) woke up with "no answer" and showed "Couldn't load comments / Retry"
+     * although nothing had failed. A cancelled caller now only stops waiting.
      */
-    private val inflightAnchors = ConcurrentHashMap<Pair<Long, Long>, CompletableDeferred<AnchorResolution?>>()
+    private val inflightAnchors = ConcurrentHashMap<Pair<Long, Long>, Deferred<AnchorResolution?>>()
 
     // Anchors we already warmed in this session via [prefetchThread]. Without this
     // dedup the same thread re-runs `GetMessageThreadHistory` every time the
@@ -205,6 +226,13 @@ class CommentsRepository(
      */
     private class ThreadStream(val job: Job) {
         lateinit var flow: SharedFlow<ThreadState>
+
+        /**
+         * [loadOlder] requests for this stream, consumed by its single mutator. Conflated:
+         * taps or scroll triggers landing while a page is in flight fold into one request,
+         * and the mutator ignores a request unless the older end is Available or Failed.
+         */
+        val olderRequests = Channel<Unit>(Channel.CONFLATED)
     }
 
     private val streams: MutableMap<Pair<Long, Long>, ThreadStream> =
@@ -323,6 +351,20 @@ class CommentsRepository(
         resolvedAnchors.remove(key, AnchorResolution.NoThread)
     }
 
+    /**
+     * Fetches ONE page of comments older than the oldest the thread holds, for a reader who
+     * reached the top of what is loaded. User-driven only: never called in the background
+     * and never chained here — each further page needs another call. A no-op while a page is
+     * in flight, once the thread's start is loaded ([ThreadState.Ready.older] is None), or
+     * when no stream for this post is live. The page goes through [TdSender] like the
+     * bootstrap, so FLOOD_WAIT is gated centrally; it lands in the thread through the
+     * stream's single mutator.
+     */
+    fun loadOlder(chatId: Long, candidateMessageIds: List<Long>) {
+        val key = chatId to (candidateMessageIds.minOrNull() ?: return)
+        synchronized(streams) { streams[key] }?.olderRequests?.trySend(Unit)
+    }
+
     private fun threadFlow(
         chatId: Long,
         candidateMessageIds: List<Long>,
@@ -414,27 +456,18 @@ class CommentsRepository(
                 // Stored in an outer-scope `var` (captured by the `collect` lambda below)
                 // so live UpdateNewMessage redelivery during a reconnect is also filtered.
                 var rootAlbumId = 0L
+                // Paging cursor and the state of the thread's older end. The bootstrap reads
+                // the newest [limit] comments; [loadOlder] continues from [fromId] one page
+                // per request. Both are touched only by this coroutine (bootstrap, then the
+                // single mutator below).
                 var fromId = 0L
-                while (live.size < limit) {
-                    val batch = fetchHistoryPage(anchor, fromId)
-                    if (batch == null) {
-                        // Every attempt failed. With nothing loaded, an empty Ready would read as
-                        // "no comments yet" and stick in the shared replay cache for the stream's
-                        // lifetime — surface LoadFailed instead and evict the stream so a retry /
-                        // re-open bootstraps afresh. With some pages loaded, show what we have.
-                        if (live.isEmpty()) {
-                            synchronized(streams) { streams.remove(streamKey, stream) }
-                            pump.cancel()
-                            emit(ThreadState.LoadFailed)
-                            // After the emit (subscribers already hold LoadFailed): stop this
-                            // stream's sharing coroutine instead of leaking it in [scope].
-                            stream.job.cancel()
-                            return@coroutineScope
-                        }
-                        break
-                    }
-                    val msgs = batch.messages.orEmpty()
-                    if (msgs.isEmpty()) break
+                var older = OlderComments.Available
+
+                /**
+                 * Appends one history page to [live] (album / boundary dedup included) and
+                 * returns how many comments it added.
+                 */
+                fun ingestPage(msgs: Array<out TdApi.Message>): Int {
                     // Capture rootAlbumId lazily — once a batch contains the root mirror
                     // with a non-zero mediaAlbumId, every sibling in this page (and every
                     // sibling re-delivered later) is filtered. Scanning the whole batch
@@ -467,21 +500,69 @@ class CommentsRepository(
                         }
                         if (seenIds.add(m.id)) { live += m; appended++ }
                     }
+                    return appended
+                }
+
+                /**
+                 * Takes one fetched page (null = every attempt failed) into [live], moves the
+                 * cursor and returns the new state of the older end. A page with no new
+                 * comments (only the inclusive boundary repeat) or one holding the root mirror
+                 * — the oldest message of every thread — means the start is loaded.
+                 */
+                fun takePage(page: TdApi.Messages?): OlderComments {
+                    if (page == null) return OlderComments.Failed
+                    val msgs = page.messages.orEmpty()
+                    if (msgs.isEmpty()) return OlderComments.None
+                    val appended = ingestPage(msgs)
                     fromId = msgs.last().id
-                    // No new messages in this page (only the boundary repeat) → end of thread.
-                    if (appended == 0) break
+                    return if (appended == 0 || msgs.any { it.id == anchor.rootId }) {
+                        OlderComments.None
+                    } else {
+                        OlderComments.Available
+                    }
+                }
+
+                // Rows of the last emission, so a change of [older] alone re-emits the same
+                // list instance instead of re-mapping the whole thread.
+                var rows: ImmutableList<ThreadRow> = persistentListOf()
+                suspend fun publish(rebuild: Boolean = true) {
+                    if (rebuild) rows = buildTree(live, anchor).toImmutableList()
+                    emit(ThreadState.Ready(rows, anchor.threadChatId, older = older))
+                }
+
+                // A request queued by an earlier life of this stream (a reader who scrolled to
+                // the top before the upstream stopped) must not fetch a page nobody asked for
+                // in this one.
+                while (stream.olderRequests.tryReceive().isSuccess) Unit
+                while (live.size < limit && older == OlderComments.Available) {
+                    val batch = fetchHistoryPage(anchor, fromId)
+                    if (batch == null && live.isEmpty()) {
+                        // Every attempt failed. With nothing loaded, an empty Ready would read as
+                        // "no comments yet" and stick in the shared replay cache for the stream's
+                        // lifetime — surface LoadFailed instead and evict the stream so a retry /
+                        // re-open bootstraps afresh. With some pages loaded, show what we have
+                        // (the older end then reads Failed, so the reader can retry from there).
+                        synchronized(streams) { streams.remove(streamKey, stream) }
+                        pump.cancel()
+                        emit(ThreadState.LoadFailed)
+                        // After the emit (subscribers already hold LoadFailed): stop this
+                        // stream's sharing coroutine instead of leaking it in [scope].
+                        stream.job.cancel()
+                        return@coroutineScope
+                    }
+                    older = takePage(batch)
                 }
                 // Single Ready after the full bootstrap. Covers both the populated case and
                 // the empty-thread case (nothing was added), so the overlay leaves Loading
                 // exactly once with the full chronological set.
-                emit(buildReady(live, anchor))
+                publish()
 
                 // Single-collector update fan-in. The previous implementation had four
                 // launchIn'd collectors all racing on the shared `live` mutable list — a plain
                 // bug that just happened not to trip in practice. With one collect we mutate
                 // from one coroutine: no Mutex, no surprises.
                 //
-                // .buffer() decouples this collector from the global TD update bus. buildReady
+                // .buffer() decouples this collector from the global TD update bus. publish
                 // calls buildTree → mapper.toThreadComment, which is suspending and may issue
                 // GetUser/GetChat for unseen authors. Without buffering, slow mapper calls on
                 // a busy thread would backpressure TdClient's drain coroutine and stall every
@@ -497,18 +578,43 @@ class CommentsRepository(
                 //     just need to re-emit so [buildTree] picks the override up.
                 // Filtering invalidations by threadChatId scopes each flow to its own
                 // thread so a different overlay's tap doesn't ripple here.
+                //   • Older-page requests from [loadOlder] and the pages they fetched. The
+                //     fetch runs in its own child coroutine so live updates keep flowing while
+                //     it waits on the network; its result comes back through [olderPages] and
+                //     is merged into `live` here, by the one mutator, like everything else.
                 val invalidationEvents: Flow<ThreadEvent> = invalidations
                     .filter { it.first == anchor.threadChatId }
                     .map { ThreadEvent.OptimisticInvalidate }
-                val events: Flow<ThreadEvent> = merge(tdlibEvents.consumeAsFlow(), invalidationEvents)
+                val olderRequestEvents: Flow<ThreadEvent> = stream.olderRequests
+                    .receiveAsFlow()
+                    .map { ThreadEvent.LoadOlder }
+                val olderPages = Channel<ThreadEvent>(Channel.UNLIMITED)
+                val events: Flow<ThreadEvent> = merge(
+                    tdlibEvents.consumeAsFlow(),
+                    invalidationEvents,
+                    olderRequestEvents,
+                    olderPages.consumeAsFlow(),
+                )
                 events
                     .buffer(capacity = UPDATE_BUFFER_CAPACITY)
                     .collect { ev ->
-                        val changed = when (ev) {
-                            is ThreadEvent.Tdlib -> applyUpdate(ev.update, anchor, rootAlbumId, live, seenIds)
-                            ThreadEvent.OptimisticInvalidate -> true
+                        when (ev) {
+                            is ThreadEvent.Tdlib ->
+                                if (applyUpdate(ev.update, anchor, rootAlbumId, live, seenIds)) publish()
+                            ThreadEvent.OptimisticInvalidate -> publish()
+                            ThreadEvent.LoadOlder ->
+                                // One page in flight at most; nothing to fetch past the start.
+                                if (older == OlderComments.Available || older == OlderComments.Failed) {
+                                    older = OlderComments.Loading
+                                    val cursor = fromId
+                                    launch { olderPages.send(ThreadEvent.OlderPage(fetchHistoryPage(anchor, cursor))) }
+                                    publish(rebuild = false)
+                                }
+                            is ThreadEvent.OlderPage -> {
+                                older = takePage(ev.page)
+                                publish(rebuild = ev.page != null)
+                            }
                         }
-                        if (changed) emit(buildReady(live, anchor))
                     }
             }
         }
@@ -554,129 +660,141 @@ class CommentsRepository(
             null -> Unit
         }
 
-        // In-flight dedup. `putIfAbsent` is the atomic "claim or join" primitive:
-        //   • Returns null if we are the first caller — we go fetch and complete
-        //     the deferred for everyone awaiting.
-        //   • Returns the existing deferred if another caller is already
-        //     fetching — we just await its result.
-        // The fetcher always completes the deferred (with the resolution or
-        // null on cancellation/exception) and removes its in-flight entry, so
-        // subsequent callers see the final cached value via [resolvedAnchors].
-        val ours = CompletableDeferred<AnchorResolution?>()
-        val existing = inflightAnchors.putIfAbsent(key, ours)
-        if (existing != null) {
-            return when (val r = existing.await()) {
-                is AnchorResolution.Resolved -> r.anchor
-                AnchorResolution.NoThread, null -> null
+        // In-flight dedup. `putIfAbsent` is the atomic "claim or join" primitive: the
+        // first caller installs a lazy lookup in [scope] and starts it, a concurrent one
+        // finds it and drops its own unstarted copy. Everyone — the starter included —
+        // only awaits, so cancelling any caller cancels its wait, never the lookup the
+        // others are waiting on (see [inflightAnchors]). The entry leaves the map when the
+        // lookup completes; later callers then read the cached [resolvedAnchors] value.
+        val shared = inflightAnchors[key] ?: run {
+            val fresh = scope.async(start = CoroutineStart.LAZY) {
+                suspendRunCatching { resolveAnchor(key, chatId, candidateMessageIds) }
+                    .warnUnlessCancelled(TAG, "resolveAnchor($chatId,$anchorKey)")
+                    .getOrNull()
             }
-        }
-
-        try {
-            // Standalone post (non-album): GetMessageThread succeeds against the
-            // single id directly, so we skip the GetMessageProperties probe — a
-            // free saving of one JNI hop per first-time comments open. The probe
-            // exists exclusively for album disambiguation: Telegram pins the
-            // discussion thread to a single album member (per tdlib/td#2312, the
-            // first/oldest one), and calling GetMessageThread on any other
-            // sibling returns "Message has no thread".
-            val anchorId = if (candidateMessageIds.size == 1) {
-                candidateMessageIds.single()
+            val raced = inflightAnchors.putIfAbsent(key, fresh)
+            if (raced != null) {
+                fresh.cancel()
+                raced
             } else {
-                // Album: probe candidates in ascending-id order until we find
-                // the thread carrier. PostFilterStrategy already builds
-                // albumMessageIds sorted ascending, so the first candidate is
-                // the oldest member — which per tdlib/td#2312 is the canonical
-                // thread carrier — and this loop normally exits on the first
-                // iteration. The fallback walk still exists for the rare case
-                // where Telegram pins the thread to a different album member.
-                //
-                // [allProbesAuthoritative] tracks whether every probe answered
-                // definitively (success OR a permanent 400). If a transient
-                // failure (network / 429 / 5xx) silenced any probe, we DO NOT
-                // cache NoThread — the album might genuinely have a thread we
-                // just couldn't reach. Caching here would mask comments for
-                // the entire session after a single network blip.
-                var allProbesAuthoritative = true
-                val carrier = candidateMessageIds.firstOrNull { id ->
-                    val probeResult = runCatching { td.send(TdApi.GetMessageProperties(chatId, id)) }
-                        .warnUnlessCancelled(TAG, "messageProperties($chatId,$id)")
-                    probeResult.fold(
-                        onSuccess = { it.canGetMessageThread == true },
-                        onFailure = { err ->
-                            val code = (err as? TdClient.TdException)?.code ?: 0
-                            if (code != 400) allProbesAuthoritative = false
-                            false
-                        },
-                    )
-                }
-                if (carrier == null) {
-                    if (allProbesAuthoritative) {
-                        // Every probe answered: the album really has no thread carrier.
-                        resolvedAnchors[key] = AnchorResolution.NoThread
-                        ours.complete(AnchorResolution.NoThread)
-                    } else {
-                        // At least one probe was transient — leave the cache
-                        // empty so the next observe gets a fresh chance.
-                        ours.complete(null)
-                    }
-                    return null
-                }
-                carrier
+                fresh.invokeOnCompletion { inflightAnchors.remove(key, fresh) }
+                fresh.start()
+                fresh
             }
-
-            val result = runCatching { td.send(TdApi.GetMessageThread(chatId, anchorId)) }
-                .warnUnlessCancelled(TAG, "messageThread($chatId,$anchorId)")
-
-            result.fold(
-                onSuccess = { info ->
-                    val resolution = AnchorResolution.Resolved(ResolvedAnchor(info.chatId, info.messageThreadId))
-                    resolvedAnchors[key] = resolution
-                    ours.complete(resolution)
-                    return resolution.anchor
-                },
-                onFailure = { err ->
-                    // Discriminate permanent-NoThread (cache it) from transient
-                    // failures (must NOT poison the cache). The original code
-                    // returned null on every failure without caching, which was
-                    // safe but caused repeat-fires that drove rate limits; my
-                    // first pass cached every null which was the inverse bug —
-                    // a single 429 / network blip would mask the thread for the
-                    // rest of the session.
-                    //
-                    // Decision: cache as NoThread only for code 400 (Bad
-                    // Request). Per Telegram's MTProto error semantics, 400 is
-                    // the caller-error class — it does not transition to OK on
-                    // retry. The canonical answer for a channel without a
-                    // linked discussion group is `[400] Message has no thread`,
-                    // and adjacent permanent 400s ("MSG_ID_INVALID",
-                    // "MESSAGE_ID_INVALID", "CHANNEL_PRIVATE") are equally
-                    // permanent for the message lifetime. Codes 401/403/404
-                    // are *also* permanent but rare on this RPC; conservatively
-                    // we cache only 400 — false-positive caching on a rare
-                    // 401/403 just leaks the same retry budget the old code
-                    // had. 429 / 500-599 / 0 (network) — never cache.
-                    val code = (err as? TdClient.TdException)?.code ?: 0
-                    if (code == 400) {
-                        resolvedAnchors[key] = AnchorResolution.NoThread
-                        ours.complete(AnchorResolution.NoThread)
-                    } else {
-                        // Transient: don't poison the cache. Wake any
-                        // concurrent waiter with null so it bails this call;
-                        // the next call after this one races a fresh fetch.
-                        ours.complete(null)
-                    }
-                    return null
-                },
-            )
-        } catch (t: Throwable) {
-            // Don't poison the cache on cancellation — the next observer
-            // should be free to retry. But complete the deferred so any
-            // already-awaiting caller wakes up cleanly with null.
-            ours.complete(null)
-            throw t
-        } finally {
-            inflightAnchors.remove(key, ours)
         }
+        val resolution = try {
+            shared.await()
+        } catch (ignored: CancellationException) {
+            // Either we were cancelled (rethrow) or the shared lookup was — by [clear] on
+            // logout — while we are still running: that is "no answer", like a transient
+            // failure, not a reason to tear down the caller.
+            currentCoroutineContext().ensureActive()
+            null
+        }
+        return (resolution as? AnchorResolution.Resolved)?.anchor
+    }
+
+    /**
+     * One anchor lookup for [ensureAnchor], run once per key in [scope]. Returns the
+     * resolution (cached in [resolvedAnchors] when authoritative) or null when the lookup
+     * could not complete (transient failure — nothing cached, the next caller asks again).
+     */
+    private suspend fun resolveAnchor(
+        key: Pair<Long, Long>,
+        chatId: Long,
+        candidateMessageIds: List<Long>,
+    ): AnchorResolution? {
+        // Standalone post (non-album): GetMessageThread succeeds against the
+        // single id directly, so we skip the GetMessageProperties probe — a
+        // free saving of one JNI hop per first-time comments open. The probe
+        // exists exclusively for album disambiguation: Telegram pins the
+        // discussion thread to a single album member (per tdlib/td#2312, the
+        // first/oldest one), and calling GetMessageThread on any other
+        // sibling returns "Message has no thread".
+        val anchorId = if (candidateMessageIds.size == 1) {
+            candidateMessageIds.single()
+        } else {
+            // Album: probe candidates in ascending-id order until we find
+            // the thread carrier. PostFilterStrategy already builds
+            // albumMessageIds sorted ascending, so the first candidate is
+            // the oldest member — which per tdlib/td#2312 is the canonical
+            // thread carrier — and this loop normally exits on the first
+            // iteration. The fallback walk still exists for the rare case
+            // where Telegram pins the thread to a different album member.
+            //
+            // [allProbesAuthoritative] tracks whether every probe answered
+            // definitively (success OR a permanent 400). If a transient
+            // failure (network / 429 / 5xx) silenced any probe, we DO NOT
+            // cache NoThread — the album might genuinely have a thread we
+            // just couldn't reach. Caching here would mask comments for
+            // the entire session after a single network blip.
+            var allProbesAuthoritative = true
+            val carrier = candidateMessageIds.firstOrNull { id ->
+                val probeResult = runCatching { td.send(TdApi.GetMessageProperties(chatId, id)) }
+                    .warnUnlessCancelled(TAG, "messageProperties($chatId,$id)")
+                probeResult.fold(
+                    onSuccess = { it.canGetMessageThread == true },
+                    onFailure = { err ->
+                        val code = (err as? TdClient.TdException)?.code ?: 0
+                        if (code != 400) allProbesAuthoritative = false
+                        false
+                    },
+                )
+            }
+            if (carrier == null) {
+                if (!allProbesAuthoritative) {
+                    // At least one probe was transient — leave the cache
+                    // empty so the next observe gets a fresh chance.
+                    return null
+                }
+                // Every probe answered: the album really has no thread carrier.
+                resolvedAnchors[key] = AnchorResolution.NoThread
+                return AnchorResolution.NoThread
+            }
+            carrier
+        }
+
+        val result = runCatching { td.send(TdApi.GetMessageThread(chatId, anchorId)) }
+            .warnUnlessCancelled(TAG, "messageThread($chatId,$anchorId)")
+
+        return result.fold(
+            onSuccess = { info ->
+                val resolution = AnchorResolution.Resolved(ResolvedAnchor(info.chatId, info.messageThreadId))
+                resolvedAnchors[key] = resolution
+                resolution
+            },
+            onFailure = { err ->
+                // Discriminate permanent-NoThread (cache it) from transient
+                // failures (must NOT poison the cache). The original code
+                // returned null on every failure without caching, which was
+                // safe but caused repeat-fires that drove rate limits; my
+                // first pass cached every null which was the inverse bug —
+                // a single 429 / network blip would mask the thread for the
+                // rest of the session.
+                //
+                // Decision: cache as NoThread only for code 400 (Bad
+                // Request). Per Telegram's MTProto error semantics, 400 is
+                // the caller-error class — it does not transition to OK on
+                // retry. The canonical answer for a channel without a
+                // linked discussion group is `[400] Message has no thread`,
+                // and adjacent permanent 400s ("MSG_ID_INVALID",
+                // "MESSAGE_ID_INVALID", "CHANNEL_PRIVATE") are equally
+                // permanent for the message lifetime. Codes 401/403/404
+                // are *also* permanent but rare on this RPC; conservatively
+                // we cache only 400 — false-positive caching on a rare
+                // 401/403 just leaks the same retry budget the old code
+                // had. 429 / 500-599 / 0 (network) — never cache.
+                val code = (err as? TdClient.TdException)?.code ?: 0
+                if (code == 400) {
+                    resolvedAnchors[key] = AnchorResolution.NoThread
+                    AnchorResolution.NoThread
+                } else {
+                    // Transient: don't poison the cache. Every waiter gets null
+                    // for this call; the next call after this one races a fresh fetch.
+                    null
+                }
+            },
+        )
     }
 
     /**
@@ -843,12 +961,6 @@ class CommentsRepository(
         return replyTo.messageId == anchor.rootId
     }
 
-    private suspend fun buildReady(
-        live: List<TdApi.Message>,
-        anchor: ResolvedAnchor,
-    ): ThreadState.Ready =
-        ThreadState.Ready(buildTree(live, anchor).toImmutableList(), anchor.threadChatId)
-
     /**
      * Apply an optimistic reaction toggle on a comment row inside this thread. The
      * caller is the UI's tap handler — it has the live [Reactions] snapshot it just
@@ -919,9 +1031,24 @@ class CommentsRepository(
             }
     }
 
+    /**
+     * Whether comments in the discussion chat [threadChatId] can be reported — the chat's
+     * `canBeReported`, the same flag a channel post's Report action reads (see
+     * [MessageMapper]). `GetChat` is answered from TDLib's local cache, so this costs no
+     * request; asked once per open thread by the comments screen.
+     */
+    suspend fun canReportThreadChat(threadChatId: Long): Boolean =
+        suspendRunCatching { td.send(TdApi.GetChat(threadChatId)).canBeReported }
+            .warnUnlessCancelled(TAG, "canReportThreadChat($threadChatId)")
+            .getOrDefault(false)
+
     private sealed interface ThreadEvent {
         data class Tdlib(val update: TdApi.Update) : ThreadEvent
         data object OptimisticInvalidate : ThreadEvent
+        /** The reader asked for the page before the oldest loaded comment ([loadOlder]). */
+        data object LoadOlder : ThreadEvent
+        /** The page a [LoadOlder] fetched; null when every attempt failed. */
+        class OlderPage(val page: TdApi.Messages?) : ThreadEvent
     }
 
     suspend fun viewMessages(threadChatId: Long, messageIds: List<Long>) =
@@ -1003,11 +1130,12 @@ class CommentsRepository(
      */
     fun clear() {
         resolvedAnchors.clear()
-        // Wake account A's in-flight anchor waiters with "no resolution" and drop the
-        // entries, so account B never awaits (and caches) a resolution fetched under the
-        // previous session. Prefetch dedup keys are per-session too: left in place they
-        // silently suppressed account B's warm-up for any matching (chat, message) pair.
-        inflightAnchors.values.forEach { it.complete(null) }
+        // Cancel account A's in-flight anchor lookups (their waiters wake with "no
+        // resolution") and drop the entries, so account B never awaits (and caches) a
+        // resolution fetched under the previous session. Prefetch dedup keys are per-session
+        // too: left in place they silently suppressed account B's warm-up for any matching
+        // (chat, message) pair.
+        inflightAnchors.values.forEach { it.cancel() }
         inflightAnchors.clear()
         prefetchedAnchors.clear()
         optimisticOverrides.clear()

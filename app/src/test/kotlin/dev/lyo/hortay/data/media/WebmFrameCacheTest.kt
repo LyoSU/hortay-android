@@ -135,4 +135,36 @@ class WebmFrameCacheTest {
         assertEquals(listOf("/a/1.webm", "/b/1.webm"), paths)
         assertEquals(frames.toLong() * side * side * 4, cache.currentBytes())
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun trimEvictsDownToTarget() = runTest {
+        val frames = 4
+        val side = 16
+        val entryBytes = frames.toLong() * side * side * 4
+        val cache = WebmFrameCache(
+            scope = this,
+            maxBytes = 10 * entryBytes,
+            decodeDispatcher = StandardTestDispatcher(testScheduler),
+        ) { _, w, h -> DecodedWebm(List(frames) { fakeFrame }, IntArray(frames) { 33 }, w, h) }
+        val flows = (0 until 3).map { i -> cache.observe(WebmFrameCache.Key("t$i", side, side), "/t$i.webm") }
+        advanceUntilIdle()
+        assertEquals(3 * entryBytes, cache.currentBytes())
+
+        cache.trim(entryBytes)
+        assertEquals(entryBytes, cache.currentBytes())
+        assertNull(flows[0].value, "least recently used goes first")
+        assertNotNull(flows[2].value)
+
+        cache.trim()
+        assertEquals(0L, cache.currentBytes())
+        assertNull(flows[2].value)
+    }
+
+    @Test fun budgetFollowsDeviceMemoryClass() {
+        val mb = 1024L * 1024
+        assertEquals(WebmFrameCache.MIN_BUDGET_BYTES, WebmFrameCache.budgetFor(512, isLowRamDevice = true))
+        assertEquals(WebmFrameCache.MIN_BUDGET_BYTES, WebmFrameCache.budgetFor(96, isLowRamDevice = false))
+        assertEquals(64 * mb, WebmFrameCache.budgetFor(256, isLowRamDevice = false))
+        assertEquals(WebmFrameCache.MAX_BUDGET_BYTES, WebmFrameCache.budgetFor(1024, isLowRamDevice = false))
+    }
 }

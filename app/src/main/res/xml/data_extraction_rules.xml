@@ -1,15 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Belt-and-suspenders: allowBackup=false in the manifest already blocks adb-backup and
-  Auto-Backup to Google Drive. This file additionally blocks Android-12+ device-to-device
-  transfer, which would otherwise carry the TDLib database (chat history, session keys)
-  to a paired device — undesirable even with physical access guarantees.
+  Android 12+ backup and device-to-device transfer rules: nothing of the app's data leaves the
+  device. allowBackup=false in the manifest blocks adb backup and Auto Backup to Google Drive,
+  but on Android 12+ it does NOT stop a device-to-device transfer — only this file does.
+
+  Every domain is excluded explicitly, in both sections. The backup agent walks each domain
+  from its own directory: excluding "root" does not cover files/, databases/, shared_prefs/,
+  the external files dir, or any of the device-protected (direct boot) trees, so the TDLib
+  database (chat history, session keys), web.db, the post archive and every DataStore would
+  otherwise be carried to a paired device.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>

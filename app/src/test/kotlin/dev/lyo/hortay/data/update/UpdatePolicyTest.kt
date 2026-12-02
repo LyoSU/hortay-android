@@ -76,6 +76,38 @@ class UpdatePolicyTest {
     }
 
     @Test
+    fun `encoded dot segments, slashes and backslashes can't leave this repository`() {
+        val base = "https://github.com/LyoSU/hortay-android/releases/download/"
+        assertFalse(UpdatePolicy.isTrustedApkUrl(base + "%2e%2e/%2e%2e/%2e%2e/other/repo/releases/download/v1/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl(base + "%2E%2E/%2E%2E/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl(base + ".%2e/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl(base + "v1%2f..%2f..%2fx.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl(base + "v1%5c..%5cx.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl("https://github.com/LyoSU/hortay-android\\..\\..\\evil/releases/download/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl("https://user@github.com/LyoSU/hortay-android/releases/download/v1/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedApkUrl("https://github.com:8443/LyoSU/hortay-android/releases/download/v1/x.apk"))
+        assertFalse(UpdatePolicy.isTrustedPageUrl("https://github.com/LyoSU/hortay-android/%2e%2e/other"))
+    }
+
+    @Test
+    fun `the url fetched is the url that was checked`() {
+        val url = UpdatePolicy.trustedApkUrl("https://github.com/LyoSU/hortay-android/releases/download/v1/hortay-1.apk")
+        assertEquals("/LyoSU/hortay-android/releases/download/v1/hortay-1.apk", url?.encodedPath)
+        assertEquals("github.com", url?.host)
+        assertNull(UpdatePolicy.apkDownloadUrl("https://example.com/x.apk", anyHost = false))
+        assertEquals("example.com", UpdatePolicy.apkDownloadUrl("http://example.com/x.apk", anyHost = true)?.host)
+    }
+
+    @Test
+    fun `signer check fails closed when either side can't be read`() {
+        assertTrue(UpdatePolicy.signersMatch(setOf("a", "b"), setOf("b")))
+        assertFalse(UpdatePolicy.signersMatch(setOf("a"), setOf("c")))
+        assertFalse(UpdatePolicy.signersMatch(setOf("a"), emptySet()))
+        assertFalse(UpdatePolicy.signersMatch(emptySet(), setOf("a")))
+        assertFalse(UpdatePolicy.signersMatch(emptySet(), emptySet()))
+    }
+
+    @Test
     fun `manifest with newer schema, higher minSdk or bad hash is unusable`() {
         val ok = manifest()
         assertTrue(UpdatePolicy.isUsable(ok, sdkInt = 34))

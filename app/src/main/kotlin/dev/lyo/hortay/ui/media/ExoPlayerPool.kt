@@ -2,6 +2,7 @@ package dev.lyo.hortay.ui.media
 
 import android.content.Context
 import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
@@ -61,6 +62,9 @@ class ExoPlayerPool(
 
     private val mutedAvailable = ArrayDeque<ExoPlayer>(maxSize)
     private val audioAvailable = ArrayDeque<ExoPlayer>(maxSize)
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var prewarmScheduled = false
 
     @Synchronized
     fun acquire(muted: Boolean): ExoPlayer {
@@ -139,6 +143,36 @@ class ExoPlayerPool(
         }
     }
 
+    /**
+     * Build one idle muted player ahead of need, so the first inline video of a session doesn't
+     * pay `ExoPlayer.Builder().build()` inside a composition frame ([TdVideoPlayer] acquires in
+     * `remember`, and an empty pool builds synchronously there — on a scroll frame).
+     *
+     * Called on every return to the foreground (the ON_STOP drain empties the pool). Runs on the
+     * main thread — ExoPlayer is bound to the application looper — but off the critical path:
+     * [PREWARM_DELAY_MS] after the call, then only once the main queue goes idle, so neither cold
+     * start nor a scroll frame carries it. Only muted: feed autoplay is the hot path, and an idle
+     * muted instance holds no audio renderer and no wake lock (wake mode NONE from [build]).
+     * Skipped when [stillForeground] says the app left in the meantime (the drain already ran and
+     * must not be undone) or when a muted player is already pooled. Main thread only.
+     */
+    fun prewarmWhenIdle(stillForeground: () -> Boolean) {
+        if (prewarmScheduled) return
+        prewarmScheduled = true
+        mainHandler.postDelayed({
+            Looper.getMainLooper().queue.addIdleHandler {
+                prewarmScheduled = false
+                if (stillForeground()) prewarmMuted()
+                false
+            }
+        }, PREWARM_DELAY_MS)
+    }
+
+    @Synchronized
+    private fun prewarmMuted() {
+        if (mutedAvailable.isEmpty()) mutedAvailable.offerLast(build(muted = true))
+    }
+
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun build(muted: Boolean): ExoPlayer {
         val builder = ExoPlayer.Builder(context).apply {
@@ -174,6 +208,9 @@ class ExoPlayerPool(
         // enough that off-viewport players never get to render a frame anyway, so
         // building+tearing-down on overflow is cheaper than holding more idle instances.
         const val DEFAULT_MAX_SIZE = 3
+
+        /** Delay before [prewarmWhenIdle] starts waiting for an idle main queue — past cold start. */
+        const val PREWARM_DELAY_MS = 1_500L
 
         /** Default for audible players; the audio session re-tags voice notes as speech. */
         val AUDIBLE_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()

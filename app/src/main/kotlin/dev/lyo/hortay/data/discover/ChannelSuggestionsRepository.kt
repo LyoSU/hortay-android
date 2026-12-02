@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -117,7 +118,15 @@ class ChannelSuggestionsRepository(
 
     private suspend fun fetchRemote(): SuggestionCatalog? = withContext(ioDispatcher) {
         runCatching {
-            val request = Request.Builder().url(catalogUrl).build()
+            // Revalidate every time: the CDN answers with a week-long max-age, so the
+            // HTTP disk cache of the shared client served a channel removed from the list
+            // for up to a week. no-cache still sends the stored validators — an unchanged
+            // list costs a 304. Offline, the request fails and [cacheFile] / [FALLBACK]
+            // stand in as before.
+            val request = Request.Builder()
+                .url(catalogUrl)
+                .cacheControl(CacheControl.Builder().noCache().build())
+                .build()
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
                 val body = response.body?.string() ?: return@use null

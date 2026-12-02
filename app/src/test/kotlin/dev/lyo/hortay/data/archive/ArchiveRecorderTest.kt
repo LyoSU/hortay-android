@@ -75,6 +75,7 @@ class ArchiveRecorderTest {
             this.date = date
             this.editDate = editDate
             this.mediaAlbumId = albumId
+            this.isChannelPost = true
             this.content = text(body)
         }
 
@@ -428,6 +429,30 @@ class ArchiveRecorderTest {
 
         reopened.clear()
         assertTrue(reopened.readAll().isEmpty())
+    }
+
+    @Test
+    fun aMessageOutsideAChannelIsNeverArchived() = runTest {
+        val h = Harness(this)
+        // A private chat's or group's message: TDLib reports isChannelPost = false.
+        h.recorder.recordIngest(msg(60L, "v1").apply { isChannelPost = false }, newToFeed = true, channel = null)
+        h.local[60L] = msg(60L, "v2", editDate = 300).apply { isChannelPost = false }
+        h.recorder.edit(60L, 300)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), h.texts(60L))
+        assertTrue(h.journal.records().isEmpty(), "not even a journal line for a non-channel message")
+    }
+
+    @Test
+    fun aCommentEditIsArchivedThoughItIsNoChannelPost() = runTest {
+        val h = Harness(this)
+        // Comments live in discussion groups, so their messages are not channel posts.
+        h.local[61L] = msg(61L, "comment v2", editDate = 300).apply { isChannelPost = false }
+        h.recorder.recordEdit(CHAT, 61L, 300, text("comment v2"), albumKey = null, channel = null, isComment = true)
+        advanceUntilIdle()
+
+        assertEquals(listOf("comment v2"), h.texts(61L))
     }
 
     @Test

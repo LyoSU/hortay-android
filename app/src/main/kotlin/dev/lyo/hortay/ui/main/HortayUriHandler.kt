@@ -6,10 +6,12 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.compose.ui.platform.UriHandler
 import dev.lyo.hortay.data.DeepLink
 import dev.lyo.hortay.data.DeepLinkRouter
 import dev.lyo.hortay.data.TelegramLinkResolver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -37,7 +39,10 @@ import kotlinx.coroutines.launch
  * scope is the application-wide [dev.lyo.hortay.AppGraph.appScope], chosen over a
  * composition-local scope because the link tap shouldn't be cancelled if the user
  * navigates away mid-resolve (sub-100ms anyway). Uri.parse failures (rare, malformed
- * input from a wild paste) drop straight to the delegate via runCatching.
+ * input from a wild paste) drop the tap. A resolver that throws is treated as "not a
+ * Telegram link" — the URL goes to the delegate like any other external link, so an
+ * allowlisted `mailto:` / `tel:` still opens even if parsing it blew up — and is logged,
+ * never swallowed silently. A failing delegate (no app for the scheme) is logged too.
  */
 class HortayUriHandler(
     private val delegate: UriHandler,
@@ -61,11 +66,21 @@ class HortayUriHandler(
         // could hand `file:///sdcard/...` to ACTION_VIEW via our delegate.
         if (!isAllowedLinkScheme(scheme)) return
         scope.launch {
-            val link = resolver.resolve(parsed)
+            val link = try {
+                resolver.resolve(parsed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                Log.w(TAG, "link resolve failed; opening it outside: ${e.javaClass.simpleName}")
+                null
+            }
             when (link) {
                 null,
                 is DeepLink.External -> runCatching {
                     if (context != null) openUriOutsideHortay(context, delegate, uri) else delegate.openUri(uri)
+                }.onFailure { e ->
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "no handler opened the link: ${e.javaClass.simpleName}")
                 }
                 // HashtagSearch is a known Telegram-internal feature we render
                 // in-app; we don't punt `tg://search?query=...` URLs to the OS
@@ -80,6 +95,8 @@ class HortayUriHandler(
         }
     }
 }
+
+private const val TAG = "HortayUriHandler"
 
 // Explicit allowlist: HTTP(S) for real web links, Telegram's own scheme for
 // `tg://resolve` / `tg://join` etc., and the two non-web schemes inline post

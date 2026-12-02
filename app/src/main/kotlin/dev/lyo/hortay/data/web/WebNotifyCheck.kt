@@ -17,6 +17,12 @@ interface WebPostNotifications {
 
     /** Line for a post with no text; [ReplyMediaKind.None] is the generic "New post". */
     fun label(kind: ReplyMediaKind): String
+
+    /**
+     * Whether the system would show a notification at all (`areNotificationsEnabled`):
+     * false when the reader blocked the app's notifications or denied the permission.
+     */
+    fun enabled(): Boolean = true
 }
 
 /** The periodic background check; WorkManager in production ([WebNotifyWork]). */
@@ -37,11 +43,14 @@ interface WebNotifyScheduling {
  * Cost bounds, in order of the checks below:
  *  - nothing at all outside guest mode or with no bell on — the caller then cancels the
  *    schedule, so a stale one can't keep waking the app;
+ *  - nothing while the system blocks the app's notifications: nothing fetched could be
+ *    shown. The schedule stays, so turning notifications back on needs no other hook;
  *  - nothing while the app is in the foreground: the tier-2 poller already covers it, and
  *    what it ingests counts as seen ([WebNotifyCoordinator.onForegroundSettled]);
  *  - one page per channel, one channel at a time, and the run ends at the first sign of
- *    t.me's rate limit (the shared gate, which a network error also raises) — the next
- *    period tries again instead of retrying now.
+ *    t.me's rate limit (the shared gate, which a network error also raises) or at the
+ *    first network failure — a dead network must not cost a connect attempt per bell-on
+ *    channel. The next period tries again instead of retrying now.
  */
 class WebNotifyCheck(
     private val store: WebNotifyStore,
@@ -59,11 +68,17 @@ class WebNotifyCheck(
         /** Not in guest mode, or no channel has its bell on: the schedule should go. */
         Disabled,
 
+        /** The system blocks the app's notifications; nothing fetched. */
+        Blocked,
+
         /** The app is in the foreground; nothing fetched. */
         Foreground,
 
         /** t.me's rate limit is up; the rest waits for the next period. */
         Gated,
+
+        /** A fetch failed on the network; the rest waits for the next period. */
+        Offline,
 
         Done,
     }
@@ -72,12 +87,14 @@ class WebNotifyCheck(
         if (!isGuestActive()) return Outcome.Disabled
         val channels = store.notifyChannels()
         if (channels.isEmpty()) return Outcome.Disabled
+        if (!notifications.enabled()) return Outcome.Blocked
         if (isForeground()) return Outcome.Foreground
         val muted = mutedWords()
         for (channel in channels) {
             if (isGated()) return Outcome.Gated
             when (fetchNewest(channel.username)) {
                 WebFeedSource.BackgroundFetch.Gated -> return Outcome.Gated
+                WebFeedSource.BackgroundFetch.Offline -> return Outcome.Offline
                 // NoChange too: a channel still without a baseline gets one now, not on the
                 // first page that actually carries a new post (which it would swallow).
                 WebFeedSource.BackgroundFetch.Fresh,

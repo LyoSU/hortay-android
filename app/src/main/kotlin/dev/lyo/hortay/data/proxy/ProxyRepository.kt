@@ -49,6 +49,15 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Session-only health ([ProxyHealth]) lives in [health]; TDLib exposes only `isEnabled` /
  * `lastUsedDate`, never latency, so anything richer is ephemeral by construction.
+ *
+ * **Web-traffic hold.** The pool also carries the app's own HTTPS ([WebProxyRouting]), but only
+ * SOCKS5 and HTTP-CONNECT proxies can. When that HTTPS was riding the pool and failover can only
+ * move on to an MTProto / HTTP-only proxy, TDLib switches anyway and [webHoldProxyId] records the
+ * proxy it switched to: while that proxy stays enabled, the app's HTTPS is held (fails) rather
+ * than going direct, and the reader is told so. Any choice of the reader's — enable, disable,
+ * add-and-enable, removing the held proxy — releases it; a reader-chosen MTProto proxy keeps the
+ * documented direct route. The hold is persisted ([ProxyWebHoldStore]) because TDLib re-enables
+ * the proxy on the next launch by itself.
  */
 class ProxyRepository(
     private val sender: TdSender,
@@ -56,9 +65,18 @@ class ProxyRepository(
     private val userMessages: UserMessageBus,
     private val scope: CoroutineScope,
     private val res: StringResolver,
+    private val webHoldStore: ProxyWebHoldStore = ProxyWebHoldStore.InMemory(),
 ) {
     private val _state = MutableStateFlow(ProxyPoolUiState())
     val state: StateFlow<ProxyPoolUiState> = _state.asStateFlow()
+
+    private val _webHoldProxyId = MutableStateFlow<Int?>(null)
+
+    /**
+     * The proxy an automatic switch enabled while holding the app's HTTPS (see class KDoc), or
+     * null. Read before the pool's first load, so [state] never reports `loaded` without it.
+     */
+    val webHoldProxyId: StateFlow<Int?> = _webHoldProxyId.asStateFlow()
 
     @Volatile
     private var rawProxies: List<TdApi.AddedProxy> = emptyList()
@@ -80,7 +98,11 @@ class ProxyRepository(
     private val failedThisCycle: MutableSet<Int> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     init {
-        scope.launch { refresh() }
+        scope.launch {
+            _webHoldProxyId.value = runCatching { webHoldStore.read() }
+                .getOrElse { it.rethrowIfCancellation(); null }
+            refresh()
+        }
         scope.launch { runFailoverWatchdog() }
     }
 
@@ -132,6 +154,7 @@ class ProxyRepository(
         try {
             // TDLib 1.8.66 added a `comment` arg to AddProxy (and returns AddedProxy now,
             // which we discard); null comment preserves the prior behaviour.
+            if (enable) setWebHold(null)
             sender.send(TdApi.AddProxy(proxy, enable, null))
             if (enable) failedThisCycle.clear()
             refresh()
@@ -148,18 +171,21 @@ class ProxyRepository(
     /** User-driven activation — resets the failover cycle. */
     suspend fun enable(id: Int) {
         failedThisCycle.clear()
+        setWebHold(null)
         sendEnable(id)
     }
 
     /** Master toggle off → direct connection (the only path to "no proxy"; failover never does this). */
     suspend fun disableProxy() {
         failedThisCycle.clear()
+        setWebHold(null)
         runCatching { sender.send(TdApi.DisableProxy()) }
             .onFailure { it.rethrowIfCancellation() }
         refresh()
     }
 
     suspend fun remove(id: Int) {
+        if (_webHoldProxyId.value == id) setWebHold(null)
         runCatching { sender.send(TdApi.RemoveProxy(id)) }
             .onFailure { it.rethrowIfCancellation() }
         health.remove(id)
@@ -204,6 +230,20 @@ class ProxyRepository(
                 onFailure = { it.rethrowIfCancellation(); TestResult.Error(genericError()) },
             )
 
+    /**
+     * Set or release the web-traffic hold. Set BEFORE the matching `enableProxy`, so the pool
+     * never shows the non-web proxy enabled without its hold (which would route direct).
+     */
+    private suspend fun setWebHold(proxyId: Int?) {
+        if (_webHoldProxyId.value == proxyId) return
+        _webHoldProxyId.value = proxyId
+        runCatching { webHoldStore.write(proxyId) }
+            .onFailure {
+                if (it is CancellationException) throw it
+                Log.w(TAG, "persisting the web-traffic hold failed", it)
+            }
+    }
+
     private fun setHealth(id: Int, value: ProxyHealth) {
         health[id] = value
         rebuild()
@@ -243,21 +283,41 @@ class ProxyRepository(
             return
         }
         failedThisCycle.add(stalledId)
-        when (val action = decideFailover(ordered, failedThisCycle.toSet())) {
+        val webCapable = rawProxies
+            .filter { it.proxy?.type?.toKind()?.carriesWebTraffic() == true }
+            .mapTo(mutableSetOf()) { it.id }
+        // The app's HTTPS was riding the pool: the stalled proxy carried it, or an earlier
+        // automatic switch is already holding it.
+        val webExpected = stalledId in webCapable || _webHoldProxyId.value != null
+        when (val action = decideFailover(ordered, failedThisCycle.toSet(), webCapable, webExpected)) {
             is FailoverAction.SwitchTo -> {
-                Log.w(TAG, "Proxy $stalledId stalled; switching to ${action.proxyId}")
+                Log.w(TAG, "Proxy $stalledId stalled; switching to ${action.proxyId} (hold web: ${action.holdWebTraffic})")
                 setHealth(stalledId, ProxyHealth.Unreachable)
-                userMessages.post(res.getString(R.string.proxy_switching), UserMessageBus.Severity.Info)
-                sendEnable(action.proxyId)
+                switchAutomatically(action)
             }
             FailoverAction.RetryCycle -> {
                 Log.w(TAG, "All proxies stalled; backing off then retrying the pool")
                 failedThisCycle.clear()
                 userMessages.post(res.getString(R.string.proxy_all_unreachable), UserMessageBus.Severity.Warning)
                 delay(PROXY_RETRY_BACKOFF_MS)
-                ordered.firstOrNull()?.let { sendEnable(it) }
+                // Same preference as a single switch: from the top, web-capable first if needed.
+                val restart = decideFailover(ordered, emptySet(), webCapable, webExpected)
+                if (restart is FailoverAction.SwitchTo) switchAutomatically(restart, announce = false)
             }
         }
+    }
+
+    /** Failover's enable: the hold is settled first (see [setWebHold]), then TDLib switches. */
+    private suspend fun switchAutomatically(action: FailoverAction.SwitchTo, announce: Boolean = true) {
+        val wasHeld = _webHoldProxyId.value != null
+        setWebHold(if (action.holdWebTraffic) action.proxyId else null)
+        when {
+            action.holdWebTraffic && !wasHeld ->
+                userMessages.post(res.getString(R.string.proxy_web_traffic_held), UserMessageBus.Severity.Warning)
+            announce ->
+                userMessages.post(res.getString(R.string.proxy_switching), UserMessageBus.Severity.Info)
+        }
+        sendEnable(action.proxyId)
     }
 
     private fun genericError(): String = res.getString(R.string.proxy_error_generic)

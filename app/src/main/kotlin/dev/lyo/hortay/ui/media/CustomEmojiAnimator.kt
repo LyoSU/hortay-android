@@ -13,6 +13,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.airbnb.lottie.LottieComposition
+import dev.lyo.hortay.BuildConfig
 import com.airbnb.lottie.LottieDrawable
 import com.airbnb.lottie.LottieFeatureFlag
 import kotlin.math.floor
@@ -64,6 +65,13 @@ import android.graphics.Canvas as AndroidCanvas
  * One process-wide [Choreographer.FrameCallback]. Posts only while at least one entry
  * is "attached" (refCount > 0). [ProcessLifecycleOwner] pauses the master clock on
  * STOP. The background HandlerThread runs for the process lifetime.
+ *
+ * The callback is NOT reposted every vsync: frames are quantised to 12 / 18 fps, so
+ * after each tick it is posted with [Choreographer.postFrameCallbackDelayed] for the
+ * earliest upcoming snapped-frame boundary among the active entries
+ * ([nanosUntilNextSnappedFrame]). Every consumer of one emoji shares one entry and one
+ * progress, so sync between instances is unaffected; a newly acquired entry cancels a
+ * pending delayed tick so it starts on the very next frame.
  *
  * # FPS clamp
  *
@@ -241,9 +249,9 @@ class CustomEmojiAnimator(
     private val renderHandler = Handler(renderThread.looper)
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Debug instrumentation — counters reset every second, emits one log line so we
-    // can confirm what the animator is actually doing under jank. Cheap (a few int
-    // increments per tick); leave wired until performance is settled.
+    // Debug instrumentation — counters reset every second, emits one log line (debug
+    // builds only) so we can confirm what the animator is actually doing under jank.
+    // Cheap (a few int increments per tick).
     private var dbgFrameCallbackCount = 0
     private var dbgAdvanceCount = 0
     private var dbgRenderScheduled = 0
@@ -283,6 +291,12 @@ class CustomEmojiAnimator(
             activeKeys.add(key)
             entry.startedAtNanos = clock()
             entry.lastSnappedFrameIndex = -1
+            // A delayed tick may be parked for another entry's next boundary (up to one
+            // 12 fps step away); pull it in so this entry starts on the next frame.
+            if (frameCallbackPosted) {
+                choreographer().removeFrameCallback(frameCallback)
+                frameCallbackPosted = false
+            }
             postFrameIfNeeded()
         }
         return Handle(
@@ -300,6 +314,22 @@ class CustomEmojiAnimator(
         if (entry.refCount <= 0) {
             entry.refCount = 0
             activeKeys.remove(key)
+        }
+    }
+
+    /**
+     * Main thread only. Drop every idle entry (no mounted consumer) and its bitmaps — the
+     * memory-pressure path (`onTrimMemory`). Entries with a consumer on screen are kept
+     * untouched: their bitmaps are what those consumers blit. A dropped entry is rebuilt
+     * from its composition on the next [acquire].
+     */
+    fun trim() {
+        val it = entries.values.iterator()
+        while (it.hasNext()) {
+            val entry = it.next()
+            if (entry.refCount > 0) continue
+            retire(entry)
+            it.remove()
         }
     }
 
@@ -386,10 +416,17 @@ class CustomEmojiAnimator(
         )
     }
 
-    private fun postFrameIfNeeded() {
+    private fun postFrameIfNeeded(delayNanos: Long = 0L) {
         if (frameCallbackPosted || paused || activeKeys.isEmpty()) return
         frameCallbackPosted = true
-        choreographer().postFrameCallback(frameCallback)
+        // Round up: the frame after a ceil'd delay is at or past the boundary, so the
+        // tick it runs actually advances a frame instead of waking one vsync early.
+        val delayMs = (delayNanos + 999_999L) / 1_000_000L
+        if (delayMs > 0L) {
+            choreographer().postFrameCallbackDelayed(frameCallback, delayMs)
+        } else {
+            choreographer().postFrameCallback(frameCallback)
+        }
     }
 
     private val frameCallback = Choreographer.FrameCallback { frameTimeNanos ->
@@ -398,12 +435,19 @@ class CustomEmojiAnimator(
         if (paused) return@FrameCallback
         if (activeKeys.isEmpty()) return@FrameCallback
         val snapshot = activeKeys.toTypedArray()
+        var nextDelay = Long.MAX_VALUE
         for (key in snapshot) {
             val entry = entries[key] ?: continue
             advanceEntry(key, entry, frameTimeNanos)
+            val wait = nanosUntilNextSnappedFrame(
+                elapsedNanos = frameTimeNanos - entry.startedAtNanos,
+                durationNanos = entry.durationNanos,
+                targetFrameStepNanos = entry.targetFrameStepNanos,
+            )
+            if (wait < nextDelay) nextDelay = wait
         }
-        maybeEmitStats(frameTimeNanos)
-        postFrameIfNeeded()
+        if (BuildConfig.DEBUG) maybeEmitStats(frameTimeNanos)
+        postFrameIfNeeded(if (nextDelay == Long.MAX_VALUE) 0L else nextDelay)
     }
 
     private fun advanceEntry(key: EntryKey, entry: Entry, frameTimeNanos: Long) {
@@ -563,4 +607,20 @@ class CustomEmojiAnimator(
         dbgRenderDropped = 0
         dbgLastStatsAtNanos = nowNanos
     }
+}
+
+/**
+ * Nanoseconds from now until the next snapped-frame boundary of an entry [elapsedNanos]
+ * into its loop — the same snapping [CustomEmojiAnimator] uses to pick frames
+ * (`max(1, duration / step)` evenly spaced frames per loop). A not-yet-started entry
+ * (negative elapsed) waits for its start; a degenerate duration asks for the next vsync.
+ */
+internal fun nanosUntilNextSnappedFrame(elapsedNanos: Long, durationNanos: Long, targetFrameStepNanos: Long): Long {
+    if (durationNanos <= 0L || targetFrameStepNanos <= 0L) return 0L
+    if (elapsedNanos < 0L) return -elapsedNanos
+    val totalSnappedFrames = max(1L, durationNanos / targetFrameStepNanos)
+    val phase = elapsedNanos % durationNanos
+    val index = floor(phase.toDouble() / durationNanos.toDouble() * totalSnappedFrames).toLong()
+    val nextBoundary = ((index + 1).toDouble() * durationNanos / totalSnappedFrames).toLong()
+    return (nextBoundary - phase).coerceAtLeast(0L)
 }

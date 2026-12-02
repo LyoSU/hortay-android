@@ -1,6 +1,7 @@
 package dev.lyo.hortay.data.subscriptions
 
 import dev.lyo.hortay.data.HistoryRequestWindow
+import dev.lyo.hortay.data.TdClient
 import dev.lyo.hortay.data.posts.FollowedRefresh
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -228,6 +229,24 @@ class FollowedChannelsRefresherTest {
 
         advanceTimeBy(FOLLOWED_FLOOD_PAUSE_MS + 1)
         assertEquals(listOf(1L, 1L, 2L), rig.calls.map { it.first })
+    }
+
+    @Test
+    fun `a flood wait from the rehydrate ends the sweep too`() = runTest {
+        val rig = Rig(this)
+        rig.store.follow(1L, seen = 1L)
+        rig.store.follow(2L, seen = 2L)
+        rig.answer = { FollowedRefresh.Unavailable }
+        rig.rehydrateAnswer = { throw TdClient.TdException(420, "FLOOD_WAIT_30") }
+        backgroundScope.launch { rig.refresher.run() }
+
+        runCurrent()
+        assertEquals(listOf(1L), rig.calls.map { it.first }, "channel 2 waits for the pause")
+        assertEquals(listOf(1L), rig.rehydrates.map { it.first })
+        assertEquals(
+            FollowedChannel.Status.Ok, rig.store.channels.value.getValue(1L).status,
+            "a rate limit says nothing about the channel",
+        )
     }
 
     @Test

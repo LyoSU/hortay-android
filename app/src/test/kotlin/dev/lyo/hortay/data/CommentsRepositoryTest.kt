@@ -534,6 +534,131 @@ class CommentsRepositoryTest {
     }
 
     @Test
+    fun `a cancelled first caller does not fail a second caller waiting on the same anchor lookup`() = runTest {
+        // Regression: the de-duplicated anchor lookup ran in the first caller's coroutine.
+        // When that caller (a viewport prefetch) was cancelled, the comments screen waiting
+        // on the same lookup got "no answer" and showed Couldn't load / Retry.
+        val chatId = 123L
+        val threadChatId = 9999L
+        val rootId = 7L
+        val repoScope = TestScope(StandardTestDispatcher(testScheduler))
+        val threadGate = CompletableDeferred<Unit>()
+        val td = FakeTdSender().apply {
+            onAnySuspending("GetMessageThread") { _ ->
+                threadGate.await()
+                TdApi.MessageThreadInfo().apply {
+                    this.chatId = threadChatId
+                    this.messageThreadId = rootId
+                }
+            }
+            onAny("OpenChat") { _ -> TdApi.Ok() }
+            onAny("CloseChat") { _ -> TdApi.Ok() }
+            onAny("GetMessageThreadHistory") { _ ->
+                TdApi.Messages().apply {
+                    messages = arrayOf(
+                        message(id = 100L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                        message(id = rootId, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                    )
+                    totalCount = 2
+                }
+            }
+        }
+        val repo = CommentsRepository(td, fakeMapper(td), repoScope, FakeStrings)
+
+        val prefetch = repoScope.launch { repo.prefetchThread(chatId, listOf(rootId)) }
+        advanceUntilIdle()
+        val collected = mutableListOf<CommentsRepository.ThreadState>()
+        val job = repoScope.launch {
+            repo.observeThread(chatId, listOf(rootId)).collect { collected += it }
+        }
+        advanceUntilIdle()
+
+        // The first caller goes away while both wait on the same lookup.
+        prefetch.cancel()
+        advanceUntilIdle()
+        threadGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, td.rpcCount("GetMessageThread"), "one lookup shared by both callers")
+        assertFalse(collected.any { it == CommentsRepository.ThreadState.LoadFailed }, "nothing failed")
+        val ready = collected.last() as CommentsRepository.ThreadState.Ready
+        assertEquals(listOf(100L), ready.rows.map { it.message.id })
+
+        job.cancel()
+    }
+
+    @Test
+    fun `loadOlder fetches one page per request and stops at the start of the thread`() = runTest {
+        val chatId = 123L
+        val threadChatId = 9999L
+        val rootId = 7L
+        val repoScope = TestScope(StandardTestDispatcher(testScheduler))
+        val td = FakeTdSender().apply {
+            onAny("GetMessageThread") { _ ->
+                TdApi.MessageThreadInfo().apply {
+                    this.chatId = threadChatId
+                    this.messageThreadId = rootId
+                }
+            }
+            onAny("OpenChat") { _ -> TdApi.Ok() }
+            onAny("CloseChat") { _ -> TdApi.Ok() }
+            // Pages keyed on fromMessageId; offset 0 is inclusive of fromMessageId, as in TDLib.
+            onAny("GetMessageThreadHistory") { q ->
+                val from = (q as TdApi.GetMessageThreadHistory).fromMessageId
+                TdApi.Messages().apply {
+                    messages = when (from) {
+                        0L -> arrayOf(
+                            message(id = 304L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                            message(id = 303L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                        )
+                        303L -> arrayOf(
+                            message(id = 303L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                            message(id = 302L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                        )
+                        // The root mirror closes the thread's older end.
+                        302L -> arrayOf(
+                            message(id = 302L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                            message(id = 301L, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                            message(id = rootId, threadChatId, fromUserId = 11L, topicRoot = rootId),
+                        )
+                        else -> emptyArray()
+                    }
+                    totalCount = messages.size
+                }
+            }
+        }
+        val repo = CommentsRepository(td, fakeMapper(td), repoScope, FakeStrings)
+        val collected = mutableListOf<CommentsRepository.ThreadState>()
+        // A bootstrap limit of 2 stands in for the production 200-comment cap.
+        val job = repoScope.launch {
+            repo.observeThread(chatId, listOf(rootId), limit = 2).collect { collected += it }
+        }
+        advanceUntilIdle()
+
+        fun lastReady() = collected.last() as CommentsRepository.ThreadState.Ready
+        assertEquals(setOf(303L, 304L), lastReady().rows.map { it.message.id }.toSet())
+        assertEquals(OlderComments.Available, lastReady().older)
+        assertEquals(1, td.rpcCount("GetMessageThreadHistory"), "the bootstrap stops at its limit")
+
+        repo.loadOlder(chatId, listOf(rootId))
+        advanceUntilIdle()
+        assertEquals(setOf(302L, 303L, 304L), lastReady().rows.map { it.message.id }.toSet())
+        assertEquals(OlderComments.Available, lastReady().older)
+        assertEquals(2, td.rpcCount("GetMessageThreadHistory"), "one request, one page")
+
+        repo.loadOlder(chatId, listOf(rootId))
+        advanceUntilIdle()
+        assertEquals(setOf(301L, 302L, 303L, 304L), lastReady().rows.map { it.message.id }.toSet())
+        assertEquals(OlderComments.None, lastReady().older, "the root mirror marks the start")
+
+        repo.loadOlder(chatId, listOf(rootId))
+        advanceUntilIdle()
+        assertEquals(3, td.rpcCount("GetMessageThreadHistory"), "nothing to fetch past the start")
+
+        job.cancel()
+    }
+
+    @Test
     fun `a null-reactions interaction update keeps the comment's chips and senders`() = runTest {
         val rows = threadAfterUpdate(TdApi.MessageInteractionInfo().apply { viewCount = 3 })
         val reactions = rows.single().message.reactions

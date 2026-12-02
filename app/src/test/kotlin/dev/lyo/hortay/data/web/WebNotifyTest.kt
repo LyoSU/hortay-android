@@ -203,7 +203,9 @@ class WebNotifyTest {
         val shownBy = mutableMapOf<String, WebNotifySelection.Shown>()
         val cancelled = mutableListOf<String>()
         var cancelledAll = 0
+        var systemEnabled = true
 
+        override fun enabled() = systemEnabled
         override fun shown(username: String) = shownBy[username]
         override suspend fun show(channel: WebNotifyStore.NotifyChannel, shown: WebNotifySelection.Shown) {
             shownBy[channel.username] = shown
@@ -283,6 +285,58 @@ class WebNotifyTest {
 
         assertEquals(WebNotifyCheck.Outcome.Gated, outcome)
         assertTrue(notifications.shownBy.isEmpty())
+    }
+
+    @Test
+    fun `a network failure ends the run before the next channel`() = runTest {
+        val repo = newRepo()
+        seed(repo, 1L..2L)
+        repo.notify.setNotify(channel, on = true)
+        repo.subscribe("second")
+        repo.notify.setNotify("second", on = true)
+        val fetches = mutableListOf<String>()
+
+        val outcome = check(
+            repo,
+            FakeNotifications(),
+            fetches = fetches,
+            fetch = { WebFeedSource.BackgroundFetch.Offline },
+        ).run()
+
+        assertEquals(WebNotifyCheck.Outcome.Offline, outcome)
+        assertEquals(1, fetches.size)
+    }
+
+    @Test
+    fun `a channel's own failure does not end the run`() = runTest {
+        val repo = newRepo()
+        seed(repo, 1L..2L)
+        repo.notify.setNotify(channel, on = true)
+        repo.subscribe("second")
+        repo.notify.setNotify("second", on = true)
+        val fetches = mutableListOf<String>()
+
+        val outcome = check(
+            repo,
+            FakeNotifications(),
+            fetches = fetches,
+            fetch = { WebFeedSource.BackgroundFetch.Failed },
+        ).run()
+
+        assertEquals(WebNotifyCheck.Outcome.Done, outcome)
+        assertEquals(2, fetches.size)
+    }
+
+    @Test
+    fun `nothing is fetched while the system blocks notifications`() = runTest {
+        val repo = newRepo()
+        seed(repo, 1L..2L)
+        repo.notify.setNotify(channel, on = true)
+        val fetches = mutableListOf<String>()
+        val notifications = FakeNotifications().apply { systemEnabled = false }
+
+        assertEquals(WebNotifyCheck.Outcome.Blocked, check(repo, notifications, fetches = fetches).run())
+        assertTrue(fetches.isEmpty())
     }
 
     @Test

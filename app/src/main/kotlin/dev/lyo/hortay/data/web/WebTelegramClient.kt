@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.web
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -44,17 +46,43 @@ import kotlin.coroutines.resumeWithException
  * default UA ("okhttp/4.x") causes Telegram's edge to occasionally serve a stripped-down
  * fallback page or 4xx outright. We pick a stable Chrome-on-Android string and append a
  * short Hortay tag so anyone analyzing logs can identify the traffic source if needed.
+ *
+ * [httpClient] has no default on purpose: every production client must be the app
+ * graph's proxy-routed `webHttpClient` (ARCHITECTURE.md → "Web proxy routing") — a
+ * default-constructed one silently bypassed the reader's proxy.
+ *
+ * Logging: no channel handle or URL reaches a release log — a logcat capture would
+ * otherwise list the channels a guest reads.
  */
 class WebTelegramClient(
-    private val httpClient: OkHttpClient = defaultHttpClient(),
+    private val httpClient: OkHttpClient,
+    /**
+     * Timebase of the backoff deadlines: [SystemClock.elapsedRealtime], not the wall
+     * clock — a clock set back while a gate was up made every fetch sleep for hours.
+     * Injectable so JVM tests can drive it.
+     */
+    private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
 
     /**
-     * Single global deadline used by both 429 and connection-error backoff. Shared with
+     * Deadline of t.me's rate-limit / server-error backoff (429, 5xx). Shared with
      * [awaitGate] before each request so concurrent fetches all suspend together rather
      * than each tripping a separate 429.
      */
     private val gateUntilMs = AtomicLong(0L)
+
+    /**
+     * Deadline of the connection-error backoff, kept apart from [gateUntilMs] so a
+     * lookup stuck behind it reads as a network problem, not as a rate limit. Escalates
+     * with [consecutiveNetworkErrors] ([networkBackoffMs]) and is cleared by the first
+     * HTTP answer: with t.me unreachable a 200-channel sweep used to fire every connect
+     * attempt back to back, six at a time.
+     */
+    private val networkGateUntilMs = AtomicLong(0L)
+    private val consecutiveNetworkErrors = AtomicInteger(0)
+
+    /** End of the latest 429 backoff alone (a 5xx pushes only [gateUntilMs]); see [isRateLimited]. */
+    private val rateLimitedUntilMs = AtomicLong(0L)
 
     /**
      * Fetch one page of a channel preview.
@@ -149,7 +177,8 @@ class WebTelegramClient(
                 // Cancellation is not a network error: a cancelled sweep / timed-out
                 // lookup must propagate (lookupChannel maps its own timeout).
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                Log.w(TAG, "fetchChannelPage(${username}) failed: ${error.message}")
+                onNetworkError()
+                Log.w(TAG, "fetchChannelPage failed: ${error.javaClass.simpleName}")
                 return@withContext FetchResult.NetworkError(error)
             }
             // The body is streamed: a connection dropped after the headers makes
@@ -158,7 +187,8 @@ class WebTelegramClient(
             try {
                 response.use { handleResponse(it, username, reportNotModified) }
             } catch (error: java.io.IOException) {
-                Log.w(TAG, "fetchChannelPage(${username}) body read failed: ${error.message}")
+                onNetworkError()
+                Log.w(TAG, "fetchChannelPage body read failed: ${error.javaClass.simpleName}")
                 FetchResult.NetworkError(error)
             }
         }
@@ -186,8 +216,10 @@ class WebTelegramClient(
             // The most common cause is the rate-limit gate: surface that
             // explicitly so the UI can show "rate limited, try in N s" using
             // the deadline already on [gateUntilMs]. Falling back to network
-            // error would be a worse UX (looks like a connectivity problem).
-            val remainingMs = (gateUntilMs.get() - System.currentTimeMillis()).coerceAtLeast(0L)
+            // error would be a worse UX (looks like a connectivity problem). The
+            // connection-error gate is NOT a rate limit and falls through to
+            // NetworkError — the reader is offline, not throttled.
+            val remainingMs = (gateUntilMs.get() - nowMs()).coerceAtLeast(0L)
             return if (remainingMs > 0L) {
                 LookupResult.RateLimited(remainingMs)
             } else {
@@ -227,6 +259,8 @@ class WebTelegramClient(
         // re-parsing 100KB of HTML it already has. Only meaningful when the
         // request was allowed to use cache; FORCE_NETWORK requests will always
         // see networkResponse with the actual wire code.
+        // Any HTTP answer proves the route works again: drop the connection-error backoff.
+        onHttpAnswer()
         if (reportNotModified && response.networkResponse?.code == 304) {
             return FetchResult.NotModified
         }
@@ -239,12 +273,12 @@ class WebTelegramClient(
                 // with the closing tag (followed only by a "page generated in" comment),
                 // so its absence means an incomplete delivery.
                 if (!body.takeLast(PAGE_TAIL_CHARS).contains("</html>", ignoreCase = true)) {
-                    Log.w(TAG, "Incomplete page for $username (body length=${body.length})")
+                    Log.w(TAG, "Incomplete page (body length=${body.length})")
                     return FetchResult.NetworkError(java.io.IOException("incomplete page"))
                 }
                 val page = TmePageParser.parse(body, username)
                 if (page == null) {
-                    Log.w(TAG, "Parse failed for $username (body length=${body.length})")
+                    Log.w(TAG, "Parse failed (body length=${body.length})")
                     if (BuildConfig.DEBUG) {
                         // Diagnostic: when the parser declines a 200 response, the body
                         // is almost always Telegram serving us a different page variant
@@ -283,8 +317,8 @@ class WebTelegramClient(
             429 -> {
                 val retrySec = response.header("Retry-After")?.toLongOrNull() ?: DEFAULT_BACKOFF_SEC
                 val capped = retrySec.coerceAtMost(MAX_BACKOFF_SEC)
-                pushGate(capped * 1000L)
-                Log.w(TAG, "429 from t.me/s/$username — backing off ${capped}s")
+                pushGate(capped * 1000L, rateLimit = true)
+                Log.w(TAG, "429 from t.me/s/ — backing off ${capped}s")
                 return FetchResult.RateLimited(capped * 1000L)
             }
             in 500..599 -> {
@@ -296,7 +330,10 @@ class WebTelegramClient(
     }
 
     /** True while a 429 / 5xx / connection-error backoff holds every t.me request back. */
-    val isGateActive: Boolean get() = gateUntilMs.get() > System.currentTimeMillis()
+    val isGateActive: Boolean get() = nowMs().let { now -> gateUntilMs.get() > now || networkGateUntilMs.get() > now }
+
+    /** True while a 429's backoff is up — t.me's own rate limit, not a 5xx or a connection error. */
+    val isRateLimited: Boolean get() = rateLimitedUntilMs.get() > nowMs()
 
     /**
      * Report anonymous views the way t.me's own page script does: `POST t.me/v/` with the
@@ -325,12 +362,12 @@ class WebTelegramClient(
                 execute(request).use { response ->
                     if (response.code == HTTP_TOO_MANY_REQUESTS) {
                         val retrySec = response.header("Retry-After")?.toLongOrNull() ?: DEFAULT_BACKOFF_SEC
-                        pushGate(retrySec.coerceAtMost(MAX_BACKOFF_SEC) * 1000L)
+                        pushGate(retrySec.coerceAtMost(MAX_BACKOFF_SEC) * 1000L, rateLimit = true)
                     }
                     if (!response.isSuccessful) Log.w(TAG, "postViews: HTTP ${response.code}")
                 }
             } catch (error: IOException) {
-                Log.w(TAG, "postViews failed: ${error.message}")
+                Log.w(TAG, "postViews failed: ${error.javaClass.simpleName}")
             }
         }
     }
@@ -345,16 +382,28 @@ class WebTelegramClient(
         // any 429 issued during our wait extends the deadline and we keep sleeping
         // until the deadline truly is in the past.
         while (true) {
-            val until = gateUntilMs.get()
-            val now = System.currentTimeMillis()
+            val until = maxOf(gateUntilMs.get(), networkGateUntilMs.get())
+            val now = nowMs()
             if (until <= now) return
             delay(until - now)
         }
     }
 
-    private fun pushGate(durationMs: Long) {
-        val deadline = System.currentTimeMillis() + durationMs
+    private fun pushGate(durationMs: Long, rateLimit: Boolean = false) {
+        val deadline = nowMs() + durationMs
         gateUntilMs.updateAndGet { existing -> maxOf(existing, deadline) }
+        if (rateLimit) rateLimitedUntilMs.updateAndGet { existing -> maxOf(existing, deadline) }
+    }
+
+    /** A request failed below HTTP (connect, TLS, timeout, dropped body): back off a little more. */
+    private fun onNetworkError() {
+        val deadline = nowMs() + networkBackoffMs(consecutiveNetworkErrors.incrementAndGet())
+        networkGateUntilMs.updateAndGet { existing -> maxOf(existing, deadline) }
+    }
+
+    private fun onHttpAnswer() {
+        consecutiveNetworkErrors.set(0)
+        networkGateUntilMs.set(0L)
     }
 
     // Deliberately NOT wrapped in its own withContext: a dispatcher hop on return
@@ -434,6 +483,22 @@ class WebTelegramClient(
         private const val LOOKUP_TIMEOUT_MS = 15_000L
         // Treat 5xx as a transient signal: short backoff, retry on next poll cycle.
         private const val SERVER_ERROR_BACKOFF_SEC = 10L
+
+        private const val NETWORK_BACKOFF_BASE_MS = 1_000L
+        private const val NETWORK_BACKOFF_MAX_MS = 30_000L
+
+        /**
+         * Connection-error backoff after the [failures]-th failure in a row: 1, 2, 4, 8,
+         * 16, then 30 s. Short on purpose — the first answer clears it, and a reader who
+         * pulls to refresh right after the network returns waits at most one step.
+         * Bounding a sweep against a dead network is the sweep's own job
+         * ([WebFeedSource]'s sweep brake); this only spaces what still gets through.
+         */
+        internal fun networkBackoffMs(failures: Int): Long {
+            if (failures <= 0) return 0L
+            val shift = (failures - 1).coerceAtMost(5)
+            return (NETWORK_BACKOFF_BASE_MS shl shift).coerceAtMost(NETWORK_BACKOFF_MAX_MS)
+        }
 
         /**
          * Build the default HTTP client. Pass a [cacheDir] to enable disk-backed

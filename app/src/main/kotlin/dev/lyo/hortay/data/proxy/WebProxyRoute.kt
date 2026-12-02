@@ -15,11 +15,23 @@ package dev.lyo.hortay.data.proxy
  * An HTTP-only proxy (td_api.tl: "the proxy supports only HTTP requests and doesn't support
  * transparent TCP connections via HTTP CONNECT") and an MTProto proxy (it speaks Telegram's own
  * obfuscated transport to Telegram DCs only) cannot, so with one of those enabled the app's HTTPS
- * goes [Direct] while TDLib keeps using the proxy. The Proxy screen says so on those rows in
- * guest mode — it is never silently pretended.
+ * goes [Direct] while TDLib keeps using the proxy — when the reader chose that proxy. The Proxy
+ * screen says so on those rows in guest mode — it is never silently pretended.
+ *
+ * When the failover watchdog, not the reader, swapped a web-capable proxy for one of those, the
+ * route is [Blocked] instead: going direct would move the app's HTTPS to the device's IP behind
+ * the reader's back (see [FailoverAction.SwitchTo.holdWebTraffic]).
  */
 sealed interface WebProxyRoute {
     data object Direct : WebProxyRoute
+
+    /**
+     * Fail closed: no DNS query, no socket — every request of the app's own HTTPS fails as a
+     * network error. Held while an automatic proxy switch has left only a proxy that can't carry
+     * it; released when the reader picks a proxy (or turns proxies off) or failover reaches a
+     * web-capable proxy again.
+     */
+    data object Blocked : WebProxyRoute
 
     data class Socks5(val host: String, val port: Int, val username: String, val password: String) : WebProxyRoute {
         override fun toString(): String = "Socks5($host:$port, auth=${username.isNotEmpty()})"
@@ -52,5 +64,15 @@ fun ProxyUi?.toWebRoute(): WebProxyRoute {
     }
 }
 
-/** The route for the pool's currently enabled proxy. */
-fun ProxyPoolUiState.webRoute(): WebProxyRoute = entries.firstOrNull { it.isEnabled }.toWebRoute()
+/**
+ * The route for the pool's currently enabled proxy. [heldProxyId] is the proxy an automatic switch
+ * enabled while holding web traffic ([ProxyRepository.webHoldProxyId]); while it is still the
+ * enabled one the route is [WebProxyRoute.Blocked].
+ */
+fun ProxyPoolUiState.webRoute(heldProxyId: Int? = null): WebProxyRoute {
+    val enabled = entries.firstOrNull { it.isEnabled }
+    if (heldProxyId != null && enabled?.id == heldProxyId && !enabled.kind.carriesWebTraffic()) {
+        return WebProxyRoute.Blocked
+    }
+    return enabled.toWebRoute()
+}

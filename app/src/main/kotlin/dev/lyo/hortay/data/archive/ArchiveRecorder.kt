@@ -194,6 +194,10 @@ class ArchiveRecorder(
      * before this ingest (baseline candidate); otherwise only an edited message enqueues.
      */
     fun recordIngest(message: TdApi.Message, newToFeed: Boolean, channel: ChannelMeta?) {
+        // The archive keeps channel posts only (comments come through [recordEdit] with
+        // `isComment = true`). The feed ingest is channel-gated already; this is the
+        // defensive second gate, free because the message carries its own flag.
+        if (!message.isChannelPost) return
         if (!newToFeed && message.editDate <= 0) return
         if (!capturesEditsFor(message.chatId)) return
         if (!markSeen(message.chatId, message.id, message.editDate)) return
@@ -399,6 +403,10 @@ class ArchiveRecorder(
             return
         }
         val local = suspendRunCatching { readLocal(event.chatId, event.messageId) }.getOrNull()
+        // Defensive second gate behind the handlers' channel check: a post edit must belong
+        // to a channel. A private chat's or group's message never reaches the archive, not
+        // even as a journal line. Comments live in discussion groups and are exempt.
+        if (!event.isComment && local != null && !local.isChannelPost) return
         val content: TdApi.MessageContent
         val editedAtMs: Long
         val source: ArchiveContentSource

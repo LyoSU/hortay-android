@@ -8,24 +8,26 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.record.TdSessionRecorder
 import dev.lyo.hortay.data.record.TdTap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
@@ -173,7 +175,25 @@ class TdClient private constructor(
         }
     }
 
+    /**
+     * Reassigned by [spawnClient] on every `AuthorizationStateClosed` (the auth consumer
+     * coroutine) and read by [sendRaw] from whatever thread the caller runs on. Volatile so
+     * a send after a respawn sees the fresh native handle, not the closed one, which would
+     * block that caller forever.
+     */
+    @Volatile
     private lateinit var client: Client
+
+    /**
+     * Completed by the start thread once the native library is loaded, TDLib's log sink is
+     * configured and the first [client] exists. [send] awaits it before touching [client], so
+     * a request issued while the library is still loading (proxy setup, the guest feed's
+     * proxy probe, an early tap) waits instead of hitting an uninitialised handle. Every
+     * other read of [client] happens on the auth consumer or TDLib's own callback, both of
+     * which only run after the first client delivered an update.
+     */
+    private val started = CompletableDeferred<Unit>()
+    private val startRequested = AtomicBoolean(false)
 
     /**
      * Epoch-ms until which all outbound TDLib calls must back off. Set by [send]
@@ -208,8 +228,34 @@ class TdClient private constructor(
      */
     val historyWindow = HistoryRequestWindow()
 
+    /**
+     * Load TDLib and create the native client on a dedicated thread, then complete [started].
+     *
+     * Not on the caller's thread: [start] runs from `Application.onCreate` on the main
+     * thread, and the first touch of [Client] runs its static initialiser, which
+     * `System.loadLibrary`s the ~23 MB libtdjni.so — a measurable slice of every cold start,
+     * including the guest notify worker's background wakes. The UI already tolerates a late
+     * client: [authStage] starts at [AuthStage.Loading] and MainActivity holds the splash
+     * until routing is known.
+     *
+     * A plain thread, not [scope]: a failure here (a missing or broken native library) must
+     * still crash the process as it did on the main thread, not vanish into [scope]'s
+     * logging exception handler and leave every [send] waiting on [started] forever.
+     */
     fun start() {
-        if (this::client.isInitialized) return
+        if (!startRequested.compareAndSet(false, true)) return
+        Thread({
+            try {
+                startNative()
+                started.complete(Unit)
+            } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
+                started.completeExceptionally(t)
+                throw t
+            }
+        }, "tdlib-start").start()
+    }
+
+    private fun startNative() {
         // Configure TDLib's native logging BEFORE spawning the client.
         //
         // TDLib's default sink is stdout, which on Android disappears into
@@ -585,6 +631,9 @@ class TdClient private constructor(
      *     TDLib upgrade can legitimately exceed the ceiling.
      */
     override suspend fun <T : TdApi.Object> send(query: TdApi.Function<T>): T {
+        // A no-op once the native client exists; before that, waits out the library load
+        // that [start] runs off the main thread.
+        if (!started.isCompleted) started.await()
         if (!isOfflineRequest(query)) awaitFloodGate()
         // Counted here, past the gate, so every caller lands in the window without
         // per-call-site bookkeeping. `onlyLocal` reads never reach the server.
@@ -647,12 +696,18 @@ class TdClient private constructor(
         // flood window, earning another sanction. Re-read after each delay and keep
         // sleeping until the deadline is truly in the past. Same rationale as
         // [WebTelegramClient.awaitGate].
+        //
+        // Waits on the deadline flow, not a bare `delay`: when the deadline is RESET (the
+        // `AuthorizationStateClosed` branch zeroes it for the fresh client) every waiter
+        // must wake at once. A fixed sleep kept sends — and anything holding a lock around
+        // them, like `PostsRepository.refresh` under its mutex, which logout cleanup takes
+        // next — parked for the rest of a sanction that no longer applies.
         while (true) {
             val until = _floodWaitUntilMs.value
             val now = SystemClock.elapsedRealtime()
             if (until <= now) return
             Log.w(TAG, "FLOOD_WAIT throttle: sleeping ${(until - now) / 1000}s before next send")
-            delay(until - now)
+            withTimeoutOrNull(until - now) { _floodWaitUntilMs.first { it != until } }
         }
     }
 
@@ -833,6 +888,9 @@ class TdClient private constructor(
          *    [TdApi.GetMessage] is deliberately NOT here: it can fall through to the server.
          *    [TdApi.GetMessageLink] IS here: td_api.tl documents it as "an offline method", and
          *    gating it made Share / Copy link / Open in Telegram hang for the whole wait.
+         *    [TdApi.GetInternalLinkType] likewise: td_api.tl says it "Can be called before
+         *    authorization", and TDLib answers it by parsing the link locally (LinkManager),
+         *    with no server round-trip — gating it made every link tap wait out the sanction.
          */
         internal fun isOfflineRequest(query: TdApi.Function<*>): Boolean = when (query) {
             is TdApi.GetChat,
@@ -841,6 +899,7 @@ class TdClient private constructor(
             is TdApi.GetBasicGroup,
             is TdApi.GetMessageLocally,
             is TdApi.GetMessageLink,
+            is TdApi.GetInternalLinkType,
             is TdApi.GetFile,
             is TdApi.GetRemoteFile,
             is TdApi.GetOption,

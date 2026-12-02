@@ -146,4 +146,53 @@ class MediaCacheLookupTest {
         )
         assertTrue(state.value is MediaState.Downloading, "slot restarts the download: ${state.value}")
     }
+
+    @Test
+    fun `a user-cancelled file stays paused until an explicit retry`() = runTest {
+        val td = FakeTdSender()
+        td.onAny("GetFile") { coldFile() }
+        td.onAny("DownloadFile") { coldFile() }
+        td.onAny("CancelDownloadFile") { TdApi.Ok() }
+        val cache = newCache(td)
+        val state = cache.observe(fileId)
+        runCurrent()
+
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        assertEquals(1, td.rpcCount("DownloadFile"))
+
+        cache.cancelExplicit(fileId)
+        runCurrent()
+        assertEquals(MediaState.Paused, state.value)
+
+        // A scroll-settle / re-mount ensure must not restart what the user cancelled.
+        launch { cache.ensure(fileId, DownloadPriority.VisibleCenter) }
+        runCurrent()
+        assertEquals(1, td.rpcCount("DownloadFile"), "ensure must leave a Paused slot alone")
+        assertEquals(MediaState.Paused, state.value)
+
+        launch { cache.retry(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        assertEquals(2, td.rpcCount("DownloadFile"), "retry is the explicit way out of Paused")
+        assertTrue(state.value is MediaState.Downloading, "retry restarts the download: ${state.value}")
+    }
+
+    @Test
+    fun `requestDownload resumes a paused file`() = runTest {
+        val td = FakeTdSender()
+        td.onAny("GetFile") { coldFile() }
+        td.onAny("DownloadFile") { coldFile() }
+        td.onAny("CancelDownloadFile") { TdApi.Ok() }
+        val cache = newCache(td)
+        val state = cache.observe(fileId)
+        runCurrent()
+
+        cache.cancelExplicit(fileId)
+        runCurrent()
+        assertEquals(MediaState.Paused, state.value)
+
+        cache.requestDownload(fileId)
+        runCurrent()
+        assertEquals(1, td.rpcCount("DownloadFile"))
+    }
 }

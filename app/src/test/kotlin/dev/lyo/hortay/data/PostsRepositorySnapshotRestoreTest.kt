@@ -28,9 +28,9 @@ import org.junit.jupiter.api.Test
  */
 class PostsRepositorySnapshotRestoreTest {
 
-    private fun PostsRepositoryTestHarness.respondGetMessageFromSnapshot() {
-        td.onAny("GetMessage") { req ->
-            val q = req as TdApi.GetMessage
+    private fun PostsRepositoryTestHarness.respondLocallyFromSnapshot() {
+        td.onAny("GetMessageLocally") { req ->
+            val q = req as TdApi.GetMessageLocally
             fakeChannelMessage(q.chatId, q.messageId, date = 1_700_000_000 + q.messageId.toInt())
         }
     }
@@ -41,7 +41,7 @@ class PostsRepositorySnapshotRestoreTest {
         val chatId = -100L
         // Previous healthy session persisted five posts for this channel.
         harness.snapshotStore.seed((1L..5L).map { chatId to it })
-        harness.respondGetMessageFromSnapshot()
+        harness.respondLocallyFromSnapshot()
 
         // Live cold-start ingest lands FIRST: UpdateNewChat carries only the
         // channel's lastMessage (id 5) — one post per channel.
@@ -82,8 +82,8 @@ class PostsRepositorySnapshotRestoreTest {
         val chatId = -300L
         val messageId = 9L
         harness.snapshotStore.seed(listOf(chatId to messageId))
-        harness.td.onAny("GetMessage") { req ->
-            val q = req as TdApi.GetMessage
+        harness.td.onAny("GetMessageLocally") { req ->
+            val q = req as TdApi.GetMessageLocally
             TdApi.Message().apply {
                 id = q.messageId
                 this.chatId = q.chatId
@@ -113,7 +113,7 @@ class PostsRepositorySnapshotRestoreTest {
         val harness = PostsRepositoryTestHarness(this)
         val chatId = -200L
         harness.snapshotStore.seed((1L..3L).map { chatId to it })
-        harness.respondGetMessageFromSnapshot()
+        harness.respondLocallyFromSnapshot()
 
         // No live ingest yet — restore lands on an empty feed.
         harness.repo.restoreFromSnapshot()
@@ -129,15 +129,15 @@ class PostsRepositorySnapshotRestoreTest {
         val chatId = -500L
         harness.snapshotStore.seed((1L..3L).map { chatId to it })
         val gate = CompletableDeferred<Unit>()
-        harness.td.onAnySuspending("GetMessage") { req ->
+        harness.td.onAnySuspending("GetMessageLocally") { req ->
             gate.await()
-            val q = req as TdApi.GetMessage
+            val q = req as TdApi.GetMessageLocally
             harness.fakeChannelMessage(q.chatId, q.messageId, date = 1_700_000_000 + q.messageId.toInt())
         }
 
         val restore = launch { harness.repo.restoreFromSnapshot() }
         harness.runCurrent()
-        // Logout lands while the restore is parked on its GetMessage batch.
+        // Logout lands while the restore is parked on its local message-read batch.
         harness.repo.clear()
         assertEquals(1L, harness.repo.sessionGeneration.value, "clear() starts a new session generation")
         gate.complete(Unit)

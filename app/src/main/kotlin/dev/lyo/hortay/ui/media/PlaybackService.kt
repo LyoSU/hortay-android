@@ -35,6 +35,13 @@ import kotlinx.coroutines.launch
  *    the next Play starts the service again;
  *  - stops (and clears the session) when the task is swiped away while paused.
  *
+ * A stop is `stopSelf()`, which does not destroy an instance a system controller (SystemUI,
+ * Bluetooth) is still bound to. The next start then reaches [onStartCommand] without a new
+ * [onCreate], so the host attach lives there too — otherwise the session counted that start as
+ * a pending host forever and played on in the background with no foreground service and no
+ * notification. Not sticky: after the process dies there is nothing to resume, and a sticky
+ * restart would only build the whole app graph to stop again.
+ *
  * No network, no FCM, no analytics: it only mirrors what the in-app player is doing. Only
  * the platform's own controllers may connect (see [ControllerGate]).
  */
@@ -56,12 +63,8 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
                 .build()
                 .apply { setSmallIcon(R.drawable.ic_stat_notify) },
         )
-        val player = audio.attachHost(this)
-        if (player == null) {
-            stopSelf()
-            return
-        }
-        onPlayerChanged(player)
+        // Runs for the instance's lifetime, attached or not: an instance re-attached through
+        // onStartCommand keeps the pause timer. A stop while unattached is a no-op detach.
         scope.launch {
             audio.state
                 .map { it?.phase == AudioPlaybackSession.Phase.Playing }
@@ -76,6 +79,25 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
                     }
                 }
         }
+        attach()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        // An instance that survived its own stop (still bound) comes back here, not via onCreate.
+        if (mediaSession == null) attach()
+        return START_NOT_STICKY
+    }
+
+    /** Take the session's player, or stop when there is nothing to play. True when attached. */
+    private fun attach(): Boolean {
+        val player = audio.attachHost(this)
+        if (player == null) {
+            stopService()
+            return false
+        }
+        onPlayerChanged(player)
+        return true
     }
 
     override fun onPlayerChanged(player: Player?) {

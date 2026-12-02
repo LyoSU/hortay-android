@@ -40,6 +40,9 @@ import kotlinx.coroutines.withContext
  *      per-method gate), update [progress], and finally mark the proposal
  *      shown so it never reappears.
  *   5. Skipping (`dismiss`) also marks shown — the user's "no thanks" sticks.
+ *   6. Closing the sheet without an answer (swipe, scrim tap, Back —
+ *      [dismissForSession]) only hides it for this process: one stray gesture must
+ *      not lose the offer for good, so the next launch's auth.Ready offers it again.
  *
  * Why bind to authStage rather than emitting from MainActivity: the migration
  * needs to survive a user navigating to Settings → log out → log in again
@@ -53,6 +56,12 @@ class MigrationCoordinator(
     private val joiner: ThrottledChannelJoiner,
     private val authStage: StateFlow<AuthStage>,
     private val scope: CoroutineScope,
+    /**
+     * Display titles of the guest-mode channels, keyed by lowercase username, for the
+     * proposal rows. Read once per proposal; a channel without a known title shows its
+     * `@username` alone. The default knows none.
+     */
+    private val channelTitles: suspend () -> Map<String, String> = { emptyMap() },
 ) {
     private val _pendingProposal = MutableStateFlow<List<String>?>(null)
     /**
@@ -63,6 +72,17 @@ class MigrationCoordinator(
 
     private val _progress = MutableStateFlow<Progress?>(null)
     val progress: StateFlow<Progress?> = _progress.asStateFlow()
+
+    private val _titles = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Titles for [pendingProposal]'s usernames that are known; see [channelTitles]. */
+    val titles: StateFlow<Map<String, String>> = _titles.asStateFlow()
+
+    /**
+     * The sheet was closed without an answer in this process ([dismissForSession]).
+     * In-memory on purpose: the next launch offers the proposal again.
+     */
+    @Volatile private var dismissedThisSession = false
 
     private val mutex = Mutex()
     @Volatile private var bound = false
@@ -82,6 +102,10 @@ class MigrationCoordinator(
 
     private suspend fun evaluate() {
         if (migrationStore.isProposalShown()) return
+        if (dismissedThisSession) {
+            _pendingProposal.value = null
+            return
+        }
         val current = subscriptions.subscriptions.first()
         val alreadyMigrated = migrationStore.migratedUsernames.first()
         val candidates = current
@@ -105,6 +129,11 @@ class MigrationCoordinator(
             _pendingProposal.value = null
             return
         }
+        _titles.value = runCatching { channelTitles() }
+            .onFailure { Log.w(TAG, "migration: channel titles unavailable: ${it.message}") }
+            .getOrDefault(emptyMap())
+            .filterKeys { it in candidates }
+            .filterValues { it.isNotBlank() }
         _pendingProposal.value = candidates
     }
 
@@ -223,6 +252,18 @@ class MigrationCoordinator(
     }
 
     /**
+     * The sheet was closed without an answer — a swipe, a scrim tap or Back. Hides the
+     * proposal for the rest of this process without persisting anything, so the next
+     * launch offers it again; only the explicit skip button ([dismiss]) is final.
+     * Clearing [pendingProposal] unmounts the sheet, so no invisible modal window is left
+     * over the app.
+     */
+    fun dismissForSession() {
+        dismissedThisSession = true
+        _pendingProposal.value = null
+    }
+
+    /**
      * Logout hook: drop any account-scoped proposal / progress so the migration
      * sheet can't render account A's guest-mode handles after a sign-out (or on a
      * sign-in to a different account). The persisted proposal-shown flag is reset
@@ -237,6 +278,8 @@ class MigrationCoordinator(
     fun clearProposal() {
         _pendingProposal.value = null
         _progress.value = null
+        // A different account may sign in next; its proposal is a fresh question.
+        dismissedThisSession = false
     }
 
     data class Progress(

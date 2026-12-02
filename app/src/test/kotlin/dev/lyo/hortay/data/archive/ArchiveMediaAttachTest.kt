@@ -258,6 +258,7 @@ class ArchiveMediaAttachTest {
         id = 1L
         date = 100
         this.editDate = editDate
+        isChannelPost = true
         content = TdApi.MessagePhoto().apply {
             this.caption = TdApi.FormattedText(caption, emptyArray())
             photo = TdApi.Photo().apply {

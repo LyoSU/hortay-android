@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.subscriptions
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.data.ChannelActionsRepository
 import dev.lyo.hortay.data.ChannelDirectory
@@ -26,7 +27,10 @@ import kotlinx.coroutines.flow.StateFlow
  * resumes after the wait. An import the user is watching should not sit frozen for
  * minutes, so with `stopOnFloodWait = true` the loop reads the gate's deadline
  * ([floodWaitUntilMs]) before each channel and after each failure, and stops with
- * [JoinRunResult.floodLimited] instead of queueing behind it.
+ * [JoinRunResult.floodLimited] instead of queueing behind it. The deadline is on the
+ * [SystemClock.elapsedRealtime] timebase (see `TdClient.floodWaitUntilMs`), so [nowMs] must be
+ * too: a wall-clock default compared a ~1.7e12 epoch value against a since-boot deadline, the
+ * gate never read as limited, and the import kept issuing requests into the penalty.
  *
  * Cancellation is cooperative between channels (and inside the throttle delay), so a
  * cancelled run stops without draining the rest of the list.
@@ -44,7 +48,7 @@ class ThrottledChannelJoiner(
     private val channelActions: ChannelActionsRepository,
     private val floodWaitUntilMs: StateFlow<Long>,
     private val throttleMs: Long = THROTTLE_MS,
-    private val nowMs: () -> Long = System::currentTimeMillis,
+    private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
     private val isAlreadyMember: suspend (username: String) -> Boolean = { false },
 ) {
 

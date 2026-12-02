@@ -38,6 +38,28 @@ class ThrottledChannelJoinerTest {
     private fun chat(id: Long) = TdApi.Chat().apply { this.id = id }
 
     @Test
+    fun `the default clock shares the flood deadline's since-boot timebase`() = runTest {
+        // TdClient sets the deadline as SystemClock.elapsedRealtime() + wait. The stubbed
+        // framework returns 0 for elapsedRealtime(), so this deadline is "one minute from now"
+        // for the default clock — and long past for a wall clock, which let the run go on.
+        floodUntil.value = 60_000L
+        val td = FakeTdSender()
+        val joiner = ThrottledChannelJoiner(
+            channels = ChannelDirectory(td, ChatRegistry(td)),
+            channelActions = ChannelActionsRepository(
+                td = td,
+                userMessages = UserMessageBus(),
+                connection = MutableStateFlow(ConnectionStatus.Ready),
+                res = FakeStrings,
+            ),
+            floodWaitUntilMs = floodUntil,
+        )
+        val result = joiner.joinAll(listOf("first"), stopOnFloodWait = true)
+        assertTrue(result.floodLimited)
+        assertEquals(0, td.rpcCount("SearchPublicChat"))
+    }
+
+    @Test
     fun `classifies joined, not found and failed channels`() = runTest {
         val td = FakeTdSender()
         td.onNext { chat(1L) }

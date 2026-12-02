@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.media
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +28,9 @@ private const val MAX_REDECODES = 3
 
 /** Linear backoff step between eviction-driven re-decodes. */
 private const val REDECODE_BACKOFF_MS = 250L
+
+/** A loop that stayed decoded this long before being evicted gets a fresh re-decode budget. */
+private const val REDECODE_BUDGET_RESET_MS = 5_000L
 
 /** Draws an animated VP9+alpha WebM via the shared decode cache + clock. No SurfaceView, no
  *  ExoPlayer; the current frame is a plain ImageBitmap drawn with native alpha (srcOver).
@@ -62,9 +66,15 @@ fun WebmAlphaImage(
     // Bumped when the cache evicts our frames while we're still composed: the evicted flow is
     // pruned and nulled, so without a re-observe the sticker would stay blank until it scrolled
     // off and back. Capped + backed off so two oversized on-screen loops that evict each other
-    // can't spin a decode loop forever.
+    // can't spin a decode loop forever. The budget ([redecodes]) refills when the frames had
+    // stayed up for [REDECODE_BUDGET_RESET_MS]: two loops evicting each other do so within a
+    // decode, while a memory-pressure trim (WebmFrameCache.trim on onTrimMemory) hits a loop that
+    // was on screen for a while — without the refill a few background/foreground cycles would
+    // use up the budget and leave the sticker blank for the rest of its composition.
     var generation by remember(key, decW, decH, path) { mutableIntStateOf(0) }
+    var redecodes by remember(key, decW, decH, path) { mutableIntStateOf(0) }
     var sawFrame by remember(key, decW, decH, path) { mutableStateOf(false) }
+    val shownAtMs = remember(key, decW, decH, path) { longArrayOf(0L) }
     val decoded by remember(key, decW, decH, path, generation) {
         cache.observe(WebmFrameCache.Key(key, decW, decH), path)
     }.collectAsStateWithLifecycle()
@@ -73,16 +83,24 @@ fun WebmAlphaImage(
     LaunchedEffect(decoded != null) {
         if (decoded != null) {
             sawFrame = true
+            shownAtMs[0] = SystemClock.uptimeMillis()
             latestOnFirstFrame()
-        } else if (sawFrame && generation < MAX_REDECODES) {
-            delay(REDECODE_BACKOFF_MS * (generation + 1))
-            generation++
+        } else if (sawFrame) {
+            if (SystemClock.uptimeMillis() - shownAtMs[0] >= REDECODE_BUDGET_RESET_MS) redecodes = 0
+            if (redecodes < MAX_REDECODES) {
+                delay(REDECODE_BACKOFF_MS * (redecodes + 1))
+                redecodes++
+                generation++
+            }
         }
     }
-    // Only an animating sticker keeps the shared clock ticking; a static frame-0 paint needs none.
-    DisposableEffect(clock, animate) {
-        if (animate) clock.acquire()
-        onDispose { if (animate) clock.release() }
+    // Only an animating, decoded multi-frame loop keeps the shared clock ticking — a static
+    // frame-0 paint or a still-decoding sticker draws nothing that moves. The clip's shortest
+    // frame sets the step it asks the clock for, so the clock invalidates draws at clip rate.
+    val stepMs = if (animate) decoded?.let { webmClockStepMs(it.delaysMs) } else null
+    DisposableEffect(clock, stepMs) {
+        if (stepMs != null) clock.acquire(stepMs)
+        onDispose { if (stepMs != null) clock.release(stepMs) }
     }
     val d = decoded ?: return
     val paint = remember { Paint() }

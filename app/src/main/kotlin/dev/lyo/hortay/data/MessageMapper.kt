@@ -49,8 +49,19 @@ class MessageMapper(
      * This is NOT the same as `authorSignature` — that field is a free-text caption set on
      * channel-as-sender posts ("Олег Петренко" appears as "ChannelName · Олег Петренко" in
      * the header). Personal-author mode replaces the WHOLE identity row, including avatar.
+     *
+     * @param networkReplies whether a reply preview whose target TDLib did not attach may
+     *   fetch it with the networked, flood-gated `GetMessage`. `true` only on explicit
+     *   on-demand paths (opening a channel, paging, a jump, search). Cold-start ingest, live
+     *   ingest, the snapshot restore, background refreshes and Saved hydration pass `false`:
+     *   the target is read with `GetMessageLocally`, which never waits on the network or the
+     *   FLOOD_WAIT gate, and a target missing locally renders the preview without it.
      */
-    suspend fun toChannelPost(message: TdApi.Message, chat: TdApi.Chat): TimelinePost {
+    suspend fun toChannelPost(
+        message: TdApi.Message,
+        chat: TdApi.Chat,
+        networkReplies: Boolean = true,
+    ): TimelinePost {
         val sender = message.senderId
         val isChannelAsSender = sender is TdApi.MessageSenderChat && sender.chatId == chat.id
         val channelHandle = resolveChannelHandle(chat)
@@ -104,7 +115,7 @@ class MessageMapper(
             authorSignature = if (isChannelAsSender) {
                 message.authorSignature.takeUnless { it.isNullOrBlank() }
             } else null,
-            reply = mapReply(message.replyTo, message.chatId),
+            reply = mapReply(message.replyTo, message.chatId, networkReplies),
             reactions = MessageContentMapper.mapReactions(message.interactionInfo?.reactions),
             commentCount = message.interactionInfo?.replyInfo?.replyCount,
             recentRepliers = mapRecentRepliers(message.interactionInfo?.replyInfo),
@@ -170,7 +181,7 @@ class MessageMapper(
             editDate = message.editDate.toLong() * 1000L,
             forwardOrigin = message.forwardInfo?.origin?.let { mapForwardOrigin(it) },
             authorSignature = null,
-            reply = mapReply(message.replyTo, message.chatId),
+            reply = mapReply(message.replyTo, message.chatId, network = true),
             reactions = withReactionFaces(MessageContentMapper.mapReactions(message.interactionInfo?.reactions)),
             commentCount = null,
             albumMessageIds = emptyList(),
@@ -341,7 +352,7 @@ class MessageMapper(
         else -> ForwardOrigin.HiddenUser("")
     }
 
-    private suspend fun mapReply(replyTo: TdApi.MessageReplyTo?, chatId: Long): ReplyPreview? {
+    private suspend fun mapReply(replyTo: TdApi.MessageReplyTo?, chatId: Long, network: Boolean): ReplyPreview? {
         val reply = replyTo as? TdApi.MessageReplyToMessage ?: return null
         // Normalise TDLib's "unknown chat" sentinel at the mapping boundary so every
         // downstream consumer (feed grouping, channel/comments quote-tap navigation,
@@ -372,15 +383,20 @@ class MessageMapper(
         //   • TDLib gave us a non-null content snapshot → we have everything we need
         //     (kind, thumb, caption text); skip GetMessage and resolve the author from
         //     the chat. Fast path; covers most public channel posts.
-        //   • Snapshot is null → fall back to GetMessage to get content + author. This
+        //   • Snapshot is null → fall back to a message read to get content + author. This
         //     is the path where TDLib doesn't preload reply content (most channel-side
-        //     reply-to-channel-post pathways). `GetMessage` is local-cache-first
-        //     when `useMessageDatabase = true` — no network round-trip when the parent
-        //     is already in the message DB.
+        //     reply-to-channel-post pathways). With [network] it is `GetMessage`
+        //     (local-cache-first when `useMessageDatabase = true`, but it goes to the
+        //     server — through the FLOOD_WAIT gate — when the parent is missing locally);
+        //     without it `GetMessageLocally`, which never leaves the device. A failed read
+        //     (not cached, error) degrades to the snapshot-less preview below: the parent
+        //     chat's name as the author and the kind label as the excerpt.
         val needsFetch = reply.content == null && effectiveReplyChatId != 0L && reply.messageId != 0L
         val refMsg = if (needsFetch) {
-            suspendRunCatching { td.send(TdApi.GetMessage(effectiveReplyChatId, reply.messageId)) }
-                .getOrNull()
+            suspendRunCatching {
+                if (network) td.send(TdApi.GetMessage(effectiveReplyChatId, reply.messageId))
+                else td.send(TdApi.GetMessageLocally(effectiveReplyChatId, reply.messageId))
+            }.getOrNull()
         } else null
         val parentChat = if (effectiveReplyChatId != 0L) fetchChat(effectiveReplyChatId) else null
         val author = refMsg?.let { resolveSender(it.senderId).name } ?: parentChat?.name.orEmpty()

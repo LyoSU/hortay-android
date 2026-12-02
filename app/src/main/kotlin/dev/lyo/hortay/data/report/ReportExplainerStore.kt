@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Persists whether the one-time reporting explainer has been shown to the user.
- * Default false — shows once, then stays permanently dismissed.
+ * Default false — shows once, then stays dismissed for this account; [reset] runs on
+ * logout (an [dev.lyo.hortay.data.AccountSession] end hook in AppGraph).
  *
  * Mirrors the [dev.lyo.hortay.data.web.GuestModeStore] DataStore pattern.
  */
@@ -31,6 +32,11 @@ class ReportExplainerStore(context: Context) {
 
     suspend fun markShown() {
         dataStore.edit { prefs -> prefs[KEY_SHOWN] = true }
+    }
+
+    /** Forget the flag, so the next account sees the explainer on its first report. */
+    suspend fun reset() {
+        dataStore.edit { prefs -> prefs.remove(KEY_SHOWN) }
     }
 
     private companion object {

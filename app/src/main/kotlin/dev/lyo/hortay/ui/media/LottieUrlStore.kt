@@ -35,25 +35,31 @@ internal object LottieUrlStore {
         return withContext(Dispatchers.IO) {
             val bytes = runCatching { fetch(url, http) }.getOrElse {
                 if (it is kotlin.coroutines.cancellation.CancellationException) throw it
-                Log.w(TAG, "lottie URL fetch failed: $url", it); null
+                Log.w(TAG, "lottie URL fetch failed: ${redact(url)}", it); null
             } ?: return@withContext null
             val json = decompressIfTgs(bytes) ?: return@withContext null
             val result = LottieCompositionFactory.fromJsonStringSync(json, /* cacheKey */ null)
             val composition = result.value ?: run {
-                Log.w(TAG, "lottie parse failed for $url: ${result.exception?.message}")
+                Log.w(TAG, "lottie parse failed for ${redact(url)}: ${result.exception?.message}")
                 return@withContext null
             }
-            if (!isCompositionRenderable(composition, TAG, url)) return@withContext null
+            if (!isCompositionRenderable(composition, TAG, redact(url))) return@withContext null
             synchronized(lru) { lru[url] = composition }
             composition
         }
     }
 
+    /**
+     * [url] without its query: the CDN signs these URLs with a `?token=`, which must not reach
+     * logcat in a release build. The path (`/i/emoji/<id>.json`) is enough to tell entries apart.
+     */
+    private fun redact(url: String): String = url.substringBefore('?')
+
     private fun fetch(url: String, http: OkHttpClient): ByteArray? {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                Log.w(TAG, "lottie URL HTTP ${response.code}: $url")
+                Log.w(TAG, "lottie URL HTTP ${response.code}: ${redact(url)}")
                 return null
             }
             val body = response.body ?: return null

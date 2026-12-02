@@ -200,15 +200,14 @@ class AlbumCoalesceTest {
         assertEquals(5, seeded.albumMessageIds.size,
             "preflight: refresh must seed the feed with a complete 5-photo album")
 
-        // Now: UpdateChatLastMessage arrives with a non-anchor member. After
-        // refresh() initialSyncDone is true, so this ingest takes the NETWORKED
-        // path; its surround fetch comes up short (transient FLOOD_WAIT, members
-        // aged out of TDLib's local store, network blip). The partial batch
-        // [M1, M2, M3] must NOT downgrade the merged 5-photo card.
-        val partial = (1L..3L).map { id ->
-            harness.fakeChannelMessage(chatId, id * stride, date = baseDate, mediaAlbumId = albumId)
+        // Now: UpdateChatLastMessage arrives with a non-anchor member. Its offline
+        // coalesce comes up short (members aged out of TDLib's local store). The
+        // partial batch [M1, M2, M3] must NOT downgrade the merged 5-photo card.
+        val partialIds = (1L..3L).map { it * stride }.toSet()
+        harness.td.onAny("GetMessageLocally") { req ->
+            val q = req as TdApi.GetMessageLocally
+            full.firstOrNull { it.id == q.messageId && it.id in partialIds } ?: TdApi.Error(404, "not local")
         }
-        harness.td.onAny("GetChatHistory") { TdApi.Messages(partial.size, partial.toTypedArray()) }
         harness.td.emitUpdate(TdApi.UpdateChatLastMessage(chatId, full[1], emptyArray()))
         harness.advanceUntilIdle()
 
@@ -381,7 +380,7 @@ class AlbumCoalesceTest {
         // feed (positive case covered by PostsRepositorySnapshotRestoreTest) instead of
         // bailing on a non-empty feed — that merge is what carries multi-post-per-channel
         // history across warm restarts. The one thing it must NOT do is paint a phantom:
-        // a snapshot entry TDLib can no longer resolve (deleted / aged out → GetMessage
+        // a snapshot entry TDLib can no longer resolve (deleted / aged out → local read
         // error) is dropped, never re-injected as a ghost card.
         val harness = PostsRepositoryTestHarness(this)
         val chatId = -8200L
@@ -393,9 +392,9 @@ class AlbumCoalesceTest {
         harness.td.onAny("LoadChats") { TdApi.Error(404, "no more") }
         harness.td.onAny("GetChats") { TdApi.Chats(1, longArrayOf(chatId)) }
 
-        // Snapshot carries an entry the server has since deleted — GetMessage fails for it.
+        // Snapshot carries an entry TDLib no longer holds — the local read fails for it.
         harness.snapshotStore.seed(listOf(chatId to 7L))
-        harness.td.onAny("GetMessage") { TdApi.Error(404, "not found") }
+        harness.td.onAny("GetMessageLocally") { TdApi.Error(404, "not found") }
 
         harness.repo.refresh()
         harness.advanceUntilIdle()
@@ -603,11 +602,10 @@ class AlbumCoalesceTest {
     fun `live UpdateChatLastMessage album echo joins the debounce instead of a second coalesce`() = runTest {
         // During a live session TDLib emits both UpdateNewMessage per album member
         // AND a trailing UpdateChatLastMessage echoing the newest member. Routing
-        // the echo straight into ingest fires an immediate networked surround
-        // coalesce in parallel with the debounce flush — a duplicate GetChatHistory
-        // per album and a transient partial card whenever the echo's coalesce is
-        // served from a not-yet-complete local history. The echo must join the
-        // same debounce buffer (deduped by message id) so one flush handles all.
+        // the echo straight into ingest fired a second coalesce in parallel with the
+        // debounce flush — a duplicate fetch per album and a transient partial card
+        // whenever the echo's coalesce saw a not-yet-complete history. The echo must
+        // join the same debounce buffer (deduped by message id) so one flush handles all.
         val harness = PostsRepositoryTestHarness(this)
         val chatId = -7950L
         val albumId = 891L
@@ -618,10 +616,15 @@ class AlbumCoalesceTest {
 
         harness.td.onAny("LoadChats") { TdApi.Error(404, "no more") }
         harness.td.emitUpdate(TdApi.UpdateNewChat(harness.fakeChannel(id = chatId)))
-        harness.repo.refresh() // flips initialSyncDone → live (networked) mode
+        harness.repo.refresh() // flips initialSyncDone → live mode
         harness.advanceUntilIdle()
 
-        harness.td.onAny("GetChatHistory") { _ -> TdApi.Messages(members.size, members.toTypedArray()) }
+        val localCalls = java.util.concurrent.atomic.AtomicInteger(0)
+        harness.td.onAny("GetMessageLocally") { req ->
+            localCalls.incrementAndGet()
+            val q = req as TdApi.GetMessageLocally
+            members.firstOrNull { it.id == q.messageId } ?: TdApi.Error(404, "not local")
+        }
 
         for (m in members) harness.td.emitUpdate(TdApi.UpdateNewMessage(m))
         harness.td.emitUpdate(TdApi.UpdateChatLastMessage(chatId, members.last(), emptyArray()))
@@ -631,10 +634,43 @@ class AlbumCoalesceTest {
         assertEquals(5, card.albumMessageIds.size, "the echoed lastMessage member must not double-count")
         assertEquals(5, (card.content as PostContent.PhotoAlbum).items.size, "no duplicated album item from the echo")
         assertEquals(
-            1,
-            harness.td.rpcCount("GetChatHistory"),
-            "one debounce flush → one surround coalesce; the lastMessage echo must not trigger its own",
+            albumCandidateIds(members.first().id).size,
+            localCalls.get(),
+            "one debounce flush → one local coalesce; the lastMessage echo must not trigger its own",
         )
+        assertEquals(0, harness.td.rpcCount("GetChatHistory"), "live album ingest stays offline")
+    }
+
+    @Test
+    fun `a live catch-up burst of albums sends no networked GetChatHistory`() = runTest {
+        // After a reconnect getChannelDifference replays many albums at once. Each one
+        // used to take its own networked surround fetch (the coalesce fires for every
+        // album under 10 members) — a GetChatHistory per album with no budget.
+        val harness = PostsRepositoryTestHarness(this)
+        val chatId = -7960L
+        val stride = 1L shl 20
+        harness.td.onAny("LoadChats") { TdApi.Error(404, "no more") }
+        harness.td.emitUpdate(TdApi.UpdateNewChat(harness.fakeChannel(id = chatId)))
+        harness.repo.refresh()
+        harness.advanceUntilIdle()
+        assertTrue(harness.repo.initialSyncDone.value, "pre-condition: live mode")
+
+        harness.td.onAny("GetMessageLocally") { _ -> TdApi.Error(404, "not local") }
+        harness.td.onAny("GetChatHistory") { _ -> error("live album ingest must not issue a networked GetChatHistory") }
+        repeat(20) { album ->
+            for (member in 0L..2L) {
+                val id = (100L + album * 10L + member) * stride
+                harness.td.emitUpdate(
+                    TdApi.UpdateNewMessage(
+                        harness.fakePhotoAlbumMessage(chatId, id, date = baseDate, mediaAlbumId = 2_000L + album),
+                    ),
+                )
+            }
+        }
+        harness.advanceUntilIdle()
+
+        assertEquals(0, harness.td.rpcCount("GetChatHistory"))
+        assertEquals(20, harness.repo.posts.value.count { it.chatId == chatId }, "every album lands as one card")
     }
 
     @Test

@@ -2,6 +2,8 @@ package dev.lyo.hortay.data.web
 
 import dev.lyo.hortay.data.web.WebFeedSource.FetchOutcome
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -85,5 +87,34 @@ class WebFeedSourceBackoffTest {
             current = 0,
         )
         assertEquals(1, streak)
+    }
+
+    @Test
+    fun `the sweep brake trips after three transient failures in a row`() {
+        val brake = WebFeedSource.SweepBrake()
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        assertFalse(brake.tripped)
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        assertTrue(brake.tripped)
+    }
+
+    @Test
+    fun `any other outcome resets the brake's failure run`() {
+        val brake = WebFeedSource.SweepBrake()
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        brake.record(FetchOutcome.NoOp, rateLimited = false)
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        brake.record(FetchOutcome.Fresh, rateLimited = false)
+        brake.record(FetchOutcome.Transient, rateLimited = false)
+        assertFalse(brake.tripped)
+    }
+
+    @Test
+    fun `the sweep brake trips on the first rate limit`() {
+        val brake = WebFeedSource.SweepBrake()
+        brake.record(FetchOutcome.Transient, rateLimited = true)
+        assertTrue(brake.tripped)
     }
 }

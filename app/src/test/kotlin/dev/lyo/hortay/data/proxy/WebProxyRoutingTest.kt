@@ -47,8 +47,11 @@ class WebProxyRoutingTest {
 
     private fun pool(vararg entries: ProxyUi) = ProxyPoolUiState(entries = persistentListOf(*entries), loaded = true)
 
-    private fun routing(state: MutableStateFlow<ProxyPoolUiState>, timeoutMs: Long = 2_000) =
-        WebProxyRouting(state, scope, loadTimeoutMs = timeoutMs)
+    private fun routing(
+        state: MutableStateFlow<ProxyPoolUiState>,
+        timeoutMs: Long = 2_000,
+        held: MutableStateFlow<Int?> = MutableStateFlow(null),
+    ) = WebProxyRouting(state, scope, loadTimeoutMs = timeoutMs, heldProxyId = held)
 
     // ── Mapping ─────────────────────────────────────────────────────────────────────────────
 
@@ -77,6 +80,35 @@ class WebProxyRoutingTest {
         val disabled = entry(ProxyKind.Socks5("", ""), enabled = false)
         assertEquals(WebProxyRoute.Direct, pool(disabled).webRoute())
         assertEquals(WebProxyRoute.Direct, ProxyPoolUiState().webRoute())
+    }
+
+    // ── Hold after an automatic switch ──────────────────────────────────────────────────────
+
+    @Test
+    fun `a held non-web proxy blocks web traffic instead of going direct`() {
+        val mtproto = entry(ProxyKind.Mtproto("ee00"))
+        assertEquals(WebProxyRoute.Blocked, pool(mtproto).webRoute(heldProxyId = mtproto.id))
+        // Chosen by the reader (no hold): the documented direct route.
+        assertEquals(WebProxyRoute.Direct, pool(mtproto).webRoute(heldProxyId = null))
+        // A stale hold for another proxy changes nothing.
+        assertEquals(WebProxyRoute.Direct, pool(mtproto).webRoute(heldProxyId = 99))
+        // A web-capable proxy is never blocked.
+        val socks = entry(ProxyKind.Socks5("", ""))
+        assertTrue(pool(socks).webRoute(heldProxyId = socks.id) is WebProxyRoute.Socks5)
+    }
+
+    @Test
+    fun `blocked route refuses dns and sockets, and lifts when the hold is released`() {
+        val state = MutableStateFlow(pool(entry(ProxyKind.Mtproto("ee00"))))
+        val held = MutableStateFlow<Int?>(1)
+        val r = routing(state, held = held)
+        assertEquals(WebProxyRoute.Blocked, r.current().route)
+        assertThrows<java.net.UnknownHostException> { r.dns.lookup("t.me") }
+        val socket = r.socketFactory.createSocket()
+        assertThrows<IOException> { socket.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), 9), 1_000) }
+
+        held.value = null
+        assertEquals(WebProxyRoute.Direct, r.current().route)
     }
 
     // ── Selector / DNS ──────────────────────────────────────────────────────────────────────

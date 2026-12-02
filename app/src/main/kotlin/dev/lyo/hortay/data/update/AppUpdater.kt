@@ -15,6 +15,7 @@ import dev.lyo.hortay.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -33,6 +34,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
  * Self-updater for the builds that come from GitHub Releases (the `github` APK and the beta):
@@ -141,9 +143,25 @@ class AppUpdater(
         lock.withLock {
             val before = previous ?: _state.value.also { if (it.isBusy()) return }
             val result = runCatching { fetchManifest() }
+            // Cancelled mid-check (logout of the scope, process teardown): put back what
+            // "Checking…" replaced instead of leaving it up, then honour the cancellation.
+            result.exceptionOrNull()?.let { e ->
+                if (e is CancellationException) {
+                    _state.compareAndSet(UpdateState.Checking, before)
+                    throw e
+                }
+            }
             val now = System.currentTimeMillis()
             result.onSuccess { manifest ->
-                store.recordCheck(now, manifest)
+                // A storage failure here must not leave the screen on "Checking…" for good.
+                try {
+                    store.recordCheck(now, manifest)
+                } catch (e: CancellationException) {
+                    _state.compareAndSet(UpdateState.Checking, before)
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    Log.w(TAG, "recording the update check failed: ${e.javaClass.simpleName}")
+                }
                 _state.value = if (manifest != null && UpdatePolicy.isNewer(manifest.versionCode, installedVersionCode)) {
                     // Same build as the one in hand: keep its progress (ready, waiting on a grant, failed).
                     val prior = before.release
@@ -177,13 +195,23 @@ class AppUpdater(
         download(background = true)
     }
 
-    /** Null when the release has no usable manifest (none attached yet, or one this build can't use). */
+    /**
+     * Null when the release has no usable manifest (none attached yet, or one this build can't
+     * use). The shared media client has no call timeout (it streams video), so this call gets its
+     * own, and the body is read up to [MAX_MANIFEST_BYTES] only: a hostile or broken server can
+     * neither hang the check nor make it buffer an endless body.
+     */
     private suspend fun fetchManifest(): UpdateManifest? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(manifestUrl).header("Accept", "application/json").build()
-        http.newCall(request).execute().use { response ->
+        val call = http.newCall(request)
+        call.timeout().timeout(MANIFEST_CALL_TIMEOUT_S, TimeUnit.SECONDS)
+        call.execute().use { response ->
             if (response.code == HTTP_NOT_FOUND) return@withContext null
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val manifest = UpdateManifest.parse(response.body.string())
+            val source = response.body.source()
+            // request(n) is true only when n bytes arrived; false means EOF came first.
+            if (source.request(MAX_MANIFEST_BYTES + 1)) throw IOException("manifest too large")
+            val manifest = UpdateManifest.parse(source.buffer.readUtf8())
             manifest.takeIf { UpdatePolicy.isUsable(it, Build.VERSION.SDK_INT, anyHost = BuildConfig.DEBUG) }
         }
     }
@@ -243,6 +271,7 @@ class AppUpdater(
     }
 
     /** Null on success, otherwise why the file was rejected. */
+    @OptIn(InternalCoroutinesApi::class)
     private suspend fun downloadAndVerify(release: UpdateManifest): UpdateError? = withContext(Dispatchers.IO) {
         updatesDir.mkdirs()
         val target = apkFile(release)
@@ -260,14 +289,46 @@ class AppUpdater(
         val background = (_state.value as? UpdateState.Downloading)?.background ?: false
         emitProgress(release, have, background)
 
+        // The URL OkHttp requests is the one the trust check parsed (see UpdatePolicy.repoUrl).
+        val url = UpdatePolicy.apkDownloadUrl(release.apk.url, anyHost = BuildConfig.DEBUG)
+            ?: return@withContext UpdateError.Integrity
         val digest = MessageDigest.getInstance("SHA-256")
-        val request = Request.Builder().url(release.apk.url)
+        val request = Request.Builder().url(url)
             // Byte ranges must refer to the file itself, never to a compressed transfer of it.
             .header("Accept-Encoding", "identity")
             .apply { if (have > 0) header("Range", "bytes=$have-") }
             .build()
         val call = http.newCall(request)
-        currentCoroutineContext().job.invokeOnCompletion { if (it != null) call.cancel() }
+        // onCancelling: the reader's cancel must abort the blocking read at once. A plain
+        // completion handler runs only once the job has COMPLETED — which a job parked in
+        // input.read() never does until the whole APK has streamed in.
+        val cancelHook = currentCoroutineContext().job.invokeOnCompletion(onCancelling = true) { call.cancel() }
+        try {
+            downloadInto(call, part, digest, have, size, release, background)?.let { return@withContext it }
+        } finally {
+            cancelHook.dispose()
+        }
+        val hash = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!hash.equals(release.apk.sha256, ignoreCase = true)) {
+            part.delete()
+            return@withContext UpdateError.Integrity
+        }
+        target.delete()
+        if (!part.renameTo(target)) return@withContext UpdateError.Storage
+        verifyArchive(target, release)
+    }
+
+    /** Streams [call]'s body into [part] (resuming after [haveBefore] bytes); null when complete. */
+    private suspend fun downloadInto(
+        call: okhttp3.Call,
+        part: File,
+        digest: MessageDigest,
+        haveBefore: Long,
+        size: Long,
+        release: UpdateManifest,
+        background: Boolean,
+    ): UpdateError? {
+        var have = haveBefore
         call.execute().use { response ->
             if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
                 part.delete()
@@ -293,7 +354,7 @@ class AppUpdater(
                         // A response longer than the manifest says is wrong; stop before it fills the disk.
                         if (read > size) {
                             part.delete()
-                            return@withContext UpdateError.Integrity
+                            return UpdateError.Integrity
                         }
                         output.write(buffer, 0, n)
                         digest.update(buffer, 0, n)
@@ -305,14 +366,7 @@ class AppUpdater(
                 }
             }
         }
-        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        if (!hash.equals(release.apk.sha256, ignoreCase = true)) {
-            part.delete()
-            return@withContext UpdateError.Integrity
-        }
-        target.delete()
-        if (!part.renameTo(target)) return@withContext UpdateError.Storage
-        verifyArchive(target, release)
+        return null
     }
 
     private fun emitProgress(release: UpdateManifest, read: Long, background: Boolean) {
@@ -331,8 +385,9 @@ class AppUpdater(
         if (versionCodeOf(archive) != release.versionCode.toLong()) return UpdateError.Integrity.also { file.delete() }
         val mine = signerDigests(appContext.installedInfo(pm))
         val theirs = signerDigests(archive)
-        // Some API levels can't read an archive's signers; Android still enforces the match at install.
-        if (mine.isNotEmpty() && theirs.isNotEmpty() && mine.intersect(theirs).isEmpty()) {
+        // Fail closed: signers that can't be read count as a mismatch. [SIGNER_FLAGS] asks for
+        // both certificate flags so every supported API level can read an archive's signers.
+        if (!UpdatePolicy.signersMatch(mine, theirs)) {
             file.delete()
             return UpdateError.Signature
         }
@@ -400,12 +455,10 @@ class AppUpdater(
                 awaitingUserAction = false
                 session.commit(pending.intentSender)
             }
-        } catch (e: IOException) {
-            // A session left open counts against the per-app limit until it is abandoned.
-            runCatching { installer.abandonSession(id) }
-            sessionId = -1
-            throw e
-        } catch (e: SecurityException) {
+        } catch (@Suppress("TooGenericExceptionCaught") e: Throwable) {
+            // A session left open counts against the per-app limit until it is abandoned — and
+            // that holds for any failure (IllegalStateException, RemoteException rethrown as a
+            // RuntimeException, …), not only IO and security ones.
             runCatching { installer.abandonSession(id) }
             sessionId = -1
             throw e
@@ -566,6 +619,10 @@ class AppUpdater(
         const val PROGRESS_STEP_BYTES = 256L * 1024
         const val FREE_SPACE_MARGIN_BYTES = 20L * 1024 * 1024
         const val CONFIRM_SETTLE_MS = 3_000L
+        const val MANIFEST_CALL_TIMEOUT_S = 30L
+
+        /** `update.json` is a few hundred bytes; anything this big is not one. */
+        const val MAX_MANIFEST_BYTES = 256L * 1024
 
         /**
          * Installers that own their updates. A GitHub APK installed through one of these (Obtainium,
@@ -611,9 +668,15 @@ class AppUpdater(
             }
         }
 
+        /**
+         * Both certificate flags on API 28+. Android 9's `getPackageArchiveInfo` collects an
+         * archive's certificates only when GET_SIGNATURES is set — with GET_SIGNING_CERTIFICATES
+         * alone it returns a null `signingInfo`, which the old fail-open check let through.
+         * Before API 28 only GET_SIGNATURES exists (it reads the v2 scheme there as well).
+         */
         @Suppress("DEPRECATION")
         val SIGNER_FLAGS = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
         } else {
             PackageManager.GET_SIGNATURES
         }
@@ -641,16 +704,25 @@ class AppUpdater(
                 info.versionCode.toLong()
             }
 
-        /** SHA-256 of each signing certificate, including rotated-away ones on API 28+. */
+        /**
+         * SHA-256 of each signing certificate, including rotated-away ones on API 28+. Falls back
+         * to the legacy `signatures` when `signingInfo` is missing; empty only when neither is
+         * readable (which [UpdatePolicy.signersMatch] treats as a mismatch).
+         */
         fun signerDigests(info: PackageInfo?): Set<String> {
             info ?: return emptySet()
+            @Suppress("DEPRECATION")
             val certs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val signing = info.signingInfo ?: return emptySet()
-                if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+                val signing = info.signingInfo
+                when {
+                    signing == null -> info.signatures
+                    signing.hasMultipleSigners() -> signing.apkContentsSigners
+                    else -> signing.signingCertificateHistory
+                }
             } else {
-                @Suppress("DEPRECATION")
                 info.signatures
-            } ?: return emptySet()
+            }
+            if (certs.isNullOrEmpty()) return emptySet()
             return certs.mapTo(mutableSetOf()) { sig ->
                 MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
             }

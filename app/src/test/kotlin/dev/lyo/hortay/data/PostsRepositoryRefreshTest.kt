@@ -2,6 +2,9 @@ package dev.lyo.hortay.data
 
 import dev.lyo.hortay.data.posts.TELEGRAM_MAX_ALBUM_SIZE
 import dev.lyo.hortay.testutil.PostsRepositoryTestHarness
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -525,5 +528,27 @@ class PostsRepositoryRefreshTest {
         harness.advanceUntilIdle()
         assertEquals(listOf(77L), harness.repo.subscribedPosts.value.map { it.id })
         assertTrue(chatId in harness.repo.subscribedChatIds())
+    }
+
+    @Test
+    fun `clear does not wait behind a chat-list drain parked in the flood gate`() = runTest {
+        // A LoadChats that never answers stands in for one sleeping in TdClient's FLOOD_WAIT
+        // gate. Logout's clear() must abort the drain instead of queueing behind
+        // refreshMutex, and the refresh caller must return normally — not be cancelled,
+        // which would kill AppGraph's auth-edge collector — without marking sync done.
+        val harness = PostsRepositoryTestHarness(this)
+        harness.td.onAnySuspending("LoadChats") { awaitCancellation() }
+
+        val refreshing = launch { harness.repo.refresh() }
+        runCurrent()
+        assertEquals(1, harness.td.rpcCount("LoadChats"))
+
+        val clearing = launch { harness.repo.clear() }
+        runCurrent()
+        assertTrue(clearing.isCompleted, "clear() must not wait for the drain")
+        harness.advanceUntilIdle()
+        assertTrue(refreshing.isCompleted)
+        assertFalse(refreshing.isCancelled, "the refresh caller itself must not be cancelled")
+        assertFalse(harness.repo.initialSyncDone.value)
     }
 }

@@ -6,8 +6,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -79,6 +81,29 @@ class IgnoredChannelsStore(
                 val nextExpiry = snoozes.values.filter { it > at }.minOrNull() ?: break
                 // Re-checked at least once a minute rather than slept through in one go:
                 // `delay` runs on a clock that stops in deep sleep, the expiry is wall time.
+                delay((nextExpiry - at + 1).coerceAtMost(SNOOZE_RECHECK_MS))
+            }
+        }
+        .distinctUntilChanged()
+
+    /**
+     * Running timed hides as chat id → wall-clock end (epoch millis), for showing when a
+     * snoozed channel comes back ("Hidden until 18:40"). Channels also hidden for good are
+     * left out — the permanent entry wins in [ignored]. Re-emits by itself as entries run
+     * out, on the same clock as [ignored].
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val snoozedUntil: Flow<ImmutableMap<Long, Long>> = dataStore.data
+        .map { prefs ->
+            val permanent = prefs[KEY_IGNORED]?.mapNotNullTo(HashSet()) { it.toLongOrNull() } ?: emptySet()
+            permanent to parseSnoozes(prefs[KEY_SNOOZED])
+        }
+        .distinctUntilChanged()
+        .transformLatest { (permanent, snoozes) ->
+            while (true) {
+                val at = now()
+                emit(runningSnoozes(permanent, snoozes, at))
+                val nextExpiry = snoozes.values.filter { it > at }.minOrNull() ?: break
                 delay((nextExpiry - at + 1).coerceAtMost(SNOOZE_RECHECK_MS))
             }
         }
@@ -176,6 +201,10 @@ class IgnoredChannelsStore(
 
         internal fun encodeSnoozes(snoozes: Map<Long, Long>): Set<String> =
             snoozes.mapTo(HashSet(snoozes.size)) { (id, until) -> "$id:$until" }
+
+        /** Snoozes still running at wall time [at] whose channel isn't hidden for good. */
+        internal fun runningSnoozes(permanent: Set<Long>, snoozes: Map<Long, Long>, at: Long): ImmutableMap<Long, Long> =
+            snoozes.filter { (id, until) -> until > at && id !in permanent }.toPersistentMap()
 
         /** The hidden set at wall time [at]: permanent hides plus snoozes still running. */
         internal fun hiddenAt(permanent: Set<Long>, snoozes: Map<Long, Long>, at: Long): ImmutableSet<Long> =

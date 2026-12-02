@@ -11,7 +11,11 @@ import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.data.TimelinePost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -57,6 +61,14 @@ import kotlinx.coroutines.sync.withLock
  *         in CHANGELOG.md under "Animated TGS custom emojis in guest mode".
  *       • [StickerFormat.Webp] — TdMediaImage's Coil remote-URL fast path.
  *
+ * Guest mode only: [active] is the guest gate (guest mode on, no signed-in
+ * account). The guest feed source keeps its stored posts while signed in, so
+ * without the gate every emission would still fetch `t.me/i/emoji/<id>.json`
+ * in TDLib mode — breaking the "no t.me in TDLib mode" boundary (and, behind
+ * an MTProto proxy, from the device's own IP). While [active] is false nothing
+ * is harvested, and a resolve pass already running stops before its next id
+ * (the ids it didn't reach are released, so guest mode picks them up again).
+ *
  * Lifecycle: bind() once at AppGraph startup; the Flow collector lives for
  * the entire process. Idempotent.
  */
@@ -65,7 +77,11 @@ class WebCustomEmojiBridge(
     private val customEmojiRepo: CustomEmojiRepository,
     private val feed: StateFlow<*>, // covariant: actually StateFlow<List<TimelinePost>>
     private val scope: CoroutineScope,
+    private val active: Flow<Boolean> = flowOf(true),
 ) {
+
+    /** Last value of [active]; read by a running resolve pass between ids. */
+    @Volatile private var gateOpen = false
 
     // Ids currently in-flight or already resolved this session — skip re-resolving.
     private val requested = HashSet<Long>()
@@ -94,8 +110,16 @@ class WebCustomEmojiBridge(
         bound = true
         @Suppress("UNCHECKED_CAST")
         val typed = feed as StateFlow<List<TimelinePost>>
-        return typed
-            .onEach { posts -> harvest(posts) }
+        return combine(active.distinctUntilChanged(), typed) { on, posts -> on to posts }
+            .onEach { (on, posts) ->
+                gateOpen = on
+                if (on) {
+                    harvest(posts)
+                } else {
+                    // Re-harvest the same list once the gate opens again.
+                    lastPostsRef = null
+                }
+            }
             .launchIn(scope)
     }
 
@@ -120,17 +144,20 @@ class WebCustomEmojiBridge(
         scope.launch {
             val resolved = HashMap<Long, CustomEmojiSticker>(toResolve.size)
             val failed = ArrayList<Long>()
+            val skipped = ArrayList<Long>()
             for (id in toResolve) {
-                val asset = runCatching { resolver.resolve(id.toString()) }.getOrNull()
-                if (asset == null) {
-                    failed += id
+                if (!gateOpen) {
+                    skipped += id
                     continue
                 }
-                resolved[id] = asset.toCustomEmojiSticker(id)
+                val asset = runCatching { resolver.resolve(id.toString()) }.getOrNull()
+                if (asset == null) failed += id else resolved[id] = asset.toCustomEmojiSticker(id)
             }
-            if (resolved.isNotEmpty() || failed.isNotEmpty()) {
+            if (resolved.isNotEmpty() || failed.isNotEmpty() || skipped.isNotEmpty()) {
                 val now = System.currentTimeMillis()
                 mutex.withLock {
+                    // Not attempted (the gate closed mid-pass): free for the next harvest, no backoff.
+                    for (id in skipped) requested.remove(id)
                     // Release failed ids for a backoff-gated retry on a later emission.
                     for (id in failed) {
                         requested.remove(id)

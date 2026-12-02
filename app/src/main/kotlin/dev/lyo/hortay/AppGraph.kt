@@ -341,8 +341,9 @@ class AppGraph(context: Context) {
     )
 
     /** Sharp-media lookup for the edit-history sheet (archive copy, else the same TDLib photo). */
-    val archivedMediaResolver: dev.lyo.hortay.data.archive.ArchivedMediaResolver =
+    val archivedMediaResolver: dev.lyo.hortay.data.archive.ArchivedMediaResolver by lazy {
         dev.lyo.hortay.data.archive.ArchivedMediaResolver(tdClient, archivedMediaStore)
+    }
 
     val bookmarkStore: BookmarkStore = BookmarkStore(context)
 
@@ -508,10 +509,11 @@ class AppGraph(context: Context) {
         }
     }
 
-    val statsRepository: StatsRepository = StatsRepository(tdClient, userMessages, res)
+    // Lazy: built on first open of the screen that uses it; construction has no side effects.
+    val statsRepository: StatsRepository by lazy { StatsRepository(tdClient, userMessages, res) }
 
-    /** Channel shared-media grid pages; stateless, fetched only while the grid is open. */
-    val channelMedia: ChannelMediaRepository = ChannelMediaRepository(tdClient)
+    /** Channel shared-media grid pages; stateless, fetched only while the grid is open. Built on first use. */
+    val channelMedia: ChannelMediaRepository by lazy { ChannelMediaRepository(tdClient) }
 
     val chatFoldersRepository: ChatFoldersRepository = ChatFoldersRepository(tdClient, appScope)
 
@@ -546,9 +548,11 @@ class AppGraph(context: Context) {
             userMessages = userMessages,
             scope = appScope,
             res = res,
+            webHoldStore = dev.lyo.hortay.data.proxy.DataStoreProxyWebHoldStore(context),
         )
 
-    val countries: CountryRepository = CountryRepository(tdClient, res, appScope)
+    // Lazy: only the sign-in phone form reads it, and [CountryRepository.load] is its only work.
+    val countries: CountryRepository by lazy { CountryRepository(tdClient, res, appScope) }
 
     // Custom-emoji resolver for inline emojis in formatted text and for custom-emoji
     // reaction buckets. Uses GetCustomEmojiStickers in batches of up to 200 ids; the
@@ -774,7 +778,11 @@ class AppGraph(context: Context) {
      * it ([webMediaHttpClient]). See [dev.lyo.hortay.data.proxy.WebProxyRouting] KDoc.
      */
     val webProxyRouting: dev.lyo.hortay.data.proxy.WebProxyRouting =
-        dev.lyo.hortay.data.proxy.WebProxyRouting(proxyRepository.state, appScope)
+        dev.lyo.hortay.data.proxy.WebProxyRouting(
+            state = proxyRepository.state,
+            scope = appScope,
+            heldProxyId = proxyRepository.webHoldProxyId,
+        )
 
     /**
      * Anonymous web-mode HTTP client. Reads public channel previews via
@@ -820,8 +828,9 @@ class AppGraph(context: Context) {
      * contract. Stateless; each comments screen builds its own
      * [dev.lyo.hortay.data.web.WebCommentsThread] on top.
      */
-    val webDiscussion: dev.lyo.hortay.data.web.WebDiscussionClient =
+    val webDiscussion: dev.lyo.hortay.data.web.WebDiscussionClient by lazy {
         dev.lyo.hortay.data.web.WebDiscussionClient(dev.lyo.hortay.data.web.OkHttpDiscussionTransport(webHttpClient))
+    }
 
     /**
      * Resolves Telegram custom-emoji ids to renderable TGS / WebM / WebP assets via
@@ -840,14 +849,18 @@ class AppGraph(context: Context) {
      * differs per mode (t.me/s vs [channelDiscovery]). Reuses [webHttpClient] — same
      * connection pool / disk cache as the rest of the read-only HTTP pipeline.
      */
-    val channelSuggestions: ChannelSuggestionsRepository = ChannelSuggestionsRepository(
-        http = webHttpClient,
-        cacheFile = File(context.cacheDir, "suggestions.json"),
-        appVersionCode = runCatching {
-            @Suppress("DEPRECATION") // longVersionCode is API 28+; minSdk is 26
-            context.packageManager.getPackageInfo(context.packageName, 0).versionCode
-        }.getOrDefault(Int.MAX_VALUE),
-    )
+    val channelSuggestions: ChannelSuggestionsRepository by lazy {
+        // Lazy: built when an add-channel surface first opens, so the package-manager
+        // binder call below stays off every cold start.
+        ChannelSuggestionsRepository(
+            http = webHttpClient,
+            cacheFile = File(context.cacheDir, "suggestions.json"),
+            appVersionCode = runCatching {
+                @Suppress("DEPRECATION") // longVersionCode is API 28+; minSdk is 26
+                context.packageManager.getPackageInfo(context.packageName, 0).versionCode
+            }.getOrDefault(Int.MAX_VALUE),
+        )
+    }
 
     /**
      * TDLib-side channel discovery (resolve a curated handle to a live card, search
@@ -1008,13 +1021,16 @@ class AppGraph(context: Context) {
      * (real Lottie-Compose playback, parity with TDLib mode); WebM falls back
      * to a static WEBP thumb because the t.me/i/emoji endpoint bakes alpha
      * into a sidecar VP9 stream that Android's MediaCodec doesn't decode —
-     * see [WebCustomEmojiBridge] KDoc for the full rationale.
+     * see [WebCustomEmojiBridge] KDoc for the full rationale. Gated on [guestActive]: the
+     * guest feed keeps its stored posts while signed in, and harvesting them then would send
+     * t.me requests from TDLib mode.
      */
     val webCustomEmojiBridge: WebCustomEmojiBridge = WebCustomEmojiBridge(
         resolver = webCustomEmoji,
         customEmojiRepo = customEmoji,
         feed = webFeedSource.posts,
         scope = appScope,
+        active = guestActive,
     ).also { it.bind() }
 
     /**
@@ -1034,6 +1050,8 @@ class AppGraph(context: Context) {
         channels = channelDirectory,
         channelActions = channelActions,
         floodWaitUntilMs = tdClient.floodWaitUntilMs,
+        // Same timebase as the deadline (SystemClock.elapsedRealtime, see TdClient).
+        nowMs = { android.os.SystemClock.elapsedRealtime() },
         isAlreadyMember = KnownChannelMembership(
             channelIdOf = webRepository::channelIdFor,
             supergroup = chatRegistry::supergroup,
@@ -1054,6 +1072,10 @@ class AppGraph(context: Context) {
         joiner = channelJoiner,
         authStage = tdClient.authStage,
         scope = appScope,
+        channelTitles = {
+            webRepository.observeAllChannels().first()
+                .associate { it.info.username.lowercase() to it.info.title }
+        },
     ).also { it.bind() }
 
     /**
@@ -1081,7 +1103,7 @@ class AppGraph(context: Context) {
      * File lives in [Context.filesDir]/report_log.jsonl — not in cacheDir so it
      * survives cache clears and can be inspected by compliance auditors.
      */
-    val reportLogStore: ReportLogStore = ReportLogStore(context)
+    val reportLogStore: ReportLogStore by lazy { ReportLogStore(context) }
 
     /**
      * DataStore flag that persists whether the one-time "reports go to Telegram
@@ -1089,6 +1111,7 @@ class AppGraph(context: Context) {
      * always sees it on first report.
      */
     val reportExplainerStore: ReportExplainerStore = ReportExplainerStore(context)
+        .also { store -> session.onEnd("reportExplainer") { store.reset() } }
 
     /**
      * TDLib-based dynamic ReportChat flow. Called from [MainScaffold]'s
@@ -1096,11 +1119,13 @@ class AppGraph(context: Context) {
      * authenticated mode. Each call maps [TdApi.ReportChatResult] variants to
      * [dev.lyo.hortay.data.report.ReportState] and logs the terminal outcome.
      */
-    val reportRepository: ReportRepository = ReportRepository(
-        td = tdClient,
-        resolver = res,
-        log = reportLogStore,
-    )
+    val reportRepository: ReportRepository by lazy {
+        ReportRepository(
+            td = tdClient,
+            resolver = res,
+            log = reportLogStore,
+        )
+    }
 
     /**
      * Process-wide holder for the active report-flow target. Hoisted off
@@ -1119,11 +1144,13 @@ class AppGraph(context: Context) {
      * a post while not signed in to TDLib. Each delegation step logs its outcome
      * to [reportLogStore].
      */
-    val guestReportDelegator: GuestReportDelegator = GuestReportDelegator(
-        context = context,
-        log = reportLogStore,
-        logScope = appScope,
-    )
+    val guestReportDelegator: GuestReportDelegator by lazy {
+        GuestReportDelegator(
+            context = context,
+            log = reportLogStore,
+            logScope = appScope,
+        )
+    }
 
     init {
         // Pre-warm the web DB on a background thread. SQLDelight's AndroidSqliteDriver

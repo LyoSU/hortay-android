@@ -18,6 +18,16 @@ import org.drinkless.tdlib.TdApi
 internal class AlbumCoalescer(private val td: TdSender) {
 
     /**
+     * Instance-wide cap on networked surround fetches in flight, across every caller.
+     * Each fragment of a batch is one `GetChatHistory`; without a shared cap a single
+     * search page or history page with dozens of album fragments fanned them all out at
+     * once — the server allows ~30 per 30 s per account (tdlib/td#743), and going over
+     * earns an account-global FLOOD_WAIT. The cap bounds the burst; the callers that may
+     * network at all (on-demand opens, paging, the throttled Layer-2 repair) bound the count.
+     */
+    private val networkPermits = Semaphore(NETWORK_FETCH_CONCURRENCY)
+
+    /**
      * Telegram albums (2–10 messages sharing one `mediaAlbumId`) have no completion
      * signal on the wire — TDLib maintainer levlam confirms in
      * [tdlib/td#1482](https://github.com/tdlib/td/issues/1482): *"There is no way
@@ -54,18 +64,20 @@ internal class AlbumCoalescer(private val td: TdSender) {
      * returned only 5 of 10.
      *
      * Concurrency: each fragment fires parallel requests — [TdApi.GetMessageLocally]
-     * on the cold-start (onlyLocal) path, [TdApi.GetChatHistory] on the networked
-     * path — merged synchronously after [awaitAll] so the seen-set has no race.
-     * Bounded by distinct album ids in the input — typically 0..2 per batch.
+     * on the offline (onlyLocal) path, [TdApi.GetChatHistory] on the networked path,
+     * the latter at most [NETWORK_FETCH_CONCURRENCY] at a time across all callers
+     * ([networkPermits]) — merged synchronously after [awaitAll] so the seen-set has no
+     * race.
      */
     suspend fun coalesce(
         chatId: Long,
         messages: List<TdApi.Message>,
-        // `false` allows a server round-trip (on-demand paths + Layer-2 visibility
-        // repair: one chat at a time, within the 30 req / 30 s budget). `true` is the
-        // cold-start path: ~200 channels stream their lastMessage at once, so it must
-        // stay strictly offline. Rather than GetChatHistory(onlyLocal=true) — which
-        // reads the chat's in-memory history list, unbuilt before OpenChat, and so
+        // `false` allows a server round-trip (on-demand opens / paging + the Layer-2
+        // visibility repair: one chat at a time, within the 30 req / 30 s budget). `true`
+        // is every other path — feed ingest (the cold-start storm, live catch-up bursts)
+        // and search — which must stay strictly offline. Rather than
+        // GetChatHistory(onlyLocal=true) — which reads the chat's in-memory history
+        // list, unbuilt before OpenChat, and so
         // returns just the lastMessage even when siblings are cached — derive the
         // sibling ids from the channel id-stride invariant and pull them through the
         // per-message local index ([GetMessageLocally]). That index works on a cold
@@ -132,15 +144,17 @@ internal class AlbumCoalescer(private val td: TdSender) {
         fragment: TdApi.Message,
     ): List<TdApi.Message> {
         val resp = runCatching {
-            td.send(
-                TdApi.GetChatHistory(
-                    chatId,
-                    /* fromMessageId */ fragment.id,
-                    /* offset */ -(TELEGRAM_MAX_ALBUM_SIZE - 1),
-                    /* limit */ 2 * TELEGRAM_MAX_ALBUM_SIZE - 1,
-                    /* onlyLocal */ false,
-                ),
-            )
+            networkPermits.withPermit {
+                td.send(
+                    TdApi.GetChatHistory(
+                        chatId,
+                        /* fromMessageId */ fragment.id,
+                        /* offset */ -(TELEGRAM_MAX_ALBUM_SIZE - 1),
+                        /* limit */ 2 * TELEGRAM_MAX_ALBUM_SIZE - 1,
+                        /* onlyLocal */ false,
+                    ),
+                )
+            }
         }.warnUnlessCancelled(TAG, "coalesceAlbum($chatId,${fragment.id})").getOrNull()
         return resp?.messages.orEmpty().filter { it.mediaAlbumId == fragment.mediaAlbumId }
     }
@@ -150,6 +164,9 @@ internal class AlbumCoalescer(private val td: TdSender) {
 
         /** Parallel `GetMessageLocally` cap per fragment during the cold-start drain. */
         const val LOCAL_FETCH_CONCURRENCY = 8
+
+        /** Networked surround fetches in flight at once, shared by every caller. */
+        const val NETWORK_FETCH_CONCURRENCY = 2
     }
 }
 

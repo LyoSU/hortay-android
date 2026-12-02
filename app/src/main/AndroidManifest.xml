@@ -126,6 +126,22 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- WorkManager initialises on demand (HortayApp is its Configuration.Provider), not
+             at every process start: its only work is the guest-mode new-post check, which
+             exists only with a bell on. Removes just WorkManager's entry from the merged
+             androidx.startup provider; ProcessLifecycleInitializer (HortayApp observes
+             ProcessLifecycleOwner) and ProfileInstallerInitializer stay. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!-- Lock-screen / notification controls and headset buttons for the inline audio
              session. Started by AudioPlaybackSession when a track starts playing; stops itself
              when the track is cleared, after a long pause, or when its notification is

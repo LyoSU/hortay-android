@@ -252,6 +252,32 @@ class ReactionEmojiIconRepositoryTest {
         f.scope.cancel()
     }
 
+    @Test
+    fun `per-emoji state follows resolve and clear`() = runTest {
+        val f = Fixture(this)
+        f.td.onAny("GetEmojiReaction") { req ->
+            emojiReaction((req as TdApi.GetEmojiReaction).emoji, webpIcon(fileId = 21))
+        }
+
+        // Asked for before the lookup: starts empty, fills in when the emoji resolves.
+        val heart = f.repo.iconState(HEART)
+        assertNull(heart.value)
+        f.repo.request(HEART)
+        assertEquals(21, heart.value?.media?.fileId)
+        assertNull(f.repo.iconState(FIRE).value, "other emoji stay unresolved")
+
+        // Asked for after the lookup: starts with the resolved icon; one State per emoji.
+        f.repo.request(FIRE)
+        assertEquals(21, f.repo.iconState(FIRE).value?.media?.fileId)
+        assertTrue(f.repo.iconState(HEART) === heart)
+
+        // Logout resets the State a glyph already holds instead of orphaning it.
+        f.repo.clear()
+        assertNull(heart.value)
+        assertNull(f.repo.iconState(FIRE).value)
+        f.scope.cancel()
+    }
+
     private fun file(id: Int) = TdApi.File().apply { this.id = id }
 
     private fun webpIcon(fileId: Int) = TdApi.Sticker(

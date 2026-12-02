@@ -1,6 +1,7 @@
 package dev.lyo.hortay.data.subscriptions
 
 import dev.lyo.hortay.data.HistoryRequestWindow
+import dev.lyo.hortay.data.TdClient
 import dev.lyo.hortay.data.posts.FollowedRefresh
 import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.warnUnlessCancelled
@@ -40,7 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * or the chat object missing from TDLib's store — e.g. after a cache clear) first gets ONE
  * [rehydrate]: `SearchPublicChat` on the stored handle. If that resolves to the same chat,
  * still a non-member channel, the single-page fetch is retried once. Only otherwise is the
- * channel marked unavailable; it then leaves the backoff schedule but is re-checked on
+ * channel marked unavailable; a FLOOD_WAIT from the rehydrate stops the sweep like one from
+ * the fetch. An unavailable channel leaves the backoff schedule but is re-checked on
  * [requestRefreshNow] and once per [FOLLOWED_UNAVAILABLE_RECHECK_MS] (foreground only, like
  * everything here), and a check that works flips it back to Ok at the first step.
  * `SearchPublicChat` is a throttled `contacts.resolveUsername` on the server (about one per
@@ -154,7 +156,15 @@ class FollowedChannelsRefresher(
             return true
         }
         var result = fetch(entry)
-        if (result == FollowedRefresh.Unavailable && rehydrateOnce(entry)) result = fetch(entry)
+        if (result == FollowedRefresh.Unavailable) {
+            when (rehydrateOnce(entry)) {
+                Rehydrate.Resolved -> result = fetch(entry)
+                // `SearchPublicChat` is rate-limited like any other call: the sweep stops here
+                // too, instead of re-arming the sanction with the next channel's rehydrate.
+                Rehydrate.FloodWait -> return false
+                Rehydrate.NotResolved -> Unit
+            }
+        }
         val at = nowMs()
         slot.lastCheckedAt = at
         when (result) {
@@ -190,15 +200,22 @@ class FollowedChannelsRefresher(
             .getOrDefault(FollowedRefresh.Failed)
     }
 
-    /** The single [rehydrate] attempt of a check, spaced from the previous one. */
-    private suspend fun rehydrateOnce(entry: FollowedChannel): Boolean {
-        val username = entry.username?.takeIf { it.isNotBlank() } ?: return false
+    private enum class Rehydrate { Resolved, NotResolved, FloodWait }
+
+    /**
+     * The single [rehydrate] attempt of a check, spaced from the previous one. A FLOOD_WAIT
+     * thrown by [rehydrate] is reported as such, not as "did not resolve".
+     */
+    private suspend fun rehydrateOnce(entry: FollowedChannel): Rehydrate {
+        val username = entry.username?.takeIf { it.isNotBlank() } ?: return Rehydrate.NotResolved
         val waitMs = lastRehydrateAt + FOLLOWED_REHYDRATE_SPACING_MS - nowMs()
         if (waitMs > 0) delay(waitMs)
         lastRehydrateAt = nowMs()
-        return suspendRunCatching { rehydrate(entry.chatId, username) }
-            .warnUnlessCancelled(TAG, "rehydrate(${entry.chatId})")
-            .getOrDefault(false)
+        val result = suspendRunCatching { rehydrate(entry.chatId, username) }
+        val err = result.exceptionOrNull()
+        if (err is TdClient.TdException && TdClient.isFloodWaitCode(err.code)) return Rehydrate.FloodWait
+        val resolved = result.warnUnlessCancelled(TAG, "rehydrate(${entry.chatId})").getOrDefault(false)
+        return if (resolved) Rehydrate.Resolved else Rehydrate.NotResolved
     }
 
     /**

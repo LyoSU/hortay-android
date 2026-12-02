@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Resolves Telegram `customEmojiId`s into renderable [CustomEmojiSticker]s. Two TDLib
@@ -54,9 +55,38 @@ class CustomEmojiRepository(
     /** Ids TDLib explicitly returned no sticker for — never re-fetched in-session. */
     private val missing = ConcurrentHashMap.newKeySet<Long>()
 
+    /**
+     * Ids whose current store entry came from TDLib. Guest-mode [populate] never overwrites
+     * these, and [request] treats only these (plus [missing]) as settled — a web-resolved
+     * entry for an id still gets one TDLib lookup (see [webLookedUp]). Added BEFORE the
+     * store write in [flushPending], so a [populate] CAS racing that write re-reads it on
+     * retry and backs off.
+     */
+    private val tdlibIds = ConcurrentHashMap.newKeySet<Long>()
+
+    /**
+     * Web-populated ids already handed to TDLib once. Bounds the extra lookup to one per id
+     * per session: in guest mode TDLib is unauthorised and every lookup fails, and a view
+     * re-mount must not re-issue it.
+     */
+    private val webLookedUp = ConcurrentHashMap.newKeySet<Long>()
+
+    /**
+     * Bumped by [clear]. A flush started under an older generation drops its results: its
+     * RPC went to the previous account's TDLib and its file ids are no longer valid.
+     */
+    private val generation = AtomicInteger()
+
     private val pending = HashSet<Long>()
     private val pendingLock = Mutex()
-    private var flushJob: Job? = null
+
+    /**
+     * The debounce window only. The flush itself runs in its own job on [scope], so a
+     * request arriving while a flush is already awaiting `GetCustomEmojiStickers` restarts
+     * the window without cancelling that flush — cancelling it dropped the ids it had
+     * already drained from [pending], and their emoji stayed blank until re-mounted.
+     */
+    private var debounceJob: Job? = null
 
     /**
      * Synchronous accessor for already-resolved stickers. Useful from places that can't
@@ -73,12 +103,19 @@ class CustomEmojiRepository(
      * the inline view reads via [stickers], the same Composable renders.
      *
      * Idempotent: re-publishing the same id is a no-op structurally but cheap.
-     * Marking an id as known-missing here also prevents the TDLib resolver loop
-     * from later re-fetching it.
+     * Never overwrites an id TDLib has resolved ([tdlibIds]): the TDLib entry carries
+     * downloadable file ids, the web one only a CDN asset.
      */
     fun populate(entries: Map<Long, CustomEmojiSticker>) {
         if (entries.isEmpty()) return
-        _stickers.update { it.builder().also { b -> b.putAll(entries) }.build() }
+        _stickers.update { current ->
+            val b = current.builder()
+            for ((id, sticker) in entries) {
+                if (id in tdlibIds) continue
+                b[id] = sticker
+            }
+            b.build()
+        }
     }
 
     /**
@@ -93,21 +130,25 @@ class CustomEmojiRepository(
                 var added = false
                 for (id in ids) {
                     if (id == 0L) continue
-                    if (store.containsKey(id)) continue
                     if (id in missing) continue
+                    // A web-populated entry gets one TDLib lookup, so a session that
+                    // signed in after guest mode doesn't keep the guest sticker forever.
+                    if (store.containsKey(id) && (id in tdlibIds || !webLookedUp.add(id))) continue
                     if (pending.add(id)) added = true
                 }
                 if (!added) return@withLock
-                flushJob?.cancel()
-                flushJob = scope.launch(ioDispatcher) {
+                debounceJob?.cancel()
+                debounceJob = scope.launch(ioDispatcher) {
                     delay(BATCH_DEBOUNCE_MS)
-                    flushPending()
+                    // Detached from the debounce job on purpose — see [debounceJob].
+                    scope.launch(ioDispatcher) { flushPending() }
                 }
             }
         }
     }
 
     private suspend fun flushPending() {
+        val gen = generation.get()
         val drained: List<Long> = pendingLock.withLock {
             if (pending.isEmpty()) emptyList()
             else pending.toList().also { pending.clear() }
@@ -129,9 +170,12 @@ class CustomEmojiRepository(
                         ?.customEmojiId ?: continue
                     byId[id] = sticker.toCustomEmojiSticker(id)
                 }
+                if (generation.get() != gen) return@withContext
                 // Anything chunked but not returned is permanently missing for this session.
+                // A web entry already in the store for such an id stays — it is all we have.
                 for (id in chunk) if (!byId.containsKey(id)) missing.add(id)
                 if (byId.isNotEmpty()) {
+                    tdlibIds.addAll(byId.keys)
                     _stickers.update { it.builder().also { b -> b.putAll(byId) }.build() }
                 }
             }
@@ -145,15 +189,19 @@ class CustomEmojiRepository(
      * account A's TDLib DB is wiped by LogOut, the asset fileIds become
      * invalid. The pending set is cleared too because any in-flight
      * GetCustomEmojiStickers RPC issued under the previous client will
-     * reject; the next account's UI will re-request what it needs.
+     * reject; the next account's UI will re-request what it needs. A flush already
+     * past its debounce sees the bumped [generation] and drops its results.
      */
     suspend fun clear() {
+        generation.incrementAndGet()
         _stickers.value = persistentMapOf()
         missing.clear()
+        tdlibIds.clear()
+        webLookedUp.clear()
         pendingLock.withLock {
             pending.clear()
-            flushJob?.cancel()
-            flushJob = null
+            debounceJob?.cancel()
+            debounceJob = null
         }
     }
 

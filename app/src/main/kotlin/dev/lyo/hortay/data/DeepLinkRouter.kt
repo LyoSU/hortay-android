@@ -127,14 +127,13 @@ sealed interface DeepLink {
      *      shapes as this variant. URLs from non-typed entry points always carry
      *      [originalUrl] for diagnostic and fall-through-to-OS use.
      *
-     * Hortay has no hashtag-search UI yet — both scaffold collectors surface a
-     * snackbar describing the scope ("Пошук #foo у @channel" or "Пошук #foo") so
-     * the user understands what was attempted. When in-app search ships, dispatch
-     * here changes once and the renderer + scaffolds don't need to be touched.
+     * Both scaffolds open the cross-channel search prefilled with [tag]: signed in,
+     * Telegram's all-channels message search; in guest mode, the local search over the
+     * stored posts. [channelHandle] does not narrow either — the matching channel's
+     * posts already rank into the cross-channel results.
      *
      * [tag] always carries the leading `#` for consistency with what Telegram-Android
-     * shows to the user; the future search call site strips it before
-     * `searchPublicMessagesByTag` / `searchChatMessages`.
+     * shows to the user.
      */
     data class HashtagSearch(
         val tag: String,

@@ -38,6 +38,11 @@ class FloodGateBypassTest {
     }
 
     @Test
+    fun `internal link parsing is local and skips the flood gate`() {
+        assertTrue(TdClient.isOfflineRequest(TdApi.GetInternalLinkType("https://t.me/durov")))
+    }
+
+    @Test
     fun `server message fetch still waits on the flood gate`() {
         assertFalse(TdClient.isOfflineRequest(TdApi.GetMessage()))
     }

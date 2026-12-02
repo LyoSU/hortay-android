@@ -336,6 +336,9 @@ class WebRepository(
      * nothing else ties to the fetched channel — a page for one channel naming
      * another would otherwise write posts under that other subscription. A mismatch
      * (compared case-insensitively; handles are case-insensitive) drops the post.
+     * [TmePageParser.parse] already re-keys the page's OWN posts onto the fetched handle
+     * (an alias fetch prints the primary username in `data-post`), so only a genuinely
+     * foreign post reaches this drop.
      */
     private fun ingestPost(
         post: WebPost,
@@ -346,7 +349,8 @@ class WebRepository(
     ) {
         val channelUsername = post.id.substringBefore('/')
         if (!channelUsername.equals(expectedChannel, ignoreCase = true)) {
-            Log.w(TAG, "ingest: dropping post ${post.id} from a page of $expectedChannel")
+            // No handles in the message: a release logcat must not list the channels a guest reads.
+            Log.w(TAG, "ingest: dropping a post from another channel")
             return
         }
         // Fingerprint guard: most posts are unchanged between sweeps. Skip the

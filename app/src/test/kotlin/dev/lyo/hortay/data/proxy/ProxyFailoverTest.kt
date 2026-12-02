@@ -37,4 +37,29 @@ class ProxyFailoverTest {
     fun `first run with nothing failed picks the head of the pool`() {
         assertEquals(FailoverAction.SwitchTo(7), decideFailover(listOf(7, 8), emptySet()))
     }
+
+    @Test
+    fun `a stalled web-carrying proxy prefers the next one that still carries web traffic`() {
+        // 1 = SOCKS5 (stalled), 2 = MTProto, 3 = HTTP CONNECT.
+        val action = decideFailover(listOf(1, 2, 3), setOf(1), webCapableIds = setOf(1, 3), webExpected = true)
+        assertEquals(FailoverAction.SwitchTo(3), action)
+    }
+
+    @Test
+    fun `only non-web proxies left - switch but hold web traffic, never go direct`() {
+        val action = decideFailover(listOf(1, 2), setOf(1), webCapableIds = setOf(1), webExpected = true)
+        assertEquals(FailoverAction.SwitchTo(2, holdWebTraffic = true), action)
+    }
+
+    @Test
+    fun `without web traffic on the pool the rotation stays in plain pool order`() {
+        val action = decideFailover(listOf(1, 2, 3), setOf(1), webCapableIds = setOf(3), webExpected = false)
+        assertEquals(FailoverAction.SwitchTo(2), action)
+    }
+
+    @Test
+    fun `an exhausted pool still retries the cycle when web traffic is expected`() {
+        val action = decideFailover(listOf(1, 2), setOf(1, 2), webCapableIds = setOf(1), webExpected = true)
+        assertEquals(FailoverAction.RetryCycle, action)
+    }
 }

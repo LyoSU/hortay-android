@@ -236,6 +236,29 @@ class PostsRepositoryFollowedTest {
     }
 
     @Test
+    fun `a never-seen channel whose head the pool already holds still gets a seed id`() = runTest {
+        val h = PostsRepositoryTestHarness(this)
+        h.followedIds.value = setOf(followed)
+        h.seedChats() // the pool holds the followed channel's head, id 20
+        h.finishSync()
+        h.td.onAny("GetMessageLocally") { TdApi.Error(404, "not found") }
+        h.td.onAny("GetChatHistory") { TdApi.Messages(1, arrayOf(h.fakeChannelMessage(followed, 20L))) }
+
+        assertEquals(FollowedRefresh.NewPosts(20L), h.repo.refreshFollowedChannel(followed, sinceMessageId = 0L))
+        assertEquals(FollowedRefresh.NoChange, h.repo.refreshFollowedChannel(followed, sinceMessageId = 20L))
+    }
+
+    @Test
+    fun `a flood wait from the rehydrate is thrown, not read as an unresolved handle`() = runTest {
+        val h = PostsRepositoryTestHarness(this)
+        h.td.onNext { TdApi.Error(420, "FLOOD_WAIT_30") }
+
+        val err = runCatching { h.repo.rehydrateFollowedChannel(followed, "fchan") }.exceptionOrNull()
+
+        assertEquals(420, (err as TdClient.TdException).code)
+    }
+
+    @Test
     fun `a handle now pointing at another channel, or a joined one, is not rehydrated`() = runTest {
         val h = PostsRepositoryTestHarness(this)
         h.td.onAny("GetSupergroup") { supergroup(member = false) }

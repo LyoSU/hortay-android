@@ -1,6 +1,9 @@
 package dev.lyo.hortay.data
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineDispatcher
@@ -82,6 +85,29 @@ class ReactionEmojiIconRepository(
     private val sendLock = Mutex()
     private val epoch = AtomicInteger(0)
 
+    /**
+     * Per-emoji mirror of [icons] as Compose snapshot state, created on first ask and kept for
+     * the session (bounded by the few tens of standard reaction emoji). A reaction glyph reads
+     * `iconState(emoji).value` in composition: a resolve invalidates only the glyphs of THAT
+     * emoji, and no glyph runs a collector. Collecting [icons] per glyph did both the other
+     * way round — one collector per reaction chip, and every chip re-reading on every resolve.
+     * A whole-map snapshot state would have the second problem too (one state object), which
+     * is why each emoji has its own.
+     */
+    private val iconStates = ConcurrentHashMap<String, MutableState<ReactionEmojiIcon?>>()
+
+    /**
+     * The resolved icon of [emoji] as snapshot state (null until resolved, and after [clear]).
+     * Read-only for callers; does not trigger a lookup — that is still [request]'s job.
+     */
+    fun iconState(emoji: String): State<ReactionEmojiIcon?> = stateFor(emoji)
+
+    // computeIfAbsent, also on the writer's side: it blocks on a creation in flight for the
+    // same key, so a resolve landing while a glyph creates the state can't be lost — whichever
+    // side comes second sees the other's result.
+    private fun stateFor(emoji: String): MutableState<ReactionEmojiIcon?> =
+        iconStates.computeIfAbsent(emoji) { mutableStateOf(_icons.value[emoji]) }
+
     /** Synchronous accessor for an already-resolved icon. */
     fun get(emoji: String): ReactionEmojiIcon? = _icons.value[emoji]
 
@@ -120,6 +146,7 @@ class ReactionEmojiIconRepository(
                 missing.add(emoji)
             } else {
                 _icons.update { it.put(emoji, icon) }
+                stateFor(emoji).value = icon
             }
         }
     }
@@ -135,6 +162,8 @@ class ReactionEmojiIconRepository(
         missing.clear()
         retryAfter.clear()
         _icons.value = persistentMapOf()
+        // Reset, not removed: glyphs keep the State objects they were handed.
+        iconStates.values.forEach { it.value = null }
     }
 
     private companion object {

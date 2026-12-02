@@ -39,6 +39,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.SharingStarted
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Multi-channel orchestrator for the anonymous web pipeline. Co-ordinates:
@@ -53,8 +54,9 @@ import java.util.concurrent.ConcurrentHashMap
  *   - Single-flight refresh guarding via [Mutex] so pull-to-refresh can't
  *     overlap an ongoing tier-2 sweep.
  *   - Concurrency cap via [Semaphore] so a 200-channel sweep doesn't open
- *     200 sockets at once. The HTTP client also has a global rate-limit
- *     gate (429 / 5xx backoff) that all in-flight calls share.
+ *     200 sockets at once. The HTTP client also has a global gate (429 / 5xx /
+ *     connection-error backoff) that all in-flight calls share, and a sweep
+ *     stops early at a rate limit or a run of failures ([SweepBrake]).
  *
  * The [posts] / [channels] StateFlows are derived from [WebRepository] —
  * SQLDelight emits whenever underlying tables mutate, so callers (UI screens,
@@ -447,22 +449,33 @@ class WebFeedSource(
         _refreshState.value = RefreshState.Refreshing(targets.size)
 
         try {
+            // The sweep's own concurrency cap and brake: a channel starts only once a
+            // permit frees up, and not at all after the brake tripped ([SweepBrake]).
+            // Every async used to enter fetchOne at once and queue inside it, so with
+            // t.me unreachable all 200 channels still made their connect attempt.
+            val brake = SweepBrake()
+            val sweepPermits = Semaphore(maxConcurrentFetches)
             val outcomes = coroutineScope {
                 targets.map { username ->
                     async {
-                        val mediaStale = username in staleMediaSet
-                        fetchOne(
-                            username = username,
-                            forceNetwork = force || mediaStale,
-                            fetchedAtMs = System.currentTimeMillis(),
-                            // Only bypass the ingest fingerprint guard for channels
-                            // whose media aged past the TTL — NOT for a blanket
-                            // pull-to-refresh (force), which would erode the guard's
-                            // ~80% skip rate across every post. A plateaued post whose
-                            // media rotated between plain refreshes still self-heals
-                            // reactively via [refetchForStalePost].
-                            forceMediaRefresh = mediaStale,
-                        )
+                        sweepPermits.withPermit {
+                            // Skipped: left for the next sweep, status untouched; counts
+                            // as transient so the adaptive backoff holds its streak.
+                            if (brake.tripped) return@withPermit FetchOutcome.Transient
+                            val mediaStale = username in staleMediaSet
+                            fetchOne(
+                                username = username,
+                                forceNetwork = force || mediaStale,
+                                fetchedAtMs = System.currentTimeMillis(),
+                                // Only bypass the ingest fingerprint guard for channels
+                                // whose media aged past the TTL — NOT for a blanket
+                                // pull-to-refresh (force), which would erode the guard's
+                                // ~80% skip rate across every post. A plateaued post whose
+                                // media rotated between plain refreshes still self-heals
+                                // reactively via [refetchForStalePost].
+                                forceMediaRefresh = mediaStale,
+                            ).also { brake.record(it, rateLimited = client.isRateLimited) }
+                        }
                     }
                 }.awaitAll()
             }
@@ -593,7 +606,7 @@ class WebFeedSource(
                     viewReporter?.recordPage(result.page)
                     repository.refreshExistingPosts(username, result.page.posts, System.currentTimeMillis())
                 } else {
-                    Log.w(TAG, "older-page media refetch for $username before ${seq + 1}: $result")
+                    Log.w(TAG, "older-page media refetch: ${result.javaClass.simpleName}")
                 }
             }
         } catch (t: Throwable) {
@@ -732,7 +745,7 @@ class WebFeedSource(
             if (floor <= gap.untilSeq + 1) repository.clearGap(username)
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
-            Log.w(TAG, "gap fill failed for $username: ${t.message}")
+            Log.w(TAG, "gap fill failed: ${t.javaClass.simpleName}")
         }
     }
 
@@ -824,6 +837,10 @@ class WebFeedSource(
                 recordFailure(username, result)
                 BackgroundFetch.Gated
             }
+            is FetchResult.NetworkError -> {
+                recordFailure(username, result)
+                BackgroundFetch.Offline
+            }
             else -> {
                 recordFailure(username, result)
                 BackgroundFetch.Failed
@@ -831,8 +848,12 @@ class WebFeedSource(
         }
     }
 
-    /** Outcome of [fetchNewestInBackground]. */
-    enum class BackgroundFetch { Fresh, NoChange, Failed, Gated }
+    /**
+     * Outcome of [fetchNewestInBackground]. [Failed] is this channel's own problem (not
+     * found, private, unparseable) and the run goes on; [Offline] (a connection error,
+     * a 5xx, a cut-off page) and [Gated] end it.
+     */
+    enum class BackgroundFetch { Fresh, NoChange, Failed, Offline, Gated }
 
     private suspend fun fetchOne(
         username: String,
@@ -1040,6 +1061,33 @@ class WebFeedSource(
     }
 
     internal enum class FetchOutcome { Fresh, NoOp, Transient }
+
+    /**
+     * Ends a sweep's fan-out early: at the first fetch that leaves t.me's rate limit up
+     * (a 429 — the gate would only hold the remaining channels until it lifts, then let
+     * them all run into it again), or after [maxConsecutiveFailures] transient failures
+     * in a row (a dead network: without this every subscribed channel made its connect
+     * attempt, six at a time, on every tier-2 tick). Any other outcome resets the run.
+     * The channels not fetched wait for the next sweep. Thread-safe: the sweep's fetches
+     * record from several coroutines.
+     */
+    internal class SweepBrake(
+        private val maxConsecutiveFailures: Int = WebFeedSource.SWEEP_MAX_CONSECUTIVE_FAILURES,
+    ) {
+        private val consecutiveFailures = AtomicInteger(0)
+
+        @Volatile
+        var tripped: Boolean = false
+            private set
+
+        fun record(outcome: FetchOutcome, rateLimited: Boolean) {
+            if (outcome != FetchOutcome.Transient) {
+                consecutiveFailures.set(0)
+                return
+            }
+            if (rateLimited || consecutiveFailures.incrementAndGet() >= maxConsecutiveFailures) tripped = true
+        }
+    }
 
     /** One DB snapshot's worth of [posts] + [savedOnlyKeys]; see [composeFeed]. */
     internal data class FeedComposition(
@@ -1324,6 +1372,9 @@ class WebFeedSource(
          * starve the limiter on TCP setup.
          */
         const val DEFAULT_CONCURRENCY = 6
+
+        /** Transient failures in a row that end a sweep; see [SweepBrake]. */
+        internal const val SWEEP_MAX_CONSECUTIVE_FAILURES = 3
 
         /**
          * Shortest interval between auto-refreshes triggered by foreground-resume.

@@ -191,8 +191,17 @@ class MediaCache(
          * User-initiated reset of a slot to a target state — bypasses [reduce]'s
          * "don't slide back from Ready" guard because the cancel/retry/invalidate
          * intent is explicit and authoritative.
+         *
+         * [applied] is completed once the reducer has handled the event — same
+         * completion-only contract as [ResetIfReady.applied]. [retry] awaits it: its
+         * follow-up ensure must read the reset slot, not the pre-reset [MediaState.Paused]
+         * that ensure deliberately refuses to leave.
          */
-        data class Reset(val fileId: Int, val to: MediaState) : FileEvent
+        data class Reset(
+            val fileId: Int,
+            val to: MediaState,
+            val applied: CompletableDeferred<Unit>? = null,
+        ) : FileEvent
         /**
          * Conditional Reset: only flip the slot to [to] if it is currently in
          * [MediaState.Ready] (Coil's onError callback semantics — "the file I
@@ -242,7 +251,11 @@ class MediaCache(
         scope.launch(ioDispatcher) {
             for (event in fileEvents) when (event) {
                 is FileEvent.FromTdLib -> reduce(event.file)
-                is FileEvent.Reset -> reduceReset(event.fileId, event.to)
+                is FileEvent.Reset -> try {
+                    reduceReset(event.fileId, event.to)
+                } finally {
+                    event.applied?.complete(Unit)
+                }
                 is FileEvent.ResetIfReady -> try {
                     val slot = states[event.fileId]
                     if (slot != null && slot.value is MediaState.Ready) {
@@ -674,11 +687,13 @@ class MediaCache(
      * would cancel before `DownloadFile` went out. The download is deliberately NOT tied
      * to the card's lifetime — no [cancelDeferred] on dispose — because the user asked for
      * this file; only [cancelExplicit] stops it. A [MediaState.Failed] slot goes through
-     * [retry], whose reset makes a repeated failure a fresh transition observers can see.
+     * [retry], whose reset makes a repeated failure a fresh transition observers can see;
+     * so does a [MediaState.Paused] one — [ensure] never leaves Paused on its own.
      */
     fun requestDownload(fileId: Int, priority: DownloadPriority = DownloadPriority.Foreground) {
         scope.launch(ioDispatcher) {
-            if (states[fileId]?.value is MediaState.Failed) {
+            val current = states[fileId]?.value
+            if (current is MediaState.Failed || current is MediaState.Paused) {
                 retry(fileId, priority)
             } else {
                 ensureInternal(fileId, priority, joinInFlightLookup = false)
@@ -689,6 +704,10 @@ class MediaCache(
     /**
      * Idempotent: safe to call from each Composable that mounts.
      *  - Ready → no-op.
+     *  - Paused → no-op. The user cancelled this file; only an explicit request
+     *    ([retry], [requestDownload]) may start it again. Mount and scroll-settle call
+     *    ensure all the time, so without this a cancelled video restarted by itself as
+     *    soon as the feed stopped moving.
      *  - Downloading at ≥ requested priority → no-op.
      *  - Downloading at lower priority → reissue DownloadFile to upgrade the priority.
      *  - Failed → retry once.
@@ -730,7 +749,7 @@ class MediaCache(
         // that are already Ready or already enqueued at ≥ this priority. Skipping the
         // withContext switch in that case is a real win.
         val current = slot(fileId).value
-        if (current is MediaState.Ready) return
+        if (current is MediaState.Ready || current is MediaState.Paused) return
         val currentPriority = activePriority[fileId] ?: 0
         if (current is MediaState.Downloading && currentPriority >= priority.tdValue) return
 
@@ -738,9 +757,10 @@ class MediaCache(
     }
 
     private suspend fun ensureSlow(fileId: Int, priority: DownloadPriority, joinInFlightLookup: Boolean) {
-        // Re-read state inside the io context — another caller may have raced ahead.
+        // Re-read state inside the io context — another caller may have raced ahead
+        // (including a user cancel that parked the slot on Paused).
         val current = slot(fileId).value
-        if (current is MediaState.Ready) return
+        if (current is MediaState.Ready || current is MediaState.Paused) return
         val currentPriority = activePriority[fileId] ?: 0
         if (current is MediaState.Downloading && currentPriority >= priority.tdValue) return
 
@@ -797,8 +817,9 @@ class MediaCache(
     }
 
     /**
-     * User-initiated cancel — fires immediately (no debounce window) and forces the
-     * slot to [MediaState.Idle] so the UI can show "tap to retry". Unlike
+     * User-initiated cancel — fires immediately (no debounce window) and parks the
+     * slot on [MediaState.Paused] so the UI can show "tap to download". [ensure] leaves a
+     * Paused slot alone; only [retry] / [requestDownload] start it again. Unlike
      * [cancelDeferred], it bypasses the observer-count and foreground guards (the
      * user explicitly tapped the cancel control, so we honour the intent regardless
      * of who else might be observing).
@@ -827,7 +848,8 @@ class MediaCache(
      * Force a retry on a [MediaState.Failed] slot. Resets the slot to Idle and re-runs
      * the normal [ensure] path — same as a fresh observe, but without the caller having
      * to know the failure happened. Intended for UI "tap to retry" affordances on the
-     * failed-state placeholder.
+     * failed-state placeholder, and the only way (with [requestDownload]) out of a
+     * user-cancelled [MediaState.Paused] slot.
      */
     suspend fun retry(fileId: Int, priority: DownloadPriority = DownloadPriority.VisibleMedia) {
         // Reset through the reducer, not direct write — same race rationale as
@@ -835,7 +857,12 @@ class MediaCache(
         // same channel, so the reducer sees: Reset → fresh GetFile → Downloading,
         // in strictly the order ensure() emits.
         postCompletionResync.remove(fileId)?.cancel()
-        fileEvents.send(FileEvent.Reset(fileId, MediaState.Idle))
+        val applied = CompletableDeferred<Unit>()
+        fileEvents.send(FileEvent.Reset(fileId, MediaState.Idle, applied))
+        // Wait for the reducer to apply the reset: `send` on the UNLIMITED channel returns
+        // before it runs, and ensure() reading the still-Paused slot would return without
+        // a DownloadFile (see [ensure]).
+        applied.await()
         ensureInternal(fileId, priority, joinInFlightLookup = false)
     }
 
@@ -911,6 +938,12 @@ class MediaCache(
      * Aligned with Levin's tdlib/td#3178 *"the local file path can become invalid in
      * many ways. The app is supposed to call downloadFile before using the file"* —
      * this is the read-side equivalent of his guidance for the write side.
+     *
+     * Deliberately NOT skipped for a slot that is already [MediaState.Ready]: the GetFile
+     * reply is how an on-disk file the storage optimiser deleted gets noticed (the reducer
+     * accepts the demotion once both path and bytes are gone, and the watchdog re-downloads).
+     * Only [TdMediaImage][dev.lyo.hortay.ui.media.TdMediaImage] and audio report load
+     * errors through [invalidate]; video, Lottie and WebM renderers rely on this lookup.
      *
      * No-op for slots that no Composable has yet observed (creating one for a
      * resync-only flow would defeat [evictTerminalSlots]'s memory cap). Idempotent

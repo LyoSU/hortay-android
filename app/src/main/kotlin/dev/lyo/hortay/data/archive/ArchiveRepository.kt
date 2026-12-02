@@ -17,6 +17,7 @@ import dev.lyo.hortay.data.web.WebReaction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -531,21 +532,28 @@ class ArchiveRepository(
      * The media wipe runs under `writeMutex` too, so no capture slips between the table wipe
      * and the file wipe. Lock order is safe: [ArchivedMediaStore]'s own mutex is never held
      * while `writeMutex` is taken (copies, claims and the orphan sweep take only the former).
+     *
+     * Runs on [Dispatchers.IO] and to completion whatever the caller: the Settings "delete
+     * archive" action calls it from a ViewModel scope (main thread, cancelled when the screen
+     * goes away), and a wipe cut off between the table wipe and the media wipe left the
+     * copied files — the user's deleted posts — on disk after they asked for deletion.
      */
     suspend fun clear() {
-        val onDisk = available()
-        writeMutex.withLock {
-            db.transaction {
-                db.messageVersionQueries.clearAll()
-                db.archivedMessageQueries.clearAll()
-                db.archivedChannelQueries.clearAll()
-                db.archivedMessageQueries.dropLegacyTable()
+        withContext(NonCancellable + Dispatchers.IO) {
+            val onDisk = available()
+            writeMutex.withLock {
+                db.transaction {
+                    db.messageVersionQueries.clearAll()
+                    db.archivedMessageQueries.clearAll()
+                    db.archivedChannelQueries.clearAll()
+                    db.archivedMessageQueries.dropLegacyTable()
+                }
+                if (onDisk) runCatching { mediaStore?.clearAll() } else runCatching(wipeStorage)
             }
-            if (onDisk) runCatching { mediaStore?.clearAll() } else runCatching(wipeStorage)
+            // The decision journal describes rows that no longer exist (and, on logout, the
+            // previous account's chats) — wiped with them.
+            journal?.clear()
         }
-        // The decision journal describes rows that no longer exist (and, on logout, the
-        // previous account's chats) — wiped with them.
-        journal?.clear()
     }
 
     // --- Read API ---

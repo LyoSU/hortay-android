@@ -2,7 +2,9 @@ package dev.lyo.hortay.data.proxy
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -22,6 +24,7 @@ import java.net.ProxySelector
 import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
+import java.net.UnknownHostException
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -54,6 +57,12 @@ import javax.net.SocketFactory
  *    DIRECT routes share an IP, and one shared placeholder would let cdn1/cdn4.telesco.pe (one
  *    wildcard certificate, different servers) share a connection.
  *  - MTProto / HTTP-only / none → plain DIRECT (see [WebProxyRoute]).
+ *  - Held by an automatic proxy switch ([WebProxyRoute.Blocked], [heldProxyId]) → [dns] refuses
+ *    every name and every socket refuses to connect, so nothing — not even a DNS query — leaves
+ *    the device until the hold is released. Chosen over "don't switch" because TDLib should
+ *    still get the working MTProto proxy (the signed-in feed keeps loading); chosen over
+ *    "go direct" because that would move t.me, the CDN and the updater to the device's IP
+ *    without the reader knowing. [ProxyRepository] tells the reader when it happens.
  *
  * **Never a silent direct fallback.** With a usable proxy enabled the selector returns ONLY the
  * proxy (OkHttp tries DIRECT only for an empty list), and every socket checks at connect time
@@ -76,6 +85,8 @@ class WebProxyRouting(
     state: StateFlow<ProxyPoolUiState>,
     scope: CoroutineScope,
     private val loadTimeoutMs: Long = DEFAULT_LOAD_TIMEOUT_MS,
+    /** [ProxyRepository.webHoldProxyId]; see [ProxyPoolUiState.webRoute]. */
+    heldProxyId: StateFlow<Int?> = MutableStateFlow(null),
 ) {
     /** The route plus a generation bumped on every change; sockets remember the one they began in. */
     data class Snapshot(val route: WebProxyRoute, val generation: Int)
@@ -93,10 +104,11 @@ class WebProxyRouting(
     private val openSockets: MutableSet<RoutedSocket> = Collections.newSetFromMap(WeakHashMap())
 
     init {
-        state.value.takeIf { it.loaded }?.let { apply(it.webRoute()) }
+        state.value.takeIf { it.loaded }?.let { apply(it.webRoute(heldProxyId.value)) }
         scope.launch {
-            state.filter { it.loaded }
-                .map { it.webRoute() }
+            combine(state, heldProxyId) { pool, held -> pool to held }
+                .filter { (pool, _) -> pool.loaded }
+                .map { (pool, held) -> pool.webRoute(held) }
                 .distinctUntilChanged()
                 .collect { apply(it) }
         }
@@ -144,8 +156,9 @@ class WebProxyRouting(
         override fun select(uri: URI?): List<Proxy> = when (val route = current().route) {
             is WebProxyRoute.Http ->
                 listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved(route.host, route.port)))
-            // SOCKS5 runs inside our socket (see class KDoc), so OkHttp sees DIRECT.
-            is WebProxyRoute.Socks5, WebProxyRoute.Direct -> listOf(Proxy.NO_PROXY)
+            // SOCKS5 runs inside our socket (see class KDoc), so OkHttp sees DIRECT. Blocked: the
+            // DNS lookup that follows fails first, and the socket would refuse anyway.
+            is WebProxyRoute.Socks5, WebProxyRoute.Direct, WebProxyRoute.Blocked -> listOf(Proxy.NO_PROXY)
         }
 
         override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) = Unit
@@ -167,6 +180,7 @@ class WebProxyRouting(
         override fun lookup(hostname: String): List<InetAddress> = when (current().route) {
             is WebProxyRoute.Socks5 -> listOf(placeholderFor(hostname))
             is WebProxyRoute.Http, WebProxyRoute.Direct -> Dns.SYSTEM.lookup(hostname)
+            WebProxyRoute.Blocked -> throw UnknownHostException(BLOCKED_MESSAGE)
         }
     }
 
@@ -212,6 +226,7 @@ class WebProxyRouting(
                     super.connect(target, timeout)
                 }
                 is WebProxyRoute.Socks5 -> connectViaSocks(target, route, timeout)
+                WebProxyRoute.Blocked -> throw IOException(BLOCKED_MESSAGE)
             }
             if (snapshot.generation != born.generation) {
                 close()
@@ -250,6 +265,7 @@ class WebProxyRouting(
     internal companion object {
         private const val TAG = "WebProxyRouting"
         private const val PROXY_AUTHORIZATION = "Proxy-Authorization"
+        private const val BLOCKED_MESSAGE = "Web traffic held after an automatic proxy switch"
         const val DEFAULT_LOAD_TIMEOUT_MS = 5_000L
         private const val PLACEHOLDER_FIRST_OCTET = 240
         private val IPV4_LITERAL = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")

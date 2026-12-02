@@ -6,11 +6,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.MediaCache
 import dev.lyo.hortay.data.MediaState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 
 /**
  * Compose-side facade over [MediaCache] that bundles the four mandatory operations
@@ -92,10 +95,17 @@ fun rememberMediaBinding(
     // the effect keys so a live post turning into a tombstone mid-download tears the
     // in-flight job down via the [DisposableEffect] below.
     val passive = LocalMediaPassive.current
+    // The gate and the centre flag are read inside the effects through [snapshotFlow],
+    // never in composition: both flip on every fling start / settle, and reading them
+    // here recomposed every composed media item and restarted both effects on each flip.
+    // The effects stay keyed on stable inputs only; the flows re-run the same work at
+    // the same moments the old key-restarts did (each gate opening, each centre flip).
     val gate = LocalScrollGate.current
-    val gateOpen = gate.value
-    LaunchedEffect(fileId, isRemote, gateOpen, passive) {
-        if (gateOpen && !isRemote && !passive) fileId?.let(cache::resync)
+    LaunchedEffect(fileId, isRemote, passive, gate) {
+        if (fileId == null || isRemote || passive) return@LaunchedEffect
+        snapshotFlow { gate.value }
+            .filter { it }
+            .collect { cache.resync(fileId) }
     }
 
     // Scroll-gate-aware ensure. Re-runs on gate flips so a fling-then-settle
@@ -105,7 +115,9 @@ fun rememberMediaBinding(
     // fire mid-fling and saturate the per-DC pool with cancelled-on-dispose ghost
     // downloads; dropping `priority` masked the in-place upgrade path; dropping
     // `isRemote` made web-mode call sites still hit the cache for a no-op
-    // ensure().
+    // ensure(). The gate and the effective priority now ride the snapshot flow
+    // below instead of the effect keys; [collectLatest] keeps the old restart
+    // semantics — a gate closing or a priority change cancels the ensure in flight.
     //
     // Viewport-centre upgrade: when the host feed has marked this item as the
     // centre (via [LocalIsCenteredItem]) and the renderer requested
@@ -115,20 +127,24 @@ fun rememberMediaBinding(
     // only — Avatar/Foreground/Prefetch keep their explicit priority since each
     // has its own semantic meaning that the centre-of-viewport heuristic
     // shouldn't override (an avatar at priority 2 is "loses to media on
-    // purpose"; a fullscreen viewer at 32 is already maximum). Recomputed on
+    // purpose"; a fullscreen viewer at 32 is already maximum). Re-evaluated on
     // every [LocalIsCenteredItem.value] flip so a card sliding into / out of the
     // centre re-issues `ensure` with the new priority and TDLib promotes /
     // demotes the in-flight job in place.
-    // Short-circuit `&&`: in passive mode we never read [LocalIsCenteredItem.value],
-    // so a tombstone doesn't even subscribe to centre-flip recompositions during scroll.
-    val isCentered = !passive && LocalIsCenteredItem.current.value
-    val effectivePriority = if (isCentered && priority == DownloadPriority.VisibleMedia) {
-        DownloadPriority.VisibleCenter
-    } else {
-        priority
-    }
-    LaunchedEffect(fileId, effectivePriority, gateOpen, isRemote, passive) {
-        if (gateOpen && !isRemote && !passive) fileId?.let { cache.ensure(it, effectivePriority) }
+    // In passive mode the effect returns before reading [LocalIsCenteredItem.value],
+    // so a tombstone doesn't even subscribe to centre flips during scroll.
+    val centered = LocalIsCenteredItem.current
+    LaunchedEffect(fileId, priority, isRemote, passive, gate, centered) {
+        if (fileId == null || isRemote || passive) return@LaunchedEffect
+        snapshotFlow {
+            when {
+                !gate.value -> null
+                priority == DownloadPriority.VisibleMedia && centered.value -> DownloadPriority.VisibleCenter
+                else -> priority
+            }
+        }.collectLatest { effectivePriority ->
+            if (effectivePriority != null) cache.ensure(fileId, effectivePriority)
+        }
     }
     // `passive` keys the dispose: when a live, mid-download card flips to a tombstone the
     // old (active) effect disposes and cancels the now-doomed in-flight job. The passive

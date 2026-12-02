@@ -167,6 +167,8 @@ class TelegramLinkResolver(private val td: TdSender) {
      */
     private fun parseHashtagFromRawUrl(rawUrl: String): String? {
         val uri = runCatching { Uri.parse(rawUrl) }.getOrNull() ?: return null
+        // getQueryParameter throws UnsupportedOperationException on an opaque URI (`tg:search?…`).
+        if (uri.isOpaque) return null
         val raw = uri.getQueryParameter("query") ?: uri.getQueryParameter("q") ?: return null
         return normaliseHashtagToken(raw)
     }
@@ -181,8 +183,14 @@ class TelegramLinkResolver(private val td: TdSender) {
      * JVM without Robolectric. The Android [Uri] class is final, JNI-bound, and
      * stubbed-to-throw in pure-JVM tests — keeping the parser primitive-only is the
      * one barrier between "tested in isolation" and "needs Robolectric overhead".
+     *
+     * Opaque URIs (`mailto:x@y`, `tel:+1…`, `tg:resolve?…` without `//`) return null up
+     * front: [Uri.getQueryParameterNames] throws UnsupportedOperationException on them, which
+     * escaped [resolve] and left mailto / tel links doing nothing. None of them is a shape
+     * this parser types anyway (an opaque URI has no host).
      */
     private fun parseLocal(uri: Uri, rawUrl: String): DeepLink? {
+        if (uri.isOpaque) return null
         val scheme = uri.scheme?.lowercase()
         val host = uri.host?.lowercase()?.removePrefix("www.")
         val pathSegments = uri.pathSegments.orEmpty().filter { it.isNotBlank() }

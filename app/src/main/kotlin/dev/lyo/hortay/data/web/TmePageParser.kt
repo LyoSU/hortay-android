@@ -34,11 +34,24 @@ object TmePageParser {
      * Parse a full t.me/s/<username> HTML page. Returns null when the page is clearly not
      * a channel preview (404 page, /privatechannel redirect, login wall), and when the
      * page carries post markup but no post could be parsed (selector regression).
+     *
+     * The page is keyed on [username], the handle it was FETCHED for: [WebChannelInfo.username]
+     * and the channel part of every own post's id are the lowercased [username], whatever
+     * handle the page itself prints. A channel followed through a secondary (collectible)
+     * username serves `t.me/s/<alias>` with its primary handle in the header and in every
+     * `data-post` — keyed on that, the posts landed under a channel row nobody follows (or
+     * were dropped by the repository's foreign-post guard) and the followed channel stayed
+     * empty behind an "ok" status. A post counts as the page's own when its `data-post`
+     * handle is [username], the header's handle, or the handle most of the page's posts
+     * carry ([ownHandles]); any other handle keeps its own id, so the repository still
+     * rejects it as a foreign post.
      */
     fun parse(html: String, username: String): WebChannelPage? {
         val doc = Jsoup.parse(html)
-        val channel = parseChannelInfo(doc, username) ?: return null
-        val posts = parsePosts(doc)
+        val fetched = username.lowercase()
+        val channel = parseChannelInfo(doc, fetched) ?: return null
+        val own = ownHandles(doc, fetched)
+        val posts = parsePosts(doc, own, fetched)
         // Silent-degradation guard: the page clearly carries post markup (message
         // wrappers, or any element with a `data-post` id) yet not a single post
         // survived parsing. That is a selector regression on Telegram's side, not
@@ -52,13 +65,19 @@ object TmePageParser {
         if (posts.isEmpty() && expectsPosts) return null
         // Cursor is the seq id of the OLDEST post; caller paginates with `?before=<seq>`.
         val olderCursor = posts.minByOrNull { it.seq }?.seq?.toString()
-        val viewTokens = parseViewTokens(doc)
+        val viewTokens = parseViewTokens(doc, own, fetched)
         return WebChannelPage(
             channel = channel,
             posts = posts.toPersistentList(),
             olderCursor = olderCursor,
+            // Own posts only: a foreign id's seq would stretch the range the repository
+            // prunes "deleted" posts from.
             listedSeqs = doc.select(".tgme_widget_message[data-post]:not(.service_message)")
-                .mapNotNull { it.attr("data-post").substringAfterLast('/').toLongOrNull() }
+                .mapNotNull { msg ->
+                    val dataPost = msg.attr("data-post")
+                    if (dataPost.substringBeforeLast('/').lowercase() !in own) null
+                    else dataPost.substringAfterLast('/').toLongOrNull()
+                }
                 .toPersistentList(),
             channelId = viewTokens.values.firstNotNullOfOrNull(::channelIdFromViewToken),
             viewTokens = viewTokens.toPersistentMap(),
@@ -72,16 +91,48 @@ object TmePageParser {
      * [parsePosts]; a token that isn't plain base64 is dropped, since it ends up joined by
      * `;` into a form field.
      */
-    private fun parseViewTokens(doc: Document): Map<String, String> =
+    private fun parseViewTokens(doc: Document, own: Set<String>, fetched: String): Map<String, String> =
         doc.select(".tgme_widget_message[data-post][data-view]:not(.service_message)")
             .mapNotNull { msg ->
                 val dataPost = msg.attr("data-post")
                 val seq = dataPost.substringAfterLast('/').toLongOrNull()
                 val token = msg.attr("data-view").trim()
                 if (seq == null || !VIEW_TOKEN_REGEX.matches(token)) null
-                else "${dataPost.substringBeforeLast('/').lowercase()}/$seq" to token
+                else postKey(dataPost.substringBeforeLast('/'), seq, own, fetched) to token
             }
             .toMap()
+
+    /**
+     * Handles (lowercased) under which a post on this page is the fetched channel's own:
+     * [fetched] itself, the handle in the page header, and the `data-post` handle carried
+     * by more than half of the page's posts. The last two are what an alias fetch prints
+     * (the channel's primary username); a minority handle — another channel's post
+     * embedded in the page — is never in the set.
+     */
+    private fun ownHandles(doc: Document, fetched: String): Set<String> {
+        val handles = doc.select(".tgme_widget_message[data-post]:not(.service_message)")
+            .mapNotNull { msg ->
+                msg.attr("data-post").takeIf { '/' in it }?.substringBeforeLast('/')?.lowercase()?.ifBlank { null }
+            }
+        val majority = handles.groupingBy { it }.eachCount()
+            .entries.firstOrNull { it.value * 2 > handles.size }?.key
+        return setOfNotNull(fetched, headerHandle(doc), majority)
+    }
+
+    /** `@handle` from the channel header, lowercased, or null when the page shows none. */
+    private fun headerHandle(doc: Document): String? =
+        doc.selectFirst(".tgme_channel_info_header_username a")
+            ?.text()
+            ?.trim()
+            ?.removePrefix("@")
+            ?.ifBlank { null }
+            ?.lowercase()
+
+    /** [WebPost.id] for a `data-post` of [handle]/[seq]: the fetched handle for the page's own posts. */
+    private fun postKey(handle: String, seq: Long, own: Set<String>, fetched: String): String {
+        val lower = handle.lowercase()
+        return "${if (lower in own) fetched else lower}/$seq"
+    }
 
     /**
      * The channel's real id, read from a `data-view` token: unpadded base64 of a JSON
@@ -101,7 +152,7 @@ object TmePageParser {
         c?.takeIf { it < 0 && it != Long.MIN_VALUE }?.let { -it }
     }.getOrNull()
 
-    private fun parseChannelInfo(doc: Document, fallbackUsername: String): WebChannelInfo? {
+    private fun parseChannelInfo(doc: Document, fetched: String): WebChannelInfo? {
         // Real markup: `<div class="tgme_channel_info_header_title"><span dir="auto">…</span></div>`
         val titleSpan = doc.selectFirst(".tgme_channel_info_header_title span")
             ?: doc.selectFirst(".tgme_channel_info_header_title")
@@ -112,19 +163,7 @@ object TmePageParser {
         // (sticky status, no posts visible). Fall back to the URL handle which is
         // always present on a valid /s/ page; it reads as "@username" in the UI
         // until the next sweep picks up the real title.
-        val title = titleSpan.text().trim().ifEmpty { "@$fallbackUsername" }
-
-        // Lowercased: the page renders the handle in the channel's own casing
-        // ("@Durov"), but `channel.username` is a case-sensitive PK keyed on the
-        // lowercased subscription — a mixed-case header would upsert a second row
-        // for the same channel (and its posts would hang off the wrong one).
-        val username = (
-            doc.selectFirst(".tgme_channel_info_header_username a")
-                ?.text()
-                ?.removePrefix("@")
-                ?.ifBlank { null }
-                ?: fallbackUsername
-            ).lowercase()
+        val title = titleSpan.text().trim().ifEmpty { "@$fetched" }
 
         val description = doc.selectFirst(".tgme_channel_info_description")?.text().orEmpty()
 
@@ -150,8 +189,13 @@ object TmePageParser {
         // any `.verified-icon` descendant.
         val isVerified = doc.selectFirst(".tgme_channel_info_header .verified-icon") != null
 
+        // `username` is the handle the page was fetched for, lowercased by [parse] — not
+        // the header's. `channel.username` is a case-sensitive PK keyed on the lowercased
+        // subscription: a display-cased header ("@Durov") would upsert a second row for the
+        // same channel, and an alias fetch's header (the primary username) a row nobody
+        // follows — its posts hanging off the wrong one either way.
         return WebChannelInfo(
-            username = username,
+            username = fetched,
             title = title,
             description = description,
             avatarUrl = avatarUrl,
@@ -167,25 +211,25 @@ object TmePageParser {
         ".tgme_widget_message_wrap:not(:has(.tgme_widget_message_centered))"
     )
 
-    private fun parsePosts(doc: Document): List<WebPost> {
+    private fun parsePosts(doc: Document, own: Set<String>, fetched: String): List<WebPost> {
         val wrappers = findPostWrappers(doc)
         if (wrappers.isEmpty()) return emptyList()
         return wrappers.mapNotNull { wrapper ->
-            runCatching { parseSinglePost(wrapper) }.getOrNull()
+            runCatching { parseSinglePost(wrapper, own, fetched) }.getOrNull()
         }
     }
 
-    private fun parseSinglePost(wrapper: Element): WebPost? {
+    private fun parseSinglePost(wrapper: Element, own: Set<String>, fetched: String): WebPost? {
         val msg = wrapper.selectFirst(".tgme_widget_message[data-post]") ?: return null
         // "X pinned «…»" and the like: channel bookkeeping, not a post. The feed has no
         // service-row rendering in guest mode, so it would show as a bare, textless card.
         if (msg.hasClass("service_message")) return null
         val dataPost = msg.attr("data-post").ifBlank { return null }
         val seq = dataPost.substringAfterLast('/').toLongOrNull() ?: return null
-        // `data-post` carries the channel's display casing ("Durov/123"); the id's
-        // channel part doubles as the post → channel FK, so normalise it like the
-        // channel username above.
-        val postId = "${dataPost.substringBeforeLast('/').lowercase()}/$seq"
+        // `data-post` carries the channel's display casing ("Durov/123") — and, on an
+        // alias fetch, its primary handle. The id's channel part doubles as the
+        // post → channel FK, so the page's own posts take the fetched handle (see [parse]).
+        val postId = postKey(dataPost.substringBeforeLast('/'), seq, own, fetched)
 
         val publishedAt = msg.selectFirst(".tgme_widget_message_date time")
             ?.attr("datetime")
