@@ -4,6 +4,86 @@
 
 ## [Unreleased]
 
+### Added
+- Long comment threads load earlier comments as you scroll up, instead of stopping at the newest 200.
+- A comment's long-press menu can select part of its text, translate the comment and report it, and the post above a thread can be translated and reported too.
+- Channels can be marked as read one at a time — from a long-press on their row in the Channels tab or from the channel's info card.
+- Settings has a “Connection & proxy” row on its main page, so the proxy screen no longer hides under Privacy.
+- When the post archive is on, the Saved tab has a button that opens it.
+- Tapping the Saved, Channels or Profile tab again scrolls it back to the top, as the Feed tab does.
+
+### Changed
+- Leaving a channel asks for confirmation first, and warns when the channel is private and can only be rejoined with a new invite.
+- Removing a post from the archive can be undone for a few seconds before it is deleted.
+- Removing a proxy and clearing the media cache ask for confirmation first.
+- Tapping a hashtag opens search across your channels with that hashtag filled in, instead of a “not available yet” message.
+- Tapping a search result in guest mode opens the post with its comments in the app instead of leaving for Telegram.
+- Hiding a channel from its info card offers the same choices as the post menu, and a channel hidden for a while shows when it comes back, such as “Hidden until 18:40”.
+- The “every channel is hidden” empty feed opens the Channels tab on its hidden channels.
+- The channel card's mute button says it mutes the channel's notifications in your Telegram apps.
+- Closing the offer to move guest-mode channels to your account with a swipe or Back brings it back on the next launch — only “Not now” dismisses it for good — and the list shows channel names.
+- When a proxy stops working and the only one left carries just Telegram, the app's other connections pause with a notice instead of quietly going out without a proxy, and the proxy page says how to resume them.
+- Messages at the bottom of the screen wrap to a second line instead of cutting off, the action button moves under a long message, and warnings show a yellow triangle so they no longer look like errors.
+- Counters, reaction chips, poll bars, the unread marker, comments and the audio progress bar settle smoothly instead of bouncing.
+- The reading text size setting also enlarges poll questions and options, link previews, file rows, tables, reply quotes and fact-check notes, so a post's text grows together.
+- Deleted posts kept by the archive are shown in grey at full text contrast instead of faded out.
+- The “FAKE” warning is yellow and “SCAM” red in every colour theme, a quiz's right answer shows in green, and your own reaction has the same colour under the post and in the reaction picker.
+- Labels over photos and videos share one darker backdrop that stays readable on bright pictures.
+- The floating unread and new-posts counts show the real number in short form, like “1.2K”, instead of stopping at “99+”.
+- The loading placeholder for the feed matches the shape of a real post, so the feed no longer shifts when posts appear.
+- Wording across the app is clearer and more consistent: joining a channel uses one word everywhere, the online-status setting has one name, the post archive is no longer labelled like Telegram's archived chats, and error messages say what went wrong in plain words.
+- Guest mode no longer writes the names of the channels you read, or invite links that fail to open, to the system log.
+
+### Fixed
+- Saved keeps every post you bookmarked after the app restarts, including posts from channels you hid or left.
+- Reopening the app no longer flashes the sign-in welcome screen before your feed.
+- An empty feed says why it is empty — every channel hidden, the word filter, an empty tab, archived channels, or posts that failed to load — and offers the matching next step, and pull to refresh works on an empty or still-loading feed.
+- Going back from a search result returns you to the search with your query and results, instead of the feed.
+- With the post archive on, edits and deletions in private chats and groups are no longer saved — only channel posts and comments are.
+- Android 12 and newer no longer copy the app's data to a new phone during a device-to-device transfer.
+- Add channel no longer sends whatever word is on your clipboard to Telegram — only a copied channel link or @username is looked up automatically.
+- While signed in, the app no longer fetches custom emoji from t.me that only guest mode needs.
+- Searching inside a channel, or catching up on many albums after a lost connection, no longer triggers a Telegram rate limit.
+- Signing out and tapping a Telegram link no longer wait for a Telegram rate limit to run out, and importing a channel list stops when the account is rate-limited.
+- After jumping to a pinned post or a reply in a channel, the posts between it and the newest ones load as you scroll to them instead of being skipped.
+- A channel opened offline or during a Telegram rate limit shows the posts already on the device right away instead of a long loading placeholder.
+- Posts that reply to older messages no longer hold up the feed after a restart when you are offline or rate-limited.
+- A photo or video download you cancelled no longer starts again by itself when the feed stops scrolling.
+- In channels that forbid saving content, photos, videos, tables, formulas and code inside posts can no longer be saved, shared or copied.
+- Email and phone-number links in posts open again.
+- The in-app updater refuses an update whose signature it can't check, downloads only from this app's own releases, and stops a cancelled download right away.
+- Background audio keeps its notification and lock-screen controls when you play again after it stopped while headphones or Bluetooth were connected.
+- Custom emoji no longer occasionally stay blank while a post scrolls into view, and ones seen in guest mode switch to the full Telegram version after you sign in.
+- Opening comments right after scrolling past the post no longer shows “Couldn't load comments” when nothing failed, and a long thread's header shows the post's full comment count.
+- A public channel followed in guest mode through one of its extra usernames shows its posts instead of staying empty.
+- Following a channel already shown in the app marks its next new posts as unread instead of read.
+- An album that arrives in pieces no longer occasionally goes missing from the feed.
+- Deleting the post archive always finishes, even if you leave the screen right away, and in guest mode its retention period and record limit now apply.
+- Setting the device clock back no longer freezes guest-mode refreshes for hours.
+- An invite link to a group you're already in offers to open it in Telegram instead of showing an empty channel screen.
+- Closing the post search with the system Back gesture no longer stops it from opening again.
+- In landscape, the feed and channel headers, posts and buttons no longer slide under the navigation bar or the camera cutout.
+- In Arabic and Persian, the accent bar of quotes and link previews sits on the edge where the text starts.
+- Long poll answers are no longer cut off at large text sizes, and “Show more”, the translation line and “Forwarded from” are easier to tap.
+- The selected tab's label, green bot buttons, paid-reaction counts and the Premium star in the light theme are easier to read.
+- View counts just under a million show “1M” instead of “1000K”.
+- The keyboard's Done key sends your phone number, code or password.
+- The connection status pill no longer flashes for sub-second reconnects.
+- Comments no longer flash and announce as buttons when tapped.
+- Screen readers announce “4 comments”, “Forwarded 3 times” and “N views” instead of bare numbers, tell the two halves of the floating button apart, name custom-emoji reactions, read Settings section titles as headings, and announce sign-in errors, connection status and unread channels.
+- After signing out, the next account sees the explanation of how reports work on its first report.
+
+### Performance
+- The app opens faster: Telegram's engine loads in the background instead of holding up the first screen, and rarely used parts start only when first needed.
+- Scrolling the feed and channels is smoother: view and reaction updates no longer rebuild whole posts, reaction chips and text with links take less work to draw, and feed filtering runs off the main thread.
+- Animated stickers and custom emoji redraw only as often as their own frames change, which saves battery on high-refresh-rate screens.
+- GIFs and short videos start playing only once they are on screen, and the first video in the feed starts without a stutter.
+- The app frees memory held by stickers and emoji when it goes to the background.
+- With no connection, guest mode stops checking channels after a few failed tries, and its background check does nothing while the app's notifications are turned off.
+
+### Build
+- The startup profile generator also profiles scrolling the feed and opening a channel, a post and the media viewer, with new cold-start and feed-scroll benchmarks to compare against.
+
 ## [0.15.3] — 2026-11-30
 
 ### Build
