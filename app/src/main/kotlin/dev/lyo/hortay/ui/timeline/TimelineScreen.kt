@@ -1449,9 +1449,13 @@ fun TimelineScreen(
                             }
                             // Layer-2 album repair: if the focused card is a degraded album (one
                             // member, mediaAlbumId set — the cold-start residual the local index
-                            // couldn't fill), request a throttled networked rebuild. No-op for
-                            // healthy/non-album posts.
-                            if (focusedPost.mediaAlbumId != 0L && focusedPost.albumMessageIds.size <= 1) {
+                            // couldn't fill) or one the repository flags as possibly partial (it
+                            // entered through a lead and couldn't be proven complete), request a
+                            // throttled networked rebuild. No-op for healthy/non-album posts.
+                            if (focusedPost.mediaAlbumId != 0L &&
+                                (focusedPost.albumMessageIds.size <= 1 ||
+                                    tdlibRepo.albumMayBeIncomplete(focusChat, focusedPost.mediaAlbumId))
+                            ) {
                                 tdlibRepo.requestAlbumRepair(focusChat, focusedPost.id, focusedPost.mediaAlbumId)
                             }
                         }

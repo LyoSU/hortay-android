@@ -58,6 +58,7 @@
 - A public channel followed in guest mode through one of its extra usernames shows its posts instead of staying empty.
 - Following a channel already shown in the app marks its next new posts as unread instead of read.
 - An album that arrives in pieces no longer occasionally goes missing from the feed.
+- Albums in the feed that loaded only some of their photos after a restart fill in when you scroll to them.
 - Deleting the post archive always finishes, even if you leave the screen right away, and in guest mode its retention period and record limit now apply.
 - Setting the device clock back no longer freezes guest-mode refreshes for hours.
 - An invite link to a group you're already in offers to open it in Telegram instead of showing an empty channel screen.

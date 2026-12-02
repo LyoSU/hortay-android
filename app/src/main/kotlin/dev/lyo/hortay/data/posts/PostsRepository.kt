@@ -336,16 +336,19 @@ class PostsRepository(
     //   1. `albumBuffers` + `albumDebounce` (this pair) — silence-based debounce
     //      on the live `UpdateNewMessage` burst. Members arriving within
     //      [ALBUM_DEBOUNCE_MS] of each other flush as one group. Cheap; first line.
-    //   2. [AlbumCoalescer.coalesce] — surround `GetChatHistory` fetch invoked from
-    //      every refresh / pagination / deep-load / snapshot-restore path that
-    //      maps raw messages, so an under-sized album group at the response
-    //      boundary (cold-start lastMessage harvest, window edge on
-    //      `loadOlderLocked`) reaches the mapper whole. Second line — costs an
-    //      RPC per under-sized group, bounded by distinct album ids in the batch.
+    //   2. [AlbumCoalescer] — sibling recovery on every path that maps raw messages.
+    //      OFFLINE (id-stride `GetMessageLocally`) on feed ingest, restores, the
+    //      followed refresh and search; the networked surround `GetChatHistory` only on
+    //      the user-driven one-chat paths (channel open, paging, deep load) and, BUDGETED
+    //      ([SEARCH_ALBUM_NETWORK_BUDGET], [ALBUM_COMPLETION_WINDOW_CEILING]), for the top
+    //      in-channel search hits. A networked coalesce on ingest / search sent one
+    //      GetChatHistory per album — catch-up bursts and photo-channel queries earned an
+    //      account-wide FLOOD_WAIT.
     //   3. [requestAlbumRepair] — Layer-2 visibility repair: a throttled,
-    //      network-backed re-fetch of the residual degraded album when its card
-    //      becomes visible, for the rare case the local index in layer 2 still
-    //      came up short. The persisted snapshot is NO LONGER a membership
+    //      network-backed re-fetch of an album card when it becomes focused, for a
+    //      single-member card or one [albumMayBeIncomplete] flags (fewer than 10 members
+    //      and not proven complete when it entered the pool through a lead — see
+    //      [albumVerdicts]). The persisted snapshot is NO LONGER a membership
     //      source — it is a cold-paint fallback only ([mergeSnapshotIntoFeed]);
     //      [preserveDegradedAlbumSiblings] merely keeps a background save from
     //      shrinking that fallback below last-known-good.
@@ -354,8 +357,20 @@ class PostsRepository(
     // → 2 photos → ..." flicker (layer 1), partial album on PTR or deep-load
     // (layer 2), "5-photo album restore on relaunch" / "Snapshot preserves saved
     // album siblings" / "Editing an album caption no longer collapses" (layer 3).
-    private val albumBuffers = ConcurrentHashMap<Pair<Long, Long>, MutableList<TdApi.Message>>()
+    private val albumBuffers = ConcurrentHashMap<Pair<Long, Long>, AlbumBuffer>()
     private val albumDebounce = ConcurrentHashMap<Pair<Long, Long>, Job>()
+
+    /**
+     * Members of one album collected by the live debounce. [fromNewMessage] is set once any
+     * member arrived as `UpdateNewMessage` (TDLib delivers every new channel message that
+     * way, catch-up included, all members within milliseconds); a buffer fed only by
+     * `UpdateChatLastMessage` echoes is a lead — a last message that changed without a new
+     * message (the newest post deleted, a gap TDLib skipped) — and is judged like one.
+     */
+    private class AlbumBuffer {
+        val members = mutableListOf<TdApi.Message>()
+        var fromNewMessage = false
+    }
 
     // Layer-2 album repair queue. Single-consumer Channel reducer (same idiom as
     // MediaCache.fileEvents): one repair dispatched per ALBUM_REPAIR_THROTTLE_MS, so a
@@ -364,6 +379,41 @@ class PostsRepository(
     // [AlbumRepairRequest] lives at file scope (below the class) per convention.
     private val albumRepairRequests = Channel<AlbumRepairRequest>(Channel.UNLIMITED)
     private val albumRepairQueued = ConcurrentHashMap.newKeySet<Pair<Long, Long>>()
+
+    /**
+     * Session verdicts on album completeness, keyed (chatId, mediaAlbumId); drives the
+     * widened Layer-2 trigger ([albumMayBeIncomplete]). Absent = no opinion (a live burst,
+     * a channel page loaded over the network, a card that never needed one), which keeps
+     * the original single-member trigger only.
+     *
+     * Written when an album enters the pool through a LEAD — the cold-start `lastMessage`,
+     * an echo-only `UpdateChatLastMessage`, snapshot restore, the followed restore / refresh,
+     * the backfill — from the offline [AlbumCoalescer.coalesceWithProof] verdict, and by the
+     * repair. [AlbumVerdict.Verified] is final for the session (a later lead never
+     * re-flags it), so a verified album is not re-fetched on every focus.
+     *
+     * Live `UpdateNewMessage` bursts are deliberately NOT judged: the newest album of a
+     * channel can never have a known upper neighbour, so every fresh album would read as
+     * possibly partial and cost a GetChatHistory when looked at; TDLib delivers all members
+     * of a new album in one burst, and a burst split by the debounce folds in its second
+     * flush.
+     *
+     * Bounded LRU ([ALBUM_VERDICTS_MAX], access order): an evicted flag only drops the
+     * widened trigger for that album. Guarded by its own monitor; never read inside a
+     * `_posts.update` lambda. Wiped in [clear].
+     */
+    private val albumVerdicts = object : LinkedHashMap<Pair<Long, Long>, AlbumVerdict>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Long, Long>, AlbumVerdict>?): Boolean =
+            size > ALBUM_VERDICTS_MAX
+    }
+
+    /**
+     * Newest message id known per chat: set from `UpdateNewChat` / `UpdateChatLastMessage`
+     * (the chat's current last message), raised by every `UpdateNewMessage`. An album whose
+     * newest member is this id has nothing above it, which lets [AlbumCoalescer] prove a
+     * channel's newest album complete without the server. Session state: wiped in [clear].
+     */
+    private val newestMessageIds = ConcurrentHashMap<Long, Long>()
 
     // Single-flight + cooldown for deep channel-history loads. Re-entering the same
     // channel filter within DEEP_LOAD_COOLDOWN_MS reuses the previous load (no second
@@ -376,8 +426,8 @@ class PostsRepository(
     private val deepLoadJobs = ConcurrentHashMap<Long, Deferred<Result<Boolean>>>()
     private val deepLoadCooldownUntilMs = ConcurrentHashMap<Long, Long>()
 
-    /** Album sibling recovery — see [AlbumCoalescer]. */
-    private val albums = AlbumCoalescer(td)
+    /** Album sibling recovery — see [AlbumCoalescer]. Budgeted completion reads [historyWindow]. */
+    private val albums = AlbumCoalescer(td, historyWindow)
 
     /** `UpdateMessageInteractionInfo` coalescing window — see [InteractionInfoBuffer]. */
     private val interactionInfo = InteractionInfoBuffer()
@@ -1007,7 +1057,7 @@ class PostsRepository(
         if (sessionEpoch.get() != epoch) return
         val messages = fetchSnapshotMessages(snapshot)
         if (messages.isEmpty()) return
-        val mapped = mapSnapshotMessages(messages).withoutRecentlyDeleted()
+        val mapped = mapSnapshotMessages(messages, epoch).withoutRecentlyDeleted()
         if (mapped.isEmpty()) return
         // A logout landed while the GetMessageLocally batch / mapper was suspended. No
         // suspend point between this check and the write below, so the two agree (same
@@ -1050,6 +1100,7 @@ class PostsRepository(
 
     private suspend fun mapSnapshotMessages(
         messages: List<TdApi.Message>,
+        epoch: Long,
     ): List<TimelinePost> {
         // Group by chat so each channel is mapped against a single Chat
         // object — saves one GetChat per message in the cold-cache case.
@@ -1060,8 +1111,14 @@ class PostsRepository(
             // Snapshot restore is a cold-start path and already has every member
             // id (fetched via local GetMessage upstream), so coalesce stays
             // offline — no networked GetChatHistory while the feed bootstraps. Reply previews
-            // likewise read their target locally (see [MessageMapper.toChannelPost]).
-            else albums.coalesce(chatId, msgs, onlyLocal = true).map { mapper.toChannelPost(it, chat, networkReplies = false) }
+            // likewise read their target locally (see [MessageMapper.toChannelPost]). A
+            // restored album is a lead: its verdict flags it for the Layer-2 repair when the
+            // local store can't prove it complete ([albumVerdicts]).
+            else {
+                val proof = albums.coalesceWithProof(chatId, msgs, newestKnownId = newestKnownId(chatId))
+                if (sessionEpoch.get() == epoch) recordAlbumVerdicts(chatId, proof)
+                proof.messages.map { mapper.toChannelPost(it, chat, networkReplies = false) }
+            }
         }
     }
 
@@ -1853,10 +1910,13 @@ class PostsRepository(
     /**
      * Full-text search inside a single channel. Returns mapped posts ordered newest-first,
      * which is how `SearchChatMessages` itself returns them — TDLib already paginates with
-     * the offset/limit we pass, so this method is a single round-trip.
+     * the offset/limit we pass, so the search itself is a single round-trip.
      *
      * Coalesces fragments from the same media album from TDLib's local store, so a hit on a
-     * caption-bearing photo doesn't appear without its sibling photos when they are cached.
+     * caption-bearing photo doesn't appear without its sibling photos when they are cached;
+     * the top [SEARCH_ALBUM_NETWORK_BUDGET] album hits still not provably complete are
+     * completed over the network, within [ALBUM_COMPLETION_WINDOW_CEILING]. A search hit is
+     * not in the feed pool, so no Layer-2 repair would ever complete it later.
      */
     suspend fun searchInChannel(chatId: Long, query: String, limit: Int = 50): List<TimelinePost> {
         if (query.isBlank()) return emptyList()
@@ -1889,12 +1949,24 @@ class PostsRepository(
             .getOrNull() ?: return emptyList()
 
         val raw = result.messages.orEmpty().toList()
-        // Albums complete from the local DB only, as in [searchAllChannels]. The networked
-        // coalesce sent one GetChatHistory per album fragment in the hits — 30-50 per
-        // keystroke on a photo channel, past the server's 30-per-30 s history budget, so
-        // typing a query earned an account-wide FLOOD_WAIT. A hit that stays degraded is
-        // completed by the Layer-2 focus repair like any other card.
-        val coalesced = albums.coalesce(chatId, raw, onlyLocal = true)
+        // Albums complete from the local DB first; then only the first
+        // [SEARCH_ALBUM_NETWORK_BUDGET] hits (newest first — the ones on screen) whose album
+        // is still not provably complete get the surround GetChatHistory, each skipped once
+        // the shared history window reaches [ALBUM_COMPLETION_WINDOW_CEILING]. The
+        // unbudgeted networked coalesce sent one GetChatHistory per album fragment in the
+        // hits — 30-50 per keystroke on a photo channel, past the server's 30-per-30 s
+        // history budget, so typing a query earned an account-wide FLOOD_WAIT; offline-only
+        // left a hit showing one photo of its album with nothing to complete it, since
+        // results live outside the feed pool the Layer-2 repair rewrites. A query now costs
+        // at most the budget, and the window ceiling bounds a fast typist's run of queries.
+        // The caller (ChannelViewModel's flatMapLatest) cancels a superseded query, which
+        // cancels its fetches still waiting for a permit.
+        val coalesced = albums.coalesceWithProof(
+            chatId,
+            raw,
+            maxNetworked = SEARCH_ALBUM_NETWORK_BUDGET,
+            newestKnownId = newestKnownId(chatId),
+        ).messages
         val mapped = coalesced.map { mapper.toChannelPost(it, chat) }
         return PostFilterStrategy.apply(mapped)
     }
@@ -2173,8 +2245,9 @@ class PostsRepository(
      * Exactly ONE networked `GetChatHistory` (from the top, [limit] messages). Never a
      * multi-page walk: TDLib may serve a short page, but the refresher re-checks on its own
      * schedule and a walk would multiply the call count the shared window budgets for.
-     * Albums are coalesced OFFLINE only ([AlbumCoalescer.coalesce] with `onlyLocal = true`);
-     * a degraded album is completed by the Layer-2 focus repair when the user reads it.
+     * Albums are coalesced OFFLINE only ([AlbumCoalescer.coalesceWithProof], no network
+     * budget); one the local store can't prove complete is flagged ([albumVerdicts]) and
+     * completed by the Layer-2 focus repair when the user reads it.
      *
      * No deletion inference: a message missing from the page (an id gap) is NOT treated as
      * deleted — TDLib pages can under-return, and live deletes for a closed chat simply don't
@@ -2203,12 +2276,16 @@ class PostsRepository(
         }
         val page = result.getOrNull()?.messages.orEmpty().toList()
         if (page.isEmpty()) return FollowedRefresh.NoChange
-        val raw = albums.coalesce(chatId, page, onlyLocal = true)
+        // The page's newest message is the chat's newest: a followed chat gets no
+        // UpdateChatLastMessage, so this is where its newest id becomes known.
+        newestMessageIds.merge(chatId, page.maxOf { it.id }) { a, b -> maxOf(a, b) }
+        val proof = albums.coalesceWithProof(chatId, page, newestKnownId = newestKnownId(chatId))
         // Background refresh: reply previews stay offline like the album coalesce.
-        val mapped = raw.map { mapper.toChannelPost(it, chat, networkReplies = false) }
+        val mapped = proof.messages.map { mapper.toChannelPost(it, chat, networkReplies = false) }
         // Session-epoch guard, exactly like [loadChannelHistoryLocked]: a logout during the
         // fetch / mapping must not re-inject the previous account's posts.
         if (sessionEpoch.get() != epoch) return FollowedRefresh.Failed
+        recordAlbumVerdicts(chatId, proof)
         val fresh = mapped.withoutRecentlyDeleted()
         val pageNewest = page.maxOf { it.id }
         var knownNewest = sinceMessageId
@@ -2310,8 +2387,9 @@ class PostsRepository(
             if (!chat.isChannel()) continue
             val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, messageId)) }
                 .getOrNull() ?: continue
-            val raw = albums.coalesce(chatId, listOf(message), onlyLocal = true)
-            raw.mapTo(restored) { mapper.toChannelPost(it, chat, networkReplies = false) }
+            val proof = albums.coalesceWithProof(chatId, listOf(message), newestKnownId = newestKnownId(chatId))
+            if (sessionEpoch.get() == epoch) recordAlbumVerdicts(chatId, proof)
+            proof.messages.mapTo(restored) { mapper.toChannelPost(it, chat, networkReplies = false) }
         }
         if (restored.isEmpty() || sessionEpoch.get() != epoch) return
         val fresh = restored.withoutRecentlyDeleted().toPersistentList()
@@ -2395,7 +2473,7 @@ class PostsRepository(
     private fun onUpdate(update: TdApi.Update) {
         when (update) {
             // Live feed: any new channel post arrives via UpdateNewMessage and is folded in.
-            is TdApi.UpdateNewMessage -> handleNewMessage(update.message)
+            is TdApi.UpdateNewMessage -> handleNewMessage(update.message, fromNewMessage = true)
             // Server-side counter sync: views, reactions, comment counts.
             is TdApi.UpdateMessageInteractionInfo -> handleInteractionInfo(update)
             // Edits surface as a new editDate; we just stamp it onto the post.
@@ -2508,7 +2586,10 @@ class PostsRepository(
         recordMainOrder(update.chatId, update.positions)
         update.positions?.forEach { applyListPosition(update.chatId, it) }
         recordLastMessageDate(update.chatId, update.lastMessage)
-        val msg = update.lastMessage ?: return
+        // The chat's current last message, deletions included — so set, not raise.
+        val last = update.lastMessage
+        if (last != null) newestMessageIds[update.chatId] = last.id else newestMessageIds.remove(update.chatId)
+        val msg = last ?: return
         if (!registry.isKnownChat(update.chatId)) {
             pendingLastMessages[update.chatId] = msg
             return
@@ -2537,7 +2618,7 @@ class PostsRepository(
         // repository handles — the same reason [handleNewChat] queues its lead.
         // The queue is FIFO and shared with [handleNewChat], so lastMessages are
         // still ingested in the order TDLib emitted them.
-        if (_initialSyncDone.value) handleNewMessage(msg)
+        if (_initialSyncDone.value) handleNewMessage(msg, fromNewMessage = false)
         else newChatIngests.trySend(NewChatIngest(sessionEpoch.get(), update.chatId, msg))
     }
 
@@ -2572,6 +2653,8 @@ class PostsRepository(
         recordMainOrder(chat.id, chat.positions)
         recordLastMessageDate(chat.id, chat.lastMessage)
         val msg = pendingLastMessages.remove(chat.id) ?: chat.lastMessage
+        // Raise only: a live UpdateNewMessage may already have recorded a newer id.
+        if (msg != null) newestMessageIds.merge(chat.id, msg.id) { a, b -> maxOf(a, b) }
         if (msg != null && chat.isChannel()) {
             newChatIngests.trySend(NewChatIngest(sessionEpoch.get(), chat.id, msg))
         }
@@ -2645,12 +2728,18 @@ class PostsRepository(
         }
     }
 
-    private fun handleNewMessage(message: TdApi.Message) {
+    /**
+     * Live arrival of [message]. [fromNewMessage] is true for `UpdateNewMessage` and false
+     * for an `UpdateChatLastMessage` echo or a content-edit re-read — it decides whether a
+     * flushed album is a live burst or a lead (see [AlbumBuffer], [albumVerdicts]).
+     */
+    private fun handleNewMessage(message: TdApi.Message, fromNewMessage: Boolean) {
+        if (fromNewMessage) newestMessageIds.merge(message.chatId, message.id) { a, b -> maxOf(a, b) }
         if (message.mediaAlbumId == 0L) {
             // Guarded: a mapper throw on one unexpected payload drops that post, not the
             // process (fire-and-forget launch on the app scope).
             scope.launch {
-                suspendRunCatching { ingest(message.chatId, listOf(message)) }
+                suspendRunCatching { ingest(message.chatId, listOf(message), liveBurst = true) }
                     .warnUnlessCancelled(TAG, "ingest(${message.chatId},${message.id})")
             }
             return
@@ -2661,11 +2750,12 @@ class PostsRepository(
         // sees them as one group.
         val key = message.chatId to message.mediaAlbumId
         albumBuffers.compute(key) { _, existing ->
-            (existing ?: mutableListOf()).also { buf ->
+            (existing ?: AlbumBuffer()).also { buf ->
                 // Dedup by id: the same member can arrive via UpdateNewMessage AND
                 // the UpdateChatLastMessage echo; double-adding would duplicate the
                 // album item after the merge.
-                if (buf.none { it.id == message.id }) buf += message
+                if (buf.members.none { it.id == message.id }) buf.members += message
+                if (fromNewMessage) buf.fromNewMessage = true
             }
         }
         albumDebounce[key]?.cancel()
@@ -2687,16 +2777,25 @@ class PostsRepository(
             // the album from the feed. Shielded instead — the session epoch inside [ingest]
             // already keeps a flush that outlives a logout from writing.
             withContext(NonCancellable) {
-                suspendRunCatching { ingest(key.first, batch) }
+                suspendRunCatching { ingest(key.first, batch.members, liveBurst = batch.fromNewMessage) }
                     .warnUnlessCancelled(TAG, "albumFlush(${key.first},${key.second})")
             }
         }
         albumDebounce[key] = jobRef
     }
 
+    /**
+     * Folds [messages] of [chatId] into the pool. [liveBurst] marks an album flushed from
+     * live `UpdateNewMessage` updates (and single non-album live posts): such albums are
+     * coalesced offline without a completeness verdict. Every other caller — the cold-start
+     * `lastMessage` lead, an echo-only flush, the backfill, a re-read after an edit or a
+     * partial delete — is a LEAD: its albums get the offline proof and a verdict in
+     * [albumVerdicts], so one that came up short is picked up by the Layer-2 focus repair.
+     */
     private suspend fun ingest(
         chatId: Long,
         messages: List<TdApi.Message>,
+        liveBurst: Boolean = false,
     ) {
         // Capture the session epoch before any suspend point. A logout→clear() that
         // lands while we're parked on the GetChat fallback / album coalesce / mapper
@@ -2735,7 +2834,12 @@ class PostsRepository(
         // with no budget, the same storm. Live siblings are already in TDLib's local store
         // when their updates arrive, so the local pass finds them; a card that stays
         // degraded is completed by the Layer-2 focus repair ([requestAlbumRepair]).
-        val full = albums.coalesce(chatId, messages, onlyLocal = true)
+        //
+        // A lead additionally gets the offline completeness proof (the stride neighbours,
+        // usually already inside the probed window) so an album that is still possibly
+        // partial is flagged for the repair ([albumVerdicts]); a live burst skips it.
+        val proof = if (liveBurst) null else albums.coalesceWithProof(chatId, messages, newestKnownId = newestKnownId(chatId))
+        val full = proof?.messages ?: albums.coalesce(chatId, messages, onlyLocal = true)
 
         val mappedPosts = full
             .filterNot { isRecentlyDeleted(it.chatId, it.id) }
@@ -2751,6 +2855,7 @@ class PostsRepository(
         // AlbumCoalescer.coalesce). Bail before writing so account A's posts don't
         // land in account B's (or the empty AuthScreen's) freshly-cleared feed.
         if (sessionEpoch.get() != epoch) return
+        proof?.let { recordAlbumVerdicts(chatId, it) }
         // Re-check the deletion ledger after the suspending mapper: a delete that landed
         // while it ran must not be resurrected by this write.
         val newPosts = mappedPosts.withoutRecentlyDeleted()
@@ -2834,18 +2939,59 @@ class PostsRepository(
     }
 
     /**
-     * Layer-2 visibility repair: request a networked rebuild of a degraded album
-     * (one member, `mediaAlbumId != 0`) that just became focused. Deduped per
-     * (chatId, mediaAlbumId) and throttled by the single-consumer drain below; a
-     * no-op for non-albums. The dedup key is held for the whole throttle window
-     * (cleared after the post-dispatch delay), so concurrent requests and a card
-     * scrolling in/out/in within the window coalesce into one repair; a still-cold
-     * album re-enqueues on the next focus after the key clears.
+     * Layer-2 visibility repair: request a networked rebuild of an album card that just
+     * became focused — a degraded one (one member, `mediaAlbumId != 0`) or one
+     * [albumMayBeIncomplete] flags. Deduped per (chatId, mediaAlbumId) and throttled by the
+     * single-consumer drain below; a no-op for non-albums and for albums already verified
+     * this session ([albumVerdicts]), so a whole album is not re-fetched on every focus.
+     * The dedup key is held for the whole throttle window (cleared after the post-dispatch
+     * delay), so concurrent requests and a card scrolling in/out/in within the window
+     * coalesce into one repair; an album the repair could not settle (busy history window,
+     * under-returned window, failure) re-enqueues on the next focus after the key clears.
      */
     fun requestAlbumRepair(chatId: Long, anchorId: Long, mediaAlbumId: Long) {
         if (mediaAlbumId == 0L) return
-        if (albumRepairQueued.add(chatId to mediaAlbumId)) {
+        val key = chatId to mediaAlbumId
+        if (synchronized(albumVerdicts) { albumVerdicts[key] } is AlbumVerdict.Verified) return
+        if (albumRepairQueued.add(key)) {
             albumRepairRequests.trySend(AlbumRepairRequest(chatId, anchorId, mediaAlbumId))
+        }
+    }
+
+    /**
+     * Whether the album card (chatId, mediaAlbumId) in the pool may still be missing members:
+     * it entered through a lead with fewer than 10 members and was not proven complete
+     * ([albumVerdicts]). Cheap and non-suspending — the merged feed's focus tracker calls it
+     * to widen the Layer-2 trigger beyond single-member cards. An album bounded below whose
+     * newest member has since turned out to be the chat's newest message reads as complete.
+     */
+    fun albumMayBeIncomplete(chatId: Long, mediaAlbumId: Long): Boolean {
+        if (mediaAlbumId == 0L) return false
+        val verdict = synchronized(albumVerdicts) { albumVerdicts[chatId to mediaAlbumId] }
+        val bounds = (verdict as? AlbumVerdict.PossiblyPartial ?: return false).bounds ?: return true
+        return !(bounds.boundedBelow && bounds.maxMemberId == newestMessageIds[chatId])
+    }
+
+    private fun newestKnownId(chatId: Long): Long = newestMessageIds[chatId] ?: 0L
+
+    /**
+     * Stores [result]'s verdict for every album it carries: settled → [AlbumVerdict.Verified],
+     * otherwise possibly partial unless already verified this session. Callers hold the
+     * session epoch they captured, so a verdict never lands in the next account's map.
+     */
+    private fun recordAlbumVerdicts(chatId: Long, result: AlbumCoalesceResult) {
+        val albumIds = result.albumIds
+        if (albumIds.isEmpty()) return
+        synchronized(albumVerdicts) {
+            for (albumId in albumIds) {
+                val key = chatId to albumId
+                val verdict = when {
+                    albumId in result.settledAlbumIds -> AlbumVerdict.Verified
+                    albumVerdicts[key] is AlbumVerdict.Verified -> AlbumVerdict.Verified
+                    else -> AlbumVerdict.PossiblyPartial(result.bounds[albumId])
+                }
+                albumVerdicts[key] = verdict
+            }
         }
     }
 
@@ -2853,28 +2999,55 @@ class PostsRepository(
         val epoch = sessionEpoch.get()
         val chat = registry.chat(req.chatId) ?: return
         if (!chat.isChannel()) return
-        // The anchor is the degraded card already in _posts, so this GetMessage is
-        // a local cache hit (per-message index); the only call that actually reaches
-        // the server is the sibling window below (AlbumCoalescer.coalesce onlyLocal=false).
+        // The shared GetChatHistory window is busy (user-driven opens / paging, the backfill):
+        // spend nothing and leave the album flagged — the next focus after the dedup key
+        // clears retries. Never queued behind the window.
+        if (albums.historyWindowFull()) return
+        // The anchor is the card already in _posts, so this GetMessage is a local cache hit
+        // (per-message index); the only call that actually reaches the server is the sibling
+        // window below (AlbumCoalescer.coalesceWithProof, budget 1, window-gated).
         val anchor = runCatching { td.send(TdApi.GetMessage(req.chatId, req.anchorId)) }
             .warnUnlessCancelled(TAG, "albumRepairAnchor(${req.chatId},${req.anchorId})").getOrNull() ?: return
+        // The members the card already shows; a pure read of the current snapshot.
+        val known = _posts.value
+            .firstOrNull { it.chatId == req.chatId && (it.id == req.anchorId || req.anchorId in it.albumMessageIds) }
+            ?.albumMessageIds.orEmpty().toSet() + anchor.id
         // The surround GetChatHistory may legitimately under-return: TDLib serves
         // the locally-available slice — often exactly the anchor the GetMessage
         // above just cached — without filling the whole window from the server in
         // one pass ("the number of returned messages ... can be smaller than the
         // specified limit"; the documented client pattern is to repeat the call).
-        // Retry a bounded number of times: the first call warms TDLib's history
-        // around the anchor, the retry reads the warmed cache. Without this, a
-        // single under-return left the degraded 1-photo card with no later rescue
-        // — re-enqueue only happens on a focus change back to this card.
-        var coalesced: List<TdApi.Message> = emptyList()
+        // Retry a bounded number of times while a pass brought nothing new (no new member
+        // and no message outside the album): the first call warms TDLib's history around
+        // the anchor, the retry reads the warmed cache. Without this, a single under-return
+        // left the degraded 1-photo card with no later rescue — re-enqueue only happens on
+        // a focus change back to this card.
+        var result: AlbumCoalesceResult? = null
         for (attempt in 1..ALBUM_REPAIR_FETCH_ATTEMPTS) {
-            coalesced = albums.coalesce(req.chatId, listOf(anchor), onlyLocal = false)
-            if (coalesced.size > 1) break
+            val pass = albums.coalesceWithProof(
+                req.chatId,
+                listOf(anchor),
+                maxNetworked = 1,
+                newestKnownId = newestKnownId(req.chatId),
+            )
+            result = pass
+            if (!repairPassUnderReturned(pass, req.mediaAlbumId, known)) break
             if (attempt < ALBUM_REPAIR_FETCH_ATTEMPTS) delay(ALBUM_REPAIR_RETRY_DELAY_MS)
         }
-        if (coalesced.size <= 1) return // still couldn't complete it; leave the degraded card
-        val mappedAll = coalesced.map { mapper.toChannelPost(it, chat) }
+        val outcome = result ?: return
+        if (sessionEpoch.get() != epoch) return
+        recordAlbumVerdicts(req.chatId, outcome)
+        val members = outcome.messages.filter { it.mediaAlbumId == req.mediaAlbumId }
+        if (members.all { it.id in known }) {
+            // A real server slice around the album (not the under-returned cached anchor)
+            // that found nothing new is authoritative: the card already shows every member,
+            // so it is not fetched again on the next focus.
+            if (req.mediaAlbumId in outcome.windowAlbumIds) {
+                synchronized(albumVerdicts) { albumVerdicts[req.chatId to req.mediaAlbumId] = AlbumVerdict.Verified }
+            }
+            return
+        }
+        val mappedAll = outcome.messages.map { mapper.toChannelPost(it, chat) }
             .filter { it.content !is PostContent.Unsupported }
         // Logout may have wiped state during the networked coalesce/map suspension —
         // don't re-inject the previous account's posts into a freshly-cleared feed.
@@ -2883,6 +3056,19 @@ class PostsRepository(
         if (mapped.isEmpty()) return
         _posts.update { foldRawIntoCurrent(it, mapped) }
     }
+
+    /**
+     * A repair pass that is worth repeating: it neither settled the album nor was deferred
+     * by the busy window, its window held nothing beyond the album's own members, and it
+     * brought no member beyond [known] — TDLib's under-returned surround window (often just
+     * the anchor), or a failed send. A pass that came back with a real slice of history is
+     * not repeated, even when it could not settle the album.
+     */
+    private fun repairPassUnderReturned(pass: AlbumCoalesceResult, albumId: Long, known: Set<Long>): Boolean =
+        albumId !in pass.settledAlbumIds &&
+            albumId !in pass.windowAlbumIds &&
+            !pass.networkDeferred &&
+            pass.messages.all { it.mediaAlbumId != albumId || it.id in known }
 
     /**
      * Buffer the update; the call that opens a window schedules its single flush, which
@@ -3314,7 +3500,7 @@ class PostsRepository(
             val msg = runCatching { td.send(TdApi.GetMessage(update.chatId, update.messageId)) }
                 .warnUnlessCancelled(TAG, "getMessage(${update.chatId},${update.messageId})")
                 .getOrNull() ?: return@launch
-            handleNewMessage(msg)
+            handleNewMessage(msg, fromNewMessage = false)
             // revisionCount intentionally not bumped here. The paired
             // UpdateMessageEdited(editDate > 0) is the canonical edit signal —
             // handleEdited bumps the count once per real admin edit. Bumping in
@@ -3629,6 +3815,8 @@ class PostsRepository(
             albumDebounce.values.forEach { it.cancel() }
             albumDebounce.clear()
             albumRepairQueued.clear()
+            synchronized(albumVerdicts) { albumVerdicts.clear() }
+            newestMessageIds.clear()
             // Drain any queued repair requests so a logout→login doesn't replay account A's.
             while (albumRepairRequests.tryReceive().isSuccess) { /* discard */ }
             // Same for queued UpdateNewChat lead ingests; the epoch stamp on each item
@@ -3959,6 +4147,19 @@ internal fun parseBookmarkKey(key: String): Pair<Long, Long>? {
 /** Layer-2 album repair queue item: the focused degraded album to network-rebuild. */
 private data class AlbumRepairRequest(val chatId: Long, val anchorId: Long, val mediaAlbumId: Long)
 
+/** One album's entry in `PostsRepository.albumVerdicts`. */
+private sealed interface AlbumVerdict {
+    /** Settled for the session: provably complete, or confirmed by a networked surround window. */
+    data object Verified : AlbumVerdict
+
+    /**
+     * Fewer than 10 members and not proven complete. [bounds] (null when unknown) lets
+     * `albumMayBeIncomplete` settle it without the server once its newest member turns out
+     * to be the chat's newest message.
+     */
+    class PossiblyPartial(val bounds: AlbumBounds?) : AlbumVerdict
+}
+
 /**
  * First-sign-in backfill calibration. See [PostsRepository.runFirstSignInBackfill]
  * for the full rationale; these are at top-level (not in the class's
@@ -4013,6 +4214,30 @@ const val BACKFILL_THROTTLE_MS = 300L
  * the send, which never wait.
  */
 const val BACKFILL_WINDOW_CEILING = 25
+
+/**
+ * Most networked `GetChatHistory` calls (all callers, [HistoryRequestWindow]) the account may
+ * have in the current 30 s window for album completion — the budgeted in-channel search
+ * completion ([PostsRepository.searchInChannel]) and the Layer-2 focus repair
+ * ([PostsRepository.requestAlbumRepair]) — to send one more. At or above it the call is
+ * skipped, never queued: the album stays possibly partial and a later focus / query retries.
+ *
+ * Arithmetic against the server's ~30 per 30 s (Levin, tdlib/td#743; 60 measured once): a
+ * completion call goes out only while ≤ 11 calls are in the window; with [AlbumCoalescer]'s
+ * 2 in-flight permits passing the check together the worst case is 13, leaving ≥ 17 for
+ * user-driven channel opens and paging, which never wait. Well below the first-sign-in
+ * backfill's [BACKFILL_WINDOW_CEILING] (25), and just above the followed-channels
+ * refresher's `FOLLOWED_WINDOW_CEILING` (10): completion of an album the reader is looking
+ * at may still run when the background refresher already waits, but it never pushes the
+ * window toward the backfill's level.
+ */
+const val ALBUM_COMPLETION_WINDOW_CEILING = 12
+
+/** In-channel search hits ([PostsRepository.searchInChannel]) whose albums may be completed over the network. */
+const val SEARCH_ALBUM_NETWORK_BUDGET = 6
+
+/** Album completeness verdicts [PostsRepository] keeps per session (LRU beyond this). */
+const val ALBUM_VERDICTS_MAX = 512
 
 /**
  * Messages one [PostsRepository.refreshFollowedChannel] page asks for. The call costs the
