@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -68,9 +69,77 @@ typealias InlineCallbackPresser = suspend (chatId: Long, messageId: Long, data: 
  */
 val LocalInlineCallbackPresser = staticCompositionLocalOf<InlineCallbackPresser?> { null }
 
-/** Gap between buttons, both ways — Telegram's inline keyboard is a tight grid. */
+/**
+ * Gap between buttons, both ways — Telegram's inline keyboard is a tight grid of equal gaps
+ * (≈ 4–5 dp). 4 dp keeps it on the app's 4 dp spacing grid.
+ */
 private val BUTTON_GAP = 4.dp
-private val BUTTON_SHAPE = RoundedCornerShape(12.dp)
+
+/**
+ * Corner of every inline-keyboard button except the keyboard's two outer bottom corners.
+ * Telegram for Android draws its bot buttons as small-radius tiles (≈ 6–7 dp), not pills.
+ */
+internal val InlineButtonSmallRadius = 6.dp
+
+/**
+ * Corner of the keyboard's two outer bottom corners — the bottom-start corner of the last
+ * row's first button and the bottom-end corner of its last button. Telegram draws the keyboard
+ * as a continuation of the message bubble, so those two corners take the bubble's radius
+ * (17 dp by default). A Hortay post has no bubble; its largest in-body radius is the media
+ * block's `MaterialTheme.shapes.medium` (`HortayShapes.medium`, 18 dp), so the keyboard
+ * closes on that value and the card reads as one system.
+ */
+internal val InlineButtonLargeRadius = 18.dp
+
+/** Which of a button's bottom corners take [InlineButtonLargeRadius]; top corners never do. */
+internal enum class InlineButtonCorners { None, BottomStart, BottomEnd, BottomBoth }
+
+/**
+ * Corner set of the button at [row] / [column] in a keyboard of [rowCount] rows, where its
+ * row holds [rowSize] buttons. Only the last row touches the keyboard's outer bottom edge:
+ * its first button takes the large bottom-start corner, its last button the large
+ * bottom-end corner (a lone button both). Start / end, so it mirrors in RTL.
+ */
+internal fun inlineButtonCorners(row: Int, column: Int, rowCount: Int, rowSize: Int): InlineButtonCorners {
+    if (row != rowCount - 1) return InlineButtonCorners.None
+    val first = column == 0
+    val last = column == rowSize - 1
+    return when {
+        first && last -> InlineButtonCorners.BottomBoth
+        first -> InlineButtonCorners.BottomStart
+        last -> InlineButtonCorners.BottomEnd
+        else -> InlineButtonCorners.None
+    }
+}
+
+// Only four corner sets exist, so the shapes are built once: picking one per button
+// allocates nothing on recomposition.
+private val ShapeNone = RoundedCornerShape(InlineButtonSmallRadius)
+private val ShapeBottomStart = RoundedCornerShape(
+    topStart = InlineButtonSmallRadius,
+    topEnd = InlineButtonSmallRadius,
+    bottomEnd = InlineButtonSmallRadius,
+    bottomStart = InlineButtonLargeRadius,
+)
+private val ShapeBottomEnd = RoundedCornerShape(
+    topStart = InlineButtonSmallRadius,
+    topEnd = InlineButtonSmallRadius,
+    bottomEnd = InlineButtonLargeRadius,
+    bottomStart = InlineButtonSmallRadius,
+)
+private val ShapeBottomBoth = RoundedCornerShape(
+    topStart = InlineButtonSmallRadius,
+    topEnd = InlineButtonSmallRadius,
+    bottomEnd = InlineButtonLargeRadius,
+    bottomStart = InlineButtonLargeRadius,
+)
+
+private fun InlineButtonCorners.shape(): Shape = when (this) {
+    InlineButtonCorners.None -> ShapeNone
+    InlineButtonCorners.BottomStart -> ShapeBottomStart
+    InlineButtonCorners.BottomEnd -> ShapeBottomEnd
+    InlineButtonCorners.BottomBoth -> ShapeBottomBoth
+}
 
 /**
  * A bot's inline keyboard under a post: rows of equal-width buttons, like Telegram's.
@@ -88,7 +157,8 @@ private val BUTTON_SHAPE = RoundedCornerShape(12.dp)
  *    callback) opens the post in Telegram via [onOpenInSource] — the Invoice / Game card path.
  *
  * Quiet surface (ARCHITECTURE.md → intensity budget): tonal fills, no motion beyond the
- * press ripple. Colours follow the button's Telegram style, mapped to theme roles.
+ * press ripple — no corner morph on press, the tiles keep Telegram's fixed geometry
+ * ([inlineButtonCorners]). Colours follow the button's Telegram style, mapped to theme roles.
  */
 @Composable
 internal fun InlineKeyboardBlock(
@@ -159,6 +229,7 @@ internal fun InlineKeyboardBlock(
                 row.forEachIndexed { c, button ->
                     InlineKeyboardButton(
                         button = button,
+                        shape = inlineButtonCorners(r, c, keyboard.rows.size, row.size).shape(),
                         isPending = pending == (r to c),
                         onClick = { onPress(r, c, button) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -202,6 +273,7 @@ private fun InlineButtonStyle.colors(): ButtonColors {
 @Composable
 private fun InlineKeyboardButton(
     button: InlineButton,
+    shape: Shape,
     isPending: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -217,7 +289,7 @@ private fun InlineKeyboardButton(
     Surface(
         onClick = onClick,
         enabled = !isPending,
-        shape = BUTTON_SHAPE,
+        shape = shape,
         color = colors.container,
         contentColor = colors.content,
         modifier = modifier
