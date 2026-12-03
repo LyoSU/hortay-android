@@ -23,4 +23,6 @@
         <item quantity="other">%d post non letti, vai al prossimo non letto</item>
     </plurals>
     <string name="feed_saved_open_archive">Apri l\'archivio dei post</string>
+    <string name="post_text_expanded">Espanso</string>
+    <string name="post_text_collapsed">Compresso</string>
 </resources>

@@ -190,7 +190,7 @@
     <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Abonniere Kanäle in Telegram, damit sie im Feed erscheinen</string>
     <string name="timeline_empty_saved_title">Noch nichts gespeichert</string>
-    <string name="timeline_empty_saved_helper">Öffne das ⋯-Menü eines Beitrags und tippe auf „Beitrag speichern“, um ihn für später aufzuheben</string>
+    <string name="timeline_empty_saved_helper">Halte einen Beitrag gedrückt und tippe auf „Beitrag speichern“, um ihn für später aufzuheben</string>
     <string name="timeline_empty_default_title">Hier ist es noch ruhig</string>
     <string name="timeline_empty_caught_up_title">Alles gelesen</string>
     <string name="timeline_empty_caught_up_helper">Du hast alle Beiträge in deinem Feed gelesen. Zum Aktualisieren nach unten ziehen.</string>

@@ -60,6 +60,7 @@ import dev.lyo.hortay.data.AutoDownloadStore
 import dev.lyo.hortay.data.ChannelActionsRepository
 import dev.lyo.hortay.data.FeedOrder
 import dev.lyo.hortay.data.IgnoredChannelsStore
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.SettingsStore
 import dev.lyo.hortay.data.StatsRepository
 import dev.lyo.hortay.data.UserMessageBus
@@ -742,6 +743,7 @@ private fun ProfileHero(me: TdApi.User) {
                 fileId = me.profilePhoto?.small?.id,
                 size = 80.dp,
                 textStyle = MaterialTheme.typography.headlineSmall,
+                nameColor = remember(me.accentColorId, me.upgradedGiftColors) { PeerNameColor.of(me) },
             )
         }
         Spacer(Modifier.height(12.dp))

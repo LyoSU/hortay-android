@@ -11,6 +11,7 @@ import dev.lyo.hortay.data.ChatRegistry
 import dev.lyo.hortay.data.MessageContentMapper
 import dev.lyo.hortay.data.MessageMapper
 import dev.lyo.hortay.data.InlineKeyboardMapper
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.markOpened
 import dev.lyo.hortay.data.FormattedText
@@ -2496,6 +2497,8 @@ class PostsRepository(
             is TdApi.UpdateChatTitle -> handleChatTitle(update)
             // Channel avatar changed → all visible posts of that chat refresh avatar.
             is TdApi.UpdateChatPhoto -> handleChatPhoto(update)
+            // Channel picked a new name colour → its posts' header names repaint.
+            is TdApi.UpdateChatAccentColors -> handleChatAccentColors(update)
 
             // UpdateUser / UpdateSupergroup for author and handle resolution are mirrored by
             // [dev.lyo.hortay.data.ChatRegistry], which the shared MessageMapper reads.
@@ -3719,6 +3722,14 @@ class PostsRepository(
         val newFileId = update.photo?.small?.id
         // Per-row decision logic in [applyChatPhotoToFeed] (`ChannelMetadataSync.kt`).
         _posts.update { current -> applyChatPhotoToFeed(current, update.chatId, newThumb, newFileId) }
+    }
+
+    private fun handleChatAccentColors(update: TdApi.UpdateChatAccentColors) {
+        // See [handleChatTitle] — evict so the next mapping reads the new colour.
+        registry.forgetChat(update.chatId)
+        val color = PeerNameColor.of(update.accentColorId, update.upgradedGiftColors)
+        // Per-row decision logic in [applyChatNameColorToFeed] (`ChannelMetadataSync.kt`).
+        _posts.update { current -> applyChatNameColorToFeed(current, update.chatId, color) }
     }
 
     /**

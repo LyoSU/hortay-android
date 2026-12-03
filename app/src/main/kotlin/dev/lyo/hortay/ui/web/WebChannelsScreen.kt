@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.AppGraph
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.subscriptions.TransferMode
 import dev.lyo.hortay.ui.channels.ChannelListTransferMenu
 import dev.lyo.hortay.ui.channels.ChannelSectionHeader
@@ -335,7 +336,9 @@ private fun ChannelRow(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
-        leadingContent = { ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl) },
+        leadingContent = {
+            ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
+        },
         supportingContent = { ChannelSubtitle(entry = entry) },
         trailingContent = {
             // Two icon buttons live in a Row inside the trailing slot. Retry
@@ -462,7 +465,9 @@ private fun OtherChannelRow(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count, defaultShapes = ListItemDefaults.shapes()),
         modifier = modifier,
-        leadingContent = { ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl) },
+        leadingContent = {
+            ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
+        },
         supportingContent = {
             Text(
                 text = "@${entry.info.username}",
@@ -573,31 +578,22 @@ private fun ChannelFetchStatus.subtitleStringRes(): Int? = when (this) {
     ChannelFetchStatus.ParseFailure -> R.string.web_status_parse_failure
 }
 
+/**
+ * A guest channel's avatar: the t.me CDN photo over Telegram's letter avatar, coloured by
+ * Telegram's default for the channel's real id ([channelId], learnt from its page) — a
+ * colour the channel picked itself isn't on the channel list's data, so it isn't shown
+ * here; without an id yet the colour comes from the name.
+ */
 @Composable
-private fun ChannelAvatar(name: String, avatarUrl: String?) {
-    val palette = listOf(
-        MaterialTheme.colorScheme.primaryContainer,
-        MaterialTheme.colorScheme.secondaryContainer,
-        MaterialTheme.colorScheme.tertiaryContainer,
+private fun ChannelAvatar(name: String, avatarUrl: String?, channelId: Long?) {
+    val nameColor = remember(channelId) { channelId?.let(PeerNameColor::defaultForChannelId) }
+    TdAvatar(
+        name = name,
+        thumb = null,
+        fileId = null,
+        size = 48.dp,
+        remoteUrl = avatarUrl,
+        nameColor = nameColor,
     )
-    val bg = palette[(name.hashCode().rem(palette.size) + palette.size) % palette.size]
-    Box(modifier = Modifier.clip(CircleShape)) {
-        TdAvatar(
-            name = name,
-            thumb = null,
-            fileId = null,
-            size = 48.dp,
-            background = bg,
-        )
-        if (avatarUrl != null) {
-            coil3.compose.AsyncImage(
-                model = avatarUrl,
-                contentDescription = stringResource(R.string.avatar_for_channel, name),
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-            )
-        }
-    }
 }
 

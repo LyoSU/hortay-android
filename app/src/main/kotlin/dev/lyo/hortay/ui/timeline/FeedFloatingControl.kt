@@ -301,6 +301,7 @@ private fun AvatarStack(channels: ImmutableList<ChannelBadge>) {
                     remoteUrl = ch.avatarUrl,
                     size = AVATAR_SIZE,
                     textStyle = MaterialTheme.typography.labelSmall,
+                    peerId = ch.chatId,
                 )
             }
         }

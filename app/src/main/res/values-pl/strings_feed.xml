@@ -27,4 +27,6 @@
         <item quantity="other">%d nieprzeczytanego posta, przejdź do następnego nieprzeczytanego</item>
     </plurals>
     <string name="feed_saved_open_archive">Otwórz archiwum postów</string>
+    <string name="post_text_expanded">Rozwinięty</string>
+    <string name="post_text_collapsed">Zwinięty</string>
 </resources>

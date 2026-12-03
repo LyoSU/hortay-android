@@ -93,6 +93,36 @@ internal fun alignedScrollOffset(viewport: Int, itemSize: Int, reverseLayout: Bo
 }
 
 /**
+ * Pure decision behind [FeedExpansion]'s "Show less": how far to scroll so a row's TOP edge is
+ * back at the visible start before its expanded body collapses, or 0 when the top is already
+ * in view (within [slackPx]). The result is a `scrollBy` delta.
+ *
+ * Coordinates are [LazyListLayoutInfo]'s logical ones: offsets grow from the layout START,
+ * which is the top in the forward feed and the BOTTOM under `reverseLayout`; [visibleStart] /
+ * [visibleEnd] are the viewport edges tightened by the content padding (the same bounds the
+ * read-ack dwell measures against).
+ *   • forward — the row's top is `itemOffset`; it is hidden when above [visibleStart], and a
+ *     negative delta (scroll backward) brings the content down by that much.
+ *   • reverse — the row's top is `itemOffset + itemSize` from the bottom; it is hidden when past
+ *     [visibleEnd], and a positive delta (scroll forward, toward the older rows above) brings
+ *     the content down by that much.
+ */
+internal fun revealTopScrollDelta(
+    itemOffset: Int,
+    itemSize: Int,
+    visibleStart: Int,
+    visibleEnd: Int,
+    reverseLayout: Boolean,
+    slackPx: Int = 0,
+): Int = if (reverseLayout) {
+    val hidden = itemOffset + itemSize - visibleEnd
+    if (hidden > slackPx) hidden else 0
+} else {
+    val hidden = visibleStart - itemOffset
+    if (hidden > slackPx) -hidden else 0
+}
+
+/**
  * Suspend until the LazyColumn has laid out a row list that satisfies [ready], then
  * return that list (or the latest one after [timeoutMs], so a stalled ingest can't
  * deadlock the caller).

@@ -136,6 +136,7 @@ fun UserProfileSheet(
                 seedName = seedName,
                 seedAvatarThumb = seedAvatarThumb,
                 seedAvatarFileId = seedAvatarFileId,
+                userId = userId,
             )
             Spacer(Modifier.height(20.dp))
 
@@ -184,6 +185,7 @@ private fun ProfileHero(
     seedName: String?,
     seedAvatarThumb: ByteArray?,
     seedAvatarFileId: Int?,
+    userId: Long,
 ) {
     val resolvedName = profile?.displayName?.takeUnless { it.isBlank() }
         ?: seedName?.takeUnless { it.isBlank() }
@@ -229,7 +231,8 @@ private fun ProfileHero(
                 thumb = avatarThumb,
                 fileId = avatarFileId,
                 size = 96.dp,
-                textStyle = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                textStyle = MaterialTheme.typography.displaySmall,
+                peerId = userId,
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -375,6 +378,7 @@ private fun PersonalChannelRow(
                 thumb = channel.avatarThumb,
                 fileId = channel.avatarFileId,
                 size = 44.dp,
+                peerId = channel.chatId,
                 textStyle = MaterialTheme.typography.titleSmall,
             )
         },

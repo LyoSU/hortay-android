@@ -107,9 +107,11 @@ Compose:
     # allowlist so a new one requires deliberate update to this file + ARCHITECTURE.md.
     # LocalNavBarCollapse: zero-alloc collapse-fraction hand-off feed -> nav bar.
     # LocalShowFullPost: lets ui.text reach the open-post action without ui.timeline dep.
+    # LocalInlineExpansion: a list row's hoisted in-place "Show more" state + scroll hooks for ui.text.
     # LocalPostSummarizer: signed-in-only summary source; null in guest mode hides the action.
     # LocalReactionEmojiIcons: Telegram reaction artwork resolver; null in guest mode / System emoji style.
     # LocalUpdateUi: updater + "What's new" sheets state for Settings/About; null outside the post-auth scaffolds.
+    # LocalPostAccent: the message's own peer accent for its block quotes / link preview; null = theme accent.
     active: true
     allowedCompositionLocals:
       - LocalMediaCache
@@ -120,8 +122,11 @@ Compose:
       - LocalUserProfileOpener
       - LocalScrollGate
       - LocalProfileAccent
+      - LocalPeerNamePalette
+      - LocalPostAccent
       - LocalNavBarCollapse
       - LocalShowFullPost
+      - LocalInlineExpansion
       - LocalIsCenteredItem
       - LocalIsHighlightedItem
       - LocalMediaPassive

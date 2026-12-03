@@ -194,7 +194,7 @@
     <string name="timeline_title">Fil</string>
     <string name="timeline_empty_default_helper">Abonne-toi à des chaînes dans Telegram et elles apparaîtront dans le fil</string>
     <string name="timeline_empty_saved_title">Rien d\'enregistré pour l\'instant</string>
-    <string name="timeline_empty_saved_helper">Ouvre le menu ⋯ d\'une publication et appuie sur Enregistrer la publication pour la retrouver plus tard</string>
+    <string name="timeline_empty_saved_helper">Appuie longuement sur une publication, puis sur Enregistrer la publication pour la retrouver plus tard</string>
     <string name="timeline_empty_default_title">Rien ici pour l\'instant</string>
     <string name="timeline_empty_caught_up_title">Tout lu</string>
     <string name="timeline_empty_caught_up_helper">Tu as lu toutes les publications de ton fil. Tire vers le bas pour actualiser.</string>

@@ -696,6 +696,7 @@ private fun ChannelRow(
                         thumb = channel.avatarThumb,
                         fileId = channel.avatarFileId,
                         size = 52.dp,
+                        peerId = channel.chatId,
                     )
                 }
             },

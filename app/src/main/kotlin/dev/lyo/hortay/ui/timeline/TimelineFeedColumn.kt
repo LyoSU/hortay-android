@@ -47,6 +47,7 @@ import dev.lyo.hortay.ui.media.LocalIsCenteredItem
 import dev.lyo.hortay.ui.media.dissolveOverlay
 import dev.lyo.hortay.ui.media.dissolveSource
 import dev.lyo.hortay.ui.media.LocalIsHighlightedItem
+import dev.lyo.hortay.ui.text.LocalInlineExpansion
 import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.collections.immutable.PersistentList
@@ -106,6 +107,9 @@ internal fun TimelineFeedColumn(
     // when the user scrolls to it — replaying a delayed fade there left rows invisible
     // while still taking up their height, read as an empty gap in the feed.
     val staggerMountedAt = remember { SystemClock.uptimeMillis() }
+    // In-place "Show more" state, hoisted above the rows (a row is disposed when it scrolls
+    // away) and keyed by row key; see [FeedExpansion].
+    val expansion = rememberFeedExpansion(state)
 
     // Reading-width cap (tablets / desktop windowing): the LazyColumn is capped
     // to [READING_WIDTH_CAP] and centred inside the caller's box instead of
@@ -172,16 +176,18 @@ internal fun TimelineFeedColumn(
                             post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
                         } == true
                         // ABSOLUTE screen-Y of this card's top, resolved at tap time (see
-                        // [CardWindowTop]). Tapping the post or its "Показати більше" opens the
-                        // full post (comments) hero pinned to this exact Y, so the post stays
-                        // where it sits and the feed behind it dims — works the same in both feed
-                        // orders because it's a real on-screen coordinate, not the
-                        // reverseLayout-flipped LazyListItemInfo.offset.
+                        // [CardWindowTop]). Tapping the post opens the full post (comments) hero
+                        // pinned to this exact Y, so the post stays where it sits and the feed
+                        // behind it dims — works the same in both feed orders because it's a real
+                        // on-screen coordinate, not the reverseLayout-flipped
+                        // LazyListItemInfo.offset. "Показати більше" no longer opens it: it
+                        // expands the body in place ([rowExpansion]).
                         val cardTop = remember(item.key) { CardWindowTop() }
                         // Hero-open wiring only when a handler exists (auth feed). In guest mode
-                        // onShowFull is null, so "Показати більше" falls back to inline expand and
-                        // a tap keeps the screen's own onPostClick (guest sign-in snackbar).
+                        // onShowFull is null, so a tap keeps the screen's own onPostClick (guest
+                        // sign-in snackbar).
                         val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
+                        val rowExpansion = remember(item.key, expansion) { expansion.row(item.key) }
                         // J1: first-paint stagger — the first STAGGER_COUNT cards fade in
                         // and rise 12 dp, each delayed index × STAGGER_STEP_MS, ONCE per
                         // process. Membership is by first-mount KEY (see [staggerKeys]),
@@ -199,6 +205,7 @@ internal fun TimelineFeedColumn(
                             LocalIsCenteredItem provides isCenteredState,
                             LocalIsHighlightedItem provides highlighted,
                             LocalShowFullPost provides rowHandlers.showFull,
+                            LocalInlineExpansion provides rowExpansion,
                         ) {
                             Box(
                                 modifier = staggerModifier

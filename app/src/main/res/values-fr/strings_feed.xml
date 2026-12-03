@@ -25,4 +25,6 @@
         <item quantity="other">%d publications non lues, aller à la suivante non lue</item>
     </plurals>
     <string name="feed_saved_open_archive">Ouvrir l\'archive des publications</string>
+    <string name="post_text_expanded">Développé</string>
+    <string name="post_text_collapsed">Réduit</string>
 </resources>

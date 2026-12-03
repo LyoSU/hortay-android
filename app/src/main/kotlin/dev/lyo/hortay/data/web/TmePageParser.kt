@@ -317,8 +317,34 @@ object TmePageParser {
                     ?.attr("style")?.let(::extractCssBackgroundUrl),
             )
         }
-        return WebPostExtras(authorSignature = signature, isEdited = edited, reply = reply)
+        return WebPostExtras(
+            authorSignature = signature,
+            isEdited = edited,
+            reply = reply,
+            nameColorId = explicitNameColorId(msg),
+        )
     }
+
+    /**
+     * The colour id a message's peer picked, from the `user-color-<id>` class t.me prints on
+     * the `.tgme_widget_message` element (the page's CSS styles the author name by it). A
+     * peer without a colour of its own gets no such class. Shared with the discussion
+     * widget, which uses the same markup.
+     */
+    internal fun explicitNameColorId(msg: Element): Int? =
+        msg.classNames().firstNotNullOfOrNull { cls ->
+            cls.removePrefix(USER_COLOR_CLASS_PREFIX).takeIf { it != cls }?.toIntOrNull()?.takeIf { it >= 0 }
+        }
+
+    /**
+     * The index (0–6) of the letter tile t.me draws for a message's peer: the
+     * `bgcolor<index>` class on `.tgme_widget_message_user_photo`. It is Telegram's default,
+     * peer id mod 7 — every channel sample's `bgcolor` equals its real id mod 7.
+     */
+    internal fun photoColorIndex(msg: Element): Int? =
+        msg.selectFirst(".tgme_widget_message_user_photo")?.classNames()?.firstNotNullOfOrNull { cls ->
+            cls.removePrefix(BG_COLOR_CLASS_PREFIX).takeIf { it != cls }?.toIntOrNull()?.takeIf { it in 0..6 }
+        }
 
     internal fun parseMedia(msg: Element): List<WebMedia> {
         val out = mutableListOf<WebMedia>()
@@ -673,4 +699,10 @@ object TmePageParser {
 
     /** Visible fallback for paid-stars reactions when the static markup omits a glyph. */
     private const val PAID_REACTION_GLYPH = "⭐"
+
+    /** `user-color-<id>`: the name colour a message's peer picked (see [explicitNameColorId]). */
+    private const val USER_COLOR_CLASS_PREFIX = "user-color-"
+
+    /** `bgcolor<index>`: the colour of t.me's letter tile for a peer (see [photoColorIndex]). */
+    private const val BG_COLOR_CLASS_PREFIX = "bgcolor"
 }

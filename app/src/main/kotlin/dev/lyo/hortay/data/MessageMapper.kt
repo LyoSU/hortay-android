@@ -72,6 +72,7 @@ class MessageMapper(
         val displayHandle: String?
         val displayThumb: ByteArray?
         val displayFileId: Int?
+        val displayNameColor: PeerNameColor?
         val channelContext: ChannelContext?
 
         if (isChannelAsSender) {
@@ -79,6 +80,7 @@ class MessageMapper(
             displayHandle = channelHandle
             displayThumb = channelThumb
             displayFileId = channelFileId
+            displayNameColor = PeerNameColor.of(chat)
             channelContext = null
         } else {
             val resolved = resolveSender(sender)
@@ -86,6 +88,9 @@ class MessageMapper(
             displayHandle = resolved.handle
             displayThumb = resolved.avatarThumb
             displayFileId = resolved.avatarFileId
+            // The header names the author (personal-author post) or the foreign chat it was
+            // sent as, so it wears THAT peer's colour, not the host channel's.
+            displayNameColor = resolved.nameColor
             channelContext = ChannelContext(
                 name = chat.title.orEmpty(),
                 handle = channelHandle,
@@ -150,6 +155,7 @@ class MessageMapper(
             canSummarize = !message.summaryLanguageCode.isNullOrEmpty(),
             protectedContent = !message.canBeSaved,
             inlineKeyboard = InlineKeyboardMapper.map(message.replyMarkup, message.id),
+            nameColor = displayNameColor,
         )
     }
 
@@ -197,6 +203,9 @@ class MessageMapper(
             senderEmojiStatusId = sender.emojiStatusId,
             protectedContent = !message.canBeSaved,
             inlineKeyboard = InlineKeyboardMapper.map(message.replyMarkup, message.id),
+            // The author's Telegram colour (user, or the chat it wrote as), from the same
+            // offline lookup that resolved the name — no extra request.
+            nameColor = sender.nameColor,
         )
     }
 
@@ -231,7 +240,12 @@ class MessageMapper(
             is SenderRef.User -> fetchUser(ref.userId)
             is SenderRef.Chat -> fetchChat(ref.chatId)
         }
-        return ReplierAvatar(name = resolved.name, thumb = resolved.avatarThumb, fileId = resolved.avatarFileId)
+        return ReplierAvatar(
+            name = resolved.name,
+            thumb = resolved.avatarThumb,
+            fileId = resolved.avatarFileId,
+            nameColor = resolved.nameColor,
+        )
     }
 
     suspend fun resolveSender(senderId: TdApi.MessageSender): ResolvedSender = when (senderId) {
@@ -271,7 +285,10 @@ class MessageMapper(
         val u = (
             if (registry != null) registry.user(userId)
             else suspendRunCatching { td.send(TdApi.GetUser(userId)) }.getOrNull()
-            ) ?: return ResolvedSender(defaultUserName, null, null, null)
+            ) ?: return ResolvedSender(
+                defaultUserName, null, null, null,
+                nameColor = PeerNameColor.defaultForUserId(userId),
+            )
         val username = u.usernames?.activeUsernames?.firstOrNull()
         val name = listOfNotNull(
             u.firstName?.takeUnless { it.isBlank() },
@@ -286,6 +303,7 @@ class MessageMapper(
             avatarFileId = u.profilePhoto?.small?.id,
             isPremium = u.isPremium,
             emojiStatusId = resolveEmojiStatusId(u.emojiStatus),
+            nameColor = PeerNameColor.of(u),
         )
     }
 
@@ -294,12 +312,16 @@ class MessageMapper(
             registry.chat(chatId)
         } else {
             suspendRunCatching { td.send(TdApi.GetChat(chatId)) }.getOrNull()
-        } ?: return ResolvedSender(defaultChannelName, null, null, null)
+        } ?: return ResolvedSender(
+            defaultChannelName, null, null, null,
+            nameColor = PeerNameColor.defaultForChatId(chatId),
+        )
         return ResolvedSender(
             name = c.title.orEmpty().ifBlank { defaultChannelName },
             handle = resolveChannelHandle(c),
             avatarThumb = c.photo?.minithumbnail?.data,
             avatarFileId = c.photo?.small?.id,
+            nameColor = PeerNameColor.of(c),
         )
     }
 
@@ -314,7 +336,12 @@ class MessageMapper(
         if (ids.isNullOrEmpty() || info.replyCount <= 0) return persistentListOf()
         return ids.take(MAX_RECENT_REPLIERS).map { id ->
             val resolved = resolveSender(id)
-            ReplierAvatar(name = resolved.name, thumb = resolved.avatarThumb, fileId = resolved.avatarFileId)
+            ReplierAvatar(
+                name = resolved.name,
+                thumb = resolved.avatarThumb,
+                fileId = resolved.avatarFileId,
+                nameColor = resolved.nameColor,
+            )
         }.toImmutableList()
     }
 
@@ -325,6 +352,7 @@ class MessageMapper(
                 userName = resolved.name,
                 userId = origin.senderUserId,
                 avatar = ChannelAvatarRef(thumb = resolved.avatarThumb, fileId = resolved.avatarFileId),
+                nameColor = resolved.nameColor,
             )
         }
         is TdApi.MessageOriginChat -> {
@@ -335,6 +363,7 @@ class MessageMapper(
                 sourceChatId = origin.senderChatId,
                 sourceHandle = resolved.handle,
                 avatar = ChannelAvatarRef(thumb = resolved.avatarThumb, fileId = resolved.avatarFileId),
+                nameColor = resolved.nameColor,
             )
         }
         is TdApi.MessageOriginHiddenUser -> ForwardOrigin.HiddenUser(origin.senderName.orEmpty())
@@ -347,6 +376,7 @@ class MessageMapper(
                 sourceHandle = resolved.handle,
                 sourceMessageId = origin.messageId.takeIf { it != 0L },
                 avatar = ChannelAvatarRef(thumb = resolved.avatarThumb, fileId = resolved.avatarFileId),
+                nameColor = resolved.nameColor,
             )
         }
         else -> ForwardOrigin.HiddenUser("")
@@ -399,7 +429,12 @@ class MessageMapper(
             }.getOrNull()
         } else null
         val parentChat = if (effectiveReplyChatId != 0L) fetchChat(effectiveReplyChatId) else null
-        val author = refMsg?.let { resolveSender(it.senderId).name } ?: parentChat?.name.orEmpty()
+        val refSender = refMsg?.let { resolveSender(it.senderId) }
+        val author = refSender?.name ?: parentChat?.name.orEmpty()
+        // The colour of the peer the preview names: the replied message's sender when it was
+        // read, else the parent chat (a channel replying to its own post). Both come from the
+        // lookups above — the offline registry — never from a request of their own.
+        val authorNameColor = refSender?.nameColor ?: parentChat?.nameColor
         val otherChannelAvatar = parentChat
             ?.takeIf { effectiveReplyChatId != chatId }
             ?.let { ChannelAvatarRef(thumb = it.avatarThumb, fileId = it.avatarFileId) }
@@ -425,6 +460,7 @@ class MessageMapper(
             mediaThumb = thumb,
             mediaKind = kind,
             otherChannelAvatar = otherChannelAvatar,
+            nameColor = authorNameColor,
         )
     }
 
@@ -516,6 +552,12 @@ class MessageMapper(
          * Always null for chat senders — channels carry no per-user status.
          */
         val emojiStatusId: Long? = null,
+        /**
+         * The peer's Telegram name colour: from the resolved user / chat, or Telegram's
+         * `peer id % 7` default when TDLib has no object for it. Null only for an unknown
+         * sender kind.
+         */
+        val nameColor: PeerNameColor? = null,
     )
 }
 

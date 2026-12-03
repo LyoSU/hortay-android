@@ -81,6 +81,7 @@ private fun StoryCoverageRow(item: StoryCoverageItem, onClick: () -> Unit) {
             fileId = item.badge.fileId,
             remoteUrl = item.badge.avatarUrl,
             size = 40.dp,
+            peerId = item.badge.chatId,
         )
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {

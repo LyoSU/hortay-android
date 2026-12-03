@@ -31,4 +31,6 @@
         <item quantity="other">%d منشور غير مقروء، الانتقال إلى غير المقروء التالي</item>
     </plurals>
     <string name="feed_saved_open_archive">فتح أرشيف المنشورات</string>
+    <string name="post_text_expanded">موسّع</string>
+    <string name="post_text_collapsed">مطوي</string>
 </resources>

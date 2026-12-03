@@ -196,7 +196,7 @@
     <string name="timeline_title">Kanał</string>
     <string name="timeline_empty_default_helper">Dołącz do kanałów w Telegramie, a pojawią się w feedzie</string>
     <string name="timeline_empty_saved_title">Nic jeszcze nie zapisano</string>
-    <string name="timeline_empty_saved_helper">Otwórz menu ⋯ wpisu i dotknij Zapisz wpis, żeby wrócić do niego później</string>
+    <string name="timeline_empty_saved_helper">Przytrzymaj wpis i dotknij Zapisz wpis, żeby wrócić do niego później</string>
     <string name="timeline_empty_default_title">Tu cicho</string>
     <string name="timeline_empty_caught_up_title">Wszystko przeczytane</string>
     <string name="timeline_empty_caught_up_helper">Przeczytałeś wszystkie wpisy. Odśwież, żeby sprawdzić nowe.</string>

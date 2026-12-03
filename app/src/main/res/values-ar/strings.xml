@@ -204,7 +204,7 @@
     <string name="timeline_title">الخلاصة</string>
     <string name="timeline_empty_default_helper">اشترك في قنوات على Telegram وستظهر في الخلاصة</string>
     <string name="timeline_empty_saved_title">لا يوجد شيء محفوظ بعد</string>
-    <string name="timeline_empty_saved_helper">افتح قائمة ⋯ للمنشور واضغط على «حفظ المنشور» للرجوع إليه لاحقاً</string>
+    <string name="timeline_empty_saved_helper">اضغط مطولاً على المنشور ثم اضغط على «حفظ المنشور» للرجوع إليه لاحقاً</string>
     <string name="timeline_empty_default_title">هدوء تام هنا</string>
     <string name="timeline_empty_caught_up_title">قرأت كل شيء</string>
     <string name="timeline_empty_caught_up_helper">لقد قرأت جميع المنشورات في خلاصتك. اسحب للتحديث لمزيد من المستجدات.</string>

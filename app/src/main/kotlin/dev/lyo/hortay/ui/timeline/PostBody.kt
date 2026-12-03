@@ -16,8 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,11 +33,13 @@ import dev.lyo.hortay.ui.rich.RichFeedPreview
 import dev.lyo.hortay.ui.rich.RichMessageBody
 import dev.lyo.hortay.ui.rich.RichMessageMode
 import dev.lyo.hortay.ui.text.LinkAwareText
-import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.text.RenderableText
 import dev.lyo.hortay.ui.text.RichText
 import dev.lyo.hortay.ui.theme.ProvideReadingTypography
-import dev.lyo.hortay.ui.text.ShowMoreToggle
+import kotlin.math.ceil
+import dev.lyo.hortay.ui.text.ExpandCollapseToggle
+import dev.lyo.hortay.ui.text.clipBottomEdge
+import dev.lyo.hortay.ui.text.rememberClampExpansion
 
 /**
  * Render the body of a post. [onMediaClick] fires with the resolved media list and the
@@ -307,14 +311,20 @@ internal fun MediaCaption(caption: FormattedText, maxLines: Int, above: Boolean,
 }
 
 /**
- * Self-contained body Text + "Показати більше" toggle. The collapsed render binds the
- * layout callback to flip [canExpand] when Compose reports overflow at [maxLines]; the
- * toggle stays hidden until that signal lands so short posts never see it. Tapping the
- * toggle flips [expanded] and the same Text re-renders without a clamp.
+ * Self-contained body Text + "Показати більше" / "Показати менше" toggle. The collapsed render
+ * binds the layout callback to flip [canExpand] when Compose reports overflow at [maxLines];
+ * the toggle stays hidden until that signal lands so short posts never see it.
+ *
+ * The toggle expands the text IN PLACE on every surface (feed, channel, guest channel,
+ * comments), animated by [rememberClampExpansion]: while it moves, the text renders unclamped
+ * and a clip springs between the clamp (the bottom of line [maxLines], read off the full
+ * layout) and the full height; at rest collapsed it is the plain `maxLines` + ellipsis render.
+ * Media above or below a caption sit outside this composable, so expanding never remounts a
+ * player or reloads an image. In the feed and channel lists the state is the row's (it
+ * survives scrolling away); elsewhere it is local.
  *
  * The Text itself is a [LinkAwareText] — long-press on a link surfaces the Open / Copy
- * / Share sheet without us threading any state through this composable. Expand state
- * is keyed on [renderable] so post edits / scroll-and-return reset to collapsed.
+ * / Share sheet without us threading any state through this composable.
  */
 @Composable
 internal fun ExpandableText(
@@ -330,23 +340,45 @@ internal fun ExpandableText(
     // Key on [renderable.contentKey] (source-text identity) — survives recompositions
     // where `renderable` itself or its `text` AnnotatedString changes (lambda churn
     // on the wrapping data class, plus spoiler reveal flipping colour spans inside
-    // the AnnotatedString). The user's "show more" choice now persists through
-    // reactions, edits-that-don't-change-text, and spoiler reveals.
-    var expanded by remember(renderable.contentKey) { mutableStateOf(false) }
+    // the AnnotatedString). The user's "show more" choice persists through reactions,
+    // edits-that-don't-change-text, and spoiler reveals.
+    val expansion = rememberClampExpansion(renderable.contentKey)
     var canExpand by remember(renderable.contentKey) { mutableStateOf(false) }
-    // In the auth feed / channel this opens the post-detail screen; null off the feed and in
-    // guest mode, where "Показати більше" expands the clamped body inline instead.
-    val showFullPost = LocalShowFullPost.current
-    LinkAwareText(
-        renderable = renderable,
-        style = style,
-        maxLines = if (expanded) Int.MAX_VALUE else maxLines,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { layout ->
-            if (!expanded && layout.hasVisualOverflow) canExpand = true
-        },
-    )
-    if (canExpand && !expanded) {
-        ShowMoreToggle(onClick = { if (showFullPost != null) showFullPost() else expanded = true })
+    // Bottom of line [maxLines] in the FULL layout = the clamped height. A plain holder, written
+    // from onTextLayout (which runs inside the child's measure, before the Layout below reads it).
+    val clampBottom = remember(renderable.contentKey) { intArrayOf(-1) }
+    val renderFull = expansion.renderFull
+    Column {
+        Layout(
+            modifier = Modifier.clipBottomEdge(),
+            content = {
+                LinkAwareText(
+                    renderable = renderable,
+                    style = style,
+                    maxLines = if (renderFull) Int.MAX_VALUE else maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout ->
+                        if (renderFull) {
+                            val over = layout.lineCount > maxLines
+                            clampBottom[0] = if (over) ceil(layout.getLineBottom(maxLines - 1)).toInt() else -1
+                            if (over) canExpand = true
+                        } else if (layout.hasVisualOverflow) {
+                            canExpand = true
+                        }
+                    },
+                )
+            },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            val placeables = measurables.map { it.measure(loose) }
+            val full = placeables.maxOfOrNull { it.height } ?: 0
+            val collapsed = if (renderFull && clampBottom[0] in 0..full) clampBottom[0] else full
+            layout(placeables.maxOfOrNull { it.width } ?: 0, expansion.height(collapsed = collapsed, full = full)) {
+                placeables.forEach { it.place(0, 0) }
+            }
+        }
+        if (canExpand) {
+            ExpandCollapseToggle(expanded = expansion.expanded, onToggle = expansion::toggle)
+        }
     }
 }

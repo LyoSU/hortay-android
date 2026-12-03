@@ -31,6 +31,7 @@ import dev.lyo.hortay.data.ColdStartBackfillStoreImpl
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.MediaAutoDownloader
 import dev.lyo.hortay.data.MediaCache
+import dev.lyo.hortay.data.PeerNamePaletteRegistry
 import dev.lyo.hortay.data.ProfileAccentRegistry
 import dev.lyo.hortay.data.MessageMapper
 import androidx.compose.runtime.mutableStateListOf
@@ -209,6 +210,17 @@ class AppGraph(context: Context) {
         ProfileAccentRegistry().also { registry ->
             registry.bind(tdClient.updates, appScope)
             session.onEnd("profileAccent") { registry.clear() }
+        }
+
+    /**
+     * Telegram's server accent palette (message accent ids ≥ 7) for the name colours in post
+     * headers. Bound to the update stream here; provided to the authenticated UI as
+     * `LocalPeerNamePalette` by `MainActivity`.
+     */
+    val peerNamePalette: PeerNamePaletteRegistry =
+        PeerNamePaletteRegistry().also { registry ->
+            registry.bind(tdClient.updates, appScope)
+            session.onEnd("peerNamePalette") { registry.clear() }
         }
 
     // Bridge ProcessLifecycleOwner + ConnectivityManager into TDLib so the daemon knows

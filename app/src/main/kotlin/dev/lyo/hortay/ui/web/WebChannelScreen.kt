@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.data.web.OlderPageResult
+import dev.lyo.hortay.ui.text.LocalInlineExpansion
 import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.timeline.shouldLoadOlder
@@ -77,6 +78,8 @@ import dev.lyo.hortay.ui.timeline.FeedItem
 import dev.lyo.hortay.ui.timeline.openForwardSource
 import dev.lyo.hortay.ui.timeline.rememberReadAckDwell
 import dev.lyo.hortay.ui.timeline.PostChain
+import dev.lyo.hortay.ui.timeline.FeedExpansion
+import dev.lyo.hortay.ui.timeline.rememberFeedExpansion
 import dev.lyo.hortay.ui.timeline.withPostChains
 import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.data.isUnplayableVideo
@@ -149,9 +152,9 @@ fun WebChannelScreen(
     onReportClick: (dev.lyo.hortay.data.TimelinePost) -> Unit = {},
     /**
      * Opens the post screen as a hero from the card's on-screen top Y — the same contract
-     * as the TDLib ChannelScreen's `onShowFullPost`. Non-null makes a body tap and "Show
-     * more" open the post (and lets clamped cards collapse expandable quotes); null keeps
-     * [onPostClick] and in-place expansion.
+     * as the TDLib ChannelScreen's `onShowFullPost`. Non-null makes a body tap open the post
+     * (and lets clamped cards collapse expandable quotes); null keeps [onPostClick]. "Show
+     * more" expands the body in place either way.
      */
     onShowFullPost: ((dev.lyo.hortay.data.TimelinePost, Int) -> Unit)? = null,
 ) {
@@ -403,6 +406,8 @@ fun WebChannelScreen(
             top = padding.calculateTopPadding(),
             bottom = padding.calculateBottomPadding() + contentPadding.calculateBottomPadding(),
         )
+        // In-place "Show more" state per row, above the lazy rows (see [FeedExpansion]).
+        val feedExpansion = rememberFeedExpansion(listState)
         LazyColumn(
             state = listState,
             reverseLayout = feedOrder.reverseLayout,
@@ -422,6 +427,7 @@ fun WebChannelScreen(
                     itemKey = item.key,
                     chain = item.chain,
                     interactions = interactions,
+                    expansion = feedExpansion,
                 )
             }
             // Data is newest-first, so the last item is the older edge in both feed orders
@@ -437,10 +443,10 @@ fun WebChannelScreen(
 }
 
 /**
- * One post row: captures the card's on-screen top Y so a tap or "Show more" opens the
- * post screen as a hero from where the card sits — the same wiring as the TDLib
- * ChannelScreen / TimelineFeedColumn rows. With no hero handler the row keeps
- * [PostInteractions.onPostClick] and in-place expansion.
+ * One post row: captures the card's on-screen top Y so a tap opens the post screen as a hero
+ * from where the card sits — the same wiring as the TDLib ChannelScreen / TimelineFeedColumn
+ * rows. With no hero handler the row keeps [PostInteractions.onPostClick]. "Show more"
+ * expands the body in place either way, its state held by the screen's [expansion].
  */
 @Composable
 private fun WebChannelPostItem(
@@ -448,6 +454,7 @@ private fun WebChannelPostItem(
     itemKey: String,
     chain: PostChain,
     interactions: PostInteractions,
+    expansion: FeedExpansion,
 ) {
     // FloatArray, not State: per-frame position writes must not recompose the card.
     val topY = remember(itemKey) { floatArrayOf(0f) }
@@ -458,7 +465,11 @@ private fun WebChannelPostItem(
         val hero = interactions.onShowFull
         if (hero != null) interactions.copy(onPostClick = { hero(post, topY[0].toInt()) }) else interactions
     }
-    CompositionLocalProvider(LocalShowFullPost provides showFull) {
+    val rowExpansion = remember(itemKey, expansion) { expansion.row(itemKey) }
+    CompositionLocalProvider(
+        LocalShowFullPost provides showFull,
+        LocalInlineExpansion provides rowExpansion,
+    ) {
         Box(modifier = Modifier.onGloballyPositioned { topY[0] = it.positionInWindow().y }) {
             PostCard(post = post, interactions = itemInteractions, chain = chain)
         }

@@ -194,7 +194,7 @@
     <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Inscreva-se em canais no Telegram e eles aparecerão no feed</string>
     <string name="timeline_empty_saved_title">Nada salvo ainda</string>
-    <string name="timeline_empty_saved_helper">Abra o menu ⋯ de uma publicação e toque em Salvar publicação para ver depois</string>
+    <string name="timeline_empty_saved_helper">Toque e segure uma publicação e toque em Salvar publicação para ver depois</string>
     <string name="timeline_empty_default_title">Tudo quieto aqui</string>
     <string name="timeline_empty_caught_up_title">Tudo em dia</string>
     <string name="timeline_empty_caught_up_helper">Você leu todas as publicações do feed. Puxe para atualizar e ver as novidades.</string>

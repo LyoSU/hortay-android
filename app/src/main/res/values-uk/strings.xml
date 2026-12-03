@@ -196,7 +196,7 @@
     <string name="timeline_title">Стрічка</string>
     <string name="timeline_empty_default_helper">Підпишись на канали в Telegram, і вони зʼявляться у стрічці</string>
     <string name="timeline_empty_saved_title">Нічого не збережено</string>
-    <string name="timeline_empty_saved_helper">Відкрий меню ⋯ поста й натисни «Зберегти пост», щоб повернутися до нього пізніше</string>
+    <string name="timeline_empty_saved_helper">Затисни пост і натисни «Зберегти пост», щоб повернутися до нього пізніше</string>
     <string name="timeline_empty_default_title">Тут поки порожньо</string>
     <string name="timeline_empty_caught_up_title">Усе прочитано</string>
     <string name="timeline_empty_caught_up_helper">Усі пости у стрічці прочитано. Потягни вниз, щоб завантажити нові.</string>

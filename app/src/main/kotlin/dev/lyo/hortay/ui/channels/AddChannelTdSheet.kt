@@ -288,6 +288,7 @@ fun AddChannelTdSheet(
                         actionEnabled = !subscribed,
                         onAction = remember(channel) { { subscribeResult(channel) } },
                         onClick = onOpenChannel?.let { open -> remember(channel.chatId, open) { { open(channel.chatId) } } },
+                        peerId = channel.chatId,
                     )
                 }
             } else {
@@ -371,6 +372,7 @@ private fun LazyListScope.recommendedSection(
             actionEnabled = true,
             onAction = remember(item, onAdd) { { onAdd(item) } },
             onClick = onOpen?.let { open -> remember(item, open) { { open(item) } } },
+            peerId = channel.chatId,
         )
     }
 }

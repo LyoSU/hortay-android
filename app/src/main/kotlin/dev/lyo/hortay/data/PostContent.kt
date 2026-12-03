@@ -850,6 +850,8 @@ sealed interface ForwardOrigin {
          *  origin payload lacked the user id (the renderer falls back to the static name). */
         val userId: Long? = null,
         val avatar: ChannelAvatarRef? = null,
+        /** The source user's Telegram name colour (see [PeerNameColor]); null in guest mode. */
+        val nameColor: PeerNameColor? = null,
     ) : ForwardOrigin
     @Immutable
     data class Channel(
@@ -864,6 +866,8 @@ sealed interface ForwardOrigin {
          *  the legacy fallback path in [MessageMapper.mapForwardOrigin]. */
         val sourceMessageId: Long?,
         val avatar: ChannelAvatarRef? = null,
+        /** The source channel's Telegram name colour (see [PeerNameColor]); null in guest mode. */
+        val nameColor: PeerNameColor? = null,
     ) : ForwardOrigin
     @Immutable
     data class HiddenUser(val senderName: String) : ForwardOrigin
@@ -874,6 +878,8 @@ sealed interface ForwardOrigin {
         val sourceChatId: Long,
         val sourceHandle: String?,
         val avatar: ChannelAvatarRef? = null,
+        /** The source chat's Telegram name colour (see [PeerNameColor]). */
+        val nameColor: PeerNameColor? = null,
     ) : ForwardOrigin
 }
 
@@ -907,6 +913,12 @@ data class ReplyPreview(
      * reply. Null for same-chat replies.
      */
     val otherChannelAvatar: ChannelAvatarRef? = null,
+    /**
+     * Telegram's colour of the peer [authorName] names: the replied message's sender (a
+     * commenter in a thread, a channel replying to its own post), else the parent chat.
+     * Null in guest mode and when neither was resolved.
+     */
+    val nameColor: PeerNameColor? = null,
 )
 
 /** Avatar ladder of a channel (minithumbnail → small photo file) for compact surfaces. */

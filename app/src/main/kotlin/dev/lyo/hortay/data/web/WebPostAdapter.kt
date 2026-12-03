@@ -4,6 +4,7 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.AlbumItem
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.data.ForwardOrigin
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.ReactionItem
 import dev.lyo.hortay.data.ReactionKind
@@ -73,6 +74,11 @@ object WebPostAdapter {
         channelAvatarUrl: String?,
         strings: StringResolver,
         extras: WebPostExtras = WebPostExtras(),
+        /**
+         * The channel's real Telegram id — bare and positive, as `channel.channel_id` stores
+         * it (read from the page's view tokens) — or null while no fetch has seen it.
+         */
+        channelPeerId: Long? = null,
     ): TimelinePost {
         val publishedMs = parseIso(publishedAtIso)
         val formatted = htmlToFormatted(textHtml)
@@ -149,8 +155,20 @@ object WebPostAdapter {
             isPinned = false,
             verification = null,
             channelContext = null,
+            nameColor = guestChannelNameColor(extras.nameColorId, channelPeerId),
         )
     }
+
+    /**
+     * The colour of a guest post's channel name: the colour the channel picked, when the page
+     * printed it (`user-color-<id>` on the post — [WebPostExtras.nameColorId]), else
+     * Telegram's default for the channel's real id ([PeerNameColor.defaultForChannelId]);
+     * null while neither is known. A collectible (gift) colour isn't on the page, so it
+     * shows as the accent id underneath it. Server colour ids (≥ 7) resolve against the
+     * built-in colours only — guest mode has no TDLib palette.
+     */
+    internal fun guestChannelNameColor(nameColorId: Int?, channelPeerId: Long?): PeerNameColor? =
+        nameColorId?.let { PeerNameColor(it) } ?: channelPeerId?.let(PeerNameColor::defaultForChannelId)
 
     /**
      * A discussion-widget comment as the [TimelinePost] the comments screen renders, so a
@@ -218,6 +236,7 @@ object WebPostAdapter {
             commentCount = null,
             albumMessageIds = emptyList(),
             parentId = replyTo,
+            nameColor = comment.nameColorId?.let { PeerNameColor(it) },
         )
     }
 

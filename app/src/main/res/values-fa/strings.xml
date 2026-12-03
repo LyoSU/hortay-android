@@ -188,7 +188,7 @@
     <string name="timeline_title">فید</string>
     <string name="timeline_empty_default_helper">در Telegram عضو کانال‌ها شوید تا در فید نمایش داده شوند</string>
     <string name="timeline_empty_saved_title">هنوز چیزی ذخیره نشده</string>
-    <string name="timeline_empty_saved_helper">منوی ⋯ پست را باز کنید و «ذخیره پست» را بزنید تا بعداً سراغش بروید</string>
+    <string name="timeline_empty_saved_helper">پست را لمس کنید و نگه دارید، سپس «ذخیره پست» را بزنید تا بعداً سراغش بروید</string>
     <string name="timeline_empty_default_title">اینجا ساکت است</string>
     <string name="timeline_empty_caught_up_title">همه چیز را خواندید</string>
     <string name="timeline_empty_caught_up_helper">همه پست‌های فید را خواندید. برای دریافت جدیدها بکشید و رها کنید.</string>

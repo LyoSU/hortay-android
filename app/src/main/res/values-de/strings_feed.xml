@@ -23,4 +23,6 @@
         <item quantity="other">%d ungelesene Beiträge, zum nächsten ungelesenen springen</item>
     </plurals>
     <string name="feed_saved_open_archive">Beitragsarchiv öffnen</string>
+    <string name="post_text_expanded">Ausgeklappt</string>
+    <string name="post_text_collapsed">Eingeklappt</string>
 </resources>

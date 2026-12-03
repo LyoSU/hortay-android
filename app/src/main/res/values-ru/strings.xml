@@ -198,7 +198,7 @@
     <string name="timeline_title">Лента</string>
     <string name="timeline_empty_default_helper">Подпишитесь на каналы в Telegram, и они появятся в ленте</string>
     <string name="timeline_empty_saved_title">Ничего не сохранено</string>
-    <string name="timeline_empty_saved_helper">Откройте меню ⋯ поста и нажмите «Сохранить пост», чтобы вернуться к нему позже</string>
+    <string name="timeline_empty_saved_helper">Нажмите на пост и удерживайте, затем выберите «Сохранить пост», чтобы вернуться к нему позже</string>
     <string name="timeline_empty_default_title">Здесь тихо</string>
     <string name="timeline_empty_caught_up_title">Всё прочитано</string>
     <string name="timeline_empty_caught_up_helper">Вы прочитали все посты в ленте. Потяните вниз, чтобы проверить новые.</string>

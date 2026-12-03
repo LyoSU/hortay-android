@@ -97,6 +97,7 @@ import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
+import dev.lyo.hortay.ui.text.LocalInlineExpansion
 import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
@@ -1003,6 +1004,8 @@ fun ChannelScreen(
                         }
 
                         Box(modifier = Modifier.fillMaxSize()) {
+                        // In-place "Show more" state per row, above the lazy rows; see [FeedExpansion].
+                        val feedExpansion = rememberFeedExpansion(listState)
                         CompositionLocalProvider(LocalScrollGate provides scrollGate) {
                             // Reading-width cap (tablets / desktop windowing) — same
                             // [READING_WIDTH_CAP] as [TimelineFeedColumn], so a channel
@@ -1046,15 +1049,20 @@ fun ChannelScreen(
                                                 post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
                                             } == true
                                             // ABSOLUTE screen-Y of this card's top, resolved at tap
-                                            // time (see [CardWindowTop]) — tap / "Показати більше" pin
-                                            // the full-post hero to this exact Y. Handlers keyed on the
-                                            // row, not the post instance (see [rememberRowHandlers]).
+                                            // time (see [CardWindowTop]) — a tap pins the full-post
+                                            // hero to this exact Y ("Показати більше" expands in
+                                            // place instead). Handlers keyed on the row, not the post
+                                            // instance (see [rememberRowHandlers]).
                                             val cardTop = remember(item.key) { CardWindowTop() }
                                             val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
+                                            val rowExpansion = remember(item.key, feedExpansion) {
+                                                feedExpansion.row(item.key)
+                                            }
                                             CompositionLocalProvider(
                                                 LocalIsCenteredItem provides isCenteredState,
                                                 LocalIsHighlightedItem provides highlighted,
                                                 LocalShowFullPost provides rowHandlers.showFull,
+                                                LocalInlineExpansion provides rowExpansion,
                                             ) {
                                                 Box(
                                                     modifier = Modifier

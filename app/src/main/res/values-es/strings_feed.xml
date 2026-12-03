@@ -23,4 +23,6 @@
         <item quantity="other">%d publicaciones sin leer, ir a la siguiente sin leer</item>
     </plurals>
     <string name="feed_saved_open_archive">Abrir el archivo de publicaciones</string>
+    <string name="post_text_expanded">Expandido</string>
+    <string name="post_text_collapsed">Contraído</string>
 </resources>

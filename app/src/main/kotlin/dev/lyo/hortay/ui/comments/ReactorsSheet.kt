@@ -324,6 +324,7 @@ private fun ReactorRow(reactor: Reactor, onClick: () -> Unit) {
                 thumb = face?.thumb,
                 fileId = face?.fileId,
                 size = AVATAR_SIZE,
+                nameColor = face?.nameColor,
                 textStyle = MaterialTheme.typography.titleSmall,
             )
             Spacer(Modifier.width(HortaySpacing.md))

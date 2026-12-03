@@ -1725,8 +1725,9 @@ fun TimelineScreen(
                 markPostReadState.value(post)
                 onOpenCommentsState.value(post)
             },
-            // Null in guest mode (no onShowFullPost) so the feed keeps onPostClick for taps
-            // and "Показати більше" expands inline instead of being a dead no-op.
+            // Null in guest mode (no onShowFullPost) so the feed keeps onPostClick for taps.
+            // "Показати більше" never goes through here: it expands the body in place (and
+            // marks nothing read — the dwell does that, as for any post on screen).
             onShowFull = onShowFullPost?.let {
                 { post: dev.lyo.hortay.data.TimelinePost, off: Int ->
                     markPostReadState.value(post)

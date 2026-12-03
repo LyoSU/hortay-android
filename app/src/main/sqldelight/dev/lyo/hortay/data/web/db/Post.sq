@@ -97,7 +97,8 @@ selectFeed:
 -- Tie-break by `seq` so same-second posts hold a deterministic order (Telegram
 -- t.me/s/<u> pages compress to per-second timestamps; without the secondary
 -- key, SQLite's row order is undefined and the feed can shuffle between sweeps).
-SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
 FROM post
 JOIN channel ON channel.username = post.channel_username
 WHERE channel.is_subscribed = 1
@@ -105,7 +106,8 @@ ORDER BY post.published_at_ms DESC, post.seq DESC
 LIMIT :limit;
 
 selectFeedByChannel:
-SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
 FROM post
 JOIN channel ON channel.username = post.channel_username
 WHERE post.channel_username = :username
@@ -116,7 +118,8 @@ LIMIT :limit;
 -- notification check (WebNotifyCheck) considers. Same projection as selectFeed so the
 -- shared row mapper applies; served by the (channel_username, seq) primary key.
 selectChannelPostsAfter:
-SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
 FROM post
 JOIN channel ON channel.username = post.channel_username
 WHERE post.channel_username = :username AND post.seq > :afterSeq
@@ -144,7 +147,8 @@ LIMIT :limit;
 -- note "5K posts × 2KB sub-100ms on low-end devices" still holds; SQLite
 -- runs a sequential scan with the LOWER() applied per row.
 searchPlain:
-SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
 FROM post
 JOIN channel ON channel.username = post.channel_username
 WHERE LOWER(post.text_plain) LIKE :pattern ESCAPE '\'
@@ -231,7 +235,8 @@ WHERE channel_username = :channelUsername
 -- unsubscribe. Served by the partial post_bookmark_idx. Same projection as
 -- selectFeed so the shared row mapper applies.
 selectBookmarked:
-SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
 FROM post
 JOIN channel ON channel.username = post.channel_username
 WHERE post.is_bookmarked = 1

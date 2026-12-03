@@ -33,6 +33,12 @@
 - The loading placeholder for the feed matches the shape of a real post, so the feed no longer shifts when posts appear.
 - Wording across the app is clearer and more consistent: joining a channel uses one word everywhere, the online-status setting has one name, the post archive is no longer labelled like Telegram's archived chats, and error messages say what went wrong in plain words.
 - Guest mode no longer writes the names of the channels you read, or invite links that fail to open, to the system log.
+- Channel and author names in post headers and comments wear the colours Telegram gives them, in guest mode too.
+- Avatars without a photo are Telegram-style gradient circles with the name's initials.
+- The post's time now sits in the card's top corner in place of the ⋯ button; press and hold a post to open its actions.
+- “Show more” expands a long post right in the feed and in channels with a smooth animation, and “Show less” folds it back — tapping the post still opens it with its comments.
+- Replies, quotes and link previews take the colour of the channel or person they belong to, with Telegram's striped line for two- and three-colour names, and share one frame.
+- Buttons under a post are small rounded tiles with the keyboard's bottom corners matching the card, as in Telegram.
 
 ### Fixed
 - Saved keeps every post you bookmarked after the app restarts, including posts from channels you hid or left.

@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap
  * if no update has filled the slot meanwhile.
  *
  * **Chats** are written by `PostsRepository` ([rememberChat] on `UpdateNewChat`,
- * [forgetChat] on `UpdateChatTitle` / `UpdateChatPhoto`), not by a collector here. Its
+ * [forgetChat] on `UpdateChatTitle` / `UpdateChatPhoto` / `UpdateChatAccentColors`), not by a collector here. Its
  * `UpdateChatLastMessage` race gate checks "is the chat known yet?" and relies on the
  * write landing in the SAME coroutine that then flushes the parked last-messages; a
  * second collector here would reopen that window (a last-message parked after the flush

@@ -40,7 +40,11 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import dev.lyo.hortay.ui.components.accentFrameTint
+import dev.lyo.hortay.ui.components.drawAccentLine
+import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.media.SpoilerParticles
+import dev.lyo.hortay.ui.theme.LocalPostAccent
 import dev.lyo.hortay.ui.media.SpoilerRipple
 import dev.lyo.hortay.ui.media.SpoilerTileKind
 import dev.lyo.hortay.ui.media.SpoilerTilePaint
@@ -238,8 +242,13 @@ fun LinkAwareText(
 
     // ---- Block decorations (quote bar + tint, code box, code language label) ----
     val blockDecorations = renderable.blockDecorations
-    val quoteBar = MaterialTheme.colorScheme.primary
-    val quoteTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+    // Quotes wear the message's own sender colour (Telegram's rule), multi-colour line included;
+    // the theme accent where there is none. Tint and line match the shared AccentFrame.
+    val quoteAccent = rememberFrameAccent(LocalPostAccent.current)
+    val quoteTint = accentFrameTint(quoteAccent.color1)
+    // Reused by every draw (rewound per block), so painting a quote allocates nothing.
+    val quoteClip = remember { Path() }
+    val quoteStripes = remember { Path() }
     val codeBoxBg = MaterialTheme.colorScheme.surfaceContainerHigh
     val codeLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val codeLabelChip = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -279,18 +288,24 @@ fun LinkAwareText(
                         drawRoundRect(quoteTint, Offset(0f, top), boxSize, corner)
                         // Clip the bar to the box's rounded silhouette so its outer
                         // corners get the same chamfer (matches the old QuoteRow look).
-                        val clip = Path().apply {
-                            addRoundRect(RoundRect(Rect(0f, top, size.width, bottom), corner))
-                        }
+                        quoteClip.rewind()
+                        quoteClip.addRoundRect(RoundRect(Rect(0f, top, size.width, bottom), corner))
                         // The bar sits on the paragraph's START edge, the side its text indent
                         // is on: the right edge for an RTL paragraph (ar, fa), whatever the
                         // UI direction.
                         val barWidth = QUOTE_BAR_WIDTH.toPx()
-                        val barX = if (layout.getParagraphDirection(s) == ResolvedTextDirection.Rtl) {
-                            size.width - barWidth
-                        } else 0f
-                        clipPath(clip) {
-                            drawRect(quoteBar, Offset(barX, top), Size(barWidth, bottom - top))
+                        val rtlParagraph = layout.getParagraphDirection(s) == ResolvedTextDirection.Rtl
+                        val barX = if (rtlParagraph) size.width - barWidth else 0f
+                        clipPath(quoteClip) {
+                            drawAccentLine(
+                                accent = quoteAccent,
+                                left = barX,
+                                top = top,
+                                width = barWidth,
+                                height = bottom - top,
+                                mirror = rtlParagraph,
+                                scratch = quoteStripes,
+                            )
                         }
                     }
                     BlockDecoration.Kind.Code -> {

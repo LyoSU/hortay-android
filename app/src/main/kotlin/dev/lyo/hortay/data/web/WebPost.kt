@@ -137,8 +137,15 @@ data class WebPostExtras(
     /** The footer says "edited". The page gives no edit time. */
     val isEdited: Boolean = false,
     val reply: WebReply? = null,
+    /**
+     * The channel's own name-colour id, when the page marks the post with
+     * `user-color-<id>` — only channels that picked a colour get the class; the rest keep
+     * Telegram's default, which comes from the channel id instead (see
+     * `WebPostAdapter.guestChannelNameColor`).
+     */
+    val nameColorId: Int? = null,
 ) {
-    val isEmpty: Boolean get() = authorSignature == null && !isEdited && reply == null
+    val isEmpty: Boolean get() = authorSignature == null && !isEdited && reply == null && nameColorId == null
 }
 
 /** The reply header above a post: `<a class="tgme_widget_message_reply" href>`. */

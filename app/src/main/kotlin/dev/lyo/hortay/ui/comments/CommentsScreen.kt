@@ -67,6 +67,14 @@ import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.ui.theme.HortayAlpha
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.theme.mediaFrame
+import dev.lyo.hortay.ui.theme.rememberPeerNameColor
+import dev.lyo.hortay.ui.theme.LocalPostAccent
+import dev.lyo.hortay.ui.theme.PeerAccent
+import dev.lyo.hortay.ui.theme.rememberPeerAccent
+import dev.lyo.hortay.ui.components.ACCENT_LINE_WIDTH
+import dev.lyo.hortay.ui.components.AccentFrame
+import dev.lyo.hortay.ui.components.AccentFrameDefaults
+import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.components.PremiumStatusBadge
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
@@ -1591,6 +1599,7 @@ private fun MoreRepliesRow(
                         remoteUrl = face.avatarUrl,
                         size = MORE_REPLIES_FACE_DP.dp,
                         textStyle = MaterialTheme.typography.labelSmall,
+                        nameColor = face.nameColor,
                         modifier = Modifier.border(1.5.dp, ring, CircleShape),
                     )
                 }
@@ -1747,6 +1756,9 @@ private fun CommentBubble(
     // of the discussion supergroup, rare anonymous-admin case) have no human
     // identity to render — the tap stays inert there instead of opening an empty sheet.
     val userTap: (() -> Unit)? = message.senderUserId?.let { id -> { opener.open(id) } }
+    // Telegram's colour for the author's name (Unspecified — the default text colour — when
+    // the comment carries none). Resolved once per row; a removed comment stays neutral.
+    val authorNameColor = rememberPeerNameColor(message.nameColor.takeUnless { message.isDeleted })
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1761,6 +1773,7 @@ private fun CommentBubble(
             fileId = message.avatarFileId,
             remoteUrl = message.avatarUrl,
             size = avatarSize,
+            nameColor = message.nameColor,
             textStyle = if (avatarSize >= TOP_AVATAR_DP.dp) {
                 MaterialTheme.typography.titleSmall
             } else {
@@ -1778,6 +1791,7 @@ private fun CommentBubble(
                 Text(
                     text = message.senderName,
                     style = MaterialTheme.typography.titleSmall,
+                    color = authorNameColor,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1821,7 +1835,12 @@ private fun CommentBubble(
             // would just duplicate context the layout already conveys.
             message.reply?.takeIf { it.isQuote }?.let {
                 Spacer(Modifier.height(HortaySpacing.sm))
-                ReplyBlock(it, onClick = { onQuoteClick(it) })
+                // The quoted author's colour (Telegram's reply rule), else the theme accent.
+                ReplyBlock(
+                    it,
+                    accent = rememberPeerAccent(it.nameColor.takeUnless { message.isDeleted }),
+                    onClick = { onQuoteClick(it) },
+                )
             }
 
             Spacer(Modifier.height(HortaySpacing.sm))
@@ -1835,6 +1854,8 @@ private fun CommentBubble(
             }
             CompositionLocalProvider(
                 LocalQuoteHighlight provides QuoteHighlights.forPost(message.chatId, message.albumMessageIds + message.id),
+                // Block quotes and the link preview inside the comment wear its author's colour.
+                LocalPostAccent provides rememberPeerAccent(message.nameColor.takeUnless { message.isDeleted }),
                 dev.lyo.hortay.ui.media.LocalPlaybackSource provides playbackSource,
             ) {
                 PostBody(
@@ -2054,50 +2075,52 @@ private fun CommentSelectTextSheet(text: String, onDismiss: () -> Unit) {
 }
 
 /**
- * Comments-side reply preview. Visually mirrors PostCard's ReplyBlock (tinted bg,
- * accent bar, trailing reply glyph) so feed and thread surfaces read as one design
- * family — see PostCard.ReplyBlock KDoc for the colour / shape rationale.
+ * Comments-side reply preview, in the app-wide [AccentFrame] PostCard's ReplyBlock, block quotes
+ * and link previews share — see PostCard.ReplyBlock KDoc for the colour rationale. [accent] is
+ * the quoted author's peer colour (null → the theme accent); the author's name takes it, the
+ * excerpt stays `onSurface`.
  *
- * Sized a touch tighter than the feed variant: `labelSmall` author, 36 dp thumb,
- * 6 dp vertical padding. Comments are physically smaller cards than feed posts,
- * so the reply chip scales with them.
+ * Sized a touch tighter than the feed variant: `labelSmall` author, 36 dp thumb, 12 dp glyph.
+ * Comments are physically smaller cards than feed posts, so the reply chip scales with them.
  */
 @Composable
-private fun ReplyBlock(reply: ReplyPreview, onClick: () -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(accent.copy(alpha = 0.10f))
-            .clickable(role = Role.Button, onClick = onClick),
+private fun ReplyBlock(reply: ReplyPreview, accent: PeerAccent?, onClick: () -> Unit) {
+    val frameAccent = rememberFrameAccent(accent)
+    val hasThumb = reply.mediaThumb != null
+    AccentFrame(
+        accent = frameAccent,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = ACCENT_LINE_WIDTH + AccentFrameDefaults.LineGap,
+            end = if (hasThumb) AccentFrameDefaults.VerticalPadding else 24.dp,
+            top = AccentFrameDefaults.VerticalPadding,
+            bottom = AccentFrameDefaults.VerticalPadding,
+        ),
+        onClick = onClick,
+        overlay = if (hasThumb) {
+            null
+        } else {
+            {
+                Symbol(
+                    name = if (reply.isQuote) "format_quote" else "reply",
+                    tint = frameAccent.color1.copy(alpha = HortayAlpha.FAINT),
+                    size = 12.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 5.dp, end = 6.dp),
+                )
+            }
+        },
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(
-                        start = 8.dp,
-                        end = if (reply.mediaThumb == null) 24.dp else 6.dp,
-                        top = 6.dp,
-                        bottom = 6.dp,
-                    ),
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = reply.authorName,
                     style = MaterialTheme.typography.labelSmall,
-                    color = accent,
+                    color = frameAccent.color1,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2131,7 +2154,6 @@ private fun ReplyBlock(reply: ReplyPreview, onClick: () -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .padding(end = 4.dp)
                         .size(36.dp)
                         .clip(MaterialTheme.shapes.small)
                         // D1 — reply-preview thumbnail is rectangular photographic / video
@@ -2147,16 +2169,6 @@ private fun ReplyBlock(reply: ReplyPreview, onClick: () -> Unit) {
                     )
                 }
             }
-        }
-        if (reply.mediaThumb == null) {
-            Symbol(
-                name = if (reply.isQuote) "format_quote" else "reply",
-                tint = accent.copy(alpha = HortayAlpha.FAINT),
-                size = 12.dp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 5.dp, end = 6.dp),
-            )
         }
     }
 }
@@ -2284,6 +2296,7 @@ private fun OriginalPostRow(origin: ForwardOrigin.Channel, onClick: () -> Unit) 
                 thumb = origin.avatar?.thumb,
                 fileId = origin.avatar?.fileId,
                 size = 24.dp,
+                nameColor = origin.nameColor,
                 textStyle = MaterialTheme.typography.labelSmall,
             )
             Spacer(Modifier.width(10.dp))

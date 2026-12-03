@@ -23,4 +23,6 @@
         <item quantity="other">%d پست خوانده‌نشده، رفتن به خوانده‌نشده بعدی</item>
     </plurals>
     <string name="feed_saved_open_archive">باز کردن آرشیو پست‌ها</string>
+    <string name="post_text_expanded">باز شده</string>
+    <string name="post_text_collapsed">بسته شده</string>
 </resources>

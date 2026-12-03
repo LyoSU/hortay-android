@@ -25,4 +25,6 @@
         <item quantity="other">%d publicações não lidas, ir para a próxima não lida</item>
     </plurals>
     <string name="feed_saved_open_archive">Abrir o arquivo de publicações</string>
+    <string name="post_text_expanded">Expandido</string>
+    <string name="post_text_collapsed">Recolhido</string>
 </resources>

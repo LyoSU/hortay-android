@@ -25,4 +25,8 @@
     </plurals>
     <!-- Content description of the icon button in the Saved tab header that opens the post archive (edited and deleted posts). -->
     <string name="feed_saved_open_archive">Open the post archive</string>
+    <!-- Screen-reader state of the "Show more" / "Show less" toggle under a long post: the post text is shown in full. -->
+    <string name="post_text_expanded">Expanded</string>
+    <!-- The same toggle while the post text is cut short. -->
+    <string name="post_text_collapsed">Collapsed</string>
 </resources>

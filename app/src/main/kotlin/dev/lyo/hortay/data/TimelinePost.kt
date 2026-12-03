@@ -166,6 +166,16 @@ data class TimelinePost(
      * guest mode.
      */
     val inlineKeyboard: InlineKeyboard? = null,
+    /**
+     * Telegram's colour for the name in this post's header: the channel's for a
+     * channel-as-sender post, the foreign chat's for a post sent as another chat
+     * ([senderChatId]), the author's for a personal-author post ([senderUserId]). Kept current
+     * by `UpdateChatAccentColors`. A discussion comment carries its author's colour. In
+     * guest mode it is read from the t.me page: the channel's explicit colour when the page
+     * shows one, else Telegram's default for the channel's real id; null while that id is
+     * unknown (see [PeerNameColor]).
+     */
+    val nameColor: PeerNameColor? = null,
 )
 
 /**
@@ -188,4 +198,6 @@ data class ReplierAvatar(
     val name: String,
     val thumb: ByteArray?,
     val fileId: Int?,
+    /** The person's Telegram colour, for the letter avatar when there is no photo. */
+    val nameColor: PeerNameColor? = null,
 )

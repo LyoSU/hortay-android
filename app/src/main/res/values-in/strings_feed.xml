@@ -21,4 +21,6 @@
         <item quantity="other">%d postingan belum dibaca, buka yang belum dibaca berikutnya</item>
     </plurals>
     <string name="feed_saved_open_archive">Buka arsip postingan</string>
+    <string name="post_text_expanded">Diperluas</string>
+    <string name="post_text_collapsed">Diciutkan</string>
 </resources>

@@ -23,4 +23,6 @@
         <item quantity="other">%d okunmamış gönderi, sonraki okunmamışa git</item>
     </plurals>
     <string name="feed_saved_open_archive">Gönderi arşivini aç</string>
+    <string name="post_text_expanded">Genişletildi</string>
+    <string name="post_text_collapsed">Daraltıldı</string>
 </resources>

@@ -190,7 +190,7 @@
     <string name="timeline_title">Akış</string>
     <string name="timeline_empty_default_helper">Telegram\'da kanallara abone ol; akışında görünmeye başlasınlar</string>
     <string name="timeline_empty_saved_title">Henüz kaydedilen yok</string>
-    <string name="timeline_empty_saved_helper">Sonra bakmak için bir gönderinin ⋯ menüsünü aç ve Gönderiyi kaydet\'e dokun</string>
+    <string name="timeline_empty_saved_helper">Sonra bakmak için bir gönderiye basılı tut ve Gönderiyi kaydet\'e dokun</string>
     <string name="timeline_empty_default_title">Burada henüz bir şey yok</string>
     <string name="timeline_empty_caught_up_title">Her şeyi okudun</string>
     <string name="timeline_empty_caught_up_helper">Akışındaki tüm gönderileri okudun. Yeni gelenler için aşağı çek.</string>

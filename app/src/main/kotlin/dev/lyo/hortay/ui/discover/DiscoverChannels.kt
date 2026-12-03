@@ -252,6 +252,9 @@ fun ChannelDiscoverRow(
     // Styled handle for the secondary line (a search match inside the username); must
     // carry the same text as [handle]. Null draws [handle] plain.
     handleText: AnnotatedString? = null,
+    // The channel's TDLib chat id when known: its letter avatar then takes Telegram's
+    // default colour for that id instead of one hashed from the name.
+    peerId: Long? = null,
 ) {
     Row(
         modifier = Modifier
@@ -270,6 +273,7 @@ fun ChannelDiscoverRow(
             fileId = avatarFileId,
             size = 44.dp,
             remoteUrl = avatarUrl,
+            peerId = peerId,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(

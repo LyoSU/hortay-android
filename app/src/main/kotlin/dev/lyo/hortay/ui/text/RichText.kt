@@ -1,6 +1,10 @@
 package dev.lyo.hortay.ui.text
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +35,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,8 +48,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lyo.hortay.R
+import dev.lyo.hortay.ui.theme.HortayMotion
 import dev.lyo.hortay.ui.theme.withReadingLineBreak
+import dev.lyo.hortay.ui.util.rememberReducedMotion
 import dev.lyo.hortay.ui.components.overhangVertical
+import dev.lyo.hortay.ui.components.ACCENT_LINE_WIDTH
+import dev.lyo.hortay.ui.components.AccentFrameDefaults
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.ui.icons.Symbol
 import kotlinx.collections.immutable.ImmutableList
@@ -47,12 +61,18 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlin.math.floor
 
 /**
- * When non-null, tapping "Показати більше" on a clamped post opens the post-detail (comments)
- * screen instead of expanding the body inline — the same destination a card tap reaches.
- * Supplied by the auth feed / channel LazyColumn (both feed orders) so "open the post" is one
- * action. `null` off the feed and in guest mode, where there's no post-detail to open and
- * "Показати більше" falls back to an in-place inline expand. Lives in `ui.text` so the
- * timeline's `ExpandableText` can read it without `ui.text` depending on `ui.timeline`.
+ * When non-null, the row this body sits in can open its post on the post-detail (comments)
+ * screen — the same destination a card tap reaches. Supplied by the auth feed / channel
+ * LazyColumn (both feed orders); `null` off the feed and in guest mode. Lives in `ui.text` so
+ * the body renderers can read it without `ui.text` depending on `ui.timeline`.
+ *
+ * It no longer drives "Показати більше": since the in-place expansion (see [InlineExpansion])
+ * the toggle grows the clamped text right in the card on every surface, and the card tap
+ * stays the way into the post with its comments. (0.10.0 made the toggle open the post
+ * instead, so a long post had one action; readers found leaving the feed to finish a post
+ * heavier than reading it in place.) What still reads it: [BlockBox] (a collapsed quote in a
+ * frozen preview may stay short only where the post can be opened), the rich-message preview's
+ * "Read full post" (rich documents keep opening the reader) and rich tables.
  */
 internal val LocalShowFullPost = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -173,11 +193,15 @@ private fun SegmentSlot(
  * that's where the budget falls, but never through the middle of a glyph row (the "half a line"
  * artifact that an unsnapped `maxLines × line-height` pixel cut produced).
  *
- * [expanded] is forwarded as each block's `interactive` flag so quote/code chevrons stay dormant
+ * The expanded state is forwarded as each block's `interactive` flag so quote/code chevrons stay dormant
  * while the post is a clamped preview (they would otherwise grow content the outer clip
- * immediately hides — the bug that reverted the first post-wide clamp). Tapping the toggle opens
- * the full post via [LocalShowFullPost] when present (feed / channel), else expands in place
- * (guest mode / captions).
+ * immediately hides — the bug that reverted the first post-wide clamp). Once expanded the blocks
+ * behave as on the detail screen (a collapsible quote keeps its own chevron).
+ *
+ * The toggle expands the post IN PLACE on every surface ([ClampExpansion]): the clip springs
+ * from the snapped cut to the full height, and "Показати менше" springs it back. The segments
+ * are always laid out in full (that is how the cut is found), so the animation only moves the
+ * clip; the state is the row's when a list hoists it ([LocalInlineExpansion]).
  */
 @Composable
 private fun ClampedPost(
@@ -187,9 +211,13 @@ private fun ClampedPost(
     segments: ImmutableList<Segment>,
     renderer: @Composable (RenderableText, TextStyle, Int) -> Unit,
 ) {
-    var expanded by remember(key) { mutableStateOf(false) }
+    val expansion = rememberClampExpansion(key)
+    val expanded = expansion.expanded
+    // Blocks stay interactive until a collapse has finished springing: flipping them frozen at
+    // the start of "Показати менше" would re-grow a code block to full length (and re-snap the
+    // cut) under the clip mid-animation.
+    val interactive = expansion.renderFull
     var overflow by remember(key) { mutableStateOf(false) }
-    val showFullPost = LocalShowFullPost.current
     val density = LocalDensity.current
 
     val bodyLine = when {
@@ -228,7 +256,7 @@ private fun ClampedPost(
     Column {
         Layout(
             modifier = Modifier.clipToBounds(),
-            content = { segments.forEach { SegmentSlot(it, style, interactive = expanded, renderer) } },
+            content = { segments.forEach { SegmentSlot(it, style, interactive = interactive, renderer) } },
         ) { measurables, constraints ->
             val placeables = measurables.map {
                 it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
@@ -240,7 +268,9 @@ private fun ClampedPost(
             // measures — `over` converges on the second pass and never loops.
             if (overflow != over) overflow = over
 
-            val clipH = if (expanded || !over) {
+            // The collapsed cut is computed in every state (expanded too), so the animated clip
+            // always has both ends; the displayed height interpolates between them.
+            val collapsedH = if (!over) {
                 full
             } else {
                 // Walk segments top-to-bottom; find the one that straddles the budget and snap the
@@ -273,6 +303,7 @@ private fun ClampedPost(
                 }
                 cut.coerceIn(0, full)
             }
+            val clipH = expansion.height(collapsed = collapsedH, full = full)
 
             layout(width, clipH) {
                 var y = 0
@@ -283,8 +314,10 @@ private fun ClampedPost(
                 }
             }
         }
-        if (!expanded && overflow) {
-            ShowMoreToggle(onClick = { if (showFullPost != null) showFullPost() else expanded = true })
+        // Expanded keeps "Показати менше" even if the full post no longer overflows (an
+        // interactive code block shrinks to its own preview), so the reader can always fold back.
+        if (overflow || expanded) {
+            ExpandCollapseToggle(expanded = expanded, onToggle = expansion::toggle)
         }
     }
 }
@@ -417,6 +450,56 @@ internal fun ShowMoreToggle(onClick: () -> Unit, text: String = stringResource(R
  *  spacing before the post's action row below. */
 private val SHOW_MORE_TOUCH_SLOP = 8.dp
 
+/**
+ * The in-place "Показати більше" / "Показати менше" toggle of a clamped text body. Same
+ * footprint and touch slack as [ShowMoreToggle]; the two labels cross-fade on the quiet effects
+ * spec (snap under reduced motion) while the clip above springs, and the toggle rides the
+ * body's bottom edge as it grows or shrinks.
+ *
+ * Accessibility: one button node whose label is the visible text, with an expanded / collapsed
+ * state description and the matching expand / collapse action, so a screen reader both hears
+ * the state and can change it from its actions menu. The cross-fading labels are cleared from
+ * the tree — mid-fade both would be read.
+ */
+@Composable
+internal fun ExpandCollapseToggle(onToggle: () -> Unit, expanded: Boolean) {
+    val reduced = rememberReducedMotion()
+    val moreLabel = stringResource(R.string.post_show_more)
+    val lessLabel = stringResource(R.string.post_show_less)
+    val stateLabel = stringResource(if (expanded) R.string.post_text_expanded else R.string.post_text_collapsed)
+    val fade: FiniteAnimationSpec<Float> = if (reduced) snap() else HortayMotion.quietEffects()
+    Box(
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .overhangVertical(SHOW_MORE_TOUCH_SLOP)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics {
+                contentDescription = if (expanded) lessLabel else moreLabel
+                stateDescription = stateLabel
+                if (expanded) {
+                    collapse { onToggle(); true }
+                } else {
+                    expand { onToggle(); true }
+                }
+            }
+            .padding(vertical = SHOW_MORE_TOUCH_SLOP),
+    ) {
+        Crossfade(
+            targetState = expanded,
+            modifier = Modifier.clearAndSetSemantics {},
+            animationSpec = fade,
+            label = "expand-toggle",
+        ) { isExpanded ->
+            Text(
+                text = if (isExpanded) lessLabel else moreLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
 /** Lines an explicitly-collapsible quote previews at on an interactive surface (full post /
  *  comments, or a post expanded inline) before its chevron reveals the rest, so a long
  *  collapsible quote teases compactly instead of as a tall wall. Frozen previews inside a
@@ -427,9 +510,10 @@ private const val COLLAPSED_QUOTE_LINES = 3
  * A padded block quote or code block. Renders identically on every surface (feed, channel,
  * comments, full post).
  *
- *  * **Quote** — the app-wide [EditorialQuoteFrame] (shared with rich messages): a light accent
- *    tint, a rounded-cap accent bar, and NO decorative glyph. The collapse chevron rides the
- *    bottom-right corner.
+ *  * **Quote** — the app-wide [EditorialQuoteFrame] (shared with rich messages and, through
+ *    [dev.lyo.hortay.ui.components.AccentFrame], with reply blocks and link previews): the post
+ *    sender's colour as a faint tint and a start-edge line, and NO decorative glyph. The collapse
+ *    chevron rides the bottom-right corner in the same colour.
  *  * **Code** — `surfaceContainerHigh` box, monospace body, optional language header.
  *
  * The box hugs its content width rather than filling the row, so a short quote reads as a
@@ -488,7 +572,8 @@ private fun BlockBox(
     val showChevron = canExpand && (interactive || canOpenPost)
     val expandLabel = stringResource(if (expanded) R.string.post_show_less else R.string.post_show_more)
 
-    val accent = MaterialTheme.colorScheme.primary
+    // The collapse chevron wears the quote's own colour (the post's sender, else the theme).
+    val accent = rememberQuoteAccent().color1
     val contentStyle = if (isCode) style.copy(fontFamily = FontFamily.Monospace) else style
     val rt = rememberRenderableText(text)
 
@@ -541,10 +626,10 @@ private fun BlockBox(
         }
         EditorialQuoteFrame(
             contentPadding = PaddingValues(
-                start = EDITORIAL_QUOTE_PADDING,
+                start = ACCENT_LINE_WIDTH + AccentFrameDefaults.LineGap,
                 top = EDITORIAL_QUOTE_PADDING,
                 bottom = EDITORIAL_QUOTE_PADDING,
-                end = if (showChevron) QUOTE_CHEVRON_GUTTER else EDITORIAL_QUOTE_PADDING,
+                end = if (showChevron) QUOTE_CHEVRON_GUTTER else AccentFrameDefaults.EndPadding,
             ),
             onClick = if (showChevron && chevronToggles) {
                 { expanded = !expanded }

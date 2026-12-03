@@ -1,11 +1,13 @@
 package dev.lyo.hortay.data.posts
 
+import dev.lyo.hortay.data.ForwardOrigin
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.TimelinePost
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.mutate
 
 /**
- * Pure-feed mutators for `UpdateChatTitle` / `UpdateChatPhoto`.
+ * Pure-feed mutators for `UpdateChatTitle` / `UpdateChatPhoto` / `UpdateChatAccentColors`.
  *
  * Extracted from [PostsRepository] so the class body keeps only the
  * mutable-state plumbing (chat-registry eviction, `_posts.update { … }`),
@@ -65,4 +67,31 @@ internal fun applyChatPhotoToFeed(
             )
         }
     }
+}
+
+/**
+ * `UpdateChatAccentColors` → the name colour of every row whose header names [chatId]: the
+ * channel-as-sender rows of that chat, rows sent as that chat elsewhere ([TimelinePost.senderChatId]),
+ * and forwards headed by it as their source. A personal-author row of the host chat keeps
+ * its author's colour — same split as [applyChatTitleToFeed]. Rows already wearing [color]
+ * are left as they are, so an echo of the current colour recomposes nothing.
+ */
+internal fun applyChatNameColorToFeed(
+    current: PersistentList<TimelinePost>,
+    chatId: Long,
+    color: PeerNameColor,
+): PersistentList<TimelinePost> = current.mutate { list ->
+    for (i in list.indices) {
+        val post = list[i]
+        val ownsHeader = (post.chatId == chatId && post.channelContext == null) || post.senderChatId == chatId
+        val origin = post.forwardOrigin.withSourceNameColor(chatId, color)
+        val recoloured = if (ownsHeader && post.nameColor != color) post.copy(nameColor = color) else post
+        list[i] = if (origin !== post.forwardOrigin) recoloured.copy(forwardOrigin = origin) else recoloured
+    }
+}
+
+private fun ForwardOrigin?.withSourceNameColor(chatId: Long, color: PeerNameColor): ForwardOrigin? = when {
+    this is ForwardOrigin.Channel && sourceChatId == chatId && nameColor != color -> copy(nameColor = color)
+    this is ForwardOrigin.Chat && sourceChatId == chatId && nameColor != color -> copy(nameColor = color)
+    else -> this
 }

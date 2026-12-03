@@ -470,6 +470,7 @@ private fun ChannelInfoHeader(
                 fileId = avatarFileId,
                 size = AVATAR_SIZE,
                 textStyle = MaterialTheme.typography.headlineMedium,
+                peerId = info.chatId,
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -714,6 +715,7 @@ private fun SimilarChannels(
                 actionEnabled = true,
                 onAction = { onSubscribe(channel) },
                 onClick = onOpen?.let { open -> { open(channel.chatId) } },
+                peerId = channel.chatId,
             )
         }
     }

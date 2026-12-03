@@ -888,6 +888,7 @@ class WebRepository(
         extrasJson: String?,
         channel_title: String,
         channel_avatar: String?,
+        channelPeerId: Long?,
     ): TimelinePost {
         // Memo of the mapped post. The feed queries JOIN `channel`, so every write to
         // that table — two status writes per channel per sweep — re-runs them, and each
@@ -899,6 +900,7 @@ class WebRepository(
             fetchedAtMs = _fetched_at_ms,
             channelTitle = channel_title,
             channelAvatar = channel_avatar,
+            channelPeerId = channelPeerId,
             contentHash = java.util.Objects.hash(
                 published_at_iso, text_html, media_json, web_preview_json,
                 forwarded_from_json, reactions_json, views, extrasJson,
@@ -921,6 +923,7 @@ class WebRepository(
             channelUsername = channel_username,
             channelTitle = channel_title,
             channelAvatarUrl = channel_avatar,
+            channelPeerId = channelPeerId,
             strings = strings,
         )
         synchronized(postMemo) { postMemo[_id] = PostMemo(memoKey, post) }
@@ -937,6 +940,8 @@ class WebRepository(
         val fetchedAtMs: Long,
         val channelTitle: String,
         val channelAvatar: String?,
+        /** The channel's real id: it turns up after the post, and colours the header name. */
+        val channelPeerId: Long?,
         val contentHash: Int,
         val locale: java.util.Locale,
     )
@@ -946,8 +951,9 @@ class WebRepository(
     /** Keyed by post id; sized above the feed window ([DEFAULT_FEED_LIMIT]) plus a channel screen. */
     private val postMemo = dev.lyo.hortay.ui.media.boundedLruCache<String, PostMemo>(POST_MEMO_SIZE, accessOrder = true)
 
-    // The HTTP validators (`last_etag` / `last_modified`), the pagination cursor and
-    // `channel_id` are fetcher-side state, never surfaced to the UI.
+    // The HTTP validators (`last_etag` / `last_modified`) and the pagination cursor are
+    // fetcher-side state, never surfaced to the UI; `channel_id` reaches it only as the
+    // letter avatar's default colour.
     private fun channelEntry(row: dev.lyo.hortay.data.web.db.Channel): ChannelEntry = ChannelEntry(
         info = WebChannelInfo(
             username = row.username,
@@ -963,6 +969,7 @@ class WebRepository(
         error = row.fetch_error,
         retryAfterMs = row.fetch_retry_after_ms,
         notify = row.notify,
+        channelId = row.channel_id,
     )
 
     private fun decodeMedia(jsonStr: String): PersistentList<WebMedia> = runCatching {
@@ -1050,6 +1057,11 @@ data class ChannelEntry(
     val retryAfterMs: Long?,
     /** The reader turned this channel's new-post notifications on (see [WebNotifyStore]). */
     val notify: Boolean = false,
+    /**
+     * The channel's real Telegram id (bare, positive), once a page fetch has read it; null
+     * before. UI use: the default colour of the channel's letter avatar.
+     */
+    val channelId: Long? = null,
 )
 
 /**

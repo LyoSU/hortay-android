@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.data.AuthStage
 import dev.lyo.hortay.data.EmojiStyle
 import dev.lyo.hortay.data.LocaleStore
+import dev.lyo.hortay.data.PeerNamePalette
 import dev.lyo.hortay.data.nav.HomeKey
 import dev.lyo.hortay.ui.auth.AuthScreen
 import dev.lyo.hortay.ui.main.MainScaffold
@@ -43,6 +44,7 @@ import dev.lyo.hortay.ui.media.LocalWebmFrameCache
 import dev.lyo.hortay.ui.media.MediaViewerHost
 import dev.lyo.hortay.ui.media.WebmAnimationClock
 import dev.lyo.hortay.ui.theme.HortayTheme
+import dev.lyo.hortay.ui.theme.LocalPeerNamePalette
 import dev.lyo.hortay.ui.theme.LocalProfileAccent
 import dev.lyo.hortay.ui.web.MigrationProposalSheet
 import dev.lyo.hortay.ui.channels.ChannelImportSheetHost
@@ -214,10 +216,14 @@ class MainActivity : ComponentActivity() {
                                 // TDLib call; flipping the setting recomposes only the glyphs.
                                 val emojiStyle by graph.emojiStyleState.collectAsStateWithLifecycle()
                                 val quickReaction by graph.settingsStore.quickReactionState.collectAsStateWithLifecycle()
+                                // Name colours and letter avatars read TDLib's accent palette here;
+                                // guest mode gets the built-in colours only (below).
+                                val peerNamePalette by graph.peerNamePalette.palette.collectAsStateWithLifecycle()
                                 CompositionLocalProvider(
                                     LocalReactionEmojiIcons provides graph.reactionEmojiIcons
                                         .takeIf { emojiStyle == EmojiStyle.Telegram },
                                     LocalQuickReaction provides quickReaction,
+                                    LocalPeerNamePalette provides peerNamePalette,
                                 ) {
                                     MediaViewerHost { MainScaffold(graph = graph) }
                                 }
@@ -226,7 +232,12 @@ class MainActivity : ComponentActivity() {
                             // LocalMediaViewer to open photo/video previews on tap, and
                             // PostCard's full media-rendering chain assumes the host is
                             // present. Without this wrap the first measure pass crashes.
-                            isGuest -> MediaViewerHost { WebModeScaffold(graph = graph) }
+                            // Guest mode has no TDLib palette: the built-in name colours only,
+                            // so channel / commenter names read from t.me still wear Telegram's
+                            // colours (a server colour id falls back to its id mod 7).
+                            isGuest -> CompositionLocalProvider(LocalPeerNamePalette provides PeerNamePalette.Empty) {
+                                MediaViewerHost { WebModeScaffold(graph = graph) }
+                            }
                             else -> AuthScreen(graph = graph, stage = auth)
                         }
 

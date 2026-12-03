@@ -37,6 +37,13 @@ data class WebComment(
     val replyAuthor: String,
     val replyExcerpt: String,
     val replyThumbUrl: String?,
+    /**
+     * The author's Telegram name-colour id: the colour they picked (`user-color-<id>` on the
+     * comment), else the widget's letter-tile index (`bgcolor<index>` on the author photo),
+     * which is Telegram's `user id % 7` default. Null when the markup has neither. Colours
+     * both the name and the letter avatar.
+     */
+    val nameColorId: Int? = null,
 )
 
 /** The hidden comment-form fields that address one thread in `loadComments` calls. */
@@ -188,6 +195,7 @@ object WebDiscussionParser {
             replyExcerpt = reply?.selectFirst(".js-message_reply_text")?.text()?.trim().orEmpty(),
             replyThumbUrl = reply?.selectFirst(".tgme_widget_message_reply_thumb")
                 ?.attr("style")?.let(TmePageParser::extractCssBackgroundUrl),
+            nameColorId = TmePageParser.explicitNameColorId(msg) ?: TmePageParser.photoColorIndex(msg),
         )
     }
 

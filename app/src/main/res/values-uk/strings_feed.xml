@@ -27,4 +27,6 @@
         <item quantity="other">%d непрочитаного поста, перейти до наступного непрочитаного</item>
     </plurals>
     <string name="feed_saved_open_archive">Відкрити архів постів</string>
+    <string name="post_text_expanded">Розгорнуто</string>
+    <string name="post_text_collapsed">Згорнуто</string>
 </resources>

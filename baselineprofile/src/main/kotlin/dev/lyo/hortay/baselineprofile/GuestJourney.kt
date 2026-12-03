@@ -35,7 +35,10 @@ private const val FEED_ORDER_CONTINUE = "Continue" // onboarding_feed_order_conf
 private const val GOT_IT = "Got it" // onboarding_got_it
 private const val NAV_FEED = "Feed" // nav_feed
 private const val NAV_CHANNELS = "Channels" // nav_channels
-private const val MORE_ACTIONS = "More actions" // post_more_actions
+// The Share button under every post card. Its description is "Share", or "Share, Forwarded
+// N times" when the post has forwards, hence a prefix match. (The header's "More actions"
+// button this used to find is gone: a post's actions are long-press only now.)
+private const val POST_SHARE = "Share" // post_share
 private const val PHOTO = "Photo" // media_desc_photo
 
 /** Well-known public channels with steady, media-rich posts. */
@@ -105,16 +108,15 @@ internal fun MacrobenchmarkScope.openChannelAndBack() {
 }
 
 /**
- * Opens a post (its comments screen) by tapping just below a post header's "More
- * actions" button, where the post body starts, then goes back. On a post whose body
- * starts with a picture the tap opens the media viewer instead — both are journeys
- * worth profiling.
+ * Opens a post (its comments screen) by tapping just above a post's Share button, where the
+ * post body ends, then goes back. On a post whose body ends with a picture the tap opens
+ * the media viewer instead — both are journeys worth profiling.
  */
 internal fun MacrobenchmarkScope.openPostAndBack() {
-    val more = findOrNull(By.desc(MORE_ACTIONS), UI_WAIT_MS) ?: return
-    val bounds = runCatching { more.visibleBounds }.getOrNull() ?: return
-    val y = bounds.bottom + bounds.height()
-    if (y >= device.displayHeight * 9 / 10) return
+    val share = findOrNull(By.descStartsWith(POST_SHARE), UI_WAIT_MS) ?: return
+    val bounds = runCatching { share.visibleBounds }.getOrNull() ?: return
+    val y = bounds.top - bounds.height()
+    if (y <= device.displayHeight / 10) return
     device.click(device.displayWidth / 2, y)
     device.waitForIdle()
     findOrNull(By.scrollable(true), NETWORK_WAIT_MS)
@@ -163,7 +165,7 @@ private fun MacrobenchmarkScope.dismissOnboarding() {
 }
 
 private fun MacrobenchmarkScope.hasFeedContent(timeoutMs: Long): Boolean =
-    findOrNull(By.desc(MORE_ACTIONS), timeoutMs) != null
+    findOrNull(By.descStartsWith(POST_SHARE), timeoutMs) != null
 
 private fun MacrobenchmarkScope.findOrNull(selector: BySelector, timeoutMs: Long): UiObject2? =
     runCatching { device.wait(Until.findObject(selector), timeoutMs) }.getOrNull()

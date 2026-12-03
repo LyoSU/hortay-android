@@ -193,7 +193,7 @@
     <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Iscriviti ai canali su Telegram e appariranno nel feed</string>
     <string name="timeline_empty_saved_title">Niente ancora salvato</string>
-    <string name="timeline_empty_saved_helper">Apri il menu ⋯ di un post e tocca Salva post per ritrovarlo dopo</string>
+    <string name="timeline_empty_saved_helper">Tieni premuto un post e tocca Salva post per ritrovarlo dopo</string>
     <string name="timeline_empty_default_title">Niente qui per ora</string>
     <string name="timeline_empty_caught_up_title">Sei in pari</string>
     <string name="timeline_empty_caught_up_helper">Hai letto tutti i post del tuo feed. Scorri verso il basso per aggiornare.</string>

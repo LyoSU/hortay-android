@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
@@ -78,6 +79,7 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -105,6 +107,7 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.ChannelAvatarRef
 import dev.lyo.hortay.data.ChannelContext
 import dev.lyo.hortay.data.ForwardOrigin
+import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.ReactionItem
 import dev.lyo.hortay.data.ReactionKind
 import dev.lyo.hortay.data.showsSenderFaces
@@ -141,6 +144,10 @@ import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
 import dev.lyo.hortay.ui.theme.MorphShape
 import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.mediaFrame
+import dev.lyo.hortay.ui.theme.rememberPeerNameColor
+import dev.lyo.hortay.ui.theme.LocalPostAccent
+import dev.lyo.hortay.ui.theme.PeerAccent
+import dev.lyo.hortay.ui.theme.rememberPeerAccent
 import dev.lyo.hortay.ui.theme.ProvideReadingTypography
 import dev.lyo.hortay.ui.theme.tabularFigures
 import dev.lyo.hortay.ui.util.rememberReducedMotion
@@ -157,7 +164,10 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import dev.lyo.hortay.data.AlbumItem
-import dev.lyo.hortay.ui.components.accentBar
+import dev.lyo.hortay.ui.components.ACCENT_LINE_WIDTH
+import dev.lyo.hortay.ui.components.AccentFrame
+import dev.lyo.hortay.ui.components.AccentFrameDefaults
+import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.components.overhangVertical
 import kotlinx.coroutines.coroutineScope
 
@@ -620,20 +630,24 @@ fun PostCard(
                 }
                 val onHeaderClick = if (source != null) onSourceClick ?: {} else onSenderClick
                 if (!showHostChannel && post.isQuietChannelHeader()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            HeaderMeta(
-                                date = post.date,
-                                editDate = post.editDate,
-                                pinned = post.isPinned,
-                                isDeleted = post.isDeleted,
-                                revisionCount = post.revisionCount,
-                                onTapRevisions = tapRevisions,
-                            )
-                        }
-                        if (actionsEnabled && !post.isDeleted) {
-                            PostMoreButton(onClick = { sheetOpen = true })
-                        }
+                    // Time and marks alone, at the line's end. The bottom padding stands in for
+                    // the slack the removed 36 dp "⋯" button used to give this one-line header,
+                    // so the body does not crowd the time.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = HortaySpacing.xs),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HeaderMeta(
+                            date = post.date,
+                            editDate = post.editDate,
+                            pinned = post.isPinned,
+                            isDeleted = post.isDeleted,
+                            revisionCount = post.revisionCount,
+                            onTapRevisions = tapRevisions,
+                        )
                     }
                 } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -644,11 +658,24 @@ fun PostCard(
                     avatarUrl = if (source != null) null else post.avatarUrl,
                     hostChannel = hostChannel.takeIf { source == null },
                     onClick = onHeaderClick,
+                    nameColor = if (source != null) source.nameColor else post.nameColor,
+                    // A personal-author post: the badge is its host channel, [post.chatId].
+                    hostChannelId = post.chatId,
                 )
                 Spacer(Modifier.width(AVATAR_GAP))
+                // Telegram's colour for the named peer (the forward's source when it heads the
+                // card). An archived deleted post stays neutral: its card is drawn desaturated.
+                val nameColor = rememberPeerNameColor(
+                    when {
+                        post.isDeleted -> null
+                        source != null -> source.nameColor
+                        else -> post.nameColor
+                    },
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     HeaderRow(
                     senderName = source?.name ?: post.senderName,
+                    nameColor = nameColor,
                     editDate = post.editDate,
                     date = post.date,
                     pinned = post.isPinned,
@@ -681,13 +708,6 @@ fun PostCard(
                     )
                 }
                 }
-                // Visible entry to the post's actions (react, save, share, open, copy…).
-                // Long-press still works, but a hidden gesture was the ONLY way in before,
-                // and most readers never found it. Nudged into the card's end padding so the
-                // dots, not their invisible button slack, line up with the content edge.
-                if (actionsEnabled && !post.isDeleted) {
-                    PostMoreButton(onClick = { sheetOpen = true })
-                }
                 }
                 }
 
@@ -697,15 +717,31 @@ fun PostCard(
                     ForwardChip(origin = origin, onClick = onSourceClick)
                 }
 
+                // Telegram's accent of the peer the header names (a forward's source when it heads
+                // the card, else the sender): the body's block quotes and link preview wear it
+                // ([LocalPostAccent] below), and a reply without its own colour falls back to it.
+                // An archived deleted post stays neutral, like its header.
+                val postAccent = rememberPeerAccent(
+                    when {
+                        post.isDeleted -> null
+                        source != null -> source.nameColor
+                        else -> post.nameColor
+                    },
+                )
+
                 // A row continuing the thread above drops the quote: the post it answers (or a
                 // sibling answering the same post, which shows the quote) is right above.
                 post.reply?.takeIf { !chain.joinsAbove }?.let { reply ->
                     Spacer(Modifier.height(HortaySpacing.sm))
+                    // The replied-to sender's colour; else the post's own (a channel answering its
+                    // own post — the common case in a feed), else the theme accent.
+                    val replyAccent = rememberPeerAccent(reply.nameColor.takeUnless { post.isDeleted }) ?: postAccent
                     // The excerpt is post content, so it follows the reading size like the body;
                     // the author line is `label*` and keeps the stock scale.
                     ProvideReadingTypography {
                         ReplyBlock(
                             reply,
+                            accent = replyAccent,
                             // A reply to the same sender's own earlier post: the header right
                             // above already names them.
                             showAuthor = reply.otherChannelAvatar != null ||
@@ -764,6 +800,7 @@ fun PostCard(
                 CompositionLocalProvider(
                     LocalMediaPassive provides post.isDeleted,
                     LocalQuoteHighlight provides quoteHighlight,
+                    LocalPostAccent provides postAccent,
                     dev.lyo.hortay.ui.media.LocalPlaybackSource provides playbackSource,
                     dev.lyo.hortay.ui.media.LocalGuestTrackId provides guestTrackId,
                 ) {
@@ -889,12 +926,17 @@ fun PostCard(
 }
 
 /** What heads a forward's card: the original source, when it has an avatar to draw. */
-private class ForwardSource(val name: String, val signature: String?, val avatar: ChannelAvatarRef)
+private class ForwardSource(
+    val name: String,
+    val signature: String?,
+    val avatar: ChannelAvatarRef,
+    val nameColor: PeerNameColor?,
+)
 
 private fun ForwardOrigin.headerSource(): ForwardSource? = when (this) {
-    is ForwardOrigin.Channel -> avatar?.let { ForwardSource(channelName, authorSignature, it) }
-    is ForwardOrigin.Chat -> avatar?.let { ForwardSource(chatName, authorSignature, it) }
-    is ForwardOrigin.User -> avatar?.takeIf { userId != null }?.let { ForwardSource(userName, null, it) }
+    is ForwardOrigin.Channel -> avatar?.let { ForwardSource(channelName, authorSignature, it, nameColor) }
+    is ForwardOrigin.Chat -> avatar?.let { ForwardSource(chatName, authorSignature, it, nameColor) }
+    is ForwardOrigin.User -> avatar?.takeIf { userId != null }?.let { ForwardSource(userName, null, it, nameColor) }
     is ForwardOrigin.HiddenUser -> null
 }
 
@@ -967,7 +1009,14 @@ private fun ForwardedByRow(
             ringColor = MaterialTheme.colorScheme.background,
         ) { i ->
             val ch = forwarders[i]
-            StackedAvatar(name = ch.title, thumb = ch.thumb, fileId = ch.fileId, remoteUrl = ch.avatarUrl, faceSize = FORWARDER_FACE_SIZE)
+            StackedAvatar(
+                name = ch.title,
+                thumb = ch.thumb,
+                fileId = ch.fileId,
+                remoteUrl = ch.avatarUrl,
+                faceSize = FORWARDER_FACE_SIZE,
+                peerId = ch.chatId,
+            )
         }
         Spacer(Modifier.width(6.dp))
         Text(
@@ -1099,6 +1148,10 @@ private fun Avatar(
      */
     hostChannel: ChannelContext?,
     onClick: () -> Unit,
+    /** The named peer's Telegram colour, for the letter avatar when there is no photo. */
+    nameColor: PeerNameColor?,
+    /** [hostChannel]'s chat id, for its badge's letter-avatar colour. */
+    hostChannelId: Long,
 ) {
     Box {
         Box(
@@ -1111,8 +1164,8 @@ private fun Avatar(
                 thumb = thumb,
                 fileId = fileId,
                 size = AVATAR_SIZE,
-                background = avatarBg(name),
                 remoteUrl = avatarUrl,
+                nameColor = nameColor,
             )
         }
         if (hostChannel != null) {
@@ -1131,8 +1184,8 @@ private fun Avatar(
                     thumb = hostChannel.avatarThumb,
                     fileId = hostChannel.avatarFileId,
                     size = HOST_BADGE_SIZE - 3.dp,
-                    background = MaterialTheme.colorScheme.surfaceContainerHigh,
                     textStyle = MaterialTheme.typography.labelSmall,
+                    peerId = hostChannelId,
                 )
             }
         }
@@ -1145,49 +1198,46 @@ private val HOST_BADGE_SIZE = 18.dp
 /** How far the badge hangs past the avatar's corner. */
 private val HOST_BADGE_OVERHANG = 3.dp
 
-@Composable
-private fun avatarBg(name: String): Color {
-    // Palette identity is stable across recompositions for a given theme —
-    // remember on the three colour values so we don't allocate a fresh
-    // 3-element list on every avatar render. The theme reads happen in
-    // @Composable scope before the remember block (which is a regular
-    // lambda where @Composable reads are not allowed).
-    val primary = MaterialTheme.colorScheme.primaryContainer
-    val secondary = MaterialTheme.colorScheme.secondaryContainer
-    val tertiary = MaterialTheme.colorScheme.tertiaryContainer
-    val palette = remember(primary, secondary, tertiary) {
-        listOf(primary, secondary, tertiary)
-    }
-    return palette[(name.hashCode().rem(palette.size) + palette.size) % palette.size]
-}
-
 /**
- * The header line next to the avatar: the sender name (+ verification, + drill chevron), then
- * the quiet metadata — relative time and the deleted / revisions / edited / pinned marks — on
- * the SAME line, Threads-style ("Channel  5 хв"). The author signature, when present, sits on a
- * quiet line below (laid out by the caller).
+ * The header line next to the avatar: the sender name (+ verification, + drill chevron) at the
+ * start, and the quiet metadata — relative time and the deleted / revisions / edited / pinned
+ * marks — at the END of the same line, sharing the name's first baseline
+ * ("Channel ………… 5 хв"; mirrored in RTL). The author signature, when present, sits on a quiet
+ * line below (laid out by the caller).
  *
  * A personal-author post (a channel whose admins post under their own names) names its
- * channel in the metadata, before the time: "Author  у Channel · 5 хв". It used to be a
+ * channel right after the name, on the start side: "Author у Channel ……… 5 хв". It used to be a
  * separate chip with its own avatar on a line under the header, which gave such channels a
  * taller header than every other post and one more container before the text. The channel
- * name is the one metadata piece that may be ellipsised — when it does not fit beside the
- * name, the whole metadata drops under it (see [NameAndMetaLayout]) and it gets the full line.
+ * name is the one piece that may be ellipsised — when it does not fit between the name and the
+ * time, it moves to its own quiet line under the name (see [NameAndMetaLayout]); the time stays
+ * at the end of the first line.
  *
  * History: the metadata used to be stacked under the name (Threads / Bluesky idiom) so a long
  * channel name never fought the timestamp for one line. [NameAndMetaLayout] keeps that
  * guarantee without the second line: the time and marks are measured first and never
  * ellipsised, the name takes the remaining width and ellipsises, and only when that leftover
  * would squeeze the name below a readable width (font scale 2.0, a long Arabic locale time,
- * several marks) does the metadata drop under the name — the old stacked layout, as a fallback.
+ * several marks) does the time drop under the name — the old stacked layout, as a fallback.
  *
- * Only the name drills into the sender ([onChannelClick]); the metadata keeps its own
- * affordances (the host channel, the revisions chip) and is otherwise inert, so the empty gap after a short
- * name never swallows taps meant for the card.
+ * History of the actions entry: a visible "⋯" button sat at the end of this line from 0.13.0,
+ * because long-press had been the only way into a post's actions and most readers never found
+ * it. In December 2026 the owner asked for the time in that corner instead, so the "⋯" was
+ * removed and the actions are long-press only again. The card's long-press keeps its
+ * `onLongClickLabel` (`post_more_actions`) so screen readers still offer the action.
+ *
+ * Only the name drills into the sender ([onChannelClick]); the host channel and the revisions
+ * chip keep their own affordances and the rest is inert, so the empty gap between a short name
+ * and the time never swallows taps meant for the card.
+ *
+ * Only the name text wears [nameColor] (Telegram's colour for that peer, already resolved for
+ * the theme; [Color.Unspecified] → `onSurface`): the badge, the chevron, the host channel and
+ * the time keep their own tints, as in Telegram.
  */
 @Composable
 private fun HeaderRow(
     senderName: String,
+    nameColor: Color,
     editDate: Long,
     date: Long,
     pinned: Boolean,
@@ -1211,7 +1261,7 @@ private fun HeaderRow(
                 Text(
                     text = senderName,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = nameColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -1230,6 +1280,9 @@ private fun HeaderRow(
                 }
             }
         },
+        host = hostChannel?.let { channel ->
+            @Composable { HostChannelText(channel = channel, onClick = onHostChannelClick) }
+        },
         meta = {
             HeaderMeta(
                 date = date,
@@ -1238,18 +1291,35 @@ private fun HeaderRow(
                 isDeleted = isDeleted,
                 revisionCount = revisionCount,
                 onTapRevisions = onTapRevisions,
-                hostChannel = hostChannel,
-                onHostChannelClick = onHostChannelClick,
             )
         },
     )
 }
 
 /**
+ * "in <Channel>" after a personal-author post's name: the host channel, tappable to its feed.
+ * Ellipsised at whatever width [NameAndMetaLayout] gives it — beside the name, or a full line
+ * under it.
+ */
+@Composable
+private fun HostChannelText(channel: ChannelContext, onClick: () -> Unit) {
+    Text(
+        text = stringResource(R.string.post_in_channel, channel.name),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(InlineChipCorner)
+            .clickable(role = Role.Button, onClick = onClick),
+    )
+}
+
+/**
  * Inside a channel's own screen, whether this post's header would only repeat the screen's
  * top bar: a post the channel published under its own name, unsigned, not a comment, with no
- * scam/fake warning. Such a post gets the quiet one-line header — time and marks, then "⋯" —
- * instead of the avatar and the bold channel name the top bar already shows on every card.
+ * scam/fake warning. Such a post gets the quiet one-line header — the time and its marks alone,
+ * at the line's end — instead of the avatar and the bold channel name the top bar already shows on every card.
  * Anything whose header says something the top bar does not keeps the full header: a named
  * author (personal-author mode, `senderUserId` / `channelContext`), a post sent as another
  * chat (`senderChatId`), a signature, a forward (its header names the source, or its chip
@@ -1265,31 +1335,10 @@ private fun TimelinePost.isQuietChannelHeader(): Boolean =
         (verification == null || verification == SenderVerification.Verified)
 
 /**
- * Visible entry to the post's actions. Nudged into the card's end padding so the dots, not
- * their invisible button slack, line up with the content edge; the IconButton keeps its
- * 48 dp touch target around the 36 dp visual.
- */
-@Composable
-private fun PostMoreButton(onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .offset(x = HortaySpacing.sm)
-            .size(36.dp),
-    ) {
-        Symbol(
-            name = "more_horiz",
-            contentDescription = stringResource(R.string.post_more_actions),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            size = 20.dp,
-        )
-    }
-}
-
-/**
- * The header's metadata run: optional "in <Channel>" host, the time, then the deleted /
- * edited / pinned marks. Shared by the full header ([HeaderRow]) and the quiet one-line header
- * a channel's own posts get inside its screen, so both stay in lockstep.
+ * The header's metadata run: the time, then the deleted / edited / pinned marks. Never
+ * ellipsised; it sits at the END of the header's first line. Shared by the full header
+ * ([HeaderRow]) and the quiet one-line header a channel's own posts get inside its screen, so
+ * both stay in lockstep.
  */
 @Composable
 private fun HeaderMeta(
@@ -1299,29 +1348,9 @@ private fun HeaderMeta(
     isDeleted: Boolean,
     revisionCount: Int,
     onTapRevisions: () -> Unit,
-    hostChannel: ChannelContext? = null,
-    onHostChannelClick: () -> Unit = {},
 ) {
     val metaColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HortayAlpha.QUIET)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (hostChannel != null) {
-            Text(
-                text = stringResource(R.string.post_in_channel, hostChannel.name),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .clip(InlineChipCorner)
-                    .clickable(role = Role.Button, onClick = onHostChannelClick),
-            )
-            Text(
-                text = " · ",
-                style = MaterialTheme.typography.bodyMedium,
-                color = metaColor,
-            )
-        }
         TimestampText(date)
         // Pencil-icon-vs-chip resolution: when archive has captured revisions, the
         // chip subsumes the pencil — tapping opens the revision sheet AND
@@ -1363,71 +1392,99 @@ private fun HeaderMeta(
 /** Edited / pinned marks after the header time: the post card's line glyphs at text height. */
 private val HEADER_MARK_SIZE = 14.dp
 
-/** Gap between the sender name and the time when they share one line. */
+/**
+ * Minimum gap on the header's first line: between the name and the "in <Channel>" host, and
+ * between whatever ends the start side and the time at the end.
+ */
 private val NAME_META_GAP = 6.dp
 
 /**
- * Below this share of the line the name would be cut to a stub ("Укр…"); the metadata then
- * drops under the name instead of squeezing it. Never triggers at the default font scale for
- * a typical "5 хв" — it is the large-font / many-marks fallback.
+ * Below this share of the line the name would be cut to a stub ("Укр…"); the time then drops
+ * under the name instead of squeezing it. Never triggers at the default font scale for a
+ * typical "5 хв" — it is the large-font / many-marks fallback.
  */
 private const val NAME_MIN_SHARE = 0.4f
 
+/** Empty stand-in for [NameAndMetaLayout]'s host slot on posts without a host channel. */
+private val NoHostSlot: @Composable () -> Unit = {}
+
 /**
- * Two slots on one line, aligned on their first baselines: [name] takes whatever width [meta]
- * leaves and ellipsises inside it; [meta] is measured first at its natural width so it is never
- * truncated. When the leftover can't hold [NAME_MIN_SHARE] of the line (or the whole name, if
- * shorter), [meta] moves to its own line under [name]. RTL is handled by `placeRelative`.
+ * The header's first line: [name] (and the optional [host], "in <Channel>") at the start,
+ * [meta] (the time and its marks) at the END, all on one first baseline. [meta] is measured
+ * first at its natural width so it is never truncated; [name] takes whatever width it leaves
+ * (minus [NAME_META_GAP]) and ellipsises inside it.
+ *
+ * [host] stays beside the name only when it fits whole in what the name leaves; otherwise it
+ * moves to its own line under the name, where it gets the full width and ellipsises — the time
+ * keeps the end of the first line.
+ *
+ * Fallback: when the width beside the time can't hold [NAME_MIN_SHARE] of the line (or the whole
+ * name, if shorter) — font scale 2.0, a long locale time, several marks — the name gets the full
+ * first line and [meta] moves to the last line, at the START, under the name (and the host, if
+ * that is on its own line too). Nothing is ever cut to a stub or clipped.
+ *
+ * Positions go through `placeRelative`, so "start" and "end" mirror in RTL. The time ends
+ * exactly at the content edge — no nudge into the card's padding.
  */
 @Composable
 private fun NameAndMetaLayout(
     name: @Composable () -> Unit,
+    host: (@Composable () -> Unit)?,
     meta: @Composable () -> Unit,
 ) {
-    Layout(contents = listOf(name, meta)) { (nameMeasurables, metaMeasurables), constraints ->
+    Layout(contents = listOf(name, host ?: NoHostSlot, meta)) { (nameMeasurables, hostMeasurables, metaMeasurables), constraints ->
         val nameMeasurable = nameMeasurables.first()
+        val hostMeasurable = hostMeasurables.firstOrNull()
         val maxWidth = constraints.maxWidth
         val gap = NAME_META_GAP.roundToPx()
-        val metaPlaceable = metaMeasurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val metaPlaceable = metaMeasurables.first().measure(Constraints(maxWidth = maxWidth))
         val nameNeeded = minOf(
             nameMeasurable.maxIntrinsicWidth(constraints.maxHeight),
             (maxWidth * NAME_MIN_SHARE).toInt(),
         )
-        val leftover = maxWidth - metaPlaceable.width - gap
-        val oneLine = leftover >= nameNeeded
-        val namePlaceable = nameMeasurable.measure(
-            Constraints(maxWidth = if (oneLine) leftover.coerceAtLeast(0) else maxWidth),
+        val besideTime = maxWidth - metaPlaceable.width - gap
+        val timeOnFirstLine = besideTime >= nameNeeded
+        val startWidth = if (timeOnFirstLine) besideTime.coerceAtLeast(0) else maxWidth
+        val namePlaceable = nameMeasurable.measure(Constraints(maxWidth = startWidth))
+        val hostRoom = startWidth - namePlaceable.width - gap
+        val hostInline = hostMeasurable != null &&
+            hostMeasurable.maxIntrinsicWidth(constraints.maxHeight) <= hostRoom
+        val hostPlaceable = hostMeasurable?.measure(
+            Constraints(maxWidth = if (hostInline) hostRoom.coerceAtLeast(0) else maxWidth),
         )
-        if (oneLine) {
-            val nameBaseline = namePlaceable[FirstBaseline]
-            val metaBaseline = metaPlaceable[FirstBaseline]
-            val (nameY, metaY) = if (nameBaseline != AlignmentLine.Unspecified && metaBaseline != AlignmentLine.Unspecified) {
-                val baseline = maxOf(nameBaseline, metaBaseline)
-                (baseline - nameBaseline) to (baseline - metaBaseline)
-            } else {
-                val h = maxOf(namePlaceable.height, metaPlaceable.height)
-                ((h - namePlaceable.height) / 2) to ((h - metaPlaceable.height) / 2)
-            }
-            val height = maxOf(nameY + namePlaceable.height, metaY + metaPlaceable.height)
-            layout(maxWidth, height) {
-                namePlaceable.placeRelative(0, nameY)
-                metaPlaceable.placeRelative(namePlaceable.width + gap, metaY)
-            }
+        val inlineHost = hostPlaceable?.takeIf { hostInline }
+        val stackedHost = hostPlaceable?.takeIf { !hostInline }
+        val firstLine = listOfNotNull(namePlaceable, inlineHost, metaPlaceable.takeIf { timeOnFirstLine })
+        // One shared first baseline; centre instead if any piece reports none.
+        val baselined = firstLine.all { it[FirstBaseline] != AlignmentLine.Unspecified }
+        val lineBaseline = if (baselined) firstLine.maxOf { it[FirstBaseline] } else 0
+        val lineTallest = firstLine.maxOf { it.height }
+        fun Placeable.firstLineY(): Int =
+            if (baselined) lineBaseline - this[FirstBaseline] else (lineTallest - height) / 2
+        val firstLineHeight = firstLine.maxOf { it.firstLineY() + it.height }
+        val hostY = firstLineHeight
+        val metaY = if (timeOnFirstLine) metaPlaceable.firstLineY() else hostY + (stackedHost?.height ?: 0)
+        val height = if (timeOnFirstLine) {
+            hostY + (stackedHost?.height ?: 0)
         } else {
-            layout(maxWidth, namePlaceable.height + metaPlaceable.height) {
-                namePlaceable.placeRelative(0, 0)
-                metaPlaceable.placeRelative(0, namePlaceable.height)
-            }
+            metaY + metaPlaceable.height
+        }
+        layout(maxWidth, height) {
+            namePlaceable.placeRelative(0, namePlaceable.firstLineY())
+            inlineHost?.let { it.placeRelative(namePlaceable.width + gap, it.firstLineY()) }
+            stackedHost?.placeRelative(0, hostY)
+            metaPlaceable.placeRelative(if (timeOnFirstLine) maxWidth - metaPlaceable.width else 0, metaY)
         }
     }
 }
 
 /**
  * C4 — post-header timestamp. `bodyMedium` (14 sp, Regular) in `onSurfaceVariant @ QUIET`: it
- * shares the name's line now, so it is one step under the 15 sp SemiBold name in both size and
- * weight instead of the old 11 sp `labelSmall` that read as a caption under it. Tabular figures
- * (C2) so a "5 хв" → "12 хв" tick never reflows the marks after it. One composable shared by
- * the deleted / edited / plain header branches keeps the three timestamps in lockstep.
+ * sits at the END of the name's line (the top end corner of the card, where a "⋯" button used
+ * to be), so it is one step under the 15 sp SemiBold name in both size and weight instead of
+ * the old 11 sp `labelSmall` that read as a caption under it. Tabular figures (C2) so a
+ * "5 хв" → "12 хв" tick never reflows the marks after it. One composable shared by the
+ * deleted / edited / plain header branches keeps the three timestamps in lockstep.
  */
 @Composable
 private fun TimestampText(date: Long) {
@@ -1590,63 +1647,68 @@ private fun forwardLabel(origin: ForwardOrigin): String = when (origin) {
  * or to a `tg://openmessage` deep link otherwise.
  */
 /**
- * Telegram-style reply preview, adapted to M3 Expressive.
+ * Telegram's reply block (`ReplyMessageLine`), drawn in the app-wide [AccentFrame] it shares with
+ * block quotes and link previews.
  *
- *   • Background is `primary @ 10% alpha` over the host card's `surfaceContainer` —
- *     same idiom as the inline block-quote box (see [dev.lyo.hortay.ui.text.LinkAwareText])
- *     so quote-in-text and reply-to-post read as one design family. The previous
- *     opaque `surfaceContainer` fill was
- *     legible but visually inert; the tint pulls the chip into the primary-colour
- *     family that already owns the accent bar and author name.
- *   • Outer container is a [Box] so the trailing-corner reply glyph
- *     ("↰" — `sym_reply`) can hover over the tinted bg at the top-right edge.
- *     The glyph is suppressed when a thumbnail is present: the 36 dp media tile
- *     already signals "this is a quoted media post", and an icon over the tile's
- *     leading corner would crash visually.
+ *   • Colour: [accent] — the replied-to sender's peer colour (the caller falls back to the
+ *     post's own, then null → the theme accent): the start-edge line (slanted stripes for a two-
+ *     or three-colour palette), the 10 % (dark: 12 %) tint and the author's name. The excerpt
+ *     stays `onSurface` — Telegram's light accents (orange, green) are fine for a name, not
+ *     for body text.
+ *   • The trailing-corner reply glyph ("↰" — `sym_reply`, or a chevron for another channel's
+ *     post) hovers in the frame's overlay. It is suppressed when a thumbnail is present: the
+ *     36 dp media tile already signals "this is a quoted media post", and an icon over the
+ *     tile's leading corner would crash visually.
  *   • Compact by default: the block identifies the parent, it does not preview it. A plain
  *     reply shows one line of the parent (a hand-picked quote up to [REPLY_QUOTE_MAX_LINES]),
  *     and the author line is dropped ([showAuthor] = false) when the parent is the same
  *     sender's own earlier post — the card's header already says who that is. Two lines of
  *     parent text plus a name made every reply open with a block as tall as a short post.
- *   • Shape is [MaterialTheme.shapes.extraSmall] (8 dp) — small enough that the
- *     3 dp accent bar's corners read as designed-in softening rather than a
- *     clipping artefact, and one tier tighter than the host PostCard's `medium`
- *     so the chip nests cleanly inside it (M3E nested-radius rule).
  */
 @Composable
-private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick: () -> Unit = {}) {
-    val accent = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(accent.copy(alpha = 0.10f))
-            .clickable(role = Role.Button, onClick = onClick),
+private fun ReplyBlock(
+    reply: ReplyPreview,
+    accent: PeerAccent?,
+    showAuthor: Boolean = true,
+    onClick: () -> Unit = {},
+) {
+    val frameAccent = rememberFrameAccent(accent)
+    val hasThumb = reply.mediaThumb != null
+    AccentFrame(
+        accent = frameAccent,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = ACCENT_LINE_WIDTH + AccentFrameDefaults.LineGap,
+            // Reserve trailing room only when the reply glyph will sit there (no thumbnail);
+            // a thumbnail sits as far from the end edge as from the top and bottom.
+            end = if (hasThumb) AccentFrameDefaults.VerticalPadding else REPLY_GLYPH_GUTTER,
+            top = AccentFrameDefaults.VerticalPadding,
+            bottom = AccentFrameDefaults.VerticalPadding,
+        ),
+        onClick = onClick,
+        overlay = if (hasThumb) {
+            null
+        } else {
+            {
+                // Telegram-style reply glyph in the trailing corner. Auto-mirrored drawable
+                // flips the arrow direction in RTL automatically (declared in sym_reply.xml).
+                Symbol(
+                    // Another channel's post: an "opens elsewhere" chevron instead of the reply arrow.
+                    name = if (reply.otherChannelAvatar != null) "chevron_right" else "reply",
+                    tint = frameAccent.color1.copy(alpha = HortayAlpha.FAINT),
+                    size = 14.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 8.dp),
+                )
+            }
+        },
     ) {
-        // The accent bar is drawn down the row's start edge, over a spacer that keeps its
-        // width in the layout. It used to be a `fillMaxHeight` box inside a row measured at
-        // `IntrinsicSize.Min`, which cost every reply block an extra intrinsic measure pass
-        // just to stretch a 3 dp stripe.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .accentBar(accent, REPLY_ACCENT_WIDTH),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.width(REPLY_ACCENT_WIDTH))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(
-                        start = 10.dp,
-                        // Reserve trailing room only when the reply glyph will sit there
-                        // (no thumbnail path). With a thumbnail the icon is suppressed,
-                        // so 8 dp is enough breathing room before the media tile.
-                        end = if (reply.mediaThumb == null) 28.dp else 8.dp,
-                        top = 6.dp,
-                        bottom = 6.dp,
-                    ),
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 if (showAuthor) Row(verticalAlignment = Alignment.CenterVertically) {
                     // A reply to ANOTHER channel's post carries that channel's avatar, so
                     // it reads as a cross-post (tapping it leaves this channel) rather
@@ -1664,7 +1726,7 @@ private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick:
                     Text(
                         text = reply.authorName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = accent,
+                        color = frameAccent.color1,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1707,7 +1769,6 @@ private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick:
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
-                        .padding(end = 6.dp, top = 4.dp, bottom = 4.dp)
                         .size(REPLY_THUMB_SIZE)
                         .clip(MaterialTheme.shapes.small)
                         // D1 — nested reply thumbnail is rectangular photographic content,
@@ -1724,27 +1785,14 @@ private fun ReplyBlock(reply: ReplyPreview, showAuthor: Boolean = true, onClick:
                 }
             }
         }
-        // Telegram-style reply glyph in the trailing corner. Auto-mirrored drawable
-        // flips the arrow direction in RTL automatically (declared in sym_reply.xml).
-        if (reply.mediaThumb == null) {
-            Symbol(
-                // Another channel's post: an "opens elsewhere" chevron instead of the reply arrow.
-                name = if (reply.otherChannelAvatar != null) "chevron_right" else "reply",
-                tint = accent.copy(alpha = HortayAlpha.FAINT),
-                size = 14.dp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 6.dp, end = 8.dp),
-            )
-        }
     }
 }
 
 /** Lines of a hand-picked quote shown in the reply block. */
 private const val REPLY_QUOTE_MAX_LINES = 3
 
-/** Width of the reply block's start-edge accent bar. */
-private val REPLY_ACCENT_WIDTH = 3.dp
+/** End inset of a reply block without a thumbnail: room for the trailing reply glyph. */
+private val REPLY_GLYPH_GUTTER = 28.dp
 
 /** The parent's media thumbnail in the reply block. */
 private val REPLY_THUMB_SIZE = 36.dp
@@ -2281,7 +2329,14 @@ internal fun ReplierFacePile(
 ) {
     AvatarStack(count = repliers.size, faceSize = faceSize, step = step, ringColor = ringColor, modifier = modifier) { i ->
         val replier = repliers[i]
-        StackedAvatar(name = replier.name, thumb = replier.thumb, fileId = replier.fileId, remoteUrl = null, faceSize = faceSize)
+        StackedAvatar(
+            name = replier.name,
+            thumb = replier.thumb,
+            fileId = replier.fileId,
+            remoteUrl = null,
+            faceSize = faceSize,
+            nameColor = replier.nameColor,
+        )
     }
 }
 
@@ -2323,15 +2378,24 @@ private fun AvatarStack(
  * initial-letter fallback uses `labelSmall` — a 20 dp face cannot hold the 16 sp default.
  */
 @Composable
-private fun StackedAvatar(name: String, thumb: ByteArray?, fileId: Int?, remoteUrl: String?, faceSize: Dp) {
+private fun StackedAvatar(
+    name: String,
+    thumb: ByteArray?,
+    fileId: Int?,
+    remoteUrl: String?,
+    faceSize: Dp,
+    nameColor: PeerNameColor? = null,
+    peerId: Long? = null,
+) {
     TdAvatar(
         name = name,
         thumb = thumb,
         fileId = fileId,
         remoteUrl = remoteUrl,
         size = faceSize - AVATAR_STACK_RING * 2,
-        background = MaterialTheme.colorScheme.surfaceContainerHigh,
         textStyle = MaterialTheme.typography.labelSmall,
+        nameColor = nameColor,
+        peerId = peerId,
     )
 }
 
