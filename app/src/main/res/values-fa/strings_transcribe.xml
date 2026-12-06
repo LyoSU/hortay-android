@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">تبدیل به متن</string>
+    <string name="transcribe_hide">پنهان کردن متن</string>
+    <string name="transcribe_working">در حال تبدیل به متن…</string>
+    <string name="transcribe_source_on_device">روی این گوشی</string>
+    <string name="transcribe_failed">تبدیل این پیام به متن انجام نشد. دوباره تلاش کنید</string>
+    <string name="transcribe_failed_audio">بارگذاری صدای این پیام انجام نشد. اتصال را بررسی کنید و دوباره تلاش کنید</string>
+    <string name="transcribe_retry">تلاش دوباره</string>
+    <string name="transcribe_rate_limited">تلگرام خواسته کمی صبر کنید. بعداً دوباره امتحان کنید</string>
+    <string name="transcribe_premium_required">تبدیل به متن تلگرام به Telegram Premium نیاز دارد</string>
+    <string name="transcribe_too_long">این پیام برای تبدیل به متن خیلی طولانی است</string>
+    <string name="transcribe_no_pack">برای تبدیل آفلاین پیام‌های صوتی به متن، یک بستهٔ زبان دانلود کنید</string>
+    <string name="transcribe_no_speech">صدای گفتاری شنیده نشد</string>
+    <string name="transcribe_open_settings">بسته‌های زبان</string>
+    <string name="transcribe_settings_title">تبدیل پیام صوتی به متن</string>
+    <string name="transcribe_settings_row_subtitle">پیام‌های صوتی و ویدیویی را به متن تبدیل کنید</string>
+    <string name="transcribe_settings_unsupported">تبدیل آفلاین صدا به متن در این گوشی پشتیبانی نمی‌شود</string>
+    <string name="transcribe_settings_packs">بسته‌های زبان</string>
+    <string name="transcribe_settings_wifi_only">دانلود فقط با Wi-Fi</string>
+    <string name="transcribe_settings_delete">حذف</string>
+    <string name="transcribe_settings_cancel">لغو</string>
+    <string name="transcribe_settings_delete_title">%1$s حذف شود؟</string>
+    <string name="transcribe_settings_delete_body">هر زمان بخواهید می‌توانید بسته را دوباره دانلود کنید.</string>
+    <string name="transcribe_settings_waiting_wifi">در انتظار Wi-Fi</string>
+    <string name="transcribe_settings_installing">در حال نصب…</string>
+    <string name="transcribe_settings_failed_network">دانلود انجام نشد. اتصال را بررسی کنید و برای تلاش دوباره ضربه بزنید</string>
+    <string name="transcribe_settings_failed_integrity">فایل دانلودشده خراب بود و حذف شد. برای تلاش دوباره ضربه بزنید</string>
+    <string name="transcribe_settings_failed_storage">فضای خالی کافی نیست</string>
+    <string name="transcribe_settings_telegram">تبدیل به متن تلگرام</string>
+    <string name="transcribe_settings_trial_reset">%1$s، تمدید در %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">این هفته %d تبدیل رایگان باقی مانده است</item>
+        <item quantity="other">این هفته %d تبدیل رایگان باقی مانده است</item>
+    </plurals>
+</resources>

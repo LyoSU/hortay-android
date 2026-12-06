@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — da leggere</string>
+    <string name="widget_unread_description">Il numero di post da leggere e i più recenti dei tuoi canali. Mostra il testo dei post nella schermata Home.</string>
+    <string name="widget_unread_empty_hint">Apri Hortay per vedere qui i tuoi post più recenti</string>
+    <string name="widget_unread_open_feed">Apri il feed</string>
+    <string name="widget_unread_all_read">Tutto letto</string>
+    <string name="widget_unread_count_only_label">Da leggere nel feed</string>
+    <string name="widget_unread_post_fallback">Post</string>
+    <string name="widget_unread_preview_count">12 da leggere</string>
+    <string name="widget_unread_preview_channel">Canale</string>
+    <string name="widget_unread_preview_headline_1">Qui compare il titolo del post più recente</string>
+    <string name="widget_unread_preview_headline_2">Tocca una riga per aprire il post</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d da leggere</item>
+        <item quantity="other">%d da leggere</item>
+    </plurals>
+</resources>

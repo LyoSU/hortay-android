@@ -8,8 +8,11 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.core.net.toUri
+import dev.lyo.hortay.HortayApp
 import dev.lyo.hortay.data.ChannelDirectory
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.speech.PostSpeaker
+import dev.lyo.hortay.data.speech.SpeechText
 
 /**
  * Side-effects that bridge a post into the Android system: open the original in the
@@ -115,14 +118,35 @@ object PostActions {
         }
     }
 
+    /**
+     * The process-wide "Listen to post" speaker, from the app graph. `null` only for a context
+     * outside this app's process (previews, tests).
+     */
+    fun speaker(context: Context): PostSpeaker? =
+        (context.applicationContext as? HortayApp)?.let { it.graph.postSpeaker }
+
+    /** Whether the menu offers "Listen" for [post]: it has text left once links and emoji go. */
+    fun canListen(post: TimelinePost): Boolean = SpeechText.hasSpeakableText(post.content.captionPlain)
+
+    /** Whether [post] is the one being read aloud right now ("Stop reading" in the menu). */
+    fun isListening(context: Context, post: TimelinePost): Boolean = speaker(context)?.isSpeaking(post) == true
+
+    /**
+     * "Listen" in the post menu: read [post] aloud with the device's text-to-speech engine, or
+     * stop when it is the post being read. Works for protected posts too — like a screen
+     * reader, the text is spoken, not copied or shared. See [PostSpeaker].
+     */
+    fun listen(context: Context, post: TimelinePost) {
+        speaker(context)?.toggle(post)
+    }
+
     suspend fun share(context: Context, channels: ChannelDirectory?, post: TimelinePost) {
         val url = shareUrl(channels, post)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, buildShareText(post, url))
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(intent, null))
+        ShareChooser.start(context, intent, link = url)
     }
 
     /**

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
+    <string name="topic_chip_count">%1$s · %2$s</string>
+
+    <string name="topic_news">Berita</string>
+    <string name="topic_war">Perang</string>
+    <string name="topic_politics">Politik</string>
+    <string name="topic_economy">Uang</string>
+    <string name="topic_crypto">Kripto</string>
+    <string name="topic_business">Bisnis</string>
+    <string name="topic_jobs">Lowongan</string>
+    <string name="topic_tech">Teknologi</string>
+    <string name="topic_science">Sains</string>
+    <string name="topic_health">Kesehatan</string>
+    <string name="topic_sport">Olahraga</string>
+    <string name="topic_games">Game</string>
+    <string name="topic_culture">Budaya</string>
+    <string name="topic_humor">Humor</string>
+    <string name="topic_food">Makanan</string>
+    <string name="topic_travel">Wisata</string>
+    <string name="topic_lifestyle">Gaya hidup</string>
+    <string name="topic_auto">Otomotif</string>
+    <string name="topic_deals">Promo</string>
+    <string name="topic_local">Lokal</string>
+    <string name="topic_other">Lainnya</string>
+    <string name="topic_automatic">Otomatis: %1$s</string>
+    <string name="topic_row">Topik: %1$s</string>
+    <string name="topic_pick_action">Pilih topik</string>
+</resources>

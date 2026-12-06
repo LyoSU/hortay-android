@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Post</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Altro %1$d da %2$s</item>
+        <item quantity="other">Altri %1$d da %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d canale ne parla</item>
+        <item quantity="other">%d canali ne parlano</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Salva</string>
+    <string name="feed_row_swipe_unsave">Rimuovi dai salvati</string>
+    <string name="feed_row_action_mark_read">Segna il canale come letto</string>
+    <string name="feed_row_swipe_hint">Scorri un post: a destra per segnare letto tutto il canale, a sinistra per salvarlo</string>
+    <string name="feed_row_swipe_hint_close">Chiudi suggerimento</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

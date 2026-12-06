@@ -5,7 +5,7 @@
     <!-- Screen-reader announcement of the FLOOD_WAIT connection pill; stable, without the ticking seconds. -->
     <string name="chrome_connection_flood_wait_a11y">Telegram asked us to slow down. Waiting…</string>
     <!-- Title of the confirmation before clearing the signed-in media cache. -->
-    <string name="chrome_clear_media_cache_title">Clear media cache?</string>
+    <string name="chrome_clear_media_cache_title">Delete downloaded media?</string>
     <!-- Title of the confirmation before removing a proxy. -->
     <string name="chrome_proxy_remove_title">Remove proxy?</string>
     <!-- Body of the proxy removal confirmation. %1$s is server:port. -->
@@ -15,7 +15,7 @@
     <!-- Top-level Settings row that opens the proxy page. -->
     <string name="chrome_settings_connection_title">Connection &amp; proxy</string>
     <!-- Proxy page, on the row of the proxy an automatic switch left the app's own web traffic paused on (MTProto / HTTP-only can't carry it): the state. -->
-    <string name="chrome_proxy_web_hold_title">Other connections are paused until you choose a proxy</string>
+    <string name="chrome_proxy_web_hold_title">Previews and updates are paused</string>
     <!-- Same note: what waits, and the three ways out. -->
-    <string name="chrome_proxy_web_hold_body">This proxy carries only Telegram, so channel previews, images and update checks wait instead of going around it. Pick a SOCKS5 or HTTP proxy, tap this one to let them connect directly, or turn the proxy off.</string>
+    <string name="chrome_proxy_web_hold_body">This proxy only works for Telegram, so previews, images and update checks wait instead of going around it. Pick a SOCKS5 or HTTP proxy, tap this one to allow direct connections, or turn the proxy off.</string>
 </resources>

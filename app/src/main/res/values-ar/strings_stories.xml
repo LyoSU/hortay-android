@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">الأهم</string>
+    <string name="stories_header_away">أثناء غيابك · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">أثناء غيابك (%1$s): %2$s</string>
+    <string name="stories_strip_recent">آخر %1$s: %2$s</string>
+    <string name="stories_lead_label">الخبر الأبرز</string>
+    <string name="stories_view_sources">عرض %1$s</string>
+    <string name="stories_since">منذ %1$s</string>
+    <string name="stories_quote">«%1$s» — %2$s</string>
+    <string name="stories_open_story">فتح الخبر</string>
+    <string name="stories_state_unread">غير مقروء</string>
+    <string name="stories_state_read">مقروء</string>
+    <string name="stories_photo_description">صورة من الخبر</string>
+    <string name="stories_away_card_title">أثناء غيابك</string>
+    <string name="stories_away_card_all">كل الأهم ←</string>
+    <string name="stories_screen_title">خبر</string>
+    <string name="stories_story_gone">لم يعد هذا الخبر في التطبيق.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">فتح المنشور</string>
+    <string name="stories_open_in_feed">فتح في الموجز</string>
+    <string name="stories_mark_read">تمييز كمقروء (%1$d)</string>
+    <string name="stories_all_read">كل شيء مقروء</string>
+    <string name="stories_settings_title">الأهم</string>
+    <string name="stories_settings_row_subtitle">أخبار غطّتها عدة قنوات من قنواتك</string>
+    <string name="stories_settings_tab_title">تبويب «الأهم»</string>
+    <string name="stories_settings_tab_subtitle">الأول بين تبويبات الموجز</string>
+    <string name="stories_settings_away_title">بطاقة «أثناء غيابك»</string>
+    <string name="stories_settings_away_subtitle">بعد غياب 4 ساعات أو أكثر، تظهر أهم الأخبار في أعلى موجز «الكل»</string>
+    <string name="stories_settings_min_sources_title">يحتاج الخبر على الأقل إلى</string>
+    <string name="stories_settings_min_sources_hint">قنوات كتبت عنه بشكل مستقل.</string>
+    <string name="stories_settings_order_title">الترتيب</string>
+    <string name="stories_settings_order_importance">حسب الأهمية</string>
+    <string name="stories_settings_order_time">حسب الوقت</string>
+    <string name="stories_settings_evidence_title">كيف تُجمَّع الأخبار</string>
+    <string name="stories_settings_reprints_title">احتساب إعادة النشر كمصدر واحد</string>
+    <string name="stories_settings_reprints_subtitle">التحويلات والقنوات التي تنسخ من بعضها تُحسب كمصدر واحد</string>
+    <string name="stories_settings_pictures_title">تجميع المنشورات التي تحمل الصورة نفسها</string>
+    <string name="stories_settings_pictures_subtitle">المنشورات التي تحمل الصورة نفسها تنضم إلى خبر واحد حتى لو اختلفت كلماتها</string>
+    <string name="stories_settings_footnote">يعمل دون إنترنت على هاتفك من المنشورات الموجودة أصلًا في التطبيق. لا يُرسل أي شيء إلى أي مكان.</string>
+    <plurals name="stories_minutes">
+        <item quantity="zero">%d دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="zero">%d ساعة</item>
+        <item quantity="one">ساعة واحدة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%d ساعات</item>
+        <item quantity="many">%d ساعة</item>
+        <item quantity="other">%d ساعة</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يومًا</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="zero">%d قناة</item>
+        <item quantity="one">قناة واحدة</item>
+        <item quantity="two">قناتان</item>
+        <item quantity="few">%d قنوات</item>
+        <item quantity="many">%d قناة</item>
+        <item quantity="other">%d قناة</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="zero">%d خبر</item>
+        <item quantity="one">خبر واحد</item>
+        <item quantity="two">خبران</item>
+        <item quantity="few">%d أخبار</item>
+        <item quantity="many">%d خبرًا</item>
+        <item quantity="other">%d خبر</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="zero">من %d منشور</item>
+        <item quantity="one">من منشور واحد</item>
+        <item quantity="two">من منشورين</item>
+        <item quantity="few">من %d منشورات</item>
+        <item quantity="many">من %d منشورًا</item>
+        <item quantity="other">من %d منشور</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="zero">%d مصدر</item>
+        <item quantity="one">مصدر واحد</item>
+        <item quantity="two">مصدران</item>
+        <item quantity="few">%d مصادر</item>
+        <item quantity="many">%d مصدرًا</item>
+        <item quantity="other">%d مصدر</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="zero">%d قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="one">قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="two">قناتان أخريان كتبتا الشيء نفسه</item>
+        <item quantity="few">%d قنوات أخرى كتبت الشيء نفسه</item>
+        <item quantity="many">%d قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="other">%d قناة أخرى كتبت الشيء نفسه</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="zero">%d منها إعادة نشر</item>
+        <item quantity="one">%d منها إعادة نشر</item>
+        <item quantity="two">%d منها إعادة نشر</item>
+        <item quantity="few">%d منها إعادات نشر</item>
+        <item quantity="many">%d منها إعادة نشر</item>
+        <item quantity="other">%d منها إعادة نشر</item>
+    </plurals>
+</resources>

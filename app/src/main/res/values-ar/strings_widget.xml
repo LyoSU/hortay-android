@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — غير المقروء</string>
+    <string name="widget_unread_description">عدد المنشورات غير المقروءة وأحدث المنشورات من قنواتك. يعرض نص المنشورات على الشاشة الرئيسية.</string>
+    <string name="widget_unread_empty_hint">افتح Hortay لترى أحدث المنشورات هنا</string>
+    <string name="widget_unread_open_feed">فتح الخلاصة</string>
+    <string name="widget_unread_all_read">تمت قراءة الكل</string>
+    <string name="widget_unread_count_only_label">غير مقروء في الخلاصة</string>
+    <string name="widget_unread_post_fallback">منشور</string>
+    <string name="widget_unread_preview_count">١٢ غير مقروء</string>
+    <string name="widget_unread_preview_channel">قناة</string>
+    <string name="widget_unread_preview_headline_1">يظهر هنا عنوان أحدث منشور</string>
+    <string name="widget_unread_preview_headline_2">انقر على سطر لفتح المنشور</string>
+    <plurals name="widget_unread_count">
+        <item quantity="zero">لا توجد منشورات غير مقروءة</item>
+        <item quantity="one">منشور واحد غير مقروء</item>
+        <item quantity="two">منشوران غير مقروءين</item>
+        <item quantity="few">%d منشورات غير مقروءة</item>
+        <item quantity="many">%d منشورًا غير مقروء</item>
+        <item quantity="other">%d منشور غير مقروء</item>
+    </plurals>
+</resources>

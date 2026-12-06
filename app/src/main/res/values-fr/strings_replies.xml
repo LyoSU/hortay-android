@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">Réponse à la publication du %1$s : %2$s</string>
+    <string name="reply_quote_cd">Réponse à une publication : %1$s</string>
+    <string name="reply_quote_cd_foreign">Réponse à %1$s : %2$s</string>
+    <string name="reply_quote_unknown">Publication précédente</string>
+    <string name="reply_quote_open_label">Voir la publication</string>
+    <string name="reply_peek_close">Fermer</string>
+    <string name="reply_peek_go_to_post">Aller à la publication</string>
+    <string name="reply_peek_failed">Impossible de charger la publication</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d suite dans la chaîne</item>
+        <item quantity="many">%d de suites dans la chaîne</item>
+        <item quantity="other">%d suites dans la chaîne</item>
+    </plurals>
+</resources>

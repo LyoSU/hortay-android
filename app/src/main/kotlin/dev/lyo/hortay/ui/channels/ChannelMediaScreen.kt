@@ -65,7 +65,7 @@ import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import dev.lyo.hortay.ui.media.MinithumbImage
-import dev.lyo.hortay.ui.media.SpoilerParticleField
+import dev.lyo.hortay.ui.media.SpoilerCoverThumb
 import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.media.rememberViewerSourceAnchor
@@ -99,6 +99,32 @@ fun ChannelMediaScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val channelTitle by viewModel.title.collectAsStateWithLifecycle()
+    ChannelMediaContent(
+        state = state,
+        channelTitle = channelTitle,
+        contentPadding = contentPadding,
+        onBack = onBack,
+        onLoadMore = viewModel::loadMore,
+        onRetry = viewModel::retry,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The grid screen over a [ChannelMediaState], whoever fills it: [ChannelMediaScreen] pages it
+ * from TDLib; guest mode ([dev.lyo.hortay.ui.web.WebChannelMediaScreen]) builds it from the
+ * posts already stored on the device, with nothing more to load.
+ */
+@Composable
+internal fun ChannelMediaContent(
+    state: ChannelMediaState,
+    channelTitle: String?,
+    contentPadding: PaddingValues,
+    onBack: () -> Unit,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val gridState = rememberLazyGridState()
 
@@ -142,8 +168,8 @@ fun ChannelMediaScreen(
                     state = s,
                     gridState = gridState,
                     contentPadding = gridPadding,
-                    onLoadMore = viewModel::loadMore,
-                    onRetry = viewModel::retry,
+                    onLoadMore = onLoadMore,
+                    onRetry = onRetry,
                 )
                 ChannelMediaState.View.Loading -> {
                     val showLoading = rememberDeferredLoading(
@@ -160,7 +186,7 @@ fun ChannelMediaScreen(
                 ChannelMediaState.View.Error -> CenteredMessage(
                     text = stringResource(R.string.channel_media_error),
                     actionLabel = stringResource(R.string.channel_media_retry),
-                    onAction = viewModel::retry,
+                    onAction = onRetry,
                     modifier = Modifier.padding(gridPadding),
                 )
                 // Each tap walks one more bounded stretch (see ChannelMediaViewModel.fetch),
@@ -168,7 +194,7 @@ fun ChannelMediaScreen(
                 ChannelMediaState.View.KeepLooking -> CenteredMessage(
                     text = stringResource(R.string.channel_media_none_so_far),
                     actionLabel = stringResource(R.string.channel_media_keep_looking),
-                    onAction = viewModel::loadMore,
+                    onAction = onLoadMore,
                     modifier = Modifier.padding(gridPadding),
                 )
                 ChannelMediaState.View.Empty -> CenteredMessage(
@@ -331,15 +357,7 @@ private fun MediaCell(item: ChannelMediaItem, onClick: () -> Unit) {
  */
 @Composable
 private fun HiddenThumb(item: ChannelMediaItem) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
-    item.thumb.minithumbBytes?.let { bytes ->
-        MinithumbImage(
-            bytes = bytes,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().blur(HIDDEN_BLUR),
-        )
-    }
-    SpoilerParticleField(seed = item.messageId.toInt())
+    SpoilerCoverThumb(minithumb = item.thumb.minithumbBytes, seed = item.messageId.toInt())
 }
 
 @Composable
@@ -377,7 +395,6 @@ private fun ChannelMediaItem.cellType(): Int = when {
 /** Three columns on phones up to ~430 dp wide (3 × 104 + 2 × 2 ≤ width < 4 × 104 + 3 × 2). */
 private val CELL_MIN_SIZE = 104.dp
 private val CELL_GAP = 2.dp
-private val HIDDEN_BLUR = 16.dp
 
 /** Start the next page this many cells before the end (about five rows of three). */
 private const val LOAD_MORE_THRESHOLD = 15

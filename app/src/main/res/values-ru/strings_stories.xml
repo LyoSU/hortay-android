@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">Главное</string>
+    <string name="stories_header_away">Пока вас не было · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">Пока вас не было %1$s: %2$s</string>
+    <string name="stories_strip_recent">За последние %1$s: %2$s</string>
+    <string name="stories_lead_label">Главный сюжет</string>
+    <string name="stories_view_sources">Посмотреть %1$s</string>
+    <string name="stories_since">с %1$s</string>
+    <string name="stories_quote">«%1$s» — %2$s</string>
+    <string name="stories_open_story">Открыть сюжет</string>
+    <string name="stories_state_unread">Не прочитан</string>
+    <string name="stories_state_read">Прочитан</string>
+    <string name="stories_photo_description">Фото из сюжета</string>
+    <string name="stories_away_card_title">Пока вас не было</string>
+    <string name="stories_away_card_all">Всё главное</string>
+    <string name="stories_screen_title">Сюжет</string>
+    <string name="stories_story_gone">Этого сюжета уже нет в приложении.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Открыть пост</string>
+    <string name="stories_open_in_feed">Открыть в ленте</string>
+    <string name="stories_mark_read">Прочитано (%1$d)</string>
+    <string name="stories_all_read">Всё прочитано</string>
+    <string name="stories_settings_title">Главное</string>
+    <string name="stories_settings_row_subtitle">Сюжеты, о которых писали несколько ваших каналов</string>
+    <string name="stories_settings_tab_title">Вкладка «Главное»</string>
+    <string name="stories_settings_tab_subtitle">Первая среди вкладок ленты</string>
+    <string name="stories_settings_away_title">Карточка «Пока вас не было»</string>
+    <string name="stories_settings_away_subtitle">После перерыва от 4 часов главные сюжеты появляются вверху ленты «Все»</string>
+    <string name="stories_settings_min_sources_title">Сюжет — когда пишут минимум</string>
+    <string name="stories_settings_min_sources_hint">Каналы, написавшие об этом самостоятельно.</string>
+    <string name="stories_settings_order_title">Порядок</string>
+    <string name="stories_settings_order_importance">По важности</string>
+    <string name="stories_settings_order_time">По времени</string>
+    <string name="stories_settings_evidence_title">Как группируются сюжеты</string>
+    <string name="stories_settings_reprints_title">Считать репосты одним источником</string>
+    <string name="stories_settings_reprints_subtitle">Пересылки и каналы, копирующие друг друга, считаются один раз</string>
+    <string name="stories_settings_pictures_title">Объединять посты с одинаковым фото</string>
+    <string name="stories_settings_pictures_subtitle">Посты с одним и тем же фото попадают в один сюжет, даже когда слова разные</string>
+    <string name="stories_settings_footnote">Работает офлайн на вашем телефоне из постов, которые уже есть в приложении. Ничего никуда не отправляется.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d минуту</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d час</item>
+        <item quantity="few">%d часа</item>
+        <item quantity="many">%d часов</item>
+        <item quantity="other">%d часа</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d канал</item>
+        <item quantity="few">%d канала</item>
+        <item quantity="many">%d каналов</item>
+        <item quantity="other">%d канала</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d сюжет</item>
+        <item quantity="few">%d сюжета</item>
+        <item quantity="many">%d сюжетов</item>
+        <item quantity="other">%d сюжета</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">из %d поста</item>
+        <item quantity="few">из %d постов</item>
+        <item quantity="many">из %d постов</item>
+        <item quantity="other">из %d поста</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d источник</item>
+        <item quantity="few">%d источника</item>
+        <item quantity="many">%d источников</item>
+        <item quantity="other">%d источника</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">Ещё %d канал писал то же самое</item>
+        <item quantity="few">Ещё %d канала писали то же самое</item>
+        <item quantity="many">Ещё %d каналов писали то же самое</item>
+        <item quantity="other">Ещё %d канала писали то же самое</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d из них репост</item>
+        <item quantity="few">%d из них репоста</item>
+        <item quantity="many">%d из них репостов</item>
+        <item quantity="other">%d из них репоста</item>
+    </plurals>
+</resources>

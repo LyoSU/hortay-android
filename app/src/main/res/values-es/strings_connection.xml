@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Snackbar after automatic proxy failover moved to an MTProto / HTTP-only proxy while the app's own HTTPS was using the proxy: that HTTPS is held instead of going direct. -->
-    <string name="proxy_web_traffic_held">Se cambió a un proxy solo para Telegram. Las demás conexiones están en pausa hasta que elijas un proxy.</string>
+    <string name="proxy_web_traffic_held">Se cambió a un proxy solo para Telegram. Las vistas previas y actualizaciones están en pausa hasta que elijas otro.</string>
 </resources>

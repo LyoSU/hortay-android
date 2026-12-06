@@ -1,6 +1,8 @@
 package dev.lyo.hortay.ui.theme
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
 
@@ -19,8 +21,9 @@ import androidx.compose.material3.MotionScheme
  * Reduced motion stays the caller's concern: the quiet specs do not replace the existing
  * `rememberReducedMotion()` gates (snap / crossfade) around them.
  *
- * Expressive one-offs (the reaction choose effect, hero transitions, the post highlight) keep
- * reading `MaterialTheme.motionScheme` directly.
+ * Expressive one-offs (the reaction choose effect, hero transitions) keep reading
+ * `MaterialTheme.motionScheme` directly. The post's jump highlight is quiet
+ * ([quietHighlightFade]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 object HortayMotion {
@@ -31,4 +34,13 @@ object HortayMotion {
 
     /** Colour and opacity changes of recurring feed-body controls. */
     fun <T> quietEffects(): FiniteAnimationSpec<T> = quiet.fastEffectsSpec()
+
+    /**
+     * The jump highlight's fade-out: a critically damped (non-overshooting) spring soft
+     * enough to take about 1 to 1.5 s, so the tint dissolves rather than blinks off.
+     */
+    fun <T> quietHighlightFade(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = HIGHLIGHT_FADE_STIFFNESS)
+
+    private const val HIGHLIGHT_FADE_STIFFNESS = 25f
 }

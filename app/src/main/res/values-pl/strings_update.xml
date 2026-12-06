@@ -18,10 +18,10 @@
     <string name="update_permission_action">Zezwól w Ustawieniach</string>
     <string name="update_error_network">Nie udało się połączyć z GitHubem. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="update_error_integrity">Pobrany plik jest uszkodzony. Spróbuj ponownie.</string>
-    <string name="update_error_signature">Ten plik nie jest podpisany przez twórcę Hortay, więc nie został zainstalowany.</string>
+    <string name="update_error_signature">Nie udało się potwierdzić, że ta aktualizacja jest oficjalna, więc nie została zainstalowana.</string>
     <string name="update_error_storage">Za mało wolnego miejsca na aktualizację.</string>
-    <string name="update_error_install">Android nie zdołał zainstalować aktualizacji.</string>
-    <string name="update_safe_note">Pobierana z GitHuba i przed instalacją sprawdzana z podpisem twórcy.</string>
+    <string name="update_error_install">Android nie zdołał zainstalować aktualizacji. Spróbuj ponownie.</string>
+    <string name="update_safe_note">Pobierana z GitHuba i sprawdzana przed instalacją, czy jest oficjalna.</string>
     <string name="update_banner_title">Zaktualizuj Hortay</string>
     <string name="update_banner_subtitle">Wersja %1$s · %2$s</string>
     <string name="update_banner_downloading">Pobieranie · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">Dostępna wersja %1$s</string>
     <string name="about_check_failed">Nie udało się sprawdzić — dotknij, aby ponowić</string>
     <string name="about_auto_check_title">Sprawdzaj automatycznie</string>
-    <string name="about_auto_check_subtitle">Co kilka godzin pyta GitHuba, gdy aplikacja jest otwarta</string>
+    <string name="about_auto_check_subtitle">Co kilka godzin sprawdza w GitHubie nowe wersje, gdy aplikacja jest otwarta</string>
     <string name="about_whats_new_title">Co nowego</string>
     <string name="about_whats_new_subtitle">Zmiany w wersji %1$s</string>
     <string name="about_updates_via_play">Aktualizacje przychodzą z Google Play</string>

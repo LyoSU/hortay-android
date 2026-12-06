@@ -18,10 +18,10 @@
     <string name="update_permission_action">اجازه در تنظیمات</string>
     <string name="update_error_network">اتصال به GitHub ممکن نشد. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="update_error_integrity">فایل دانلودشده خراب است. دوباره تلاش کنید.</string>
-    <string name="update_error_signature">این فایل را توسعه‌دهندهٔ Hortay امضا نکرده، برای همین نصب نشد.</string>
+    <string name="update_error_signature">تأیید رسمی بودن این به‌روزرسانی ممکن نشد، برای همین نصب نشد.</string>
     <string name="update_error_storage">فضای خالی کافی برای به‌روزرسانی نیست.</string>
-    <string name="update_error_install">اندروید نتوانست به‌روزرسانی را نصب کند.</string>
-    <string name="update_safe_note">از GitHub دانلود می‌شود و پیش از نصب با امضای توسعه‌دهنده مطابقت داده می‌شود.</string>
+    <string name="update_error_install">اندروید نتوانست به‌روزرسانی را نصب کند. دوباره تلاش کنید.</string>
+    <string name="update_safe_note">از GitHub دانلود می‌شود و پیش از نصب رسمی بودن آن بررسی می‌شود.</string>
     <string name="update_banner_title">Hortay را به‌روز کنید</string>
     <string name="update_banner_subtitle">نسخهٔ %1$s · %2$s</string>
     <string name="update_banner_downloading">در حال دانلود · %1$d٪</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">نسخهٔ %1$s آماده است</string>
     <string name="about_check_failed">بررسی ممکن نشد — برای تلاش دوباره بزنید</string>
     <string name="about_auto_check_title">بررسی خودکار</string>
-    <string name="about_auto_check_subtitle">تا وقتی برنامه باز است هر چند ساعت از GitHub می‌پرسد</string>
+    <string name="about_auto_check_subtitle">تا وقتی برنامه باز است هر چند ساعت GitHub را برای نسخه‌های جدید بررسی می‌کند</string>
     <string name="about_whats_new_title">تازه‌ها</string>
     <string name="about_whats_new_subtitle">تغییرات نسخهٔ %1$s</string>
     <string name="about_updates_via_play">به‌روزرسانی‌ها از Google Play می‌آیند</string>

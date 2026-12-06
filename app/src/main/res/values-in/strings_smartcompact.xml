@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Mengelompokkan postingan satu berita, walau beda kata</string>
+    <string name="ondevice_badge">Hanya di perangkat</string>
+    <string name="smart_choice_accurate">Lebih akurat</string>
+    <string name="smart_choice_fast">Lebih cepat</string>
+    <string name="smart_model_terms">%1$s · ketentuan</string>
+    <string name="dl_cd_download">Unduh %1$s</string>
+    <string name="dl_cd_cancel">Hentikan unduhan %1$s</string>
+    <string name="dl_cd_delete">Hapus %1$s</string>
+    <string name="dl_cd_resume">Lanjutkan %1$s</string>
+    <string name="dl_cd_retry">Coba lagi %1$s</string>
+    <string name="dl_cd_downloaded">Sudah diunduh</string>
+    <string name="dl_err_network">Tidak ada koneksi</string>
+    <string name="dl_err_storage">Ruang tidak cukup</string>
+    <string name="dl_err_integrity">File rusak</string>
+    <string name="dl_err_wifi">Perlu Wi-Fi</string>
+    <string name="dl_paused">Dijeda</string>
+    <string name="smart_work_waiting">Menunggu feed</string>
+    <string name="smart_work_coverage_off">“Juga dibahas oleh” nonaktif</string>
+    <string name="smart_work_failed">Gagal dimulai</string>
+    <string name="transcribe_intro_short">Pesan suara dan video jadi teks</string>
+    <string name="transcribe_badge_cd">Transkripsi berjalan di ponselmu; audio tidak dikirim ke mana pun.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="other">%d postingan juga ada di kanal lain</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="other">Album · %d foto</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="other">Album · %d video</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="other">Album · %d item</item>
+    </plurals>
+</resources>

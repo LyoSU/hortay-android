@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Regroupe les posts sur un même sujet, même formulés autrement</string>
+    <string name="ondevice_badge">Sur l’appareil uniquement</string>
+    <string name="smart_choice_accurate">Plus précis</string>
+    <string name="smart_choice_fast">Plus rapide</string>
+    <string name="smart_model_terms">%1$s · conditions</string>
+    <string name="dl_cd_download">Télécharger %1$s</string>
+    <string name="dl_cd_cancel">Arrêter le téléchargement de %1$s</string>
+    <string name="dl_cd_delete">Supprimer %1$s</string>
+    <string name="dl_cd_resume">Reprendre %1$s</string>
+    <string name="dl_cd_retry">Réessayer %1$s</string>
+    <string name="dl_cd_downloaded">Téléchargé</string>
+    <string name="dl_err_network">Pas de connexion</string>
+    <string name="dl_err_storage">Espace insuffisant</string>
+    <string name="dl_err_integrity">Fichier endommagé</string>
+    <string name="dl_err_wifi">Wi-Fi requis</string>
+    <string name="dl_paused">En pause</string>
+    <string name="smart_work_waiting">En attente du fil</string>
+    <string name="smart_work_coverage_off">« Aussi couvert par » est désactivé</string>
+    <string name="smart_work_failed">N’a pas démarré</string>
+    <string name="transcribe_intro_short">Messages vocaux et vidéo en texte</string>
+    <string name="transcribe_badge_cd">La transcription se fait sur ton téléphone ; l’audio n’est envoyé nulle part.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d publication aussi dans d’autres chaînes</item>
+        <item quantity="many">%d publications aussi dans d’autres chaînes</item>
+        <item quantity="other">%d publications aussi dans d’autres chaînes</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s : %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Album · %d photo</item>
+        <item quantity="many">Album · %d photos</item>
+        <item quantity="other">Album · %d photos</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Album · %d vidéo</item>
+        <item quantity="many">Album · %d vidéos</item>
+        <item quantity="other">Album · %d vidéos</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Album · %d élément</item>
+        <item quantity="many">Album · %d éléments</item>
+        <item quantity="other">Album · %d éléments</item>
+    </plurals>
+</resources>

@@ -1,0 +1,7 @@
+• Nova aba “Destaques”: notícias que vários dos seus canais cobriram, reunidas em uma história
+• Três visualizações do feed: cartões, fotos grandes e lista — troque com um gesto de pinça
+• Mensagens de voz e de vídeo podem virar texto, até sem internet
+• Widget na tela inicial e atalhos para seus canais favoritos
+• Posts longos se abrem direto no feed
+• Nomes e avatares dos canais nas cores do Telegram
+• Muitas correções, rolagem mais suave e início mais rápido

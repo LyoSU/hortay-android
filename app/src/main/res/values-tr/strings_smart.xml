@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">Akıllı gruplama</string>
+    <string name="smart_intro_title">Haberleri anlama göre eşleştir</string>
+    <string name="smart_cd_license">Kullanım koşullarını aç</string>
+    <string name="smart_state_verifying">Dosya denetleniyor…</string>
+    <string name="smart_state_paused">%1$s / %2$s noktasında duraklatıldı</string>
+    <string name="smart_error_wifi">Wi-Fi’ye bağlan veya “Yalnızca Wi-Fi ile indir” seçeneğini kapat</string>
+    <string name="smart_error_network">Bağlantı yok — tekrar çevrimiçi olduğunda yeniden dene</string>
+    <string name="smart_error_storage">Yeterli boş alan yok</string>
+    <string name="smart_error_integrity">İndirilen dosya bozuktu ve silindi. Tekrar dene</string>
+    <string name="smart_action_delete">Sil</string>
+    <string name="smart_wifi_only_title">Yalnızca Wi-Fi ile indir</string>
+    <string name="smart_wifi_only_subtitle">Tek seferlik 130–330 MB indirme</string>
+    <string name="smart_delete_confirm_title">%1$s silinsin mi?</string>
+    <string name="smart_delete_confirm_body">Yeni bir seçenek indirene kadar haberleri anlama göre eşleştirme durur.</string>
+</resources>

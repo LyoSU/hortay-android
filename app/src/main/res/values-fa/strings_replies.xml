@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">پاسخ به پست %1$s: %2$s</string>
+    <string name="reply_quote_cd">پاسخ به یک پست: %1$s</string>
+    <string name="reply_quote_cd_foreign">پاسخ به %1$s: %2$s</string>
+    <string name="reply_quote_unknown">پست قبلی</string>
+    <string name="reply_quote_open_label">مشاهده پست</string>
+    <string name="reply_peek_close">بستن</string>
+    <string name="reply_peek_go_to_post">رفتن به پست</string>
+    <string name="reply_peek_failed">پست بارگیری نشد</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d ادامه در کانال</item>
+        <item quantity="other">%d ادامه در کانال</item>
+    </plurals>
+</resources>

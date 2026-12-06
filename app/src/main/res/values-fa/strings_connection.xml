@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Snackbar after automatic proxy failover moved to an MTProto / HTTP-only proxy while the app's own HTTPS was using the proxy: that HTTPS is held instead of going direct. -->
-    <string name="proxy_web_traffic_held">به پروکسی‌ای که فقط برای تلگرام است تغییر کرد. اتصال‌های دیگر تا وقتی پروکسی‌ای انتخاب کنی متوقف می‌مانند.</string>
+    <string name="proxy_web_traffic_held">به پروکسی‌ای که فقط برای تلگرام است تغییر کرد. پیش‌نمایش‌ها و به‌روزرسانی‌ها تا وقتی پروکسی دیگری انتخاب کنید متوقف‌اند.</string>
 </resources>

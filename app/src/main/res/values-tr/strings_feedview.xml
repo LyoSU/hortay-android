@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Akış görünümü</string>
+    <string name="feed_view_cards">Kartlar</string>
+    <string name="feed_view_big_photos">Büyük fotoğraflar</string>
+    <string name="feed_view_list">Liste</string>
+    <string name="feed_view_cards_desc">Gönderilerin tamamı, Telegram\'daki gibi</string>
+    <string name="feed_view_big_photos_desc">Büyük fotoğraf ve başlık; medya ağırlıklı kanallar için</string>
+    <string name="feed_view_list_desc">Başlık ve bir satır metin; çok şeye hızla göz atmak için</string>
+    <string name="feed_view_per_tab_title">Her sekme için ayrı</string>
+    <string name="feed_view_per_tab_subtitle">Bir sekmede kıstırmak görünümü yalnızca orada değiştirir</string>
+    <string name="feed_view_pinch_title">Kıstırarak değiştir</string>
+    <string name="feed_view_pinch_subtitle">Akışta iki parmağınızı birleştirin ya da açın</string>
+    <string name="feed_view_switched_to">Görünüm: %1$s</string>
+</resources>

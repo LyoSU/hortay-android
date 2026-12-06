@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Listen to post" (text-to-speech) strings. -->
+<resources>
+    <string name="speech_listen">استماع</string>
+    <string name="speech_stop_reading">إيقاف القراءة</string>
+    <string name="speech_reading_aloud">قراءة بصوت عالٍ</string>
+    <string name="speech_preparing">جارٍ التحضير…</string>
+    <string name="speech_part">الجزء %1$d من %2$d</string>
+    <string name="speech_no_voice">لا يوجد صوت للغة «%1$s»، تتم القراءة بالصوت الافتراضي</string>
+    <string name="speech_engine_missing">لا يوجد صوت للقراءة بصوت عالٍ مثبَّت على هذا الهاتف. فعّل واحدًا من إعدادات Android</string>
+    <string name="speech_audio_busy">تتعذر القراءة بصوت عالٍ أثناء استخدام تطبيق آخر للصوت</string>
+    <string name="speech_engine_error">توقفت القراءة بصوت عالٍ بشكل غير متوقع. أعد المحاولة</string>
+    <string name="speech_dismiss">إغلاق</string>
+</resources>

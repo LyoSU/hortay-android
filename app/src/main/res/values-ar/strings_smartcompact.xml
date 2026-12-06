@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">يجمع المنشورات عن خبر واحد ولو بكلمات مختلفة</string>
+    <string name="ondevice_badge">على الجهاز فقط</string>
+    <string name="smart_choice_accurate">أكثر دقة</string>
+    <string name="smart_choice_fast">أسرع</string>
+    <string name="smart_model_terms">%1$s · الشروط</string>
+    <string name="dl_cd_download">تنزيل %1$s</string>
+    <string name="dl_cd_cancel">إيقاف تنزيل %1$s</string>
+    <string name="dl_cd_delete">حذف %1$s</string>
+    <string name="dl_cd_resume">استئناف %1$s</string>
+    <string name="dl_cd_retry">إعادة محاولة %1$s</string>
+    <string name="dl_cd_downloaded">تم التنزيل</string>
+    <string name="dl_err_network">لا يوجد اتصال</string>
+    <string name="dl_err_storage">المساحة غير كافية</string>
+    <string name="dl_err_integrity">الملف تالف</string>
+    <string name="dl_err_wifi">يلزم Wi-Fi</string>
+    <string name="dl_paused">متوقف مؤقتًا</string>
+    <string name="smart_work_waiting">بانتظار الموجز</string>
+    <string name="smart_work_coverage_off">«كتبت عنه أيضًا» متوقف</string>
+    <string name="smart_work_failed">لم يبدأ</string>
+    <string name="transcribe_intro_short">الرسائل الصوتية والمرئية إلى نص</string>
+    <string name="transcribe_badge_cd">يتم التفريغ على هاتفك، ولا يُرسل الصوت إلى أي مكان.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="zero">%d منشور موجود أيضًا في قنوات أخرى</item>
+        <item quantity="one">%d منشور موجود أيضًا في قنوات أخرى</item>
+        <item quantity="two">%d منشوران موجودان أيضًا في قنوات أخرى</item>
+        <item quantity="few">%d منشورات موجودة أيضًا في قنوات أخرى</item>
+        <item quantity="many">%d منشورًا موجودًا أيضًا في قنوات أخرى</item>
+        <item quantity="other">%d منشور موجود أيضًا في قنوات أخرى</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="zero">ألبوم · %d صورة</item>
+        <item quantity="one">ألبوم · %d صورة</item>
+        <item quantity="two">ألبوم · %d صورتان</item>
+        <item quantity="few">ألبوم · %d صور</item>
+        <item quantity="many">ألبوم · %d صورة</item>
+        <item quantity="other">ألبوم · %d صورة</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="zero">ألبوم · %d فيديو</item>
+        <item quantity="one">ألبوم · %d فيديو</item>
+        <item quantity="two">ألبوم · %d فيديو</item>
+        <item quantity="few">ألبوم · %d فيديو</item>
+        <item quantity="many">ألبوم · %d فيديو</item>
+        <item quantity="other">ألبوم · %d فيديو</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="zero">ألبوم · %d عنصر</item>
+        <item quantity="one">ألبوم · %d عنصر</item>
+        <item quantity="two">ألبوم · %d عنصران</item>
+        <item quantity="few">ألبوم · %d عناصر</item>
+        <item quantity="many">ألبوم · %d عنصرًا</item>
+        <item quantity="other">ألبوم · %d عنصر</item>
+    </plurals>
+</resources>

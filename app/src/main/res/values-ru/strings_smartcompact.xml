@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Объединяет посты об одном, даже другими словами</string>
+    <string name="ondevice_badge">Только на телефоне</string>
+    <string name="smart_choice_accurate">Точнее</string>
+    <string name="smart_choice_fast">Быстрее</string>
+    <string name="smart_model_terms">%1$s · условия</string>
+    <string name="dl_cd_download">Скачать «%1$s»</string>
+    <string name="dl_cd_cancel">Остановить загрузку «%1$s»</string>
+    <string name="dl_cd_delete">Удалить «%1$s»</string>
+    <string name="dl_cd_resume">Продолжить «%1$s»</string>
+    <string name="dl_cd_retry">Повторить «%1$s»</string>
+    <string name="dl_cd_downloaded">Скачано</string>
+    <string name="dl_err_network">Нет соединения</string>
+    <string name="dl_err_storage">Мало места</string>
+    <string name="dl_err_integrity">Файл повреждён</string>
+    <string name="dl_err_wifi">Нужен Wi-Fi</string>
+    <string name="dl_paused">На паузе</string>
+    <string name="smart_work_waiting">Ждёт ленту</string>
+    <string name="smart_work_coverage_off">«Об этом пишут» выключено</string>
+    <string name="smart_work_failed">Не запустилась</string>
+    <string name="transcribe_intro_short">Голосовые и видеосообщения — в текст</string>
+    <string name="transcribe_badge_cd">Расшифровка идёт на телефоне, аудио никуда не отправляется.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d пост есть и в других каналах</item>
+        <item quantity="few">%d поста есть и в других каналах</item>
+        <item quantity="many">%d постов есть и в других каналах</item>
+        <item quantity="other">%d поста есть и в других каналах</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Альбом · %d фото</item>
+        <item quantity="few">Альбом · %d фото</item>
+        <item quantity="many">Альбом · %d фото</item>
+        <item quantity="other">Альбом · %d фото</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Альбом · %d видео</item>
+        <item quantity="few">Альбом · %d видео</item>
+        <item quantity="many">Альбом · %d видео</item>
+        <item quantity="other">Альбом · %d видео</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Альбом · %d фото и видео</item>
+        <item quantity="few">Альбом · %d фото и видео</item>
+        <item quantity="many">Альбом · %d фото и видео</item>
+        <item quantity="other">Альбом · %d фото и видео</item>
+    </plurals>
+</resources>

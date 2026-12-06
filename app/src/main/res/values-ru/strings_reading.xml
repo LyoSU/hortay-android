@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Длина поста в ленте</string>
+    <string name="settings_post_length_short">Коротко</string>
+    <string name="settings_post_length_medium">Средне</string>
+    <string name="settings_post_length_full">Полностью</string>
+    <string name="settings_post_length_short_subtitle">Длинные посты сворачиваются после нескольких строк</string>
+    <string name="settings_post_length_medium_subtitle">Длинные посты сворачиваются примерно на полэкрана</string>
+    <string name="settings_post_length_full_subtitle">Каждый пост виден полностью, без «Показать больше»</string>
+    <string name="settings_quiet_cards_title">Тихие карточки</string>
+    <string name="settings_quiet_cards_subtitle">Без просмотров, пересылок и чужих реакций под постами — ваша реакция остаётся</string>
+</resources>

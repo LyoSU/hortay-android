@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
+<resources>
+    <string name="smart_status_explainer">Das alles passiert auf deinem Telefon – Beiträge werden nirgendwohin gesendet.</string>
+    <string name="smart_status_coverage_off">„Auch berichtet von“ ist aus, deshalb arbeitet das Modell gerade nicht.</string>
+    <string name="smart_status_not_started">Noch nichts – das Modell legt los, sobald du den Feed öffnest.</string>
+    <string name="smart_status_working">Gehe neue Beiträge durch…</string>
+    <string name="smart_status_working_progress">Gehe neue Beiträge durch: %1$d von %2$d</string>
+    <string name="smart_status_done_at">Fertig um %1$s</string>
+    <string name="smart_status_failed">Das Modell ließ sich nicht starten – vorerst gruppiere ich nach gleichen Wörtern.</string>
+    <string name="smart_status_no_matches">noch nichts Ähnliches in anderen Kanälen</string>
+    <plurals name="smart_status_matches">
+        <item quantity="one">%d Beitrag steht auch in anderen Kanälen</item>
+        <item quantity="other">%d Beiträge stehen auch in anderen Kanälen</item>
+    </plurals>
+</resources>

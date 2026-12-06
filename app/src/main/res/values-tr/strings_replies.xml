@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">%1$s tarihli gönderiye yanıt: %2$s</string>
+    <string name="reply_quote_cd">Bir gönderiye yanıt: %1$s</string>
+    <string name="reply_quote_cd_foreign">%1$s gönderisine yanıt: %2$s</string>
+    <string name="reply_quote_unknown">Önceki gönderi</string>
+    <string name="reply_quote_open_label">Gönderiyi görüntüle</string>
+    <string name="reply_peek_close">Kapat</string>
+    <string name="reply_peek_go_to_post">Gönderiye git</string>
+    <string name="reply_peek_failed">Gönderi yüklenemedi</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">Kanalda %d devam</item>
+        <item quantity="other">Kanalda %d devam</item>
+    </plurals>
+</resources>

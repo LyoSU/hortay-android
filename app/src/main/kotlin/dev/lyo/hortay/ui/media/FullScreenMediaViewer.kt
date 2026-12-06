@@ -171,6 +171,14 @@ fun FullScreenMediaViewer(
     var closeStartDragY by remember { mutableFloatStateOf(0f) }
     val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
 
+    // Picture-in-picture (see [PipController]): a playing video page goes to a PiP window
+    // when the user leaves the app. In PiP the viewer shows the video alone — no chrome, no
+    // gestures — and closing the PiP window closes the viewer outright (the activity is in
+    // the background, so there is no tile to shrink back into).
+    val inPip = rememberIsInPictureInPicture()
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    val onPipDismissed: () -> Unit = remember { { latestOnDismiss() } }
+
     // The tile gives its media to the viewer while the viewer shows it — otherwise the media
     // is on screen twice during the transform — and gets it back the moment the viewer lets
     // go of it or leaves by any path.
@@ -294,7 +302,7 @@ fun FullScreenMediaViewer(
                 .draggable(
                     state = draggable,
                     orientation = Orientation.Vertical,
-                    enabled = !closing,
+                    enabled = !closing && !inPip,
                     onDragStopped = {
                         if (abs(offsetY.value) > dismissThresholdPx) {
                             requestClose()
@@ -351,6 +359,7 @@ fun FullScreenMediaViewer(
 
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = !inPip,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -397,281 +406,287 @@ fun FullScreenMediaViewer(
                         speed = picked
                     },
                     onZoomedChange = { zoomed -> zoomedPages[page] = zoomed },
-                    // Player chrome would ride the transform as a shrinking overlay.
-                    showChrome = settled && !closing,
+                    // Player chrome would ride the transform as a shrinking overlay; the PiP
+                    // window shows the video alone.
+                    showChrome = settled && !closing && !inPip,
+                    // Only a settled, open viewer hands its video to picture-in-picture.
+                    onPipDismissed = if (settled && !closing) onPipDismissed else null,
                 )
             }
 
-            // N3 — text scrim under the TOP chrome band (close · counter · tools): the
-            // controls paint white over the photo/video, and a white subject (snow,
-            // paper, a blown-out sky) swallows white glyphs that rest directly on it.
-            // TOP ONLY: photos have no bottom chrome, so a bottom band would dim the
-            // image for nothing, and video pages already get a deeper 0→55% scrim from
-            // VideoPlayerControls — doubling it there over-darkened the seek bar area.
-            //
-            // WS-O dismiss fade: the scrim multiplies its gradient by the same
-            // [backgroundAlpha] that drives the page scrim, so as the user drags the
-            // photo away the band fades out in lockstep with the canvas instead of
-            // staying glued to the top edge as a dark sheet riding the gesture.
-            //
-            // Height = status-bar inset + TOP_SCRIM_HEIGHT, so the band reaches past the
-            // bottom of the full right-hand tool column (save / share / copy).
-            // A fixed 120 dp band measured from the screen top was swallowed by the
-            // status bar on tall-inset devices and faded to zero before the second tool
-            // button, leaving share/copy on bare image. The plateau stop keeps the band
-            // dense through the column before it falls off.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = TOP_SCRIM_ALPHA * backgroundAlpha),
-                            TOP_SCRIM_PLATEAU to Color.Black.copy(alpha = TOP_SCRIM_ALPHA * 0.6f * backgroundAlpha),
-                            1f to Color.Transparent,
-                        ),
-                    )
-                    .statusBarsPadding()
-                    .height(TOP_SCRIM_HEIGHT),
-            )
-
-            // Expressive close affordance: Cookie9-shaped backdrop instead of a perfect
-            // circle. Reads as "deliberate close" rather than a generic system 'X' —
-            // signature shape vocabulary shared with the failed-media retry disc, so media
-            // chrome speaks one shape. It is the viewer's one expressive silhouette: the
-            // same 44 dp size and [viewerChromeBackdrop] as the round save / share / mute
-            // discs, only the outline differs.
-            val closeShape = HortayExpressive.ViewerCloseBackdrop.asComposeShape()
-            // Polygon backdrop only — clipping the IconButton to a Cookie polygon
-            // would cut the close glyph at the polygon ridges. The default circular
-            // ripple stays clean inside the visible disc area.
-            ChromeActionButton(
-                onClick = { requestClose() },
-                glyph = "close",
-                contentDescription = stringResource(R.string.action_close),
-                shape = closeShape,
-                // 6 dp + the button's 2 dp touch-target slop keeps the visible disc 8 dp in.
-                // Chrome fades with the container transform (layer-only read, no
-                // recomposition) so controls don't hover over a photo still on its tile.
-                modifier = Modifier
-                    .graphicsLayer { alpha = transitionProgress.value.coerceIn(0f, 1f) }
-                    .statusBarsPadding()
-                    .padding(6.dp),
-            )
-
-            // Top-right tool column for the active page: Save / Share (+ Copy for photos).
-            // The video playback settings (quality, speed) live in the bottom control row
-            // next to mute instead — [VideoPlayerControls] owns that band and its auto-hide,
-            // and the chips sit within thumb reach there; they used to stack here above
-            // Save, out of reach at the top of a tall phone. Same 44 dp chrome discs as the
-            // close button, so the column reads as one "tools for this item" affordance.
-            val activeItem = items.getOrNull(pagerState.currentPage)
-
-            val actionContext = LocalContext.current
-            val saveLabel = stringResource(R.string.action_save_to_gallery)
-            val copyLabel = stringResource(R.string.action_copy_image)
-            val shareLabel = stringResource(R.string.action_share_media)
-            val savedPhotoMsg = stringResource(R.string.media_saved_photo)
-            val savedVideoMsg = stringResource(R.string.media_saved_video)
-            val saveFailedMsg = stringResource(R.string.media_save_failed)
-            val saveDeniedReason = stringResource(R.string.media_share_error_insert_failed)
-            val copiedMsg = stringResource(R.string.media_copied)
-            val copyFailedMsg = stringResource(R.string.media_copy_failed)
-            val shareFailedMsg = stringResource(R.string.media_share_failed)
-
-            fun runSave(item: AlbumItem, path: String) {
-                scope.launch {
-                    val res = withContext(Dispatchers.IO) {
-                        MediaShareActions.saveToGallery(actionContext, item, path)
-                    }
-                    val successMsg = if (item is AlbumItem.Photo) savedPhotoMsg else savedVideoMsg
-                    val toast = when (res) {
-                        is MediaShareActions.Result.Success -> successMsg
-                        is MediaShareActions.Result.Failure ->
-                            saveFailedMsg.format(
-                                actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
-                            )
-                    }
-                    Toast.makeText(actionContext, toast, Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            // API 26-28 save through the legacy public-directory path, which needs the
-            // runtime WRITE_EXTERNAL_STORAGE grant (manifest caps it at maxSdkVersion 28;
-            // API 29+ MediaStore inserts need no permission). The tapped item + path are
-            // parked while the system dialog is up; denial reuses the save-failed toast.
-            var pendingLegacySave by remember { mutableStateOf<Pair<AlbumItem, String>?>(null) }
-            val legacyWriteLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.RequestPermission(),
-            ) { granted ->
-                val pending = pendingLegacySave ?: return@rememberLauncherForActivityResult
-                pendingLegacySave = null
-                if (granted) {
-                    runSave(pending.first, pending.second)
-                } else {
-                    Toast.makeText(
-                        actionContext,
-                        saveFailedMsg.format(saveDeniedReason),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-
-            val activeFileId = activeItem?.viewerFileId(qualityChoices[pagerState.currentPage]?.fileId)
-            val activeState by produceMediaState(cache, activeFileId)
-            val tdlibReadyPath = (activeState as? MediaState.Ready)?.path
-            // Guest (web) mode: TDLib hasn't materialised the photo into
-            // filesDir/tdlib-files — but Coil already cached the bytes for
-            // rendering the inline poster / fullscreen variant. Resolve that
-            // path so Save / Copy / Share don't silently disappear for
-            // photos that the user is actively looking at.
-            val webCachePath by produceWebCachePath(activeItem)
-            val readyPath = tdlibReadyPath ?: webCachePath
-            // Last-resort Share target for guest-mode videos: Coil is
-            // image-only so [webCachePath] is null for video / animation,
-            // but ExoPlayer streams them straight from a CDN URL. Hand that
-            // URL to ACTION_SEND text/plain — recipients open the link or
-            // resolve it via their own HTTP stack.
-            val webShareUrl: String? = activeItem?.webShareFallbackUrl()
-            val persistableItem = activeItem.takeIf { readyPath != null && !protectedContent }
-            val shareCapable = !protectedContent && (readyPath != null || !webShareUrl.isNullOrBlank())
-
-            if (persistableItem != null || shareCapable) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .graphicsLayer { alpha = transitionProgress.value.coerceIn(0f, 1f) }
-                        .statusBarsPadding()
-                        // Padding and spacing are 2 / 4 dp tighter than the visible rhythm
-                        // (8 dp inset, 10 dp gaps): each 44 dp button reserves a 48 dp touch
-                        // target, and that slop makes up the difference.
-                        .padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    val chromeShape = CircleShape
-                    if (persistableItem != null && readyPath != null) {
-                        val activeItem = persistableItem // smart-cast bridge for lambdas
-                        // Save → every Ready media kind. Toast on success / failure.
-                        ChromeActionButton(
-                            onClick = {
-                                val needsLegacyGrant = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-                                    ContextCompat.checkSelfPermission(
-                                        actionContext,
-                                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                                    ) != PackageManager.PERMISSION_GRANTED
-                                if (needsLegacyGrant) {
-                                    pendingLegacySave = activeItem to readyPath
-                                    legacyWriteLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                                } else {
-                                    runSave(activeItem, readyPath)
-                                }
-                            },
-                            glyph = "download",
-                            contentDescription = saveLabel,
-                            shape = chromeShape,
-                        )
-                    }
-                    if (shareCapable) {
-                        // Share → fires ACTION_SEND through the system chooser
-                        // so the user can route the file into any app (Telegram,
-                        // WhatsApp, Photos, Files, …) without a Save-then-pick
-                        // round-trip. When we have local bytes (TDLib file or
-                        // Coil-cached web photo) we mint a FileProvider URI;
-                        // otherwise (guest-mode video / animation streaming from
-                        // a CDN URL with no local copy) we fall back to sharing
-                        // the URL as text/plain so the recipient still gets
-                        // something meaningful.
-                        ChromeActionButton(
-                            onClick = {
-                                scope.launch {
-                                    val res = withContext(Dispatchers.IO) {
-                                        if (readyPath != null && activeItem != null) {
-                                            MediaShareActions.shareMedia(actionContext, activeItem, readyPath)
-                                        } else if (!webShareUrl.isNullOrBlank()) {
-                                            MediaShareActions.shareUrl(actionContext, webShareUrl)
-                                        } else {
-                                            MediaShareActions.Result.Failure(R.string.media_share_error_source_missing)
-                                        }
-                                    }
-                                    // Success surfaces as the system share chooser
-                                    // sheet appearing — its own visible confirmation,
-                                    // so only failures need a toast (a success toast
-                                    // would fight the chooser that just opened).
-                                    if (res is MediaShareActions.Result.Failure) {
-                                        Toast.makeText(
-                                            actionContext,
-                                            shareFailedMsg.format(
-                                                actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
-                                            ),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                }
-                            },
-                            glyph = "share",
-                            contentDescription = shareLabel,
-                            shape = chromeShape,
-                        )
-                    }
-                    if (persistableItem != null && readyPath != null && persistableItem is AlbumItem.Photo) {
-                        val activeItem = persistableItem
-                        // Copy → photo only. Nearly no Android app meaningfully
-                        // accepts a video clipboard item, and a multi-MB MP4 URI
-                        // on the clipboard is a UX trap (paste into WhatsApp =
-                        // silent re-upload). Hidden for video / animation pages.
-                        ChromeActionButton(
-                            onClick = {
-                                scope.launch {
-                                    val res = withContext(Dispatchers.IO) {
-                                        MediaShareActions.copyToClipboard(actionContext, activeItem, readyPath)
-                                    }
-                                    val toast = when (res) {
-                                        is MediaShareActions.Result.Success -> copiedMsg
-                                        is MediaShareActions.Result.Failure ->
-                                            copyFailedMsg.format(
-                                                actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
-                                            )
-                                    }
-                                    Toast.makeText(actionContext, toast, Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            glyph = "content_copy",
-                            contentDescription = copyLabel,
-                            shape = chromeShape,
-                        )
-                    }
-                }
-            }
-
-            if (items.size > 1) {
-                // Pill-shaped scrim under the counter — same pattern as the close
-                // button and QualityChip use elsewhere in this viewer. Without the
-                // scrim a white photo behind the counter ("3 / 5" against snow,
-                // sky, paper) made the digits illegible because they were also
-                // white. The black-translucent plate guarantees readable contrast
-                // on every possible photo.
-                // True Pill polygon (subtly flattened ellipse) under the counter —
-                // matches the NewPostsPill vocabulary so the viewer chrome reads as
-                // part of the same expressive system, not stock material.
-                val counterShape = HortayExpressive.Pill.asComposeShape()
-                // Pill is convex so a clip would be safe here, but the surrounding
-                // chrome is consistent: backdrop-only painting, no clip.
-                Text(
-                    text = "${pagerState.currentPage + 1} / ${items.size}",
-                    color = Color.White,
-                    // Tabular figures so the "3 / 5" counter keeps a fixed width as the
-                    // user swipes through a 10+ item album (1→10 wouldn't shift the
-                    // centred pill, but the digits stay optically aligned).
-                    style = MaterialTheme.typography.labelLarge.tabularFigures(),
+            // Every piece of chrome below stays out of the PiP window.
+            if (!inPip) {
+                // N3 — text scrim under the TOP chrome band (close · counter · tools): the
+                // controls paint white over the photo/video, and a white subject (snow,
+                // paper, a blown-out sky) swallows white glyphs that rest directly on it.
+                // TOP ONLY: photos have no bottom chrome, so a bottom band would dim the
+                // image for nothing, and video pages already get a deeper 0→55% scrim from
+                // VideoPlayerControls — doubling it there over-darkened the seek bar area.
+                //
+                // WS-O dismiss fade: the scrim multiplies its gradient by the same
+                // [backgroundAlpha] that drives the page scrim, so as the user drags the
+                // photo away the band fades out in lockstep with the canvas instead of
+                // staying glued to the top edge as a dark sheet riding the gesture.
+                //
+                // Height = status-bar inset + TOP_SCRIM_HEIGHT, so the band reaches past the
+                // bottom of the full right-hand tool column (save / share / copy).
+                // A fixed 120 dp band measured from the screen top was swallowed by the
+                // status bar on tall-inset devices and faded to zero before the second tool
+                // button, leaving share/copy on bare image. The plateau stop keeps the band
+                // dense through the column before it falls off.
+                Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = TOP_SCRIM_ALPHA * backgroundAlpha),
+                                TOP_SCRIM_PLATEAU to Color.Black.copy(alpha = TOP_SCRIM_ALPHA * 0.6f * backgroundAlpha),
+                                1f to Color.Transparent,
+                            ),
+                        )
+                        .statusBarsPadding()
+                        .height(TOP_SCRIM_HEIGHT),
+                )
+
+                // Expressive close affordance: Cookie9-shaped backdrop instead of a perfect
+                // circle. Reads as "deliberate close" rather than a generic system 'X' —
+                // signature shape vocabulary shared with the failed-media retry disc, so media
+                // chrome speaks one shape. It is the viewer's one expressive silhouette: the
+                // same 44 dp size and [viewerChromeBackdrop] as the round save / share / mute
+                // discs, only the outline differs.
+                val closeShape = HortayExpressive.ViewerCloseBackdrop.asComposeShape()
+                // Polygon backdrop only — clipping the IconButton to a Cookie polygon
+                // would cut the close glyph at the polygon ridges. The default circular
+                // ripple stays clean inside the visible disc area.
+                ChromeActionButton(
+                    onClick = { requestClose() },
+                    glyph = "close",
+                    contentDescription = stringResource(R.string.action_close),
+                    shape = closeShape,
+                    // 6 dp + the button's 2 dp touch-target slop keeps the visible disc 8 dp in.
+                    // Chrome fades with the container transform (layer-only read, no
+                    // recomposition) so controls don't hover over a photo still on its tile.
+                    modifier = Modifier
                         .graphicsLayer { alpha = transitionProgress.value.coerceIn(0f, 1f) }
                         .statusBarsPadding()
-                        .padding(top = 12.dp)
-                        .viewerChromeBackdrop(counterShape)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(6.dp),
                 )
+
+                // Top-right tool column for the active page: Save / Share (+ Copy for photos).
+                // The video playback settings (quality, speed) live in the bottom control row
+                // next to mute instead — [VideoPlayerControls] owns that band and its auto-hide,
+                // and the chips sit within thumb reach there; they used to stack here above
+                // Save, out of reach at the top of a tall phone. Same 44 dp chrome discs as the
+                // close button, so the column reads as one "tools for this item" affordance.
+                val activeItem = items.getOrNull(pagerState.currentPage)
+
+                val actionContext = LocalContext.current
+                val saveLabel = stringResource(R.string.action_save_to_gallery)
+                val copyLabel = stringResource(R.string.action_copy_image)
+                val shareLabel = stringResource(R.string.action_share_media)
+                val savedPhotoMsg = stringResource(R.string.media_saved_photo)
+                val savedVideoMsg = stringResource(R.string.media_saved_video)
+                val saveFailedMsg = stringResource(R.string.media_save_failed)
+                val saveDeniedReason = stringResource(R.string.media_share_error_insert_failed)
+                val copiedMsg = stringResource(R.string.media_copied)
+                val copyFailedMsg = stringResource(R.string.media_copy_failed)
+                val shareFailedMsg = stringResource(R.string.media_share_failed)
+
+                fun runSave(item: AlbumItem, path: String) {
+                    scope.launch {
+                        val res = withContext(Dispatchers.IO) {
+                            MediaShareActions.saveToGallery(actionContext, item, path)
+                        }
+                        val successMsg = if (item is AlbumItem.Photo) savedPhotoMsg else savedVideoMsg
+                        val toast = when (res) {
+                            is MediaShareActions.Result.Success -> successMsg
+                            is MediaShareActions.Result.Failure ->
+                                saveFailedMsg.format(
+                                    actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
+                                )
+                        }
+                        Toast.makeText(actionContext, toast, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                // API 26-28 save through the legacy public-directory path, which needs the
+                // runtime WRITE_EXTERNAL_STORAGE grant (manifest caps it at maxSdkVersion 28;
+                // API 29+ MediaStore inserts need no permission). The tapped item + path are
+                // parked while the system dialog is up; denial reuses the save-failed toast.
+                var pendingLegacySave by remember { mutableStateOf<Pair<AlbumItem, String>?>(null) }
+                val legacyWriteLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    val pending = pendingLegacySave ?: return@rememberLauncherForActivityResult
+                    pendingLegacySave = null
+                    if (granted) {
+                        runSave(pending.first, pending.second)
+                    } else {
+                        Toast.makeText(
+                            actionContext,
+                            saveFailedMsg.format(saveDeniedReason),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+
+                val activeFileId = activeItem?.viewerFileId(qualityChoices[pagerState.currentPage]?.fileId)
+                val activeState by produceMediaState(cache, activeFileId)
+                val tdlibReadyPath = (activeState as? MediaState.Ready)?.path
+                // Guest (web) mode: TDLib hasn't materialised the photo into
+                // filesDir/tdlib-files — but Coil already cached the bytes for
+                // rendering the inline poster / fullscreen variant. Resolve that
+                // path so Save / Copy / Share don't silently disappear for
+                // photos that the user is actively looking at.
+                val webCachePath by produceWebCachePath(activeItem)
+                val readyPath = tdlibReadyPath ?: webCachePath
+                // Last-resort Share target for guest-mode videos: Coil is
+                // image-only so [webCachePath] is null for video / animation,
+                // but ExoPlayer streams them straight from a CDN URL. Hand that
+                // URL to ACTION_SEND text/plain — recipients open the link or
+                // resolve it via their own HTTP stack.
+                val webShareUrl: String? = activeItem?.webShareFallbackUrl()
+                val persistableItem = activeItem.takeIf { readyPath != null && !protectedContent }
+                val shareCapable = !protectedContent && (readyPath != null || !webShareUrl.isNullOrBlank())
+
+                if (persistableItem != null || shareCapable) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .graphicsLayer { alpha = transitionProgress.value.coerceIn(0f, 1f) }
+                            .statusBarsPadding()
+                            // Padding and spacing are 2 / 4 dp tighter than the visible rhythm
+                            // (8 dp inset, 10 dp gaps): each 44 dp button reserves a 48 dp touch
+                            // target, and that slop makes up the difference.
+                            .padding(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.End,
+                    ) {
+                        val chromeShape = CircleShape
+                        if (persistableItem != null && readyPath != null) {
+                            val activeItem = persistableItem // smart-cast bridge for lambdas
+                            // Save → every Ready media kind. Toast on success / failure.
+                            ChromeActionButton(
+                                onClick = {
+                                    val needsLegacyGrant = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                        ContextCompat.checkSelfPermission(
+                                            actionContext,
+                                            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                        ) != PackageManager.PERMISSION_GRANTED
+                                    if (needsLegacyGrant) {
+                                        pendingLegacySave = activeItem to readyPath
+                                        legacyWriteLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                    } else {
+                                        runSave(activeItem, readyPath)
+                                    }
+                                },
+                                glyph = "download",
+                                contentDescription = saveLabel,
+                                shape = chromeShape,
+                            )
+                        }
+                        if (shareCapable) {
+                            // Share → fires ACTION_SEND through the system chooser
+                            // so the user can route the file into any app (Telegram,
+                            // WhatsApp, Photos, Files, …) without a Save-then-pick
+                            // round-trip. When we have local bytes (TDLib file or
+                            // Coil-cached web photo) we mint a FileProvider URI;
+                            // otherwise (guest-mode video / animation streaming from
+                            // a CDN URL with no local copy) we fall back to sharing
+                            // the URL as text/plain so the recipient still gets
+                            // something meaningful.
+                            ChromeActionButton(
+                                onClick = {
+                                    scope.launch {
+                                        val res = withContext(Dispatchers.IO) {
+                                            if (readyPath != null && activeItem != null) {
+                                                MediaShareActions.shareMedia(actionContext, activeItem, readyPath)
+                                            } else if (!webShareUrl.isNullOrBlank()) {
+                                                MediaShareActions.shareUrl(actionContext, webShareUrl)
+                                            } else {
+                                                MediaShareActions.Result.Failure(R.string.media_share_error_source_missing)
+                                            }
+                                        }
+                                        // Success surfaces as the system share chooser
+                                        // sheet appearing — its own visible confirmation,
+                                        // so only failures need a toast (a success toast
+                                        // would fight the chooser that just opened).
+                                        if (res is MediaShareActions.Result.Failure) {
+                                            Toast.makeText(
+                                                actionContext,
+                                                shareFailedMsg.format(
+                                                    actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
+                                                ),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                                glyph = "share",
+                                contentDescription = shareLabel,
+                                shape = chromeShape,
+                            )
+                        }
+                        if (persistableItem != null && readyPath != null && persistableItem is AlbumItem.Photo) {
+                            val activeItem = persistableItem
+                            // Copy → photo only. Nearly no Android app meaningfully
+                            // accepts a video clipboard item, and a multi-MB MP4 URI
+                            // on the clipboard is a UX trap (paste into WhatsApp =
+                            // silent re-upload). Hidden for video / animation pages.
+                            ChromeActionButton(
+                                onClick = {
+                                    scope.launch {
+                                        val res = withContext(Dispatchers.IO) {
+                                            MediaShareActions.copyToClipboard(actionContext, activeItem, readyPath)
+                                        }
+                                        val toast = when (res) {
+                                            is MediaShareActions.Result.Success -> copiedMsg
+                                            is MediaShareActions.Result.Failure ->
+                                                copyFailedMsg.format(
+                                                    actionContext.resources.getString(res.reasonResId, *res.args.toTypedArray()),
+                                                )
+                                        }
+                                        Toast.makeText(actionContext, toast, Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                glyph = "content_copy",
+                                contentDescription = copyLabel,
+                                shape = chromeShape,
+                            )
+                        }
+                    }
+                }
+
+                if (items.size > 1) {
+                    // Pill-shaped scrim under the counter — same pattern as the close
+                    // button and QualityChip use elsewhere in this viewer. Without the
+                    // scrim a white photo behind the counter ("3 / 5" against snow,
+                    // sky, paper) made the digits illegible because they were also
+                    // white. The black-translucent plate guarantees readable contrast
+                    // on every possible photo.
+                    // True Pill polygon (subtly flattened ellipse) under the counter —
+                    // matches the NewPostsPill vocabulary so the viewer chrome reads as
+                    // part of the same expressive system, not stock material.
+                    val counterShape = HortayExpressive.Pill.asComposeShape()
+                    // Pill is convex so a clip would be safe here, but the surrounding
+                    // chrome is consistent: backdrop-only painting, no clip.
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${items.size}",
+                        color = Color.White,
+                        // Tabular figures so the "3 / 5" counter keeps a fixed width as the
+                        // user swipes through a 10+ item album (1→10 wouldn't shift the
+                        // centred pill, but the digits stay optically aligned).
+                        style = MaterialTheme.typography.labelLarge.tabularFigures(),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .graphicsLayer { alpha = transitionProgress.value.coerceIn(0f, 1f) }
+                            .statusBarsPadding()
+                            .padding(top = 12.dp)
+                            .viewerChromeBackdrop(counterShape)
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }
@@ -865,6 +880,8 @@ private fun MediaPage(
     showChrome: Boolean,
     playbackSpeed: () -> Float,
     onSpeedPick: (Float) -> Unit,
+    /** Non-null = the active video page may go to picture-in-picture; closes the viewer. */
+    onPipDismissed: (() -> Unit)?,
 ) {
     when (item) {
         is AlbumItem.Photo -> ZoomableImage(item, onZoomedChange)
@@ -901,6 +918,7 @@ private fun MediaPage(
                     // hold the chrome's auto-hide while their picker is open. Speed shows
                     // on every video (GIF-style animations and photos never get here);
                     // quality only when the video ships alternative encodes.
+                    onPictureInPictureDismissed = if (isActive) onPipDismissed else null,
                     controlsExtras = { holdChrome ->
                         if (item.qualities.hasOptions) {
                             QualityChip(

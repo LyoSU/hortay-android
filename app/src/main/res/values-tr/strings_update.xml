@@ -18,10 +18,10 @@
     <string name="update_permission_action">Ayarlar’da izin ver</string>
     <string name="update_error_network">GitHub’a ulaşılamadı. Bağlantını kontrol edip tekrar dene.</string>
     <string name="update_error_integrity">İndirilen dosya bozuk. Tekrar dene.</string>
-    <string name="update_error_signature">Bu dosya Hortay geliştiricisi tarafından imzalanmamış, bu yüzden yüklenmedi.</string>
+    <string name="update_error_signature">Bu güncellemenin resmi olduğu doğrulanamadı, bu yüzden yüklenmedi.</string>
     <string name="update_error_storage">Güncelleme için yeterli boş alan yok.</string>
-    <string name="update_error_install">Android güncellemeyi yükleyemedi.</string>
-    <string name="update_safe_note">GitHub’dan indirilir ve yüklenmeden önce geliştiricinin imzasıyla karşılaştırılır.</string>
+    <string name="update_error_install">Android güncellemeyi yükleyemedi. Tekrar dene.</string>
+    <string name="update_safe_note">GitHub’dan indirilir ve yüklenmeden önce resmi olduğu doğrulanır.</string>
     <string name="update_banner_title">Hortay’ı güncelle</string>
     <string name="update_banner_subtitle">Sürüm %1$s · %2$s</string>
     <string name="update_banner_downloading">İndiriliyor · %%%1$d</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">%1$s sürümü hazır</string>
     <string name="about_check_failed">Denetlenemedi — tekrar denemek için dokun</string>
     <string name="about_auto_check_title">Otomatik denetle</string>
-    <string name="about_auto_check_subtitle">Uygulama açıkken birkaç saatte bir GitHub’a sorar</string>
+    <string name="about_auto_check_subtitle">Uygulama açıkken birkaç saatte bir GitHub’da yeni sürümleri kontrol eder</string>
     <string name="about_whats_new_title">Yenilikler</string>
     <string name="about_whats_new_subtitle">%1$s sürümündeki değişiklikler</string>
     <string name="about_updates_via_play">Güncellemeler Google Play’den gelir</string>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">Sorotan</string>
+    <string name="stories_header_away">Selama Anda pergi · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">Selama Anda pergi (%1$s): %2$s</string>
+    <string name="stories_strip_recent">%1$s terakhir: %2$s</string>
+    <string name="stories_lead_label">Berita utama</string>
+    <string name="stories_view_sources">Lihat %1$s</string>
+    <string name="stories_since">sejak %1$s</string>
+    <string name="stories_quote">“%1$s” — %2$s</string>
+    <string name="stories_open_story">Buka berita</string>
+    <string name="stories_state_unread">Belum dibaca</string>
+    <string name="stories_state_read">Sudah dibaca</string>
+    <string name="stories_photo_description">Foto dari berita</string>
+    <string name="stories_away_card_title">Selama Anda pergi</string>
+    <string name="stories_away_card_all">Semua sorotan</string>
+    <string name="stories_screen_title">Berita</string>
+    <string name="stories_story_gone">Berita ini sudah tidak ada di aplikasi.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Buka postingan</string>
+    <string name="stories_open_in_feed">Buka di feed</string>
+    <string name="stories_mark_read">Tandai dibaca (%1$d)</string>
+    <string name="stories_all_read">Semua sudah dibaca</string>
+    <string name="stories_settings_title">Sorotan</string>
+    <string name="stories_settings_row_subtitle">Berita yang diliput beberapa kanal Anda</string>
+    <string name="stories_settings_tab_title">Tab “Sorotan”</string>
+    <string name="stories_settings_tab_subtitle">Pertama di antara tab feed</string>
+    <string name="stories_settings_away_title">Kartu “Selama Anda pergi”</string>
+    <string name="stories_settings_away_subtitle">Setelah jeda 4 jam atau lebih, berita utama muncul di bagian atas “Semua”</string>
+    <string name="stories_settings_min_sources_title">Sebuah berita butuh setidaknya</string>
+    <string name="stories_settings_min_sources_hint">Kanal yang menulisnya secara mandiri.</string>
+    <string name="stories_settings_order_title">Urutan</string>
+    <string name="stories_settings_order_importance">Menurut kepentingan</string>
+    <string name="stories_settings_order_time">Menurut waktu</string>
+    <string name="stories_settings_evidence_title">Cara berita dikelompokkan</string>
+    <string name="stories_settings_reprints_title">Hitung repost sebagai satu sumber</string>
+    <string name="stories_settings_reprints_subtitle">Terusan dan kanal yang saling menyalin dihitung sebagai satu</string>
+    <string name="stories_settings_pictures_title">Kelompokkan postingan dengan foto yang sama</string>
+    <string name="stories_settings_pictures_subtitle">Postingan dengan foto yang sama masuk ke satu berita walau kata-katanya berbeda</string>
+    <string name="stories_settings_footnote">Bekerja offline di ponsel Anda dari postingan yang sudah ada di aplikasi. Tidak ada yang dikirim ke mana pun.</string>
+    <plurals name="stories_minutes">
+        <item quantity="other">%d menit</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="other">%d jam</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="other">%d hari</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="other">%d kanal</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="other">%d berita</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="other">dari %d postingan</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="other">%d sumber</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="other">%d kanal lain menulis hal yang sama</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="other">%d di antaranya repost</item>
+    </plurals>
+</resources>

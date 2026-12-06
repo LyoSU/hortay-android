@@ -71,8 +71,11 @@ interface FeedSource {
      * (TDLib's `useMessageDatabase` or web.db's SQLDelight Flow), call this to
      * surface persisted content while the network round-trip is in flight.
      * Default no-op — implementers without a snapshot source need do nothing.
+     *
+     * Returns true when the restore put posts into the feed (the cold-start landing may
+     * then settle on them, see `TimelineViewModel.snapshotPainted`).
      */
-    suspend fun restoreFromSnapshot() {}
+    suspend fun restoreFromSnapshot(): Boolean = false
 
     /**
      * `true` once the impl's session-start sync has delivered the chat list (and with

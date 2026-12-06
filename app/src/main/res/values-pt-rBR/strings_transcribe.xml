@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Transcrever</string>
+    <string name="transcribe_hide">Ocultar transcrição</string>
+    <string name="transcribe_working">Transcrevendo…</string>
+    <string name="transcribe_source_on_device">Neste celular</string>
+    <string name="transcribe_failed">Não foi possível transformar esta mensagem em texto. Tente de novo</string>
+    <string name="transcribe_failed_audio">Não foi possível carregar o áudio desta mensagem. Verifique sua conexão e tente de novo</string>
+    <string name="transcribe_retry">Tentar de novo</string>
+    <string name="transcribe_rate_limited">O Telegram pediu para esperar. Tente mais tarde</string>
+    <string name="transcribe_premium_required">A transcrição do Telegram exige Telegram Premium</string>
+    <string name="transcribe_too_long">Esta mensagem é longa demais para transcrever</string>
+    <string name="transcribe_no_pack">Baixe um pacote de idioma para transformar mensagens de voz em texto offline</string>
+    <string name="transcribe_no_speech">Nenhuma fala ouvida</string>
+    <string name="transcribe_open_settings">Pacotes de idioma</string>
+    <string name="transcribe_settings_title">Transcrição de voz</string>
+    <string name="transcribe_settings_row_subtitle">Transforme mensagens de voz e de vídeo em texto</string>
+    <string name="transcribe_settings_unsupported">A transcrição de voz offline não é compatível com este celular</string>
+    <string name="transcribe_settings_packs">Pacotes de idioma</string>
+    <string name="transcribe_settings_wifi_only">Baixar só no Wi-Fi</string>
+    <string name="transcribe_settings_delete">Excluir</string>
+    <string name="transcribe_settings_cancel">Cancelar</string>
+    <string name="transcribe_settings_delete_title">Excluir %1$s?</string>
+    <string name="transcribe_settings_delete_body">Você pode baixar o pacote de novo quando quiser.</string>
+    <string name="transcribe_settings_waiting_wifi">Aguardando Wi-Fi</string>
+    <string name="transcribe_settings_installing">Instalando…</string>
+    <string name="transcribe_settings_failed_network">Não foi possível baixar. Verifique sua conexão e toque para tentar de novo</string>
+    <string name="transcribe_settings_failed_integrity">O download estava corrompido e foi excluído. Toque para tentar de novo</string>
+    <string name="transcribe_settings_failed_storage">Espaço livre insuficiente</string>
+    <string name="transcribe_settings_telegram">Transcrição do Telegram</string>
+    <string name="transcribe_settings_trial_reset">%1$s, renova em %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">Resta %d transcrição grátis nesta semana</item>
+        <item quantity="many">Restam %d transcrições grátis nesta semana</item>
+        <item quantity="other">Restam %d transcrições grátis nesta semana</item>
+    </plurals>
+</resources>

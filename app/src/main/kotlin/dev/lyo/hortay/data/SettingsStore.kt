@@ -7,9 +7,17 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.lyo.hortay.data.stories.StoriesPrefs
+import dev.lyo.hortay.data.stories.StoryOrder
+import dev.lyo.hortay.data.stories.storyMinSourcesFromStored
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -122,6 +130,143 @@ data class AppearancePrefs(
 )
 
 /**
+ * How much of a long post a collapsed card shows before "Show more": [textLines] for a text
+ * post, [captionLines] for a media caption. [Full] never clamps, so the card has no
+ * "Show more" at all. Persisted by [name]; an unknown or missing value falls back to [Medium],
+ * the length every card had before the setting existed.
+ */
+enum class PostLength(val textLines: Int, val captionLines: Int) {
+    Short(textLines = 8, captionLines = 5),
+    Medium(textLines = 18, captionLines = 12),
+    Full(textLines = Int.MAX_VALUE, captionLines = Int.MAX_VALUE);
+
+    companion object {
+        fun fromStored(value: String?): PostLength =
+            entries.firstOrNull { it.name == value } ?: Medium
+    }
+}
+
+/**
+ * Reading preferences the post card draws from, provided as one value through
+ * `LocalReadingPrefs`. Kept out of [AppearancePrefs] for the same reason as [EmojiStyle]: the
+ * window theme need not rebuild for them.
+ *
+ * @property postLength collapsed length of a long post ([PostLength]).
+ * @property quietCards hide view and forward counts and other people's reactions under a
+ *   post; the reader's own reaction, the comment count and the actions stay.
+ */
+@Immutable
+data class ReadingPrefs(
+    val postLength: PostLength = PostLength.Medium,
+    val quietCards: Boolean = false,
+)
+
+/**
+ * How a feed renders its posts. [Cards] is the full post card (the shipped look); [BigPhotos]
+ * leads each post with a full-width image and a large headline; [List] is a compact row with a
+ * headline, one line of text and a small thumbnail. Persisted by [name]; an unknown or missing
+ * stored value falls back to [Cards], so a reader who never touches the setting keeps today's feed.
+ *
+ * Declaration order is not the density order — use [denser] / [sparser], which walk
+ * BigPhotos → Cards → List (the order a pinch-in moves through; a pinch-out walks it back).
+ */
+enum class FeedView {
+    Cards, BigPhotos, List;
+
+    /** The next denser view (pinch in), or null when this is already the densest. */
+    fun denser(): FeedView? = DENSITY_ORDER.getOrNull(DENSITY_ORDER.indexOf(this) + 1)
+
+    /** The next sparser view (pinch out), or null when this is already the sparsest. */
+    fun sparser(): FeedView? = DENSITY_ORDER.getOrNull(DENSITY_ORDER.indexOf(this) - 1)
+
+    companion object {
+        /** Least to most dense. Lives here, not in declaration order, so storage never depends on it. */
+        private val DENSITY_ORDER = listOf(BigPhotos, Cards, List)
+
+        fun fromStored(value: String?): FeedView =
+            entries.firstOrNull { it.name == value } ?: Cards
+    }
+}
+
+/**
+ * Scope keys for per-tab feed views ([FeedViewPrefs.viewFor]). The merged feed passes the
+ * `scopeKey` TimelineScreen already derives for its scene identity ([ALL], [ALL_WITH_ARCHIVE],
+ * [ARCHIVE], [folder]) so a view follows exactly the tab the reader pinched on; every channel
+ * screen shares [CHANNEL] — one view for "inside a channel", not one per channel.
+ */
+object FeedViewScope {
+    const val ALL = "all"
+    const val ALL_WITH_ARCHIVE = "all+archive"
+    const val ARCHIVE = "archive"
+    const val CHANNEL = "channel"
+
+    fun folder(id: Int): String = "folder:$id"
+}
+
+/**
+ * Pure storage and resolution rules for per-scope feed views, kept free of DataStore so they are
+ * unit-testable. Stored as `scope=Value;scope=Value`; parsing is defensive — a malformed entry,
+ * a blank scope or an unknown view name is skipped instead of failing the whole map, so a value
+ * written by a future version (a new view) degrades to the default for that scope only.
+ */
+object FeedViewOverrides {
+    private const val ENTRY_SEPARATOR = ';'
+    private const val VALUE_SEPARATOR = '='
+
+    fun parse(stored: String?): PersistentMap<String, FeedView> {
+        if (stored.isNullOrEmpty()) return persistentMapOf()
+        return stored.split(ENTRY_SEPARATOR).mapNotNull(::parseEntry).toMap().toPersistentMap()
+    }
+
+    private fun parseEntry(entry: String): Pair<String, FeedView>? {
+        val cut = entry.lastIndexOf(VALUE_SEPARATOR)
+        if (cut <= 0) return null
+        val scope = entry.substring(0, cut).trim()
+        val view = FeedView.entries.firstOrNull { it.name == entry.substring(cut + 1).trim() }
+        return if (scope.isEmpty() || view == null) null else scope to view
+    }
+
+    /** Scopes that would break the format (containing a separator) are dropped, never written. */
+    fun serialize(overrides: Map<String, FeedView>): String =
+        overrides.entries
+            .filter { (scope, _) -> isStorableScope(scope) }
+            .joinToString(ENTRY_SEPARATOR.toString()) { (scope, view) -> "$scope$VALUE_SEPARATOR${view.name}" }
+
+    fun isStorableScope(scope: String): Boolean =
+        scope.isNotBlank() && ENTRY_SEPARATOR !in scope && VALUE_SEPARATOR !in scope
+
+    /** The view [scope] shows: its own override while per-tab views are on, else [default]. */
+    fun resolve(
+        default: FeedView,
+        perTab: Boolean,
+        overrides: Map<String, FeedView>,
+        scope: String,
+    ): FeedView = if (perTab) overrides[scope] ?: default else default
+}
+
+/**
+ * Feed view preferences as one value, so a feed collects a single pre-warmed StateFlow
+ * ([SettingsStore.feedViewPrefs]) and resolves its own scope with [viewFor] — no per-scope flow.
+ *
+ * Device preferences, not account state: they survive sign-out like the text size.
+ */
+@Immutable
+data class FeedViewPrefs(
+    /** The view of every scope without an override, and of all scopes while [perTab] is off. */
+    val defaultView: FeedView = FeedView.Cards,
+    /** Whether a pinch on a tab changes only that tab ([overrides]) or the [defaultView]. */
+    val perTab: Boolean = true,
+    /** Whether a pinch on the feed switches the view at all. */
+    val pinch: Boolean = true,
+    /** Per-scope views keyed by [FeedViewScope] keys; empty while [perTab] is off. */
+    val overrides: ImmutableMap<String, FeedView> = persistentMapOf(),
+    /** The one-time hint about switching views with a gesture has been shown. */
+    val swipeHintSeen: Boolean = false,
+) {
+    fun viewFor(scope: String): FeedView = FeedViewOverrides.resolve(defaultView, perTab, overrides, scope)
+}
+
+/**
  * User preferences persisted across launches: feed order, scroll and playback toggles, etc.
  * Backed by Preferences DataStore for async, blocking-free reads/writes.
  */
@@ -198,6 +343,26 @@ class SettingsStore(context: Context) {
         dataStore.edit { it[KEY_TEXT_SCALE] = size.name }
     }
 
+    /** [ReadingPrefs], pre-warmed for the first frame like [appearanceState]. */
+    val readingPrefsState: StateFlow<ReadingPrefs> = dataStore.data.map { prefs ->
+        ReadingPrefs(
+            postLength = PostLength.fromStored(prefs[KEY_POST_LENGTH]),
+            quietCards = prefs[KEY_QUIET_CARDS] ?: false,
+        )
+    }.distinctUntilChanged().stateIn(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        SharingStarted.Eagerly,
+        ReadingPrefs(),
+    )
+
+    suspend fun setPostLength(length: PostLength) {
+        dataStore.edit { it[KEY_POST_LENGTH] = length.name }
+    }
+
+    suspend fun setQuietCards(enabled: Boolean) {
+        dataStore.edit { it[KEY_QUIET_CARDS] = enabled }
+    }
+
     /** Reaction emoji artwork — see [EmojiStyle]. Default [EmojiStyle.Telegram]. */
     val emojiStyle: Flow<EmojiStyle> = dataStore.data.map { prefs ->
         EmojiStyle.fromStored(prefs[KEY_EMOJI_STYLE])
@@ -256,6 +421,71 @@ class SettingsStore(context: Context) {
     }
 
     /**
+     * Feed view preferences ([FeedViewPrefs]), pre-warmed from construction like
+     * [appearanceState]: a feed that guessed [FeedView.Cards] for its first frame and then
+     * switched to the reader's List would visibly re-lay out every row on launch.
+     */
+    val feedViewPrefs: StateFlow<FeedViewPrefs> = dataStore.data.map { prefs ->
+        val perTab = prefs[KEY_FEED_VIEW_PER_TAB] ?: true
+        FeedViewPrefs(
+            defaultView = FeedView.fromStored(prefs[KEY_FEED_VIEW]),
+            perTab = perTab,
+            pinch = prefs[KEY_FEED_VIEW_PINCH] ?: true,
+            overrides = if (perTab) FeedViewOverrides.parse(prefs[KEY_FEED_VIEW_BY_SCOPE]) else persistentMapOf(),
+            swipeHintSeen = prefs[KEY_FEED_SWIPE_HINT_SEEN] ?: false,
+        )
+    }.distinctUntilChanged().stateIn(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        SharingStarted.Eagerly,
+        FeedViewPrefs(),
+    )
+
+    /**
+     * Picks the view for every tab, from Settings. Clears the per-tab overrides on purpose: a
+     * reader choosing "List" on the settings page expects the feed to show a list, not the
+     * Cards a pinch once left on the All tab. Per-tab choices start again from the next pinch.
+     */
+    suspend fun setDefaultFeedView(view: FeedView) {
+        dataStore.edit {
+            it[KEY_FEED_VIEW] = view.name
+            it.remove(KEY_FEED_VIEW_BY_SCOPE)
+        }
+    }
+
+    /**
+     * The view a pinch picked on [scope] (a [FeedViewScope] key). With per-tab views off it
+     * changes the default instead, so the pinch still applies everywhere. One transaction, so a
+     * concurrent per-tab toggle can't interleave with the read of the flag.
+     */
+    suspend fun setFeedViewForScope(scope: String, view: FeedView) {
+        dataStore.edit { prefs ->
+            val perTab = prefs[KEY_FEED_VIEW_PER_TAB] ?: true
+            if (perTab && FeedViewOverrides.isStorableScope(scope)) {
+                val next = FeedViewOverrides.parse(prefs[KEY_FEED_VIEW_BY_SCOPE]).put(scope, view)
+                prefs[KEY_FEED_VIEW_BY_SCOPE] = FeedViewOverrides.serialize(next)
+            } else {
+                prefs[KEY_FEED_VIEW] = view.name
+            }
+        }
+    }
+
+    /** Turning per-tab views off drops every tab's own view, so all tabs show the default again. */
+    suspend fun setFeedViewPerTab(enabled: Boolean) {
+        dataStore.edit {
+            it[KEY_FEED_VIEW_PER_TAB] = enabled
+            if (!enabled) it.remove(KEY_FEED_VIEW_BY_SCOPE)
+        }
+    }
+
+    suspend fun setFeedViewPinch(enabled: Boolean) {
+        dataStore.edit { it[KEY_FEED_VIEW_PINCH] = enabled }
+    }
+
+    suspend fun markFeedSwipeHintSeen() {
+        dataStore.edit { it[KEY_FEED_SWIPE_HINT_SEEN] = true }
+    }
+
+    /**
      * Reels-style snap-fling toggle. When enabled, fling gestures on the
      * timeline LazyColumn settle on the nearest item boundary — each post
      * "clicks into place" at the top of the viewport instead of free-coasting
@@ -295,17 +525,35 @@ class SettingsStore(context: Context) {
     }
 
     /**
-     * Declutter the merged feed: copies of one forwarded post collapse into the earliest
-     * one ("also forwarded by…"), and a channel's burst of posts folds under its first
-     * post ("N more posts in this series"). See `ui/timeline/FeedClustering.kt`.
-     * Default true — the feed reads better, and every folded post is one tap away.
+     * How the merged feed is decluttered — three independent switches, so none of the
+     * folding is imposed: forwards of one original collapse into the earliest copy ("also
+     * forwarded by…"), a channel's burst folds under its first post ("N more posts in this
+     * series"), and posts of different channels about one story say "Also covered by…".
+     * See `ui/timeline/FeedClustering.kt`.
+     *
+     * Each switch falls back to the former single `group_feed` switch, so a reader who
+     * turned grouping off before the split keeps all three off. Default true — every folded
+     * post is one tap away.
      */
-    val groupFeed: Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[KEY_GROUP_FEED] ?: true
+    val feedGrouping: Flow<FeedGrouping> = dataStore.data.map { prefs ->
+        val legacy = prefs[KEY_GROUP_FEED] ?: true
+        FeedGrouping(
+            forwards = prefs[KEY_GROUP_FORWARDS] ?: legacy,
+            series = prefs[KEY_GROUP_SERIES] ?: legacy,
+            coverage = prefs[KEY_GROUP_COVERAGE] ?: legacy,
+        )
     }
 
-    suspend fun setGroupFeed(enabled: Boolean) {
-        dataStore.edit { it[KEY_GROUP_FEED] = enabled }
+    suspend fun setGroupForwards(enabled: Boolean) {
+        dataStore.edit { it[KEY_GROUP_FORWARDS] = enabled }
+    }
+
+    suspend fun setGroupSeries(enabled: Boolean) {
+        dataStore.edit { it[KEY_GROUP_SERIES] = enabled }
+    }
+
+    suspend fun setGroupCoverage(enabled: Boolean) {
+        dataStore.edit { it[KEY_GROUP_COVERAGE] = enabled }
     }
 
     /**
@@ -438,13 +686,95 @@ class SettingsStore(context: Context) {
         dataStore.edit { it[KEY_LAST_STORAGE_OPTIMIZE_AT] = epochMs }
     }
 
+    /**
+     * Settings → Головне ([StoriesPrefs]), pre-warmed like [readingPrefsState] so the feed's
+     * tab row doesn't gain or lose the "Головне" tab a frame after launch.
+     */
+    val storiesPrefs: StateFlow<StoriesPrefs> = dataStore.data.map { prefs ->
+        StoriesPrefs(
+            tab = prefs[KEY_STORIES_TAB] ?: true,
+            awayCard = prefs[KEY_STORIES_AWAY_CARD] ?: true,
+            minSources = storyMinSourcesFromStored(prefs[KEY_STORIES_MIN_SOURCES]),
+            minSourcesChosen = prefs[KEY_STORIES_MIN_SOURCES] != null,
+            order = StoryOrder.fromStored(prefs[KEY_STORIES_ORDER]),
+            reprintsOneSource = prefs[KEY_STORIES_REPRINTS_ONE_SOURCE] ?: true,
+            pictureEvidence = prefs[KEY_STORIES_PICTURE_EVIDENCE] ?: true,
+        )
+    }.distinctUntilChanged().stateIn(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        SharingStarted.Eagerly,
+        StoriesPrefs(),
+    )
+
+    suspend fun setStoriesTab(enabled: Boolean) {
+        dataStore.edit { it[KEY_STORIES_TAB] = enabled }
+    }
+
+    suspend fun setStoriesAwayCard(enabled: Boolean) {
+        dataStore.edit { it[KEY_STORIES_AWAY_CARD] = enabled }
+    }
+
+    suspend fun setStoriesMinSources(count: Int) {
+        dataStore.edit { it[KEY_STORIES_MIN_SOURCES] = storyMinSourcesFromStored(count) }
+    }
+
+    suspend fun setStoriesOrder(order: StoryOrder) {
+        dataStore.edit { it[KEY_STORIES_ORDER] = order.name }
+    }
+
+    suspend fun setStoriesReprintsOneSource(enabled: Boolean) {
+        dataStore.edit { it[KEY_STORIES_REPRINTS_ONE_SOURCE] = enabled }
+    }
+
+    suspend fun setStoriesPictureEvidence(enabled: Boolean) {
+        dataStore.edit { it[KEY_STORIES_PICTURE_EVIDENCE] = enabled }
+    }
+
+    /**
+     * The "while you were away" marks of [dev.lyo.hortay.data.stories.StoryBreakTracker]:
+     * when the app last left the foreground, and the start and end of the last break long
+     * enough to count. Epoch ms, 0 = never.
+     */
+    suspend fun storiesBreakMarks(): Triple<Long, Long, Long> {
+        val prefs = dataStore.data.first()
+        return Triple(
+            prefs[KEY_STORIES_LAST_SEEN_AT] ?: 0L,
+            prefs[KEY_STORIES_BREAK_START] ?: 0L,
+            prefs[KEY_STORIES_BREAK_END] ?: 0L,
+        )
+    }
+
+    suspend fun setStoriesLastSeenAt(epochMs: Long) {
+        dataStore.edit { it[KEY_STORIES_LAST_SEEN_AT] = epochMs }
+    }
+
+    suspend fun setStoriesBreak(startMs: Long, endMs: Long) {
+        dataStore.edit {
+            it[KEY_STORIES_BREAK_START] = startMs
+            it[KEY_STORIES_BREAK_END] = endMs
+        }
+    }
+
     private companion object {
+        val KEY_STORIES_TAB = booleanPreferencesKey("stories_tab")
+        val KEY_STORIES_AWAY_CARD = booleanPreferencesKey("stories_away_card")
+        val KEY_STORIES_MIN_SOURCES = intPreferencesKey("stories_min_sources")
+        val KEY_STORIES_ORDER = stringPreferencesKey("stories_order")
+        val KEY_STORIES_REPRINTS_ONE_SOURCE = booleanPreferencesKey("stories_reprints_one_source")
+        val KEY_STORIES_PICTURE_EVIDENCE = booleanPreferencesKey("stories_picture_evidence")
+        val KEY_STORIES_LAST_SEEN_AT = longPreferencesKey("stories_last_seen_at")
+        val KEY_STORIES_BREAK_START = longPreferencesKey("stories_break_start")
+        val KEY_STORIES_BREAK_END = longPreferencesKey("stories_break_end")
         val KEY_LAST_STORAGE_OPTIMIZE_AT = longPreferencesKey("last_storage_optimize_at")
         val KEY_FEED_ORDER = stringPreferencesKey("feed_order")
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val KEY_SNAP_SCROLL = booleanPreferencesKey("snap_scroll")
         val KEY_ARCHIVE_IN_ALL_FEED = booleanPreferencesKey("archive_in_all_feed")
+        /** Pre-split single grouping switch; read only as the fallback of the three below. */
         val KEY_GROUP_FEED = booleanPreferencesKey("group_feed")
+        val KEY_GROUP_FORWARDS = booleanPreferencesKey("group_forwards")
+        val KEY_GROUP_SERIES = booleanPreferencesKey("group_series")
+        val KEY_GROUP_COVERAGE = booleanPreferencesKey("group_coverage")
         val KEY_QUICK_REACTION_OFF = booleanPreferencesKey("quick_reaction_off")
         val KEY_INLINE_VIDEO_AUTOPLAY = booleanPreferencesKey("inline_video_autoplay")
         val KEY_HIDE_ONLINE_STATUS = booleanPreferencesKey("hide_online_status")
@@ -453,11 +783,18 @@ class SettingsStore(context: Context) {
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_PURE_BLACK = booleanPreferencesKey("pure_black")
         val KEY_TEXT_SCALE = stringPreferencesKey("text_scale")
+        val KEY_POST_LENGTH = stringPreferencesKey("post_length")
+        val KEY_QUIET_CARDS = booleanPreferencesKey("quiet_cards")
         val KEY_EMOJI_STYLE = stringPreferencesKey("emoji_style")
         val KEY_QUICK_REACTION = stringPreferencesKey("quick_reaction")
         val KEY_SPEECH_SPEED = floatPreferencesKey("playback_speed_speech")
         val KEY_MUSIC_SPEED = floatPreferencesKey("playback_speed_music")
         val KEY_LOCK_SCREEN_DETAILS = booleanPreferencesKey("lock_screen_track_details")
+        val KEY_FEED_VIEW = stringPreferencesKey("feed_view")
+        val KEY_FEED_VIEW_BY_SCOPE = stringPreferencesKey("feed_view_by_scope")
+        val KEY_FEED_VIEW_PER_TAB = booleanPreferencesKey("feed_view_per_tab")
+        val KEY_FEED_VIEW_PINCH = booleanPreferencesKey("feed_view_pinch")
+        val KEY_FEED_SWIPE_HINT_SEEN = booleanPreferencesKey("feed_swipe_hint_seen")
     }
 }
 
@@ -472,3 +809,11 @@ const val DEFAULT_QUICK_REACTION = "\u2764"
 /** What Settings offers for the double-tap reaction: free reactions most channels allow. */
 val QUICK_REACTION_CHOICES: List<String> =
     listOf("\u2764", "\uD83D\uDC4D", "\uD83D\uDD25", "\uD83D\uDE01", "\uD83D\uDC4F", "\uD83C\uDF89")
+
+/** Which of the merged feed's declutter features are on; see [SettingsStore.feedGrouping]. */
+@androidx.compose.runtime.Immutable
+data class FeedGrouping(
+    val forwards: Boolean = true,
+    val series: Boolean = true,
+    val coverage: Boolean = true,
+)

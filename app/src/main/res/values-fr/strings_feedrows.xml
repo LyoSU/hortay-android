@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Publication</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Encore %1$d de %2$s</item>
+        <item quantity="many">Encore %1$d de %2$s</item>
+        <item quantity="other">Encore %1$d de %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d chaîne en parle</item>
+        <item quantity="many">%d de chaînes en parlent</item>
+        <item quantity="other">%d chaînes en parlent</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Enregistrer</string>
+    <string name="feed_row_swipe_unsave">Retirer des enregistrements</string>
+    <string name="feed_row_action_mark_read">Marquer la chaîne comme lue</string>
+    <string name="feed_row_swipe_hint">Balayez une publication : vers la droite pour marquer toute la chaîne comme lue, vers la gauche pour l’enregistrer</string>
+    <string name="feed_row_swipe_hint_close">Fermer l’astuce</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

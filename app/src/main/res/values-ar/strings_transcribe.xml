@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">تحويل إلى نص</string>
+    <string name="transcribe_hide">إخفاء النص</string>
+    <string name="transcribe_working">جارٍ التحويل إلى نص…</string>
+    <string name="transcribe_source_on_device">على هذا الهاتف</string>
+    <string name="transcribe_failed">تعذّر تحويل هذه الرسالة إلى نص. أعد المحاولة</string>
+    <string name="transcribe_failed_audio">تعذّر تحميل صوت هذه الرسالة. تحقّق من اتصالك وأعد المحاولة</string>
+    <string name="transcribe_retry">إعادة المحاولة</string>
+    <string name="transcribe_rate_limited">طلب Telegram الانتظار. حاول لاحقًا</string>
+    <string name="transcribe_premium_required">يتطلّب تحويل Telegram إلى نص اشتراك Telegram Premium</string>
+    <string name="transcribe_too_long">هذه الرسالة أطول من أن تُحوَّل إلى نص</string>
+    <string name="transcribe_no_pack">نزّل حزمة لغة لتحويل الرسائل الصوتية إلى نص دون إنترنت</string>
+    <string name="transcribe_no_speech">لم يُسمع أي كلام</string>
+    <string name="transcribe_open_settings">حزم اللغات</string>
+    <string name="transcribe_settings_title">تحويل الرسائل الصوتية إلى نص</string>
+    <string name="transcribe_settings_row_subtitle">حوّل الرسائل الصوتية ورسائل الفيديو إلى نص</string>
+    <string name="transcribe_settings_unsupported">تحويل الصوت إلى نص دون إنترنت غير مدعوم على هذا الهاتف</string>
+    <string name="transcribe_settings_packs">حزم اللغات</string>
+    <string name="transcribe_settings_wifi_only">التنزيل عبر Wi-Fi فقط</string>
+    <string name="transcribe_settings_delete">حذف</string>
+    <string name="transcribe_settings_cancel">إلغاء</string>
+    <string name="transcribe_settings_delete_title">حذف %1$s؟</string>
+    <string name="transcribe_settings_delete_body">يمكنك تنزيل الحزمة مجددًا في أي وقت.</string>
+    <string name="transcribe_settings_waiting_wifi">في انتظار Wi-Fi</string>
+    <string name="transcribe_settings_installing">جارٍ التثبيت…</string>
+    <string name="transcribe_settings_failed_network">تعذّر التنزيل. تحقّق من اتصالك وانقر لإعادة المحاولة</string>
+    <string name="transcribe_settings_failed_integrity">كان التنزيل تالفًا وحُذف. انقر لإعادة المحاولة</string>
+    <string name="transcribe_settings_failed_storage">لا توجد مساحة فارغة كافية</string>
+    <string name="transcribe_settings_telegram">تحويل Telegram إلى نص</string>
+    <string name="transcribe_settings_trial_reset">%1$s، يتجدّد في %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="zero">لم يتبقَّ أي تحويل مجاني هذا الأسبوع (%d)</item>
+        <item quantity="one">تبقّى تحويل مجاني واحد هذا الأسبوع (%d)</item>
+        <item quantity="two">تبقّى تحويلان مجانيان هذا الأسبوع (%d)</item>
+        <item quantity="few">تبقّت %d تحويلات مجانية هذا الأسبوع</item>
+        <item quantity="many">تبقّى %d تحويلًا مجانيًا هذا الأسبوع</item>
+        <item quantity="other">تبقّى %d تحويل مجاني هذا الأسبوع</item>
+    </plurals>
+</resources>

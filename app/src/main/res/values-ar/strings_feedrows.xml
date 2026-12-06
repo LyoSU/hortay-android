@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">منشور</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="zero">%1$d أخرى من %2$s</item>
+        <item quantity="one">%1$d أخرى من %2$s</item>
+        <item quantity="two">%1$d أخرى من %2$s</item>
+        <item quantity="few">%1$d أخرى من %2$s</item>
+        <item quantity="many">%1$d أخرى من %2$s</item>
+        <item quantity="other">%1$d أخرى من %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="zero">%d قناة تكتب عن هذا</item>
+        <item quantity="one">%d قناة تكتب عن هذا</item>
+        <item quantity="two">%d قناتان تكتبان عن هذا</item>
+        <item quantity="few">%d قنوات تكتب عن هذا</item>
+        <item quantity="many">%d قناة تكتب عن هذا</item>
+        <item quantity="other">%d قناة تكتب عن هذا</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">حفظ</string>
+    <string name="feed_row_swipe_unsave">إزالة من المحفوظات</string>
+    <string name="feed_row_action_mark_read">تعليم القناة كمقروءة</string>
+    <string name="feed_row_swipe_hint">اسحب المنشور: لليسار لتعليم القناة كلها كمقروءة، ولليمين لحفظه</string>
+    <string name="feed_row_swipe_hint_close">إغلاق التلميح</string>
+    <string name="feed_row_a11y">%1$s، %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

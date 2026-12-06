@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">Top stories</string>
+    <string name="stories_header_away">While you were away · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">You were away %1$s: %2$s</string>
+    <string name="stories_strip_recent">In the last %1$s: %2$s</string>
+    <string name="stories_lead_label">Top story</string>
+    <string name="stories_view_sources">View %1$s</string>
+    <string name="stories_since">since %1$s</string>
+    <string name="stories_quote">“%1$s” — %2$s</string>
+    <string name="stories_open_story">Open story</string>
+    <string name="stories_state_unread">Unread</string>
+    <string name="stories_state_read">Read</string>
+    <string name="stories_photo_description">Photo from the story</string>
+    <string name="stories_away_card_title">While you were away</string>
+    <string name="stories_away_card_all">All top stories</string>
+    <string name="stories_screen_title">Story</string>
+    <string name="stories_story_gone">This story is no longer in the app.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Open post</string>
+    <string name="stories_open_in_feed">Open in feed</string>
+    <string name="stories_mark_read">Mark read (%1$d)</string>
+    <string name="stories_all_read">All read</string>
+    <string name="stories_settings_title">Top stories</string>
+    <string name="stories_settings_row_subtitle">Stories several of your channels covered</string>
+    <string name="stories_settings_tab_title">Top stories tab</string>
+    <string name="stories_settings_tab_subtitle">First among the feed tabs</string>
+    <string name="stories_settings_away_title">“While you were away” card</string>
+    <string name="stories_settings_away_subtitle">After a break of 4 hours or more, top stories appear at the top of “All”</string>
+    <string name="stories_settings_min_sources_title">A story needs at least</string>
+    <string name="stories_settings_min_sources_hint">Channels that wrote about it on their own.</string>
+    <string name="stories_settings_order_title">Order</string>
+    <string name="stories_settings_order_importance">Importance</string>
+    <string name="stories_settings_order_time">Time</string>
+    <string name="stories_settings_evidence_title">How stories are grouped</string>
+    <string name="stories_settings_reprints_title">Count reposts as one source</string>
+    <string name="stories_settings_reprints_subtitle">Forwards and channels that copy each other count as one</string>
+    <string name="stories_settings_pictures_title">Group posts with the same photo</string>
+    <string name="stories_settings_pictures_subtitle">Posts with the same photo join one story even when their words differ</string>
+    <string name="stories_settings_footnote">Works offline on your phone from posts already in the app. Nothing is sent anywhere.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d story</item>
+        <item quantity="other">%d stories</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">from %d post</item>
+        <item quantity="other">from %d posts</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">%d more channel wrote the same</item>
+        <item quantity="other">%d more channels wrote the same</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d of them is a repost</item>
+        <item quantity="other">%d of them are reposts</item>
+    </plurals>
+</resources>

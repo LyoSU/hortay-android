@@ -1,8 +1,12 @@
 package dev.lyo.hortay.data
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.drinkless.tdlib.TdApi
+import java.io.File
 
 /**
  * Surface TDLib's network + storage statistics for the Settings UI. Standard transparency
@@ -100,5 +104,25 @@ class StatsRepository(
 @Immutable
 data class NetworkUsage(val rxBytes: Long, val txBytes: Long, val sinceMs: Long)
 
+/**
+ * [totalFilesBytes] + [databaseSizeBytes] are TDLib's; [modelsBytes] is what the reader
+ * downloaded for on-device features ([downloadedModelsBytes]) — outside TDLib, so its storage
+ * statistics never counted it.
+ */
 @Immutable
-data class StorageUsage(val totalFilesBytes: Long, val databaseSizeBytes: Long)
+data class StorageUsage(val totalFilesBytes: Long, val databaseSizeBytes: Long, val modelsBytes: Long = 0L) {
+    val totalBytes: Long get() = totalFilesBytes + databaseSizeBytes + modelsBytes
+}
+
+/**
+ * Bytes of downloaded on-device models: speech packs (`filesDir/asr`, AsrModelStore) and smart
+ * grouping models (`filesDir/models`, EmbeddingModelStore), partial downloads included. A local
+ * directory walk of a handful of files, off the main thread.
+ */
+suspend fun downloadedModelsBytes(context: Context): Long = withContext(Dispatchers.IO) {
+    MODEL_DIRS.sumOf { name ->
+        File(context.filesDir, name).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+}
+
+private val MODEL_DIRS = listOf("asr", "models")

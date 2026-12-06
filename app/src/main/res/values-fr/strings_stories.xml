@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">L’essentiel</string>
+    <string name="stories_header_away">Pendant votre absence · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">Pendant votre absence (%1$s) : %2$s</string>
+    <string name="stories_strip_recent">Ces dernières %1$s : %2$s</string>
+    <string name="stories_lead_label">Sujet principal</string>
+    <string name="stories_view_sources">Voir %1$s</string>
+    <string name="stories_since">depuis %1$s</string>
+    <string name="stories_quote">« %1$s » — %2$s</string>
+    <string name="stories_open_story">Ouvrir le sujet</string>
+    <string name="stories_state_unread">Non lu</string>
+    <string name="stories_state_read">Lu</string>
+    <string name="stories_photo_description">Photo du sujet</string>
+    <string name="stories_away_card_title">Pendant votre absence</string>
+    <string name="stories_away_card_all">Tout l’essentiel</string>
+    <string name="stories_screen_title">Sujet</string>
+    <string name="stories_story_gone">Ce sujet n’est plus dans l’appli.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Ouvrir la publication</string>
+    <string name="stories_open_in_feed">Ouvrir dans le fil</string>
+    <string name="stories_mark_read">Marquer comme lu (%1$d)</string>
+    <string name="stories_all_read">Tout est lu</string>
+    <string name="stories_settings_title">L’essentiel</string>
+    <string name="stories_settings_row_subtitle">Les sujets que plusieurs de vos chaînes ont couverts</string>
+    <string name="stories_settings_tab_title">Onglet « L’essentiel »</string>
+    <string name="stories_settings_tab_subtitle">En premier parmi les onglets du fil</string>
+    <string name="stories_settings_away_title">Carte « Pendant votre absence »</string>
+    <string name="stories_settings_away_subtitle">Après une pause de 4 heures ou plus, les sujets principaux s’affichent en haut de « Tout »</string>
+    <string name="stories_settings_min_sources_title">Un sujet demande au moins</string>
+    <string name="stories_settings_min_sources_hint">Des chaînes qui en ont parlé indépendamment.</string>
+    <string name="stories_settings_order_title">Ordre</string>
+    <string name="stories_settings_order_importance">Par importance</string>
+    <string name="stories_settings_order_time">Par heure</string>
+    <string name="stories_settings_evidence_title">Comment les sujets sont regroupés</string>
+    <string name="stories_settings_reprints_title">Compter les republications comme une source</string>
+    <string name="stories_settings_reprints_subtitle">Les transferts et les chaînes qui se copient comptent comme une seule source</string>
+    <string name="stories_settings_pictures_title">Regrouper les publications ayant la même photo</string>
+    <string name="stories_settings_pictures_subtitle">Les publications avec la même photo rejoignent un sujet même si les mots diffèrent</string>
+    <string name="stories_settings_footnote">Fonctionne hors ligne sur votre téléphone à partir des publications déjà dans l’appli. Rien n’est envoyé.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="many">%d minutes</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d heure</item>
+        <item quantity="many">%d heures</item>
+        <item quantity="other">%d heures</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d chaîne</item>
+        <item quantity="many">%d chaînes</item>
+        <item quantity="other">%d chaînes</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d sujet</item>
+        <item quantity="many">%d sujets</item>
+        <item quantity="other">%d sujets</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">sur %d publication</item>
+        <item quantity="many">sur %d publications</item>
+        <item quantity="other">sur %d publications</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="many">%d sources</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">%d autre chaîne a écrit la même chose</item>
+        <item quantity="many">%d autres chaînes ont écrit la même chose</item>
+        <item quantity="other">%d autres chaînes ont écrit la même chose</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">dont %d republication</item>
+        <item quantity="many">dont %d republications</item>
+        <item quantity="other">dont %d republications</item>
+    </plurals>
+</resources>

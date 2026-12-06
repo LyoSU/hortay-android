@@ -18,10 +18,10 @@
     <string name="update_permission_action">Consenti nelle Impostazioni</string>
     <string name="update_error_network">Impossibile raggiungere GitHub. Controlla la connessione e riprova.</string>
     <string name="update_error_integrity">Il file scaricato è danneggiato. Riprova.</string>
-    <string name="update_error_signature">Questo file non è firmato dallo sviluppatore di Hortay, quindi non è stato installato.</string>
+    <string name="update_error_signature">Impossibile verificare che questo aggiornamento sia ufficiale, quindi non è stato installato.</string>
     <string name="update_error_storage">Spazio libero insufficiente per l’aggiornamento.</string>
-    <string name="update_error_install">Android non è riuscito a installare l’aggiornamento.</string>
-    <string name="update_safe_note">Scaricato da GitHub e confrontato con la firma dello sviluppatore prima dell’installazione.</string>
+    <string name="update_error_install">Android non è riuscito a installare l’aggiornamento. Riprova.</string>
+    <string name="update_safe_note">Scaricato da GitHub e verificato come ufficiale prima dell’installazione.</string>
     <string name="update_banner_title">Aggiorna Hortay</string>
     <string name="update_banner_subtitle">Versione %1$s · %2$s</string>
     <string name="update_banner_downloading">Download · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">È disponibile la versione %1$s</string>
     <string name="about_check_failed">Controllo non riuscito: tocca per riprovare</string>
     <string name="about_auto_check_title">Controlla automaticamente</string>
-    <string name="about_auto_check_subtitle">Chiede a GitHub ogni poche ore mentre l’app è aperta</string>
+    <string name="about_auto_check_subtitle">Controlla su GitHub se ci sono nuove versioni ogni poche ore mentre l’app è aperta</string>
     <string name="about_whats_new_title">Novità</string>
     <string name="about_whats_new_subtitle">Modifiche nella versione %1$s</string>
     <string name="about_updates_via_play">Gli aggiornamenti arrivano da Google Play</string>

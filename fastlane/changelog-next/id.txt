@@ -1,0 +1,7 @@
+• Tab baru “Sorotan”: berita yang diliput beberapa kanal Anda, dikumpulkan jadi satu cerita
+• Tiga tampilan feed: kartu, foto besar, dan daftar — ganti dengan cubitan
+• Pesan suara dan video bulat bisa diubah jadi teks, bahkan tanpa internet
+• Widget layar utama dan pintasan ke kanal favorit
+• Postingan panjang terbuka langsung di feed
+• Nama dan avatar kanal dengan warna Telegram
+• Banyak perbaikan, gulir lebih mulus, dan mulai lebih cepat

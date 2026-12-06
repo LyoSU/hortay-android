@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Longueur des publications</string>
+    <string name="settings_post_length_short">Courte</string>
+    <string name="settings_post_length_medium">Moyenne</string>
+    <string name="settings_post_length_full">Complète</string>
+    <string name="settings_post_length_short_subtitle">Les longues publications se replient après quelques lignes</string>
+    <string name="settings_post_length_medium_subtitle">Les longues publications se replient vers la moitié de l’écran</string>
+    <string name="settings_post_length_full_subtitle">Chaque publication s’affiche en entier, sans « Afficher plus »</string>
+    <string name="settings_quiet_cards_title">Cartes discrètes</string>
+    <string name="settings_quiet_cards_subtitle">Masque les vues, les transferts et les réactions des autres sous les publications ; votre réaction reste</string>
+</resources>

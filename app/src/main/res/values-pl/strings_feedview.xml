@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Widok kanału</string>
+    <string name="feed_view_cards">Karty</string>
+    <string name="feed_view_big_photos">Duże zdjęcia</string>
+    <string name="feed_view_list">Lista</string>
+    <string name="feed_view_cards_desc">Całe posty, jak w Telegramie</string>
+    <string name="feed_view_big_photos_desc">Duże zdjęcie i nagłówek — dla kanałów z multimediami</string>
+    <string name="feed_view_list_desc">Nagłówek i wiersz tekstu — by szybko przejrzeć dużo</string>
+    <string name="feed_view_per_tab_title">Osobno dla każdej karty</string>
+    <string name="feed_view_per_tab_subtitle">Uszczypnięcie na karcie zmienia widok tylko w niej</string>
+    <string name="feed_view_pinch_title">Przełączaj uszczypnięciem</string>
+    <string name="feed_view_pinch_subtitle">Zsuń lub rozsuń dwa palce na kanale</string>
+    <string name="feed_view_switched_to">Widok: %1$s</string>
+</resources>

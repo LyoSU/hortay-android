@@ -67,7 +67,17 @@ class AppUpdater(
 ) {
     private val appContext = context.applicationContext
     private val http by lazy(httpClient)
-    private val updatesDir = File(appContext.cacheDir, "updates")
+    /**
+     * Downloaded APKs. Not `cacheDir`: Android purges it under storage pressure (seen on a
+     * phone with < 1.5 GB free about once a minute), and the verified APK vanished before the
+     * reader tapped Install. `no_backup` keeps it out of backups and device transfer;
+     * [pruneDownloads] removes what is no longer on offer. Spelled from `dataDir` so nothing
+     * touches the disk at construction.
+     */
+    private val updatesDir = File(appContext.applicationInfo.dataDir, "no_backup/updates")
+
+    /** Where APKs went before Dec 2026 (`cacheDir/updates`); emptied once on start. */
+    private val legacyUpdatesDir = File(appContext.applicationInfo.dataDir, "cache/updates")
 
     val enabled: Boolean = manifestUrl.isNotEmpty() && !installedByStore(appContext)
 
@@ -90,6 +100,7 @@ class AppUpdater(
     private var confirmFallback: Job? = null
 
     init {
+        scope.launch(Dispatchers.IO) { legacyUpdatesDir.deleteRecursively() }
         if (enabled) {
             scope.launch(Dispatchers.IO) { restore() }
         } else {
@@ -259,7 +270,7 @@ class AppUpdater(
         }
     }
 
-    /** The reader's cancel: the partial file goes too, so nothing lingers in the cache. */
+    /** The reader's cancel: the partial file goes too, so nothing lingers on disk. */
     fun cancelDownload() {
         synchronized(downloadGuard) {
             val release = (_state.value as? UpdateState.Downloading)?.release ?: return

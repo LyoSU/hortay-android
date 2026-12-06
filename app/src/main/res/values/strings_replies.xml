@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reply quotes on posts and comments, and the sheet that peeks at the replied-to post. -->
+<resources>
+    <string name="reply_quote_cd_dated">Reply to the post from %1$s: %2$s</string>
+    <string name="reply_quote_cd">Reply to a post: %1$s</string>
+    <string name="reply_quote_cd_foreign">Reply to %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Earlier post</string>
+    <string name="reply_quote_open_label">View post</string>
+    <string name="reply_peek_close">Close</string>
+    <string name="reply_peek_go_to_post">Go to post</string>
+    <string name="reply_peek_failed">Couldn\'t load this post</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d follow-up in the channel</item>
+        <item quantity="other">%d follow-ups in the channel</item>
+    </plurals>
+</resources>

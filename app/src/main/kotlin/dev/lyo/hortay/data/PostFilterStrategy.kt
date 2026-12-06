@@ -101,6 +101,7 @@ object PostFilterStrategy {
                         playbackFileId = c.playbackFileId,
                         hasSpoiler = c.hasSpoiler,
                         isSecret = c.isSecret,
+                        remoteVideoUrl = c.remoteVideoUrl,
                     ),
                 )
                 else -> emptyList()

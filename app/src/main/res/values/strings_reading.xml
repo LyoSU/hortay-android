@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Post length in the feed</string>
+    <string name="settings_post_length_short">Short</string>
+    <string name="settings_post_length_medium">Medium</string>
+    <string name="settings_post_length_full">Full</string>
+    <string name="settings_post_length_short_subtitle">Long posts fold after a few lines</string>
+    <string name="settings_post_length_medium_subtitle">Long posts fold after about half a screen</string>
+    <string name="settings_post_length_full_subtitle">Every post shows in full, with no “Show more”</string>
+    <string name="settings_quiet_cards_title">Quiet cards</string>
+    <string name="settings_quiet_cards_subtitle">Hide views, forwards and other people\'s reactions under posts — your own reaction stays</string>
+</resources>

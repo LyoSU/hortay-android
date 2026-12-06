@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Lunghezza dei post nel feed</string>
+    <string name="settings_post_length_short">Breve</string>
+    <string name="settings_post_length_medium">Media</string>
+    <string name="settings_post_length_full">Completa</string>
+    <string name="settings_post_length_short_subtitle">I post lunghi si chiudono dopo poche righe</string>
+    <string name="settings_post_length_medium_subtitle">I post lunghi si chiudono a circa metà schermo</string>
+    <string name="settings_post_length_full_subtitle">Ogni post si vede per intero, senza «Mostra altro»</string>
+    <string name="settings_quiet_cards_title">Schede silenziose</string>
+    <string name="settings_quiet_cards_subtitle">Nasconde visualizzazioni, inoltri e reazioni altrui sotto i post; la tua reazione resta</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">نمای فید</string>
+    <string name="feed_view_cards">کارت‌ها</string>
+    <string name="feed_view_big_photos">عکس‌های بزرگ</string>
+    <string name="feed_view_list">فهرست</string>
+    <string name="feed_view_cards_desc">پست‌ها به‌طور کامل، مثل تلگرام</string>
+    <string name="feed_view_big_photos_desc">عکس بزرگ و تیتر؛ برای کانال‌های پر از رسانه</string>
+    <string name="feed_view_list_desc">تیتر و یک خط متن؛ برای مرور سریع مطالب زیاد</string>
+    <string name="feed_view_per_tab_title">جداگانه برای هر زبانه</string>
+    <string name="feed_view_per_tab_subtitle">نیشگون روی یک زبانه فقط نمای همان زبانه را عوض می‌کند</string>
+    <string name="feed_view_pinch_title">تغییر با نیشگون</string>
+    <string name="feed_view_pinch_subtitle">دو انگشت را روی فید به هم نزدیک یا از هم دور کنید</string>
+    <string name="feed_view_switched_to">نما: %1$s</string>
+</resources>

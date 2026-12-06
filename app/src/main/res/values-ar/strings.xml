@@ -63,12 +63,12 @@
     <string name="web_retry_for">إعادة المحاولة لـ %1$s</string>
     <string name="web_settings_subtitle">بدون تسجيل دخول إلى Telegram</string>
     <string name="web_settings_signin">تسجيل الدخول إلى Telegram</string>
-    <string name="web_settings_signin_helper">التفاعل والتصويت والتعليق وفتح القنوات الخاصة والمزامنة مع تيليجرام. تبقى الاشتراكات كما هي</string>
-    <string name="web_settings_clear_cache">مسح ذاكرة التخزين المؤقت</string>
+    <string name="web_settings_signin_helper">التفاعل والتصويت والتعليق وفتح القنوات الخاصة وحفظ حالة القراءة عبر تيليجرام. تبقى قنواتك كما هي</string>
+    <string name="web_settings_clear_cache">مسح البيانات المؤقتة</string>
     <string name="web_settings_clearing">جارٍ المسح…</string>
-    <string name="web_settings_clear_cache_helper">يزيل المنشورات والملفات المخزنة مؤقتاً. تبقى الاشتراكات والمنشورات المحفوظة</string>
-    <string name="web_settings_clear_cache_confirm_title">مسح المنشورات المخزنة مؤقتاً؟</string>
-    <string name="web_settings_clear_cache_confirm_body">ستُحذف منشورات القنوات والصور المخزنة محلياً. تبقى الاشتراكات والمنشورات المحفوظة. سيُعاد تحميل المحتوى من t.me</string>
+    <string name="web_settings_clear_cache_helper">يحذف المنشورات والصور المنزَّلة لتحرير مساحة. تبقى قنواتك ومنشوراتك المحفوظة</string>
+    <string name="web_settings_clear_cache_confirm_title">مسح البيانات المؤقتة؟</string>
+    <string name="web_settings_clear_cache_confirm_body">يحذف المنشورات والصور المنزَّلة من هذا الهاتف. تبقى قنواتك ومنشوراتك المحفوظة، وسيُعاد تحميل المنشورات من تيليجرام عند فتحها.</string>
     <string name="web_settings_clear_cache_confirm_action">مسح</string>
     <string name="web_settings_clear_cache_cancel">إلغاء</string>
     <string name="web_comments_not_shown">لا يعرض تيليجرام تعليقات هذا المنشور بدون حساب. افتح المنشور في تيليجرام أو سجّل الدخول لقراءتها هنا</string>
@@ -150,15 +150,15 @@
     <string name="auth_err_password_too_fresh">تم تغيير كلمة المرور للتو. سيطلب Telegram الانتظار قليلاً</string>
     <string name="auth_err_password_recovery_na">استرداد كلمة المرور غير متاح هنا. أعد ضبط التحقق بخطوتين من Telegram الرسمي</string>
     <string name="auth_err_session_password_needed">كلمة مرور التحقق بخطوتين مطلوبة</string>
-    <string name="auth_err_app_misconfigured">خطأ في ضبط التطبيق. أعد تشغيل Hortay أو تحقق من التحديثات</string>
-    <string name="auth_err_token_invalid">بيانات الاعتماد غير متطابقة. أعد بدء تسجيل الدخول</string>
+    <string name="auth_err_app_misconfigured">تعذّر على Hortay الاتصال بـ Telegram. أعد تشغيل التطبيق أو تحقق من التحديثات</string>
+    <string name="auth_err_token_invalid">انتهت مهلة تسجيل الدخول. ابدأ تسجيل الدخول من جديد</string>
     <string name="auth_err_generic">حدث خطأ ما. أعد المحاولة</string>
     <string name="auth_err_step_failed">تعذّر إتمام الخطوة. أعد المحاولة. التفاصيل: %1$s</string>
     <string name="auth_err_email_required">أكّد البريد الإلكتروني في Telegram الرسمي، ثم عُد</string>
     <string name="auth_err_phone_unregistered">لا يوجد حساب Telegram بهذا الرقم بعد. أنشئ حساباً في التطبيق الرسمي</string>
     <string name="auth_err_other_device">أكّد تسجيل الدخول عبر Telegram على جهاز آخر</string>
     <string name="auth_err_premium_required">تيليجرام بريميوم مطلوب. اشترك في Telegram الرسمي، ثم عُد</string>
-    <string name="auth_err_init_failure">تعذّر ضبط عميل Telegram. أعد تشغيل التطبيق</string>
+    <string name="auth_err_init_failure">تعذّر بدء تسجيل الدخول إلى Telegram. أعد تشغيل التطبيق وحاول مرة أخرى</string>
 
     <!-- تنسيق المدة الزمنية -->
     <string name="duration_seconds_short">%1$d ث</string>
@@ -400,7 +400,6 @@
 
     <!-- الإعدادات -->
     <string name="settings_profile_title">الملف الشخصي</string>
-    <string name="settings_subtitle_profile">الحساب والتراسل والتنزيلات</string>
     <string name="settings_subtitle_auto_download">الصور والفيديوهات وملفات GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">عبر Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">على بيانات الجوال</string>
@@ -419,8 +418,18 @@
     <string name="settings_snap_scroll_subtitle">كل تمريرة تتوقف عند المنشور التالي</string>
     <string name="settings_archive_in_all_title">القنوات المؤرشفة في «الكل»</string>
     <string name="settings_archive_in_all_subtitle">يعرض منشورات القنوات المؤرشفة في موجز «الكل» أيضاً</string>
-    <string name="settings_group_feed_title">تجميع إعادات التوجيه والسلاسل</string>
-    <string name="settings_group_feed_subtitle">بطاقة واحدة لمنشور أعادت توجيهه عدة قنوات، وتُطوى منشورات القناة المتتالية تحت أولها</string>
+    <string name="settings_group_forwards_title">دمج إعادات التوجيه</string>
+    <string name="settings_group_forwards_subtitle">يظهر المنشور الذي أعادت توجيهه عدة قنوات لديك مرة واحدة، مع «أعاد توجيهه أيضًا…»</string>
+    <string name="settings_group_series_title">طيّ سلاسل المنشورات</string>
+    <string name="settings_group_series_subtitle">تُطوى عدة منشورات متتالية من القناة نفسها تحت أولها</string>
+    <string name="settings_group_coverage_title">عرض «كتبت عنه أيضًا»</string>
+    <string name="settings_group_coverage_subtitle">تذكر منشورات القنوات المختلفة عن الخبر نفسه القنوات الأخرى</string>
+    <string name="settings_grouping_title">التجميع والأهم</string>
+    <string name="settings_grouping_page_title">التجميع</string>
+    <string name="settings_grouping_summary_all">كل أنواع التجميع مفعّلة</string>
+    <string name="settings_grouping_summary_some">بعض أنواع التجميع مفعّلة</string>
+    <string name="settings_grouping_summary_off">التجميع متوقف</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. التجميع الذكي يعمل</string>
     <string name="settings_quick_reaction_title">تفاعل بالنقر المزدوج</string>
     <string name="settings_quick_reaction_subtitle">انقر مرتين على المنشور للتفاعل بالرمز المختار. عندها يفتح النقر الواحد المنشور بعد لحظة.</string>
     <string name="feed_also_forwarded_by">أعاد توجيهه أيضًا %1$s</string>
@@ -448,30 +457,40 @@
         <item quantity="other">%d منشور آخر في هذه السلسلة</item>
     </plurals>
     <string name="settings_inline_autoplay_title">تشغيل الفيديوهات تلقائياً في الخلاصة</string>
-    <string name="settings_inline_autoplay_subtitle">الفيديوهات القصيرة المخزنة مؤقتاً تُشغَّل بصمت أثناء التمرير. اضغط لفتحها بملء الشاشة مع الصوت.</string>
+    <string name="settings_inline_autoplay_subtitle">الفيديوهات القصيرة المنزَّلة تُشغَّل بصمت أثناء التمرير. اضغط لمشاهدتها بملء الشاشة مع الصوت.</string>
     <string name="settings_section_privacy">الخصوصية</string>
     <string name="settings_hide_online_title">إخفاء حالة الاتصال</string>
-    <string name="settings_hide_online_subtitle">لا يُظهر لجهات اتصال Telegram أنك متصل أثناء قراءة Hortay. يحتفظ تطبيق Telegram الرسمي بسلوكه المعتاد. يؤثر هذا الإعداد على جلسات Hortay فقط.</string>
+    <string name="settings_hide_online_subtitle">لا يُظهر لجهات اتصال Telegram أنك متصل أثناء القراءة في Hortay. يحتفظ تطبيق Telegram الرسمي بسلوكه المعتاد.</string>
     <string name="settings_count_web_views_title">احتساب مشاهداتي</string>
     <string name="settings_count_web_views_subtitle">تحتسبك القنوات في عدد المشاهدات، ويرى Telegram المنشورات التي تقرأها.</string>
     <string name="timeline_unread_boundary">غير مقروء</string>
-    <string name="settings_section_traffic">الاستخدام</string>
+    <string name="settings_section_traffic">استخدام البيانات</string>
     <string name="settings_section_storage">التخزين</string>
-    <string name="settings_section_account">الحساب</string>
     <string name="settings_section_author">المطوّر</string>
     <string name="settings_author_channel_title">قناة المطوّر</string>
     <string name="settings_author_developer_title">المطوّر</string>
     <string name="settings_author_source_title">الكود المصدري</string>
     <string name="settings_section_about">حول التطبيق</string>
     <string name="settings_category_data_title">البيانات والتخزين</string>
-    <string name="settings_category_data_subtitle">البيانات، التخزين، التنزيل التلقائي</string>
+    <string name="settings_category_data_subtitle">استخدام البيانات، المساحة على الهاتف، التنزيل التلقائي</string>
+    <string name="settings_hub_group_look">المظهر والقراءة</string>
+    <string name="settings_hub_group_data">البيانات والخصوصية</string>
+    <string name="settings_hub_group_app">التطبيق</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="zero">لا قنوات</item>
+        <item quantity="one">قناة واحدة</item>
+        <item quantity="two">قناتان</item>
+        <item quantity="few">%d قنوات</item>
+        <item quantity="many">%d قناة</item>
+        <item quantity="other">%d قناة</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">حالة الاتصال، السياسات</string>
     <string name="settings_category_privacy_subtitle_guest">المشاهدات، البروكسي، السياسات</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_summary_system">افتراضي النظام</string>
     <string name="settings_language_dialog_title">لغة التطبيق</string>
     <string name="settings_logout_title">تسجيل الخروج</string>
-    <string name="settings_logout_subtitle">ستحتاج إلى تسجيل الدخول مجدداً. تبقى الوسائط التي نزّلتها على الجهاز</string>
+    <string name="settings_logout_subtitle">تبقى الوسائط على الجهاز</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_logout_dialog_title">تسجيل الخروج من Telegram؟</string>
     <string name="settings_logout_dialog_text">ستحتاج إلى إدخال رقمك ورمز التأكيد مجدداً</string>
@@ -479,22 +498,23 @@
     <string name="settings_logout_cancel">إلغاء</string>
     <string name="settings_traffic_downloaded">تم التنزيل</string>
     <string name="settings_traffic_uploaded">تم الرفع</string>
-    <string name="settings_traffic_helper">الإجمالي منذ أول تشغيل. مسح ذاكرة التخزين المؤقت لا يؤثر على هذا العداد</string>
+    <string name="settings_traffic_helper">إجمالي البيانات المستخدمة منذ أول مرة فتحت فيها Hortay. حذف الوسائط المنزَّلة لا يصفّر هذا العداد.</string>
     <string name="settings_traffic_reset">إعادة ضبط العداد</string>
     <string name="settings_storage_used_by">يستخدمها Hortay على هذا الجهاز</string>
     <string name="settings_storage_clearing">جارٍ المسح…</string>
-    <string name="settings_storage_clear">مسح ذاكرة الوسائط المؤقتة</string>
+    <string name="settings_storage_clear">حذف الوسائط المنزَّلة</string>
     <string name="settings_storage_clear_helper">يحذف الصور والفيديوهات والملفات المنزَّلة لتحرير مساحة؛ وتُنزَّل مجدداً عند الحاجة. يبقى الموجز وتسجيل الدخول، ولا يُمسحان إلا بتسجيل الخروج</string>
-    <string name="settings_storage_clear_failed">تعذّر مسح ذاكرة الوسائط المؤقتة. حاول مرة أخرى</string>
+    <string name="settings_storage_clear_failed">تعذّر حذف الوسائط المنزَّلة. حاول مرة أخرى</string>
     <string name="settings_storage_media">الوسائط</string>
-    <string name="settings_storage_db">قاعدة البيانات</string>
+    <string name="settings_storage_db">المنشورات والبيانات</string>
+    <string name="settings_storage_models">النماذج المنزّلة</string>
 
     <!-- التنزيل التلقائي للوسائط -->
     <string name="autodownload_section">التنزيل التلقائي للوسائط</string>
     <string name="autodownload_entry_title">التنزيل التلقائي للوسائط</string>
     <string name="autodownload_entry_subtitle">الصور والفيديوهات وملفات GIF عبر Wi-Fi أو بيانات الجوال أو التجوال</string>
     <string name="autodownload_screen_title">التنزيل التلقائي</string>
-    <string name="autodownload_header_helper">تُنزَّل المنشورات الجديدة في الخلفية لتتجنب الانتظار أثناء التمرير. اختر ما تريد تحميله وحجمه الأقصى</string>
+    <string name="autodownload_header_helper">تُحمَّل الصور والفيديوهات الجديدة مسبقًا لتفتح فورًا. اختر ما تريد تنزيله وحد الحجم.</string>
     <string name="autodownload_category_wifi">عبر Wi-Fi</string>
     <string name="autodownload_category_mobile">عبر بيانات الجوال</string>
     <string name="autodownload_category_roaming">عند التجوال</string>
@@ -538,7 +558,7 @@
     <string name="web_media_placeholder_document">[مستند]</string>
     <string name="web_media_placeholder_sticker">[ملصق]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">لا يمكن عرض هذا المنشور إلا في تيليجرام</string>
+    <string name="web_post_unsupported">للأسف لا يعرض تيليجرام هذا المنشور دون حساب — سجّل الدخول لتراه</string>
     <string name="web_reactions_signin">سجّل الدخول إلى تيليجرام للتفاعل</string>
 
     <!-- وضع قناة المؤلف الشخصي: "في <القناة>" كعنوان فرعي تحت اسم المسؤول -->
@@ -563,10 +583,10 @@
     <string name="error_generic">حدث خطأ ما</string>
     <string name="err_flood_with_time">طلب Telegram منّا التمهّل. أعد المحاولة بعد %1$s</string>
     <string name="err_flood_generic">طلب Telegram منّا التمهّل. أعد المحاولة لاحقاً</string>
-    <string name="err_unauthorized">تمت إعادة ضبط الجلسة. سجّل الدخول مجدداً</string>
+    <string name="err_unauthorized">تم تسجيل خروجك. سجّل الدخول مجددًا</string>
     <string name="err_forbidden">لا يسمح Telegram بـ%1$s</string>
     <string name="err_not_found">غير موجود: %1$s</string>
-    <string name="err_server">خادم Telegram غير متاح مؤقتاً. أعد المحاولة بعد دقيقة</string>
+    <string name="err_server">يواجه Telegram مشكلة الآن. أعد المحاولة بعد دقيقة</string>
     <string name="err_no_connection">لا اتصال. تحقق من الإنترنت وأعد المحاولة</string>
     <string name="err_failed_op">تعذّر %1$s</string>
 
@@ -585,14 +605,14 @@
     <string name="op_search">البحث في القناة</string>
 
     <!-- صفحة نقل الاشتراكات المجهولة إلى الحساب الموثّق -->
-    <string name="migration_title">نقل قنوات وضع الضيف إلى هذا الحساب؟</string>
+    <string name="migration_title">نقل قنواتك إلى هذا الحساب؟</string>
     <plurals name="migration_subtitle">
-        <item quantity="zero">لم تُضِف أي قناة في وضع الضيف.</item>
-        <item quantity="one">أضفت %1$d قناة في وضع الضيف. هل تريد الاشتراك فيها بحسابك؟</item>
-        <item quantity="two">أضفت %1$d قناتَين في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="few">أضفت %1$d قنوات في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="many">أضفت %1$d قناة في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
-        <item quantity="other">أضفت %1$d قناة في وضع الضيف. اختر ما تريد الاشتراك فيه بحسابك</item>
+        <item quantity="zero">لم تُضِف أي قناة قبل تسجيل الدخول.</item>
+        <item quantity="one">أضفت %1$d قناة قبل تسجيل الدخول. هل تريد الاشتراك فيها بحسابك على Telegram؟</item>
+        <item quantity="two">أضفت %1$d قناتَين قبل تسجيل الدخول. اختر ما تريد الاشتراك فيه بحسابك على Telegram</item>
+        <item quantity="few">أضفت %1$d قنوات قبل تسجيل الدخول. اختر ما تريد الاشتراك فيه بحسابك على Telegram</item>
+        <item quantity="many">أضفت %1$d قناة قبل تسجيل الدخول. اختر ما تريد الاشتراك فيه بحسابك على Telegram</item>
+        <item quantity="other">أضفت %1$d قناة قبل تسجيل الدخول. اختر ما تريد الاشتراك فيه بحسابك على Telegram</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">الاشتراك يضيف القناة إلى Telegram الخاص بك. سيراك المسؤول كعضو جديد</string>
     <string name="migration_select_all">تحديد الكل</string>
@@ -685,8 +705,8 @@
 
     <!-- شاشة الإبلاغ عن محتوى (الإعدادات → الأمان → الإبلاغ عن محتوى) -->
     <string name="report_content_title">الإبلاغ عن محتوى</string>
-    <string name="report_handle_label">معرّف القناة</string>
-    <string name="report_invalid_handle">أدخل @معرّفاً صحيحاً (2–32 حرفاً)</string>
+    <string name="report_handle_label">اسم مستخدم القناة (@username)</string>
+    <string name="report_invalid_handle">أدخل @username صحيحًا (2–32 حرفًا)</string>
     <string name="report_post_id_label">معرّف المنشور (اختياري)</string>
     <string name="report_post_id_placeholder">مثل: 12345</string>
     <string name="report_continue">متابعة</string>
@@ -712,7 +732,7 @@
 
     <!-- شرح يُعرض مرة واحدة قبل أول بلاغ (كلا الوضعَين). -->
     <string name="report_about_dialog_title">كيف يعمل الإبلاغ</string>
-    <string name="report_about_dialog_body">يذهب بلاغك مباشرةً إلى مشرفي Telegram. لا يراجع Hortay المحتوى — نُفوّض كل الإشراف إلى Telegram.</string>
+    <string name="report_about_dialog_body">يذهب بلاغك مباشرةً إلى مشرفي Telegram. لا يراجع Hortay المنشورات — يتولى Telegram جميع البلاغات.</string>
     <string name="report_about_dialog_ok">حسناً</string>
 
     <!-- حوار التعليمات بعد فتح Telegram في وضع الضيف. -->
@@ -723,15 +743,15 @@
     <string name="report_action">إبلاغ</string>
 
     <!-- أسباب فشل MediaShareActions (تُعرض عبر Toast في العارض بملء الشاشة). -->
-    <string name="media_share_error_source_missing">المصدر غير متاح</string>
+    <string name="media_share_error_source_missing">لم يُنزَّل الملف بعد</string>
     <string name="media_share_error_only_photos">يمكن نسخ الصور فقط</string>
     <string name="media_share_error_clipboard_unavailable">الحافظة غير متاحة</string>
     <string name="media_share_error_insert_failed">تعذّر الحفظ في المعرض</string>
     <string name="media_share_error_mkdir">تعذّر إنشاء المجلد %1$s</string>
-    <string name="media_share_error_intent_failed">لا يوجد تطبيق يقبل المشاركة</string>
+    <string name="media_share_error_intent_failed">لا يوجد تطبيق على هذا الهاتف يمكنه مشاركة هذا</string>
 
     <!-- انتهت مهلة WebTelegramClient.lookupChannel (بدون بوابة تحديد معدل). -->
-    <string name="web_lookup_timed_out">انتهت مهلة البحث</string>
+    <string name="web_lookup_timed_out">استغرقت الاستجابة وقتًا طويلًا. حاول مرة أخرى</string>
 
     <!-- تسمية إمكانية الوصول لشارة القناة الموثّقة في PostCard. -->
     <string name="cd_verified_badge">موثّقة</string>
@@ -746,7 +766,7 @@
     <string name="user_profile_birthday">تاريخ الميلاد</string>
     <string name="user_profile_groups_in_common">المجموعات المشتركة</string>
     <string name="user_profile_action_message">رسالة</string>
-    <string name="user_profile_handle_copied">تم نسخ المعرّف</string>
+    <string name="user_profile_handle_copied">تم نسخ اسم المستخدم</string>
     <string name="user_profile_chip_bot">بوت</string>
     <string name="user_profile_chip_support">دعم</string>
     <string name="user_profile_status_online">متصل</string>
@@ -808,18 +828,18 @@
     <string name="archive_export_continue">تصدير</string>
     <string name="archive_export_done">تم تصدير الأرشيف</string>
     <string name="archive_export_failed">تعذّر تصدير الأرشيف. حاول مرة أخرى</string>
-    <string name="archive_export_json">تصدير إلى JSON</string>
+    <string name="archive_export_json">تصدير الأرشيف إلى ملف</string>
     <string name="archive_export_size_warning">الحجم التقريبي: %d ميغابايت. هل تريد المتابعة؟</string>
     <string name="archive_filter_all">الكل</string>
     <string name="archive_filter_deleted">المحذوفة</string>
     <string name="archive_filter_edited">المعدَّلة</string>
-    <string name="archive_master_subtitle">محلياً على هذا الجهاز. يُمسح عند تسجيل الخروج.</string>
+    <string name="archive_master_subtitle">على هذا الهاتف فقط</string>
     <string name="archive_onboarding_cancel">إلغاء</string>
     <string name="archive_onboarding_enable">تفعيل</string>
     <string name="archive_onboarding_logout">يُمسح تلقائياً عند تسجيل الخروج</string>
     <string name="archive_onboarding_title">حفظ التعديلات والمحذوفات؟</string>
     <string name="archive_onboarding_what">عندما تعدّل قناة منشوراً أو تحذفه، يحتفظ Hortay بنصّه وبالصور والفيديوهات الموجودة مسبقاً على هذا الجهاز. لا يُنزَّل أي شيء إضافي.</string>
-    <string name="archive_onboarding_where">مخزَّن محلياً على هذا الجهاز. لا يُرفع أبداً.</string>
+    <string name="archive_onboarding_where">يُحفظ على هذا الهاتف فقط. لا يُرسل إلى أي مكان.</string>
     <string name="archive_records_unlimited">بلا حدود</string>
     <plurals name="archive_retention_days">
         <item quantity="zero">%d يوم</item>
@@ -844,9 +864,9 @@
         <item quantity="many">معدَّل ×%d</item>
         <item quantity="other">معدَّل ×%d</item>
     </plurals>
-    <string name="revision_baseline_caveat">لم تُلتقط النسخة الأصلية — يعرض هذا المحتوى بعد أقدم تعديل رصده Hortay</string>
+    <string name="revision_baseline_caveat">لم تُحفظ النسخة الأصلية — هذه أقدم نسخة رآها Hortay</string>
     <string name="revision_reconciled_note">اكتُشف هذا التغيير بعد إغلاق التطبيق، لذا ربما جرت تعديلات أخرى بينهما</string>
-    <string name="revision_empty">لا توجد مراجعات مخزَّنة</string>
+    <string name="revision_empty">لا توجد نسخ سابقة محفوظة</string>
     <string name="revision_go_to_current">الانتقال إلى الحالية</string>
     <string name="revision_media_audio_caption">صوت · %1$d ث</string>
     <string name="revision_media_document">مستند</string>
@@ -870,14 +890,13 @@
     <string name="revision_change_deleted">حُذف المنشور</string>
     <string name="revision_unreadable">يتعذّر عرض هذا الإصدار</string>
     <string name="revision_show_changes">إظهار التغييرات</string>
-    <string name="revision_media_unavailable">لم تُلتقط الوسائط</string>
+    <string name="revision_media_unavailable">لم تُحفظ الصورة أو الفيديو</string>
     <string name="revision_open_in_telegram">فتح في Telegram</string>
     <string name="revision_sheet_title">سجل التعديلات</string>
     <string name="revision_sheet_title_deleted">منشور محذوف</string>
     <string name="settings_archive_title">أرشيف المنشورات</string>
     <string name="settings_logout_dialog_text_archive">سيُحذف نهائياً أرشيفك المحلي للمنشورات المعدّلة والمحذوفة. ستحتاج إلى إدخال رقمك ورمز التأكيد مجدداً</string>
     <string name="post_unread_state">غير مقروء</string>
-    <string name="post_thread_continues">تتمة السلسلة أعلاه</string>
     <string name="discover_add_channel">البحث عن قنوات</string>
     <string name="discover_search_hint">البحث عن قنوات</string>
     <string name="discover_no_results">لم يتم العثور على قنوات</string>
@@ -898,7 +917,7 @@
     <!-- Proxy -->
     <string name="proxy_title">بروكسي</string>
     <string name="proxy_section">الاتصال</string>
-    <string name="proxy_row_subtitle">الاتصال عبر SOCKS5 أو HTTP أو MTProto</string>
+    <string name="proxy_row_subtitle">إذا كانت شبكتك تحجب Telegram</string>
     <string name="proxy_add">إضافة بروكسي</string>
     <string name="proxy_add_from_link">إضافة من رابط</string>
     <string name="proxy_link_label">رابط البروكسي</string>
@@ -908,22 +927,22 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">اسم المستخدم</string>
     <string name="proxy_field_password">كلمة المرور</string>
-    <string name="proxy_field_http_only">بروكسي HTTP فقط (بدون CONNECT)</string>
+    <string name="proxy_field_http_only">HTTP أساسي فقط (لـ Telegram دون معاينات الويب)</string>
     <string name="proxy_use_toggle">استخدام بروكسي</string>
-    <string name="proxy_use_toggle_subtitle">توجيه الاتصال عبر البروكسي المحدد</string>
-    <string name="proxy_empty">لا توجد بروكسيات بعد. أضف واحدًا لتوجيه اتصالك عبره.</string>
+    <string name="proxy_use_toggle_subtitle">الاتصال عبر البروكسي المحدد أدناه</string>
+    <string name="proxy_empty">لا توجد بروكسيات بعد. أضف واحدًا إذا كان Telegram محجوبًا أو بطيئًا على شبكتك.</string>
     <string name="proxy_test">اختبار</string>
     <string name="proxy_remove">إزالة</string>
     <string name="proxy_health_unknown">لم يُختبر</string>
     <string name="proxy_not_used_for_guest">لا يُستخدم للقراءة بدون حساب</string>
     <string name="proxy_health_checking">جارٍ التحقق…</string>
     <string name="proxy_health_latency">%1$d مللي ثانية</string>
-    <string name="proxy_health_unreachable">غير قابل للوصول</string>
-    <string name="proxy_error_generic">تعذّر إضافة البروكسي</string>
-    <string name="proxy_error_not_link">هذا ليس رابط بروكسي صالحًا</string>
+    <string name="proxy_health_unreachable">لا يستجيب</string>
+    <string name="proxy_error_generic">تعذّرت إضافة هذا البروكسي. تحقّق من التفاصيل وأعد المحاولة</string>
+    <string name="proxy_error_not_link">هذا ليس رابط بروكسي Telegram. الصق رابط t.me/proxy</string>
     <string name="proxy_trouble">مشكلة في الاتصال عبر البروكسي</string>
     <string name="proxy_switching">جارٍ التبديل إلى بروكسي آخر…</string>
-    <string name="proxy_all_unreachable">جميع البروكسيات غير قابلة للوصول — إعادة المحاولة</string>
+    <string name="proxy_all_unreachable">لم يستجب أي من بروكسياتك — جارٍ إعادة المحاولة</string>
     <plurals name="proxy_count">
         <item quantity="zero">لا يوجد بروكسي</item>
         <item quantity="one">بروكسي واحد</item>
@@ -933,7 +952,7 @@
         <item quantity="other">%d بروكسي</item>
     </plurals>
     <string name="proxy_active_summary">نشط: %1$s</string>
-    <string name="proxy_test_reachable">قابل للوصول</string>
+    <string name="proxy_test_reachable">البروكسي يعمل</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">توسيع</string>
     <string name="rich_details_collapse">طيّ</string>
@@ -1114,7 +1133,7 @@
     <string name="archive_section_archive">بيانات الأرشيف</string>
     <string name="archive_section_channels">القنوات</string>
     <string name="archive_retention_label">مدة الاحتفاظ</string>
-    <string name="archive_max_records_label">حد الإدخالات</string>
+    <string name="archive_max_records_label">الحد الأقصى للمنشورات المحفوظة</string>
     <string name="archive_max_records_subtitle">عند تجاوز الحد تُحذف أولاً المنشورات التي لم تتغير، ثم الأقدم</string>
     <string name="archive_storage_label">المساحة المستخدمة</string>
     <string name="archive_clear_confirm">سيُحذف كل ما في الأرشيف نهائياً. لن تلاحظ القنوات ذلك.</string>
@@ -1150,7 +1169,7 @@
         <item quantity="other">%d قناة</item>
     </plurals>
     <string name="archive_excluded_hint">لا تُحفظ التعديلات والمحذوفات في هذه القنوات. ما أُرشف من قبل يبقى.</string>
-    <string name="archive_excluded_empty">ستظهر القنوات هنا بعد أن يرى الأرشيف منشوراً منها.</string>
+    <string name="archive_excluded_empty">تظهر القنوات هنا بمجرد أن ترى منشورًا منها.</string>
     <string name="archive_unknown_channel">قناة غير معروفة</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="zero">معدّل · %d نسخة</item>

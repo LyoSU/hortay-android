@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Tampilan feed</string>
+    <string name="feed_view_cards">Kartu</string>
+    <string name="feed_view_big_photos">Foto besar</string>
+    <string name="feed_view_list">Daftar</string>
+    <string name="feed_view_cards_desc">Postingan utuh, seperti di Telegram</string>
+    <string name="feed_view_big_photos_desc">Foto besar dan judul — untuk kanal yang kaya media</string>
+    <string name="feed_view_list_desc">Judul dan satu baris teks — untuk melihat banyak dengan cepat</string>
+    <string name="feed_view_per_tab_title">Terpisah untuk tiap tab</string>
+    <string name="feed_view_per_tab_subtitle">Mencubit di sebuah tab hanya mengubah tampilan tab itu</string>
+    <string name="feed_view_pinch_title">Ganti dengan mencubit</string>
+    <string name="feed_view_pinch_subtitle">Rapatkan atau renggangkan dua jari di feed</string>
+    <string name="feed_view_switched_to">Tampilan: %1$s</string>
+</resources>

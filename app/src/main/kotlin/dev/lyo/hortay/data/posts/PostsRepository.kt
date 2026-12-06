@@ -37,6 +37,7 @@ import dev.lyo.hortay.data.archive.ChatRef
 import dev.lyo.hortay.data.archive.PendingEditBuffer
 import dev.lyo.hortay.data.archive.TombstoneRecord
 import dev.lyo.hortay.data.surfaceTo
+import dev.lyo.hortay.data.stories.mergeStoryPool
 import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.warnUnlessCancelled
 import kotlinx.collections.immutable.PersistentList
@@ -57,6 +58,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -546,6 +548,39 @@ class PostsRepository(
     val savedUnavailableCount: StateFlow<Int> = _savedUnavailableCount.asStateFlow()
 
     /**
+     * "Головне"'s side list: posts the digest saw earlier in its 36 h window that the pool
+     * no longer holds (after a restart it holds one post per channel), read back from TDLib's
+     * LOCAL store by [hydrateStoryPosts] — keyed by [bookmarkKey]. They reach [storyPool]
+     * only: never [posts], [subscribedPosts], the snapshot, read cursors, unread counts, the
+     * high-water marks or the widget. Session state: wiped in [clear]; a permanent delete
+     * drops the row ([handleDeleted]).
+     */
+    private val _storyHydrated =
+        MutableStateFlow<PersistentMap<String, TimelinePost>>(persistentMapOf())
+
+    /**
+     * True once TDLib serves local reads for this session (the same edge that opens the Saved
+     * hydration); false again after [clear]. Read by `StorySeenPosts`.
+     */
+    val localReadsReady: StateFlow<Boolean> get() = savedHydrationArmed.asStateFlow()
+
+    /**
+     * The "Головне" digest's input: [subscribedPosts] plus the side list
+     * ([mergeStoryPool]: only posts of channels in the feed, live copy first, muted words
+     * applied). Cold: computed only while the digest is collected.
+     */
+    val storyPool: Flow<List<TimelinePost>> by lazy {
+        combine(
+            subscribedPosts,
+            _storyHydrated,
+            _mutedSavedKeys,
+            mutedWords?.rules ?: flowOf(dev.lyo.hortay.data.MuteRules.NONE),
+        ) { live, side, excluded, muted ->
+            mergeStoryPool(live, side.values, excluded, muted)
+        }
+    }
+
+    /**
      * Opens the Saved hydration once TDLib can serve local reads for this account: set by
      * [triggerInitialSync] (AppGraph's `auth.Ready` edge) and [restoreFromSnapshot] (the
      * signed-in feed mounting), reset by [clear].
@@ -585,9 +620,12 @@ class PostsRepository(
 
     private fun isHistoryLoadBlocked(floodUntil: Long, status: ConnectionStatus): Boolean {
         if (status == ConnectionStatus.WaitingForNetwork || status == ConnectionStatus.Connecting) return true
-        if (floodUntil <= 0L) return false
-        return floodUntil > android.os.SystemClock.elapsedRealtime()
+        return isFloodGateArmed(floodUntil)
     }
+
+    /** True while the FLOOD_WAIT deadline [floodUntil] (elapsed-realtime base) lies ahead. */
+    private fun isFloodGateArmed(floodUntil: Long): Boolean =
+        floodUntil > 0L && floodUntil > android.os.SystemClock.elapsedRealtime()
 
     override val subscribedPosts: StateFlow<PersistentList<TimelinePost>> by lazy {
         // `ignored` participates in the same `combine` as the chat-list gates so
@@ -596,9 +634,10 @@ class PostsRepository(
         // No store wired (legacy callers) → empty set, filter is a no-op.
         val ignoredFlow = ignoredChannels?.ignored
             ?: kotlinx.coroutines.flow.flowOf(kotlinx.collections.immutable.persistentSetOf())
-        // Hidden channels and muted words travel as one pair for the same reason as
+        // Hidden channels and muted words (with the ad switch) travel as one pair for the same reason as
         // `archiveAuxFlow` below: the typed `combine` stops at five flows.
-        val mutedFlow: Flow<Set<String>> = mutedWords?.words ?: flowOf(emptySet())
+        val mutedFlow: Flow<dev.lyo.hortay.data.MuteRules> =
+            mutedWords?.rules ?: flowOf(dev.lyo.hortay.data.MuteRules.NONE)
         val savedFlow: Flow<Set<String>> = savedKeys ?: flowOf(emptySet())
         val feedFilterFlow = combine(ignoredFlow, mutedFlow, savedFlow) { hidden, muted, saved ->
             Triple(hidden, muted, saved)
@@ -682,7 +721,7 @@ class PostsRepository(
                 }
                 .map { reuseGhost(it) }
                 // A deleted post's text is still text the reader muted.
-                .filter { muted.isEmpty() || !dev.lyo.hortay.data.MutedWordsFilter.isMuted(it.content.captionPlain, muted) }
+                .filter { muted.isEmpty || !muted.mutes(it) }
                 .toList()
             if (ghosts.isEmpty()) filtered.toPersistentList()
             else (filtered + ghosts).sortedByDescending { it.date }.toPersistentList()
@@ -1011,11 +1050,11 @@ class PostsRepository(
      * two are order-independent — whichever lands first, the result is the union with
      * the fresher copy winning per-id. See [restoreSnapshotIntoFeed].
      */
-    override suspend fun restoreFromSnapshot() {
+    override suspend fun restoreFromSnapshot(): Boolean {
         // The signed-in feed is mounting, so TDLib serves this account's local store: the
         // durable Saved hydration can run (see [hydrateSaved]).
         savedHydrationArmed.value = true
-        restoreSnapshotIntoFeed()
+        return restoreSnapshotIntoFeed()
     }
 
     /**
@@ -1045,25 +1084,26 @@ class PostsRepository(
      * batch / mapping drops the write — otherwise the previous account's snapshot posts
      * were folded back into the freshly wiped feed.
      */
-    private suspend fun restoreSnapshotIntoFeed() {
+    private suspend fun restoreSnapshotIntoFeed(): Boolean {
         val epoch = sessionEpoch.get()
         val snapshot = runCatching { snapshotStore.load() }
             .warnUnlessCancelled(TAG, "loadSnapshot")
             .getOrDefault(emptyList())
-        if (snapshot.isEmpty()) return
-        mergeSnapshotIntoFeed(snapshot, epoch)
+        if (snapshot.isEmpty()) return false
+        return mergeSnapshotIntoFeed(snapshot, epoch)
     }
 
-    private suspend fun mergeSnapshotIntoFeed(snapshot: List<Pair<Long, Long>>, epoch: Long) {
-        if (sessionEpoch.get() != epoch) return
+    /** True when snapshot posts were written into `_posts`. */
+    private suspend fun mergeSnapshotIntoFeed(snapshot: List<Pair<Long, Long>>, epoch: Long): Boolean {
+        if (sessionEpoch.get() != epoch) return false
         val messages = fetchSnapshotMessages(snapshot)
-        if (messages.isEmpty()) return
+        if (messages.isEmpty()) return false
         val mapped = mapSnapshotMessages(messages, epoch).withoutRecentlyDeleted()
-        if (mapped.isEmpty()) return
+        if (mapped.isEmpty()) return false
         // A logout landed while the GetMessageLocally batch / mapper was suspended. No
         // suspend point between this check and the write below, so the two agree (same
         // shape as [ingest]).
-        if (sessionEpoch.get() != epoch) return
+        if (sessionEpoch.get() != epoch) return false
 
         val mappedFeed = mapped.toPersistentList()
         _posts.update { current ->
@@ -1073,6 +1113,7 @@ class PostsRepository(
             // loop (re-applied verbatim on contention).
             foldRawIntoCurrent(current = mappedFeed, raw = current)
         }
+        return true
     }
 
     private suspend fun fetchSnapshotMessages(
@@ -1108,6 +1149,12 @@ class PostsRepository(
         val byChat = messages.groupBy { it.chatId }
         return byChat.flatMap { (chatId, msgs) ->
             val chat = registry.chat(chatId) ?: return@flatMap emptyList()
+            // The registry may answer from a GetChat round-trip before this chat's
+            // UpdateNewChat reached [handleNewChat] (the update pipeline lags the direct
+            // response). Without a seed, its restored posts would read as read
+            // (`ReadCursors.isUnreadIn` is false for an unknown chat) while the
+            // OldestUnreadFirst landing settles on the painted snapshot.
+            if (sessionEpoch.get() == epoch) seedReadCursorIfUnknown(chat)
             if (!chat.isChannel()) emptyList()
             // Snapshot restore is a cold-start path and already has every member
             // id (fetched via local GetMessage upstream), so coalesce stays
@@ -2161,7 +2208,9 @@ class PostsRepository(
      * than read as done here while Telegram still shows it unread. A failed call is
      * retried once — a FLOOD_WAIT reply arms the central gate, so the retry waits the
      * penalty out instead of walking back into it. A second confirmation while a run is
-     * still trickling out is ignored (returns 0).
+     * still trickling out is ignored (returns 0) — one channel's own action (a row swipe,
+     * the channel card) goes through [markChannelRead] instead, which a bulk run never
+     * blocks or drops.
      *
      * Followed (not joined) channels take a local branch: Telegram keeps no unread count or
      * read cursor for them, so [_chatUnreadCounts] would skip them forever. Their local
@@ -2171,30 +2220,42 @@ class PostsRepository(
     suspend fun markChannelsRead(chatIds: Collection<Long>): Int {
         if (!markReadMutex.tryLock()) return 0
         try {
-            val unread = _chatUnreadCounts.value
-            val followed = followedChatIds.value
-            var acked = 0
-            var sent = false
-            for (chatId in chatIds) {
-                if (chatId in followed) {
-                    if (markFollowedRead(chatId)) acked++
-                    continue
-                }
-                if ((unread[chatId] ?: 0) <= 0) continue
-                val lastId = runCatching { td.send(TdApi.GetChat(chatId)) }
-                    .warnUnlessCancelled(TAG, "markChannelsRead/getChat")
-                    .getOrNull()?.lastMessage?.id ?: continue
-                if (sent) delay(MARK_READ_SPACING_MS)
-                sent = true
-                if (ackNewest(chatId, lastId) || ackNewest(chatId, lastId)) {
-                    advanceReadCursor(chatId, lastId)
-                    acked++
-                }
-            }
-            return acked
+            return ackChannelsRead(chatIds)
         } finally {
             markReadMutex.unlock()
         }
+    }
+
+    /**
+     * [markChannelsRead] for ONE channel the reader acted on: outside the bulk run's
+     * single-flight lock, so a swipe during a "mark all read" run (or behind a slow
+     * `ViewMessages`) is not silently dropped. One channel costs one `ViewMessages` (retried once);
+     * acking a channel the bulk run also reaches is harmless (the cursor only moves up).
+     */
+    suspend fun markChannelRead(chatId: Long): Boolean = ackChannelsRead(listOf(chatId)) > 0
+
+    private suspend fun ackChannelsRead(chatIds: Collection<Long>): Int {
+        val unread = _chatUnreadCounts.value
+        val followed = followedChatIds.value
+        var acked = 0
+        var sent = false
+        for (chatId in chatIds) {
+            if (chatId in followed) {
+                if (markFollowedRead(chatId)) acked++
+                continue
+            }
+            if ((unread[chatId] ?: 0) <= 0) continue
+            val lastId = runCatching { td.send(TdApi.GetChat(chatId)) }
+                .warnUnlessCancelled(TAG, "markChannelsRead/getChat")
+                .getOrNull()?.lastMessage?.id ?: continue
+            if (sent) delay(MARK_READ_SPACING_MS)
+            sent = true
+            if (ackNewest(chatId, lastId) || ackNewest(chatId, lastId)) {
+                advanceReadCursor(chatId, lastId)
+                acked++
+            }
+        }
+        return acked
     }
 
     private val markReadMutex = Mutex()
@@ -2443,15 +2504,111 @@ class PostsRepository(
         _savedUnavailableCount.value = unavailable
     }
 
+    /**
+     * Reads [ids] back from TDLib's LOCAL store into "Головне"'s side list ([storyPool]) —
+     * the same offline read as Saved ([readSavedLocally]: `GetMessageLocally`, album completed
+     * by the offline id-stride coalesce). No request leaves the device and nothing is written
+     * to [posts]. In batches of [STORY_HYDRATE_BATCH], at most [STORY_HYDRATE_PARALLELISM]
+     * reads in flight, each batch published as it lands. Also drops side rows past
+     * [olderThanMs]. Returns the ids that are gone (not stored locally, deleted, not a
+     * channel post, filtered); empty when the session ended meanwhile.
+     */
+    suspend fun hydrateStoryPosts(ids: List<Pair<Long, Long>>, olderThanMs: Long = Long.MIN_VALUE): Set<Pair<Long, Long>> {
+        val epoch = sessionEpoch.get()
+        if (olderThanMs != Long.MIN_VALUE) {
+            _storyHydrated.update { current ->
+                if (current.values.none { it.date < olderThanMs }) current
+                else current.mutate { m -> m.values.removeAll { it.date < olderThanMs } }
+            }
+        }
+        val gone = HashSet<Pair<Long, Long>>()
+        val permits = Semaphore(STORY_HYDRATE_PARALLELISM)
+        for (batch in ids.chunked(STORY_HYDRATE_BATCH)) {
+            val read = coroutineScope {
+                batch.map { id ->
+                    async {
+                        permits.withPermit {
+                            id to suspendRunCatching { readSavedLocally(id.first, id.second) }
+                                .warnUnlessCancelled(TAG, "storyHydrate")
+                                .getOrNull()
+                        }
+                    }
+                }.awaitAll()
+            }
+            if (sessionEpoch.get() != epoch) return emptySet()
+            val found = read.mapNotNull { (id, post) -> post ?: run { gone += id; null } }
+            if (found.isNotEmpty()) {
+                _storyHydrated.update { current -> current.mutate { m -> found.forEach { m[it.bookmarkKey()] = it } } }
+            }
+        }
+        return gone
+    }
+
     /** One bookmarked post from TDLib's local store, album completed offline; null if absent. */
     private suspend fun readSavedLocally(chatId: Long, messageId: Long): TimelinePost? {
         val chat = registry.chat(chatId) ?: return null
         if (!chat.isChannel()) return null
         val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, messageId)) }.getOrNull()
             ?: return null
-        val raw = albums.coalesce(chatId, listOf(message), onlyLocal = true)
+        return mapSingleOffline(chat, message, messageId)
+    }
+
+    /**
+     * The card holding [messageId] built from one already-read [message]: its album completed
+     * through the offline id-stride coalesce (ARCHITECTURE.md → "Cold-start album
+     * rehydration", Layer 1) and its reply preview read locally. No request leaves the
+     * device; null when the filter drops the post.
+     */
+    private suspend fun mapSingleOffline(chat: TdApi.Chat, message: TdApi.Message, messageId: Long): TimelinePost? {
+        val raw = albums.coalesce(chat.id, listOf(message), onlyLocal = true)
         val cards = PostFilterStrategy.apply(raw.map { mapper.toChannelPost(it, chat, networkReplies = false) })
         return cards.firstOrNull { it.id == messageId || messageId in it.albumMessageIds }
+    }
+
+    /**
+     * Read-only look at one channel post — the parent a reply quote points to, shown in a
+     * peek sheet. User-initiated: one tap costs at most ONE networked request, never a
+     * fan-out, and nothing is prefetched.
+     *
+     * In order: the loaded pool (feed posts and hydrated saved rows, album members
+     * included), then TDLib's local store (`GetMessageLocally`, offline, outside the
+     * FLOOD_WAIT gate, album completed offline), then a single `GetMessage`. The networked
+     * read is skipped while the FLOOD_WAIT gate is armed or there is no network, and gives
+     * up after [PEEK_NETWORK_TIMEOUT_MS] — a peek must never wait out a sanction.
+     *
+     * The result is NOT ingested: it never enters [posts], the snapshot, read cursors, the
+     * history runs or the high-water marks — a peek must not move the feed. Null when the
+     * chat is not a known channel, the post is gone or filtered, the read failed, or the
+     * account changed meanwhile.
+     */
+    suspend fun peekPost(chatId: Long, messageId: Long): TimelinePost? {
+        loadedPost(chatId, messageId)?.let { return it }
+        val epoch = sessionEpoch.get()
+        val chat = registry.chat(chatId) ?: return null
+        if (!chat.isChannel()) return null
+        val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, messageId)) }.getOrNull()
+            ?: fetchMessageForPeek(chatId, messageId)
+            ?: return null
+        val post = mapSingleOffline(chat, message, messageId)
+        return post.takeIf { sessionEpoch.get() == epoch }
+    }
+
+    /** The loaded card holding [messageId] (feed pool, then hydrated saved rows); no request. */
+    private fun loadedPost(chatId: Long, messageId: Long): TimelinePost? {
+        fun TimelinePost.holds() = this.chatId == chatId && (id == messageId || messageId in albumMessageIds)
+        return _posts.value.firstOrNull { it.holds() }
+            ?: _savedHydrated.value.values.firstOrNull { it.holds() }
+    }
+
+    /** The one networked read behind [peekPost]; null when gated, offline, timed out or failed. */
+    private suspend fun fetchMessageForPeek(chatId: Long, messageId: Long): TdApi.Message? {
+        if (connection.value == ConnectionStatus.WaitingForNetwork) return null
+        if (isFloodGateArmed(floodWaitUntil?.value ?: 0L)) return null
+        return withTimeoutOrNull(PEEK_NETWORK_TIMEOUT_MS) {
+            suspendRunCatching { td.send(TdApi.GetMessage(chatId, messageId)) }
+                .warnUnlessCancelled(TAG, "peekPost($chatId,$messageId)")
+                .getOrNull()
+        }
     }
 
     private suspend fun ackNewest(chatId: Long, messageId: Long): Boolean =
@@ -2684,6 +2841,17 @@ class PostsRepository(
             val existing = current[chatId] ?: 0L
             if (cursor <= existing) current else current.putting(chatId, cursor)
         }
+    }
+
+    /**
+     * [seedReadCursor] for a chat the update stream hasn't seeded yet — a chat object
+     * obtained outside [handleNewChat] (snapshot restore). A chat already seen keeps the
+     * stream's values: its unread count may be newer than this object's, and the cursor
+     * clamp alone wouldn't protect the count.
+     */
+    private fun seedReadCursorIfUnknown(chat: TdApi.Chat) {
+        if (chat.id in _chatUnreadCounts.value) return
+        seedReadCursor(chat)
     }
 
     private fun seedReadCursor(chat: TdApi.Chat) {
@@ -3205,6 +3373,16 @@ class PostsRepository(
             _savedHydrated.update { current ->
                 val gone = current.filterValues { p ->
                     p.chatId == chatId && (p.id in deleted || (p.albumMessageIds.isNotEmpty() && p.albumMessageIds.all { it in deleted }))
+                }.keys
+                if (gone.isEmpty()) current else current.mutate { it.keys.removeAll(gone) }
+            }
+        }
+        if (_storyHydrated.value.isNotEmpty()) {
+            val deleted = update.messageIds.toHashSet()
+            val chatId = update.chatId
+            _storyHydrated.update { current ->
+                val gone = current.filterValues { p ->
+                    p.chatId == chatId && (p.id in deleted || p.albumMessageIds.any { it in deleted })
                 }.keys
                 if (gone.isEmpty()) current else current.mutate { it.keys.removeAll(gone) }
             }
@@ -3846,6 +4024,7 @@ class PostsRepository(
             savedHydrationArmed.value = false
             _savedHydrated.value = persistentMapOf()
             _savedUnavailableCount.value = 0
+            _storyHydrated.value = persistentMapOf()
             lastRefreshAtMs = 0L
             _archivedChatIds.value = emptySet()
             _mainChatIds.value = emptySet()
@@ -4037,6 +4216,9 @@ class PostsRepository(
         /** Ledger size past which expired entries are swept on the next insert. */
         const val RECENTLY_DELETED_MAX = 2_000
         const val ALBUM_REPAIR_RETRY_DELAY_MS = 350L
+
+        /** Ceiling on [peekPost]'s one networked read: a tap answers fast or falls back. */
+        const val PEEK_NETWORK_TIMEOUT_MS = 5_000L
     }
 }
 
@@ -4080,6 +4262,12 @@ private fun supergroupIdOf(chatId: Long): Long? {
     val supergroupId = ChatRegistry.SUPERGROUP_CHAT_ID_BASE - chatId
     return supergroupId.takeIf { it <= MAX_SUPERGROUP_ID }
 }
+
+/** "Головне" side-list reads published together ([PostsRepository.hydrateStoryPosts]). */
+internal const val STORY_HYDRATE_BATCH = 64
+
+/** Offline reads of one [PostsRepository.hydrateStoryPosts] in flight at once. */
+internal const val STORY_HYDRATE_PARALLELISM = 4
 
 private const val MAX_SUPERGROUP_ID = 1_000_000_000_000L - (1L shl 31)
 

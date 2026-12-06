@@ -1,0 +1,7 @@
+• New “Top stories” tab: news that several of your channels covered, gathered into one story
+• Three feed views: Cards, Big photos and List — switch with a pinch
+• Voice messages and round videos can be turned into text, even offline
+• Home-screen widget and shortcuts to your favourite channels
+• Long posts open right in the feed with “Show more”
+• Channel names and avatars in Telegram's colours
+• Many fixes, smoother scrolling and a faster start

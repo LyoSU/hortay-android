@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Feed view: the three feed layouts, per-tab views and the pinch gesture. -->
+<resources>
+    <string name="feed_view_title">Feed view</string>
+    <string name="feed_view_cards">Cards</string>
+    <string name="feed_view_big_photos">Big photos</string>
+    <string name="feed_view_list">List</string>
+    <string name="feed_view_cards_desc">Full posts, as in Telegram</string>
+    <string name="feed_view_big_photos_desc">A big photo and a headline — for channels with media</string>
+    <string name="feed_view_list_desc">A headline and a line of text — to skim a lot quickly</string>
+    <string name="feed_view_per_tab_title">Separate for each tab</string>
+    <string name="feed_view_per_tab_subtitle">A pinch on a tab changes the view only there</string>
+    <string name="feed_view_pinch_title">Switch with a pinch</string>
+    <string name="feed_view_pinch_subtitle">Pinch or spread two fingers on the feed</string>
+    <string name="feed_view_switched_to">View: %1$s</string>
+</resources>

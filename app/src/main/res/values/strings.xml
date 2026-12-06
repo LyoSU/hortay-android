@@ -62,12 +62,12 @@
     <string name="web_retry_for">Retry for %1$s</string>
     <string name="web_settings_subtitle">No Telegram sign-in</string>
     <string name="web_settings_signin">Sign in to Telegram</string>
-    <string name="web_settings_signin_helper">React, vote, comment, open private channels and sync with Telegram. Subscriptions stay</string>
-    <string name="web_settings_clear_cache">Clear cache</string>
+    <string name="web_settings_signin_helper">React, vote, comment, open private channels and keep read status across Telegram. Your channels stay</string>
+    <string name="web_settings_clear_cache">Clear temporary data</string>
     <string name="web_settings_clearing">Clearing…</string>
-    <string name="web_settings_clear_cache_helper">Removes cached posts and assets. Subscriptions and saved posts stay</string>
-    <string name="web_settings_clear_cache_confirm_title">Clear cached posts?</string>
-    <string name="web_settings_clear_cache_confirm_body">Removes locally cached channel posts and images. Subscriptions and saved posts are kept. Visible content will be refreshed from t.me</string>
+    <string name="web_settings_clear_cache_helper">Deletes downloaded posts and images to free up space. Your channels and saved posts stay</string>
+    <string name="web_settings_clear_cache_confirm_title">Clear temporary data?</string>
+    <string name="web_settings_clear_cache_confirm_body">Deletes downloaded posts and images from this phone. Your channels and saved posts stay, and posts will reload from Telegram when you open them.</string>
     <string name="web_settings_clear_cache_confirm_action">Clear</string>
     <string name="web_settings_clear_cache_cancel">Cancel</string>
     <string name="web_comments_not_shown">Telegram doesn\'t show this post\'s comments without an account. Open the post in Telegram, or sign in to read them here</string>
@@ -78,7 +78,7 @@
     <string name="web_comments_unavailable_title">Comments unavailable</string>
     <string name="web_settings_privacy_title">What Telegram sees in this mode</string>
     <string name="web_settings_privacy_body">Your IP address, the same as when you open a channel\'s page in a browser. No cookies, no account, nothing about you personally</string>
-    <string name="web_add_validating">Validating…</string>
+    <string name="web_add_validating">Checking…</string>
     <string name="web_add_lookup">Find</string>
     <string name="web_add_confirm">Add</string>
     <string name="web_add_curated_title">Popular channels</string>
@@ -151,15 +151,15 @@
     <string name="auth_err_password_too_fresh">Password was just changed. Telegram will ask you to wait a bit</string>
     <string name="auth_err_password_recovery_na">Password recovery isn\'t available here. Reset two-step verification in the official Telegram</string>
     <string name="auth_err_session_password_needed">Two-step verification password required</string>
-    <string name="auth_err_app_misconfigured">App configuration error. Try restarting Hortay or check for updates</string>
-    <string name="auth_err_token_invalid">Credentials don\'t match. Restart sign-in</string>
+    <string name="auth_err_app_misconfigured">Hortay couldn\'t connect to Telegram. Restart the app or check for updates</string>
+    <string name="auth_err_token_invalid">Sign-in expired. Start sign-in again</string>
     <string name="auth_err_generic">Something went wrong. Try again</string>
     <string name="auth_err_step_failed">Couldn\'t complete this step. Try again. Details: %1$s</string>
     <string name="auth_err_email_required">Confirm email in the official Telegram, then come back</string>
     <string name="auth_err_phone_unregistered">No Telegram account on this number yet. Create one in the official app</string>
     <string name="auth_err_other_device">Confirm sign-in via Telegram on another device</string>
     <string name="auth_err_premium_required">Telegram Premium required. Subscribe in the official Telegram, then come back</string>
-    <string name="auth_err_init_failure">Couldn\'t configure the Telegram client. Restart the app</string>
+    <string name="auth_err_init_failure">Couldn\'t start Telegram sign-in. Restart the app and try again</string>
 
     <!-- Duration humanisation -->
     <string name="duration_seconds_short">%1$d s</string>
@@ -359,7 +359,6 @@
 
     <!-- Settings -->
     <string name="settings_profile_title">Profile</string>
-    <string name="settings_subtitle_profile">Account, traffic, downloads</string>
     <string name="settings_subtitle_auto_download">Photos, videos, GIFs</string>
     <string name="settings_subtitle_auto_download_category_wifi">Over Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">On mobile data</string>
@@ -378,8 +377,18 @@
     <string name="settings_snap_scroll_subtitle">Each swipe stops at the next post</string>
     <string name="settings_archive_in_all_title">Archived channels in “All”</string>
     <string name="settings_archive_in_all_subtitle">Show posts from archived channels in the “All” feed too</string>
-    <string name="settings_group_feed_title">Group reposts and series</string>
-    <string name="settings_group_feed_subtitle">One card for a post several channels forwarded, and a channel\'s burst of posts folds under its first one</string>
+    <string name="settings_group_forwards_title">Merge reposts</string>
+    <string name="settings_group_forwards_subtitle">A post several of your channels forwarded shows once, with “Also forwarded by…”</string>
+    <string name="settings_group_series_title">Fold post series</string>
+    <string name="settings_group_series_subtitle">Several posts in a row from one channel fold under the first one</string>
+    <string name="settings_group_coverage_title">Show “Also covered by”</string>
+    <string name="settings_group_coverage_subtitle">Under a post, see which other channels wrote about the same story in their own words</string>
+    <string name="settings_grouping_title">Grouping and Top stories</string>
+    <string name="settings_grouping_page_title">Grouping</string>
+    <string name="settings_grouping_summary_all">All grouping on</string>
+    <string name="settings_grouping_summary_some">Some grouping on</string>
+    <string name="settings_grouping_summary_off">Grouping off</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. Smart grouping in use</string>
     <string name="settings_quick_reaction_title">Double-tap reaction</string>
     <string name="settings_quick_reaction_subtitle">Double-tap a post to react with the chosen emoji. A single tap then opens the post a moment later.</string>
     <string name="feed_also_forwarded_by">Also forwarded by %1$s</string>
@@ -399,23 +408,29 @@
         <item quantity="other">%d more posts in this series</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Autoplay videos in feed</string>
-    <string name="settings_inline_autoplay_subtitle">Short videos already in cache play silently as you scroll. Tap to open full-screen with sound.</string>
+    <string name="settings_inline_autoplay_subtitle">Short downloaded videos play silently as you scroll. Tap to watch full-screen with sound.</string>
     <string name="settings_section_privacy">Privacy</string>
     <string name="settings_hide_online_title">Hide online status</string>
-    <string name="settings_hide_online_subtitle">Do not show your Telegram contacts that you are online while reading Hortay. The official Telegram app keeps its usual status behavior. This setting only affects Hortay sessions.</string>
+    <string name="settings_hide_online_subtitle">Don\'t show your Telegram contacts you\'re online while reading in Hortay. The official Telegram app keeps its usual behaviour.</string>
     <string name="settings_count_web_views_title">Count my views for channels</string>
     <string name="settings_count_web_views_subtitle">Channels see you in their view counts, and Telegram sees which posts you read.</string>
     <string name="timeline_unread_boundary">New posts</string>
-    <string name="settings_section_traffic">Traffic</string>
+    <string name="settings_section_traffic">Data usage</string>
     <string name="settings_section_storage">Storage</string>
-    <string name="settings_section_account">Account</string>
     <string name="settings_section_author">Author</string>
     <string name="settings_author_channel_title">Author\'s channel</string>
     <string name="settings_author_developer_title">Developer</string>
     <string name="settings_author_source_title">Source code</string>
     <string name="settings_section_about">About</string>
     <string name="settings_category_data_title">Data and storage</string>
-    <string name="settings_category_data_subtitle">Traffic, storage, auto-download</string>
+    <string name="settings_category_data_subtitle">Data usage, space on your phone, auto-download</string>
+    <string name="settings_hub_group_look">Look and reading</string>
+    <string name="settings_hub_group_data">Data and privacy</string>
+    <string name="settings_hub_group_app">App</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">Online status, policies</string>
     <string name="settings_category_privacy_subtitle_guest">Views, proxy, policies</string>
     <string name="settings_language">Language</string>
@@ -436,7 +451,7 @@
     <string name="settings_language_summary_uk" translatable="false">Українська</string>
     <string name="settings_language_dialog_title">App language</string>
     <string name="settings_logout_title">Sign out</string>
-    <string name="settings_logout_subtitle">You\'ll need to sign in again. Downloaded media stays on this device</string>
+    <string name="settings_logout_subtitle">Media stays on this device</string>
     <string name="settings_version">Version</string>
     <string name="settings_logout_dialog_title">Sign out of Telegram?</string>
     <string name="settings_logout_dialog_text">You\'ll need to enter your number and confirmation code again</string>
@@ -444,22 +459,23 @@
     <string name="settings_logout_cancel">Cancel</string>
     <string name="settings_traffic_downloaded">Downloaded</string>
     <string name="settings_traffic_uploaded">Uploaded</string>
-    <string name="settings_traffic_helper">Total since first launch. Clearing cache doesn\'t reset this, it\'s a separate counter</string>
+    <string name="settings_traffic_helper">Total data used since you first opened Hortay. Deleting downloaded media won\'t reset this counter.</string>
     <string name="settings_traffic_reset">Reset counter</string>
     <string name="settings_storage_used_by">used by Hortay on this device</string>
     <string name="settings_storage_clearing">Clearing…</string>
-    <string name="settings_storage_clear">Clear media cache</string>
+    <string name="settings_storage_clear">Clear downloaded media</string>
     <string name="settings_storage_clear_helper">Deletes downloaded photos, videos and files to free up space — they download again when you need them. Your feed and sign-in stay; only signing out clears those</string>
-    <string name="settings_storage_clear_failed">Couldn\'t clear the media cache. Try again</string>
+    <string name="settings_storage_clear_failed">Couldn\'t delete downloaded media. Try again</string>
     <string name="settings_storage_media">Media</string>
-    <string name="settings_storage_db">Database</string>
+    <string name="settings_storage_db">Posts and data</string>
+    <string name="settings_storage_models">Downloaded models</string>
 
     <!-- Auto-download media -->
     <string name="autodownload_section">Auto-download media</string>
     <string name="autodownload_entry_title">Auto-download media</string>
     <string name="autodownload_entry_subtitle">Photos, videos and GIFs over Wi-Fi, mobile data or roaming</string>
     <string name="autodownload_screen_title">Auto-download</string>
-    <string name="autodownload_header_helper">New posts download in the background so you don\'t see a spinner. Pick what to load and how big</string>
+    <string name="autodownload_header_helper">New photos and videos load ahead of time so they open right away. Pick what to download and the size limit.</string>
     <string name="autodownload_category_wifi">Over Wi-Fi</string>
     <string name="autodownload_category_mobile">Over mobile data</string>
     <string name="autodownload_category_roaming">When roaming</string>
@@ -494,7 +510,7 @@
     <string name="media_video_quality">Video quality</string>
     <string name="media_video_speed">Playback speed</string>
     <string name="media_retry">Retry</string>
-    <string name="media_load_stalled">download stalled</string>
+    <string name="media_load_stalled">download stopped</string>
     <string name="spoiler_sensitive_tap">Sensitive. Tap to view</string>
     <string name="web_media_placeholder_photo">[image]</string>
     <string name="web_media_placeholder_video">[video]</string>
@@ -503,7 +519,7 @@
     <string name="web_media_placeholder_document">[document]</string>
     <string name="web_media_placeholder_sticker">[sticker]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">This post can only be viewed in Telegram</string>
+    <string name="web_post_unsupported">Telegram doesn\'t show this post without an account — sign in to see it</string>
     <string name="web_reactions_signin">Sign in to Telegram to react to posts</string>
 
     <!-- Personal-author channel mode: "in <Channel>" subtitle under admin's name -->
@@ -528,10 +544,10 @@
     <string name="error_generic">Something went wrong</string>
     <string name="err_flood_with_time">Telegram asked us to slow down. Try again in %1$s</string>
     <string name="err_flood_generic">Telegram asked us to slow down. Try again later</string>
-    <string name="err_unauthorized">Session reset. Sign in again</string>
+    <string name="err_unauthorized">You were signed out. Sign in again</string>
     <string name="err_forbidden">Telegram doesn\'t allow you to %1$s</string>
     <string name="err_not_found">Not found: %1$s</string>
-    <string name="err_server">Telegram server is temporarily unavailable. Try in a minute</string>
+    <string name="err_server">Telegram is having trouble right now. Try again in a minute</string>
     <string name="err_no_connection">No connection. Check the internet and try again</string>
     <string name="err_failed_op">Couldn\'t %1$s</string>
 
@@ -550,10 +566,10 @@
     <string name="op_search">search the channel</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">Bring your guest-mode channels to this account?</string>
+    <string name="migration_title">Move your channels to this account?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">You added %1$d channel in guest mode. Join it with your account?</item>
-        <item quantity="other">You added %1$d channels in guest mode. Pick the ones to join with your account</item>
+        <item quantity="one">You added %1$d channel before signing in. Join it with your Telegram account?</item>
+        <item quantity="other">You added %1$d channels before signing in. Pick the ones to join with your Telegram account</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Joining adds the channel to your Telegram. The admin will see you as a new member</string>
     <string name="migration_select_all">Select all</string>
@@ -648,8 +664,8 @@
 
     <!-- Report content screen (Settings → Safety → Report content) -->
     <string name="report_content_title">Report content</string>
-    <string name="report_handle_label">Channel handle</string>
-    <string name="report_invalid_handle">Enter a valid @handle (2–32 characters)</string>
+    <string name="report_handle_label">Channel @username</string>
+    <string name="report_invalid_handle">Enter a valid @username (2–32 characters)</string>
     <string name="report_post_id_label">Post ID (optional)</string>
     <string name="report_post_id_placeholder">e.g. 12345</string>
     <string name="report_continue">Continue</string>
@@ -671,7 +687,7 @@
 
     <!-- One-time explainer shown before first report (both modes). -->
     <string name="report_about_dialog_title">How reporting works</string>
-    <string name="report_about_dialog_body">Your report goes directly to Telegram moderators. Hortay does not review content — we delegate all moderation to Telegram.</string>
+    <string name="report_about_dialog_body">Your report goes straight to Telegram\'s moderators. Hortay doesn\'t review posts — Telegram handles all reports.</string>
     <string name="report_about_dialog_ok">Got it</string>
 
     <!-- Instruction dialog shown after guest-mode delegation opens Telegram or web. -->
@@ -682,15 +698,15 @@
     <string name="report_action">Report</string>
 
     <!-- MediaShareActions failure reasons (surfaced via Toast in the fullscreen viewer). -->
-    <string name="media_share_error_source_missing">Source unavailable</string>
+    <string name="media_share_error_source_missing">File isn\'t downloaded yet</string>
     <string name="media_share_error_only_photos">Only photos can be copied</string>
     <string name="media_share_error_clipboard_unavailable">Clipboard unavailable</string>
     <string name="media_share_error_insert_failed">Couldn\'t save to gallery</string>
     <string name="media_share_error_mkdir">Couldn\'t create folder %1$s</string>
-    <string name="media_share_error_intent_failed">No app available to receive the share</string>
+    <string name="media_share_error_intent_failed">No app on this phone can share this</string>
 
     <!-- WebTelegramClient.lookupChannel timed out (no rate-limit gate). -->
-    <string name="web_lookup_timed_out">Lookup timed out</string>
+    <string name="web_lookup_timed_out">Took too long to respond. Try again</string>
 
     <!-- Accessibility label for the verified-channel badge in PostCard. -->
     <string name="cd_verified_badge">Verified</string>
@@ -705,7 +721,7 @@
     <string name="user_profile_birthday">Birthday</string>
     <string name="user_profile_groups_in_common">Groups in common</string>
     <string name="user_profile_action_message">Message</string>
-    <string name="user_profile_handle_copied">Handle copied</string>
+    <string name="user_profile_handle_copied">Username copied</string>
     <string name="user_profile_chip_bot">bot</string>
     <string name="user_profile_chip_support">support</string>
     <string name="user_profile_status_online">online</string>
@@ -764,14 +780,14 @@
     <!-- Archive: revision sheet -->
     <string name="revision_sheet_title">Edit history</string>
     <string name="revision_sheet_title_deleted">Deleted post</string>
-    <string name="revision_empty">No revisions stored</string>
-    <string name="revision_baseline_caveat">Original wasn\'t captured — this shows the content after the earliest edit Hortay observed</string>
+    <string name="revision_empty">No earlier versions saved</string>
+    <string name="revision_baseline_caveat">Original wasn\'t saved — this is the earliest version Hortay saw</string>
     <string name="revision_reconciled_note">Found after the app had been closed, so there may have been other edits in between</string>
     <string name="revision_go_to_current">Go to current</string>
     <string name="revision_open_in_telegram">Open in Telegram</string>
     <string name="revision_media_audio_caption">Audio · %1$ds</string>
     <string name="revision_media_document">Document</string>
-    <string name="revision_media_unavailable">Media wasn\'t captured</string>
+    <string name="revision_media_unavailable">Photo or video wasn\'t saved</string>
     <string name="revision_media_low_res_overlay">Preview only</string>
     <plurals name="revision_versions_count">
         <item quantity="one">%d version</item>
@@ -791,7 +807,7 @@
 
     <!-- Archive: settings screen -->
     <string name="settings_archive_title">Post archive</string>
-    <string name="archive_master_subtitle">Locally on this device. Cleared on sign-out.</string>
+    <string name="archive_master_subtitle">Only on this phone</string>
     <plurals name="archive_retention_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -805,7 +821,7 @@
     <string name="archive_disable_purge">Delete and disable</string>
 
     <!-- Archive: export -->
-    <string name="archive_export_json">Export to JSON</string>
+    <string name="archive_export_json">Export archive to a file</string>
     <string name="archive_export_size_warning">Approximate size: %d MB. Continue?</string>
     <string name="archive_export_continue">Export</string>
     <string name="archive_export_done">Archive exported</string>
@@ -814,7 +830,7 @@
     <!-- Archive: onboarding sheet -->
     <string name="archive_onboarding_title">Save edits and deletions?</string>
     <string name="archive_onboarding_what">When a channel edits or deletes a post, Hortay keeps its text plus any photos and videos already on this device. Nothing extra is downloaded.</string>
-    <string name="archive_onboarding_where">Stored locally on this device. Never uploaded.</string>
+    <string name="archive_onboarding_where">Saved only on this phone. Never sent anywhere.</string>
     <string name="archive_onboarding_logout">Cleared automatically when you sign out</string>
     <string name="archive_onboarding_enable">Enable</string>
     <string name="archive_onboarding_cancel">Cancel</string>
@@ -822,7 +838,6 @@
     <!-- Archive: settings sections -->
     <string name="settings_logout_dialog_text_archive">Your local archive of edited and deleted posts will be erased for good. You\'ll need to enter your number and confirmation code again</string>
     <string name="post_unread_state">Unread</string>
-    <string name="post_thread_continues">Continues the thread above</string>
     <string name="discover_add_channel">Find channels</string>
     <string name="discover_search_hint">Search channels</string>
     <string name="discover_no_results">No channels found</string>
@@ -839,7 +854,7 @@
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
     <string name="proxy_section">Connection</string>
-    <string name="proxy_row_subtitle">Connect through SOCKS5, HTTP or MTProto</string>
+    <string name="proxy_row_subtitle">If your network blocks Telegram</string>
     <string name="proxy_add">Add proxy</string>
     <string name="proxy_add_from_link">Add from link</string>
     <string name="proxy_link_label">Proxy link</string>
@@ -850,28 +865,28 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">Username</string>
     <string name="proxy_field_password">Password</string>
-    <string name="proxy_field_http_only">HTTP-only proxy (no CONNECT)</string>
+    <string name="proxy_field_http_only">Basic HTTP only (for Telegram, not web previews)</string>
     <string name="proxy_use_toggle">Use proxy</string>
-    <string name="proxy_use_toggle_subtitle">Route the connection through the selected proxy</string>
-    <string name="proxy_empty">No proxies yet. Add one to route your connection through it.</string>
+    <string name="proxy_use_toggle_subtitle">Connect through the proxy selected below</string>
+    <string name="proxy_empty">No proxies yet. Add one if Telegram is blocked or slow on your network.</string>
     <string name="proxy_test">Test</string>
     <string name="proxy_remove">Remove</string>
     <string name="proxy_health_unknown">Not tested</string>
     <string name="proxy_not_used_for_guest">Not used for reading without an account</string>
     <string name="proxy_health_checking">Checking…</string>
     <string name="proxy_health_latency">%1$d ms</string>
-    <string name="proxy_health_unreachable">Unreachable</string>
-    <string name="proxy_error_generic">Couldn\'t add the proxy</string>
-    <string name="proxy_error_not_link">That\'s not a valid proxy link</string>
+    <string name="proxy_health_unreachable">Not responding</string>
+    <string name="proxy_error_generic">Couldn\'t add this proxy. Check the details and try again</string>
+    <string name="proxy_error_not_link">Not a Telegram proxy link. Paste a t.me/proxy link</string>
     <string name="proxy_trouble">Trouble connecting through the proxy</string>
     <string name="proxy_switching">Switching to another proxy…</string>
-    <string name="proxy_all_unreachable">All proxies are unreachable — retrying</string>
+    <string name="proxy_all_unreachable">None of your proxies responded — trying again</string>
     <plurals name="proxy_count">
         <item quantity="one">%d proxy</item>
         <item quantity="other">%d proxies</item>
     </plurals>
     <string name="proxy_active_summary">Active: %1$s</string>
-    <string name="proxy_test_reachable">Reachable</string>
+    <string name="proxy_test_reachable">Proxy works</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">Expand</string>
     <string name="rich_details_collapse">Collapse</string>
@@ -1035,7 +1050,7 @@
     <string name="archive_section_archive">Archive data</string>
     <string name="archive_section_channels">Channels</string>
     <string name="archive_retention_label">Keep for</string>
-    <string name="archive_max_records_label">Entry limit</string>
+    <string name="archive_max_records_label">Max saved posts</string>
     <string name="archive_max_records_subtitle">Past the limit, posts that never changed go first, then the oldest ones</string>
     <string name="archive_storage_label">Space used</string>
     <string name="archive_clear_confirm">Everything in the archive will be deleted for good. Channels won\'t notice.</string>
@@ -1059,7 +1074,7 @@
         <item quantity="other">%d channels</item>
     </plurals>
     <string name="archive_excluded_hint">Edits and deletions in these channels aren\'t saved. Anything already archived stays.</string>
-    <string name="archive_excluded_empty">Channels show up here once the archive has seen a post from them.</string>
+    <string name="archive_excluded_empty">Channels appear here once you\'ve seen a post from them.</string>
     <string name="archive_unknown_channel">Unknown channel</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="one">Edited · %d version</item>

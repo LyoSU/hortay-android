@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stories_chip_numbers">Neue Zahl: %2$s %3$s (vorher %1$s)</string>
+    <string name="stories_chip_update">Neue Details · %1$s</string>
+    <string name="stories_chip_trending">Wird viel mehr gelesen als sonst</string>
+    <string name="stories_chip_who_wrote">Wer wann darüber schrieb</string>
+    <string name="stories_chip_tag_first">Zuerst berichtet</string>
+    <string name="stories_chip_tag_new">Neue Details</string>
+    <string name="stories_chip_updated_short">Aktualisiert %1$s</string>
+    <string name="stories_chip_trending_short">Beliebt</string>
+    <string name="stories_empty_gathering">Themen werden gesammelt…</string>
+    <string name="stories_empty_quiet_title">Noch ist es ruhig</string>
+    <string name="stories_empty_no_posts">In dieser Zeit gab es keine neuen Beiträge</string>
+    <plurals name="stories_empty_quiet_hint">
+        <item quantity="one">Ein Thema erscheint, wenn %d Kanal über dasselbe schreibt</item>
+        <item quantity="other">Ein Thema erscheint, wenn %d Kanäle über dasselbe schreiben</item>
+    </plurals>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
+<resources>
+    <string name="smart_status_explainer">همهٔ این کارها روی گوشی شما انجام می‌شود؛ پست‌ها به هیچ جایی فرستاده نمی‌شوند.</string>
+    <string name="smart_status_coverage_off">«دربارهٔ این هم نوشته‌اند» خاموش است، پس مدل الان کار نمی‌کند.</string>
+    <string name="smart_status_not_started">هنوز چیزی نیست؛ مدل به‌محض باز کردن فید شروع به کار می‌کند.</string>
+    <string name="smart_status_working">در حال بررسی پست‌های تازه…</string>
+    <string name="smart_status_working_progress">در حال بررسی پست‌های تازه: %1$d از %2$d</string>
+    <string name="smart_status_done_at">انجام شد در %1$s</string>
+    <string name="smart_status_failed">مدل اجرا نشد؛ فعلاً بر اساس کلمه‌های مشترک گروه‌بندی می‌کنم.</string>
+    <string name="smart_status_no_matches">هنوز چیز مشابهی در کانال‌های دیگر نیست</string>
+    <plurals name="smart_status_matches">
+        <item quantity="one">%d پست در کانال‌های دیگر هم هست</item>
+        <item quantity="other">%d پست در کانال‌های دیگر هم هست</item>
+    </plurals>
+</resources>

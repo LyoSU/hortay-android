@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">Najważniejsze</string>
+    <string name="stories_header_away">Gdy cię nie było · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">Gdy cię nie było (%1$s): %2$s</string>
+    <string name="stories_strip_recent">Ostatnie %1$s: %2$s</string>
+    <string name="stories_lead_label">Najważniejszy temat</string>
+    <string name="stories_view_sources">Zobacz %1$s</string>
+    <string name="stories_since">od %1$s</string>
+    <string name="stories_quote">„%1$s” — %2$s</string>
+    <string name="stories_open_story">Otwórz temat</string>
+    <string name="stories_state_unread">Nieprzeczytany</string>
+    <string name="stories_state_read">Przeczytany</string>
+    <string name="stories_photo_description">Zdjęcie z tematu</string>
+    <string name="stories_away_card_title">Gdy cię nie było</string>
+    <string name="stories_away_card_all">Wszystko najważniejsze</string>
+    <string name="stories_screen_title">Temat</string>
+    <string name="stories_story_gone">Tego tematu nie ma już w aplikacji.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Otwórz post</string>
+    <string name="stories_open_in_feed">Otwórz w kanale</string>
+    <string name="stories_mark_read">Przeczytane (%1$d)</string>
+    <string name="stories_all_read">Wszystko przeczytane</string>
+    <string name="stories_settings_title">Najważniejsze</string>
+    <string name="stories_settings_row_subtitle">Tematy, o których pisało kilka twoich kanałów</string>
+    <string name="stories_settings_tab_title">Karta „Najważniejsze”</string>
+    <string name="stories_settings_tab_subtitle">Pierwsza wśród kart kanału</string>
+    <string name="stories_settings_away_title">Karta „Gdy cię nie było”</string>
+    <string name="stories_settings_away_subtitle">Po przerwie od 4 godzin najważniejsze tematy pojawiają się u góry zakładki „Wszystkie”</string>
+    <string name="stories_settings_min_sources_title">Temat — gdy piszą co najmniej</string>
+    <string name="stories_settings_min_sources_hint">Kanały, które napisały o tym samodzielnie.</string>
+    <string name="stories_settings_order_title">Kolejność</string>
+    <string name="stories_settings_order_importance">Według wagi</string>
+    <string name="stories_settings_order_time">Według czasu</string>
+    <string name="stories_settings_evidence_title">Jak łączone są tematy</string>
+    <string name="stories_settings_reprints_title">Licz reposty jako jedno źródło</string>
+    <string name="stories_settings_reprints_subtitle">Przekazania i kanały, które kopiują od siebie, liczą się raz</string>
+    <string name="stories_settings_pictures_title">Łącz posty z tym samym zdjęciem</string>
+    <string name="stories_settings_pictures_subtitle">Posty z tym samym zdjęciem trafiają do jednego tematu, nawet gdy słowa się różnią</string>
+    <string name="stories_settings_footnote">Działa offline na twoim telefonie na podstawie postów już obecnych w aplikacji. Nic nie jest nigdzie wysyłane.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d minuta</item>
+        <item quantity="few">%d minuty</item>
+        <item quantity="many">%d minut</item>
+        <item quantity="other">%d minuty</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d godzina</item>
+        <item quantity="few">%d godziny</item>
+        <item quantity="many">%d godzin</item>
+        <item quantity="other">%d godziny</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d dzień</item>
+        <item quantity="few">%d dni</item>
+        <item quantity="many">%d dni</item>
+        <item quantity="other">%d dnia</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d kanał</item>
+        <item quantity="few">%d kanały</item>
+        <item quantity="many">%d kanałów</item>
+        <item quantity="other">%d kanału</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d temat</item>
+        <item quantity="few">%d tematy</item>
+        <item quantity="many">%d tematów</item>
+        <item quantity="other">%d tematu</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">z %d posta</item>
+        <item quantity="few">z %d postów</item>
+        <item quantity="many">z %d postów</item>
+        <item quantity="other">z %d posta</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d źródło</item>
+        <item quantity="few">%d źródła</item>
+        <item quantity="many">%d źródeł</item>
+        <item quantity="other">%d źródła</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">Jeszcze %d kanał pisał to samo</item>
+        <item quantity="few">Jeszcze %d kanały pisały to samo</item>
+        <item quantity="many">Jeszcze %d kanałów pisało to samo</item>
+        <item quantity="other">Jeszcze %d kanału pisało to samo</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d z nich to repost</item>
+        <item quantity="few">%d z nich to reposty</item>
+        <item quantity="many">%d z nich to reposty</item>
+        <item quantity="other">%d z nich to reposty</item>
+    </plurals>
+</resources>

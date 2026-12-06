@@ -28,6 +28,7 @@ fun PostContent.toAlbumItems(): List<AlbumItem>? = when (this) {
             playbackFileId = playbackFileId,
             hasSpoiler = hasSpoiler,
             isSecret = isSecret,
+            remoteVideoUrl = remoteVideoUrl,
         ),
     )
     else -> null

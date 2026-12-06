@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">گروه‌بندی هوشمند</string>
+    <string name="smart_intro_title">پیدا کردن خبرهای هم‌موضوع</string>
+    <string name="smart_cd_license">باز کردن شرایط استفاده</string>
+    <string name="smart_state_verifying">در حال بررسی فایل…</string>
+    <string name="smart_state_paused">متوقف‌شده در %1$s از %2$s</string>
+    <string name="smart_error_wifi">به Wi-Fi وصل شوید یا «دانلود فقط با Wi-Fi» را خاموش کنید</string>
+    <string name="smart_error_network">اتصال برقرار نیست — وقتی دوباره آنلاین شدید تلاش کنید</string>
+    <string name="smart_error_storage">فضای خالی کافی نیست</string>
+    <string name="smart_error_integrity">فایل دانلودشده خراب بود و حذف شد. دوباره تلاش کنید</string>
+    <string name="smart_action_delete">حذف</string>
+    <string name="smart_wifi_only_title">دانلود فقط با Wi-Fi</string>
+    <string name="smart_wifi_only_subtitle">دانلود یک‌باره با حجم ۱۳۰ تا ۳۳۰ مگابایت</string>
+    <string name="smart_delete_confirm_title">%1$s حذف شود؟</string>
+    <string name="smart_delete_confirm_body">پیدا کردن خبرهای هم‌موضوع تا وقتی دوباره گزینه‌ای دانلود کنید متوقف می‌شود.</string>
+</resources>

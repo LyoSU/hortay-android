@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_channel_tile_notify">إشعار</string>
+    <string name="guest_channel_tile_mute">كتم</string>
+    <string name="guest_channel_photos">الصور: %1$s</string>
+    <string name="guest_channel_videos">الفيديوهات: %1$s</string>
+    <string name="guest_channel_files">الملفات: %1$s</string>
+    <string name="guest_channel_links">الروابط: %1$s</string>
+    <string name="guest_channel_subscribe">اشتراك</string>
+</resources>

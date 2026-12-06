@@ -118,6 +118,7 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "favorite" -> R.drawable.sym_favorite
         "block" -> R.drawable.sym_block
         "flag" -> R.drawable.sym_flag
+        "local_fire_department" -> R.drawable.sym_local_fire_department
         "format_quote" -> R.drawable.sym_format_quote
         "forum" -> R.drawable.sym_forum
         "forward" -> R.drawable.sym_forward
@@ -201,6 +202,25 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "warning" -> R.drawable.sym_warning
         "wifi" -> R.drawable.sym_wifi
         "wifi_off" -> R.drawable.sym_wifi_off
+        // Channel topics (ChannelTopic.symbol).
+        "newspaper" -> R.drawable.sym_newspaper
+        "account_balance" -> R.drawable.sym_account_balance
+        "payments" -> R.drawable.sym_payments
+        "currency_bitcoin" -> R.drawable.sym_currency_bitcoin
+        "work" -> R.drawable.sym_work
+        "memory" -> R.drawable.sym_memory
+        "science" -> R.drawable.sym_science
+        "sports_soccer" -> R.drawable.sym_sports_soccer
+        "sports_esports" -> R.drawable.sym_sports_esports
+        "theater_comedy" -> R.drawable.sym_theater_comedy
+        "sentiment_very_satisfied" -> R.drawable.sym_sentiment_very_satisfied
+        "restaurant" -> R.drawable.sym_restaurant
+        "flight" -> R.drawable.sym_flight
+        "spa" -> R.drawable.sym_spa
+        "directions_car" -> R.drawable.sym_directions_car
+        "shopping_bag" -> R.drawable.sym_shopping_bag
+        "location_city" -> R.drawable.sym_location_city
+        "category" -> R.drawable.sym_category
         else -> R.drawable.sym_help
     }
 }

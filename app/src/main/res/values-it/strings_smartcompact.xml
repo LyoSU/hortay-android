@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Raggruppa i post sullo stesso fatto, anche con parole diverse</string>
+    <string name="ondevice_badge">Solo sul telefono</string>
+    <string name="smart_choice_accurate">Più preciso</string>
+    <string name="smart_choice_fast">Più veloce</string>
+    <string name="smart_model_terms">%1$s · termini</string>
+    <string name="dl_cd_download">Scarica %1$s</string>
+    <string name="dl_cd_cancel">Interrompi il download di %1$s</string>
+    <string name="dl_cd_delete">Elimina %1$s</string>
+    <string name="dl_cd_resume">Riprendi %1$s</string>
+    <string name="dl_cd_retry">Riprova %1$s</string>
+    <string name="dl_cd_downloaded">Scaricato</string>
+    <string name="dl_err_network">Nessuna connessione</string>
+    <string name="dl_err_storage">Spazio insufficiente</string>
+    <string name="dl_err_integrity">File danneggiato</string>
+    <string name="dl_err_wifi">Serve il Wi-Fi</string>
+    <string name="dl_paused">In pausa</string>
+    <string name="smart_work_waiting">In attesa del feed</string>
+    <string name="smart_work_coverage_off">«Ne parlano anche» è disattivato</string>
+    <string name="smart_work_failed">Non avviato</string>
+    <string name="transcribe_intro_short">Messaggi vocali e video in testo</string>
+    <string name="transcribe_badge_cd">La trascrizione avviene sul telefono; l’audio non viene inviato da nessuna parte.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d post anche in altri canali</item>
+        <item quantity="other">%d post anche in altri canali</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Album · %d foto</item>
+        <item quantity="other">Album · %d foto</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Album · %d video</item>
+        <item quantity="other">Album · %d video</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Album · %d elemento</item>
+        <item quantity="other">Album · %d elementi</item>
+    </plurals>
+</resources>

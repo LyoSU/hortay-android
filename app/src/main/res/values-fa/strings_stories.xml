@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">مهم‌ترین‌ها</string>
+    <string name="stories_header_away">وقتی نبودید · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">وقتی نبودید (%1$s): %2$s</string>
+    <string name="stories_strip_recent">%1$s گذشته: %2$s</string>
+    <string name="stories_lead_label">خبر اصلی</string>
+    <string name="stories_view_sources">دیدن %1$s</string>
+    <string name="stories_since">از %1$s</string>
+    <string name="stories_quote">«%1$s» — %2$s</string>
+    <string name="stories_open_story">باز کردن خبر</string>
+    <string name="stories_state_unread">خوانده‌نشده</string>
+    <string name="stories_state_read">خوانده‌شده</string>
+    <string name="stories_photo_description">عکسی از خبر</string>
+    <string name="stories_away_card_title">وقتی نبودید</string>
+    <string name="stories_away_card_all">همهٔ مهم‌ترین‌ها ←</string>
+    <string name="stories_screen_title">خبر</string>
+    <string name="stories_story_gone">این خبر دیگر در برنامه نیست.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">باز کردن پست</string>
+    <string name="stories_open_in_feed">باز کردن در فید</string>
+    <string name="stories_mark_read">خوانده شد (%1$d)</string>
+    <string name="stories_all_read">همه خوانده شد</string>
+    <string name="stories_settings_title">مهم‌ترین‌ها</string>
+    <string name="stories_settings_row_subtitle">خبرهایی که چند کانال شما پوشش داده‌اند</string>
+    <string name="stories_settings_tab_title">زبانهٔ «مهم‌ترین‌ها»</string>
+    <string name="stories_settings_tab_subtitle">اولین زبانه در میان زبانه‌های فید</string>
+    <string name="stories_settings_away_title">کارت «وقتی نبودید»</string>
+    <string name="stories_settings_away_subtitle">پس از وقفهٔ ۴ ساعته یا بیشتر، مهم‌ترین خبرها در بالای فید «همه» می‌آیند</string>
+    <string name="stories_settings_min_sources_title">یک خبر دست‌کم نیاز دارد به</string>
+    <string name="stories_settings_min_sources_hint">کانال‌هایی که مستقل دربارهٔ آن نوشته‌اند.</string>
+    <string name="stories_settings_order_title">ترتیب</string>
+    <string name="stories_settings_order_importance">بر اساس اهمیت</string>
+    <string name="stories_settings_order_time">بر اساس زمان</string>
+    <string name="stories_settings_evidence_title">نحوهٔ گروه‌بندی خبرها</string>
+    <string name="stories_settings_reprints_title">بازنشرها یک منبع حساب شوند</string>
+    <string name="stories_settings_reprints_subtitle">فورواردها و کانال‌هایی که از هم کپی می‌کنند یک منبع حساب می‌شوند</string>
+    <string name="stories_settings_pictures_title">گروه‌بندی پست‌های دارای عکس یکسان</string>
+    <string name="stories_settings_pictures_subtitle">پست‌هایی با عکس یکسان در یک خبر قرار می‌گیرند، حتی اگر واژه‌هایشان فرق کند</string>
+    <string name="stories_settings_footnote">به‌صورت آفلاین روی گوشی شما و از پست‌هایی که از قبل در برنامه هستند کار می‌کند. چیزی به جایی فرستاده نمی‌شود.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d دقیقه</item>
+        <item quantity="other">%d دقیقه</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d ساعت</item>
+        <item quantity="other">%d ساعت</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d روز</item>
+        <item quantity="other">%d روز</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d کانال</item>
+        <item quantity="other">%d کانال</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d خبر</item>
+        <item quantity="other">%d خبر</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">از %d پست</item>
+        <item quantity="other">از %d پست</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d منبع</item>
+        <item quantity="other">%d منبع</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">%d کانال دیگر همین را نوشت</item>
+        <item quantity="other">%d کانال دیگر همین را نوشتند</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d تا از آن‌ها بازنشر است</item>
+        <item quantity="other">%d تا از آن‌ها بازنشرند</item>
+    </plurals>
+</resources>

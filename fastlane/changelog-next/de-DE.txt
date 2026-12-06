@@ -1,0 +1,7 @@
+• Neuer Tab „Wichtigstes“: Nachrichten, über die mehrere deiner Kanäle berichten, als eine Story
+• Drei Feed-Ansichten: Karten, große Fotos und Liste – per Zwei-Finger-Geste wechseln
+• Sprach- und Videonachrichten lassen sich in Text umwandeln, auch offline
+• Widget für den Startbildschirm und Verknüpfungen zu Lieblingskanälen
+• Lange Beiträge klappen direkt im Feed auf
+• Kanalnamen und Avatare in Telegram-Farben
+• Viele Fehlerbehebungen, flüssigeres Scrollen, schnellerer Start

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Publicação</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Mais %1$d de %2$s</item>
+        <item quantity="many">Mais %1$d de %2$s</item>
+        <item quantity="other">Mais %1$d de %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d canal fala sobre isso</item>
+        <item quantity="many">%d de canais falam sobre isso</item>
+        <item quantity="other">%d canais falam sobre isso</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Salvar</string>
+    <string name="feed_row_swipe_unsave">Remover dos salvos</string>
+    <string name="feed_row_action_mark_read">Marcar canal como lido</string>
+    <string name="feed_row_swipe_hint">Deslize uma publicação: para a direita para marcar o canal inteiro como lido, para a esquerda para salvar</string>
+    <string name="feed_row_swipe_hint_close">Fechar dica</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

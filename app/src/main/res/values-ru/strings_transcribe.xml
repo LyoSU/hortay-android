@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Расшифровать</string>
+    <string name="transcribe_hide">Скрыть текст</string>
+    <string name="transcribe_working">Расшифровываю…</string>
+    <string name="transcribe_source_on_device">На этом телефоне</string>
+    <string name="transcribe_failed">Не удалось превратить в текст. Попробуйте ещё раз</string>
+    <string name="transcribe_failed_audio">Не удалось загрузить аудио. Проверьте интернет и попробуйте ещё раз</string>
+    <string name="transcribe_retry">Повторить</string>
+    <string name="transcribe_rate_limited">Telegram просит подождать. Попробуйте позже</string>
+    <string name="transcribe_premium_required">Расшифровка в Telegram требует Telegram Premium</string>
+    <string name="transcribe_too_long">Сообщение слишком длинное для расшифровки</string>
+    <string name="transcribe_no_pack">Скачайте языковой пакет, чтобы переводить голосовые в текст офлайн</string>
+    <string name="transcribe_no_speech">Речь не слышна</string>
+    <string name="transcribe_open_settings">Языковые пакеты</string>
+    <string name="transcribe_settings_title">Расшифровка голосовых</string>
+    <string name="transcribe_settings_row_subtitle">Превращать голосовые и видеосообщения в текст</string>
+    <string name="transcribe_settings_unsupported">Офлайн-расшифровка голоса не поддерживается на этом телефоне</string>
+    <string name="transcribe_settings_packs">Языковые пакеты</string>
+    <string name="transcribe_settings_wifi_only">Скачивать только по Wi-Fi</string>
+    <string name="transcribe_settings_delete">Удалить</string>
+    <string name="transcribe_settings_cancel">Отмена</string>
+    <string name="transcribe_settings_delete_title">Удалить %1$s?</string>
+    <string name="transcribe_settings_delete_body">Пакет можно скачать снова в любой момент.</string>
+    <string name="transcribe_settings_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="transcribe_settings_installing">Установка…</string>
+    <string name="transcribe_settings_failed_network">Не удалось скачать. Проверьте интернет и нажмите, чтобы повторить</string>
+    <string name="transcribe_settings_failed_integrity">Загрузка повреждена и удалена. Нажмите, чтобы повторить</string>
+    <string name="transcribe_settings_failed_storage">Недостаточно свободного места</string>
+    <string name="transcribe_settings_telegram">Расшифровка Telegram</string>
+    <string name="transcribe_settings_trial_reset">%1$s, обновится %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">На этой неделе осталась %d бесплатная расшифровка</item>
+        <item quantity="few">На этой неделе осталось %d бесплатные расшифровки</item>
+        <item quantity="many">На этой неделе осталось %d бесплатных расшифровок</item>
+        <item quantity="other">На этой неделе осталось %d бесплатной расшифровки</item>
+    </plurals>
+</resources>

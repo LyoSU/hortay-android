@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — belum dibaca</string>
+    <string name="widget_unread_description">Jumlah yang belum dibaca dan postingan terbaru dari kanalmu. Menampilkan teks postingan di layar utama.</string>
+    <string name="widget_unread_empty_hint">Buka Hortay untuk melihat postingan terbarumu di sini</string>
+    <string name="widget_unread_open_feed">Buka feed</string>
+    <string name="widget_unread_all_read">Semua sudah dibaca</string>
+    <string name="widget_unread_count_only_label">Belum dibaca di feed</string>
+    <string name="widget_unread_post_fallback">Postingan</string>
+    <string name="widget_unread_preview_count">12 belum dibaca</string>
+    <string name="widget_unread_preview_channel">Kanal</string>
+    <string name="widget_unread_preview_headline_1">Judul postingan terbaru tampil di sini</string>
+    <string name="widget_unread_preview_headline_2">Ketuk baris untuk membuka postingan</string>
+    <plurals name="widget_unread_count">
+        <item quantity="other">%d belum dibaca</item>
+    </plurals>
+</resources>

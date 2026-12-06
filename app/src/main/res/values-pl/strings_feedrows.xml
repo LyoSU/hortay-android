@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Post</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Jeszcze %1$d od %2$s</item>
+        <item quantity="few">Jeszcze %1$d od %2$s</item>
+        <item quantity="many">Jeszcze %1$d od %2$s</item>
+        <item quantity="other">Jeszcze %1$d od %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">Pisze o tym %d kanał</item>
+        <item quantity="few">Piszą o tym %d kanały</item>
+        <item quantity="many">Pisze o tym %d kanałów</item>
+        <item quantity="other">Pisze o tym %d kanału</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Zapisz</string>
+    <string name="feed_row_swipe_unsave">Usuń z zapisanych</string>
+    <string name="feed_row_action_mark_read">Oznacz kanał jako przeczytany</string>
+    <string name="feed_row_swipe_hint">Przesuń post: w prawo — oznacz cały kanał jako przeczytany, w lewo — zapisz</string>
+    <string name="feed_row_swipe_hint_close">Zamknij wskazówkę</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

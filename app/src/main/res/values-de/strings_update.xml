@@ -18,10 +18,10 @@
     <string name="update_permission_action">In den Einstellungen erlauben</string>
     <string name="update_error_network">GitHub ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="update_error_integrity">Der Download ist beschädigt angekommen. Versuche es erneut.</string>
-    <string name="update_error_signature">Diese Datei ist nicht vom Hortay-Entwickler signiert und wurde deshalb nicht installiert.</string>
+    <string name="update_error_signature">Dieses Update konnte nicht als offiziell bestätigt werden und wurde deshalb nicht installiert.</string>
     <string name="update_error_storage">Nicht genug freier Speicher für das Update.</string>
-    <string name="update_error_install">Android konnte das Update nicht installieren.</string>
-    <string name="update_safe_note">Wird von GitHub geladen und vor der Installation mit der Signatur des Entwicklers abgeglichen.</string>
+    <string name="update_error_install">Android konnte das Update nicht installieren. Versuche es erneut.</string>
+    <string name="update_safe_note">Wird von GitHub geladen und vor der Installation als offiziell geprüft.</string>
     <string name="update_banner_title">Hortay aktualisieren</string>
     <string name="update_banner_subtitle">Version %1$s · %2$s</string>
     <string name="update_banner_downloading">Wird geladen · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">Version %1$s ist verfügbar</string>
     <string name="about_check_failed">Prüfung fehlgeschlagen – zum Wiederholen tippen</string>
     <string name="about_auto_check_title">Automatisch prüfen</string>
-    <string name="about_auto_check_subtitle">Fragt alle paar Stunden bei GitHub nach, solange die App offen ist</string>
+    <string name="about_auto_check_subtitle">Sucht alle paar Stunden auf GitHub nach neuen Versionen, solange die App offen ist</string>
     <string name="about_whats_new_title">Neuigkeiten</string>
     <string name="about_whats_new_subtitle">Änderungen in Version %1$s</string>
     <string name="about_updates_via_play">Updates kommen über Google Play</string>

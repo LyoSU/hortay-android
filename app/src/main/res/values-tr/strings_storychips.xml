@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stories_chip_numbers">Yeni rakam: %2$s %3$s (önce %1$s)</string>
+    <string name="stories_chip_update">Yeni ayrıntılar · %1$s</string>
+    <string name="stories_chip_trending">Her zamankinden çok daha fazla okunuyor</string>
+    <string name="stories_chip_who_wrote">Kim, ne zaman yazdı</string>
+    <string name="stories_chip_tag_first">İlk yazan</string>
+    <string name="stories_chip_tag_new">Yeni ayrıntılar</string>
+    <string name="stories_chip_updated_short">Güncellendi %1$s</string>
+    <string name="stories_chip_trending_short">Popüler</string>
+    <string name="stories_empty_gathering">Haberler toplanıyor…</string>
+    <string name="stories_empty_quiet_title">Şimdilik sakin</string>
+    <string name="stories_empty_no_posts">Bu sürede yeni gönderi olmadı</string>
+    <plurals name="stories_empty_quiet_hint">
+        <item quantity="one">%d kanal aynı şeyi yazınca burada bir haber çıkar</item>
+        <item quantity="other">%d kanal aynı şeyi yazınca burada bir haber çıkar</item>
+    </plurals>
+</resources>

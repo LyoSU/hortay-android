@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Transkribieren</string>
+    <string name="transcribe_hide">Transkript ausblenden</string>
+    <string name="transcribe_working">Wird transkribiert…</string>
+    <string name="transcribe_source_on_device">Auf diesem Handy</string>
+    <string name="transcribe_failed">Konnte nicht in Text umgewandelt werden. Versuche es erneut</string>
+    <string name="transcribe_failed_audio">Ton konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut</string>
+    <string name="transcribe_retry">Erneut versuchen</string>
+    <string name="transcribe_rate_limited">Telegram bittet um eine Pause. Versuche es später erneut</string>
+    <string name="transcribe_premium_required">Die Transkription von Telegram erfordert Telegram Premium</string>
+    <string name="transcribe_too_long">Diese Nachricht ist zu lang zum Transkribieren</string>
+    <string name="transcribe_no_pack">Lade ein Sprachpaket herunter, um Sprachnachrichten offline in Text umzuwandeln</string>
+    <string name="transcribe_no_speech">Keine Sprache zu hören</string>
+    <string name="transcribe_open_settings">Sprachpakete</string>
+    <string name="transcribe_settings_title">Sprachtranskription</string>
+    <string name="transcribe_settings_row_subtitle">Sprach- und Videonachrichten in Text umwandeln</string>
+    <string name="transcribe_settings_unsupported">Offline-Sprach-zu-Text wird auf diesem Handy nicht unterstützt</string>
+    <string name="transcribe_settings_packs">Sprachpakete</string>
+    <string name="transcribe_settings_wifi_only">Nur über WLAN herunterladen</string>
+    <string name="transcribe_settings_delete">Löschen</string>
+    <string name="transcribe_settings_cancel">Abbrechen</string>
+    <string name="transcribe_settings_delete_title">%1$s löschen?</string>
+    <string name="transcribe_settings_delete_body">Du kannst das Paket jederzeit erneut herunterladen.</string>
+    <string name="transcribe_settings_waiting_wifi">Warte auf WLAN</string>
+    <string name="transcribe_settings_installing">Wird installiert…</string>
+    <string name="transcribe_settings_failed_network">Download fehlgeschlagen. Prüfe deine Verbindung und tippe zum Wiederholen</string>
+    <string name="transcribe_settings_failed_integrity">Der Download war beschädigt und wurde gelöscht. Tippe zum Wiederholen</string>
+    <string name="transcribe_settings_failed_storage">Nicht genug freier Speicher</string>
+    <string name="transcribe_settings_telegram">Telegram-Transkription</string>
+    <string name="transcribe_settings_trial_reset">%1$s, erneuert sich am %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">Noch %d kostenlose Transkription diese Woche</item>
+        <item quantity="other">Noch %d kostenlose Transkriptionen diese Woche</item>
+    </plurals>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">Smart grouping</string>
+    <string name="smart_intro_title">Match stories by meaning</string>
+    <string name="smart_cd_license">Open terms of use</string>
+    <string name="smart_state_verifying">Checking the file…</string>
+    <string name="smart_state_paused">Paused at %1$s of %2$s</string>
+    <string name="smart_error_wifi">Connect to Wi-Fi, or turn off “Download over Wi-Fi only”</string>
+    <string name="smart_error_network">No connection — try again when you’re back online</string>
+    <string name="smart_error_storage">Not enough free space</string>
+    <string name="smart_error_integrity">The download was damaged and removed. Try again</string>
+    <string name="smart_action_delete">Delete</string>
+    <string name="smart_wifi_only_title">Download over Wi-Fi only</string>
+    <string name="smart_wifi_only_subtitle">One-time download of 130–330 MB</string>
+    <string name="smart_delete_confirm_title">Delete %1$s?</string>
+    <string name="smart_delete_confirm_body">Story matching by meaning stops until you download an option again.</string>
+</resources>

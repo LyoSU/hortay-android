@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">Raggruppamento intelligente</string>
+    <string name="smart_intro_title">Abbina le notizie per significato</string>
+    <string name="smart_cd_license">Apri le condizioni d’uso</string>
+    <string name="smart_state_verifying">Controllo del file…</string>
+    <string name="smart_state_paused">In pausa a %1$s di %2$s</string>
+    <string name="smart_error_wifi">Connettiti al Wi-Fi o disattiva “Scarica solo con Wi-Fi”</string>
+    <string name="smart_error_network">Nessuna connessione — riprova quando torni online</string>
+    <string name="smart_error_storage">Spazio libero insufficiente</string>
+    <string name="smart_error_integrity">Il download era danneggiato ed è stato rimosso. Riprova</string>
+    <string name="smart_action_delete">Elimina</string>
+    <string name="smart_wifi_only_title">Scarica solo con Wi-Fi</string>
+    <string name="smart_wifi_only_subtitle">Download una tantum di 130–330 MB</string>
+    <string name="smart_delete_confirm_title">Eliminare %1$s?</string>
+    <string name="smart_delete_confirm_body">L’abbinamento per significato si ferma finché non scarichi di nuovo un’opzione.</string>
+</resources>

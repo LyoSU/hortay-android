@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Aynı habere dair gönderileri, farklı sözlerle de olsa birleştirir</string>
+    <string name="ondevice_badge">Yalnızca cihazda</string>
+    <string name="smart_choice_accurate">Daha doğru</string>
+    <string name="smart_choice_fast">Daha hızlı</string>
+    <string name="smart_model_terms">%1$s · koşullar</string>
+    <string name="dl_cd_download">%1$s indir</string>
+    <string name="dl_cd_cancel">%1$s indirmesini durdur</string>
+    <string name="dl_cd_delete">%1$s sil</string>
+    <string name="dl_cd_resume">%1$s devam ettir</string>
+    <string name="dl_cd_retry">%1$s yeniden dene</string>
+    <string name="dl_cd_downloaded">İndirildi</string>
+    <string name="dl_err_network">Bağlantı yok</string>
+    <string name="dl_err_storage">Yer yetersiz</string>
+    <string name="dl_err_integrity">Dosya bozuk</string>
+    <string name="dl_err_wifi">Wi-Fi gerekli</string>
+    <string name="dl_paused">Duraklatıldı</string>
+    <string name="smart_work_waiting">Akış bekleniyor</string>
+    <string name="smart_work_coverage_off">“Bunu da yazdı” kapalı</string>
+    <string name="smart_work_failed">Başlamadı</string>
+    <string name="transcribe_intro_short">Sesli ve görüntülü mesajlar metne</string>
+    <string name="transcribe_badge_cd">Döküm telefonunda yapılır; ses hiçbir yere gönderilmez.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d gönderi başka kanallarda da var</item>
+        <item quantity="other">%d gönderi başka kanallarda da var</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Albüm · %d fotoğraf</item>
+        <item quantity="other">Albüm · %d fotoğraf</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Albüm · %d video</item>
+        <item quantity="other">Albüm · %d video</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Albüm · %d öğe</item>
+        <item quantity="other">Albüm · %d öğe</item>
+    </plurals>
+</resources>

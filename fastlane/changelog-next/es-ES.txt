@@ -1,0 +1,7 @@
+• Nueva pestaña «Lo principal»: noticias que cubrieron varios de tus canales, reunidas en una historia
+• Tres vistas del feed: tarjetas, fotos grandes y lista
+• Los mensajes de voz y videomensajes se pueden pasar a texto, incluso sin conexión
+• Widget para la pantalla de inicio y accesos directos a tus canales favoritos
+• Las publicaciones largas se abren en el propio feed
+• Nombres y avatares de canales con los colores de Telegram
+• Muchas correcciones y un inicio más rápido

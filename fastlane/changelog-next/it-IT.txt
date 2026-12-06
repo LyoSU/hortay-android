@@ -1,0 +1,7 @@
+• Nuova scheda «In primo piano»: notizie riportate da più tuoi canali, riunite in una storia
+• Tre viste del feed: schede, foto grandi ed elenco — cambia con un pizzico
+• Messaggi vocali e video messaggi si possono trascrivere, anche offline
+• Widget per la schermata Home e scorciatoie ai canali preferiti
+• I post lunghi si aprono direttamente nel feed
+• Nomi e avatar dei canali con i colori di Telegram
+• Tante correzioni, scorrimento più fluido e avvio più rapido

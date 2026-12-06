@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
+<resources>
+    <string name="smart_status_explainer">Wszystko dzieje się na telefonie — posty nie są nigdzie wysyłane.</string>
+    <string name="smart_status_coverage_off">„Piszą o tym też” jest wyłączone, więc model teraz nie pracuje.</string>
+    <string name="smart_status_not_started">Jeszcze nic — model zabierze się do pracy, gdy otworzysz feed.</string>
+    <string name="smart_status_working">Przeglądam nowe posty…</string>
+    <string name="smart_status_working_progress">Przeglądam nowe posty: %1$d z %2$d</string>
+    <string name="smart_status_done_at">Gotowe o %1$s</string>
+    <string name="smart_status_failed">Nie udało się uruchomić modelu — na razie grupuję po wspólnych słowach.</string>
+    <string name="smart_status_no_matches">w innych kanałach na razie nic podobnego</string>
+    <plurals name="smart_status_matches">
+        <item quantity="one">%d post jest też w innych kanałach</item>
+        <item quantity="few">%d posty są też w innych kanałach</item>
+        <item quantity="many">%d postów jest też w innych kanałach</item>
+        <item quantity="other">%d posta jest też w innych kanałach</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
+<resources>
+    <string name="smart_status_explainer">يحدث كل هذا على هاتفك، ولا تُرسَل المنشورات إلى أي مكان.</string>
+    <string name="smart_status_coverage_off">«كتبت عنه أيضًا» متوقف، لذا لا يعمل النموذج الآن.</string>
+    <string name="smart_status_not_started">لا شيء بعد؛ يبدأ النموذج العمل بمجرد فتح الخلاصة.</string>
+    <string name="smart_status_working">جارٍ فحص المنشورات الجديدة…</string>
+    <string name="smart_status_working_progress">جارٍ فحص المنشورات الجديدة: %1$d من %2$d</string>
+    <string name="smart_status_done_at">اكتمل عند %1$s</string>
+    <string name="smart_status_failed">تعذّر تشغيل النموذج؛ التجميع حاليًا حسب الكلمات المشتركة.</string>
+    <string name="smart_status_no_matches">لا شيء مشابه في قنوات أخرى بعد</string>
+    <plurals name="smart_status_matches">
+        <item quantity="zero">%d منشور موجود أيضًا في قنوات أخرى</item>
+        <item quantity="one">%d منشور موجود أيضًا في قنوات أخرى</item>
+        <item quantity="two">%d منشوران موجودان أيضًا في قنوات أخرى</item>
+        <item quantity="few">%d منشورات موجودة أيضًا في قنوات أخرى</item>
+        <item quantity="many">%d منشورًا موجودًا أيضًا في قنوات أخرى</item>
+        <item quantity="other">%d منشور موجود أيضًا في قنوات أخرى</item>
+    </plurals>
+</resources>

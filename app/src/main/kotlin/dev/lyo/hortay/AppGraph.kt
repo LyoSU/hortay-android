@@ -5,6 +5,7 @@ import android.content.Context
 import dev.lyo.hortay.data.AuthStage
 import dev.lyo.hortay.data.AutoDownloadStore
 import dev.lyo.hortay.data.BookmarkStore
+import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.data.LinkDialogState
 import dev.lyo.hortay.data.report.ReportDialogState
 import dev.lyo.hortay.data.report.ReportExplainerStore
@@ -172,9 +173,9 @@ class AppGraph(context: Context) {
     internal val archiveInAllFeedState: StateFlow<Boolean> =
         settingsStore.archiveInAllFeed.stateIn(appScope, SharingStarted.Eagerly, initialValue = false)
 
-    /** [SettingsStore.groupFeed], pre-warmed like [archiveInAllFeedState]. */
-    internal val groupFeedState: StateFlow<Boolean> =
-        settingsStore.groupFeed.stateIn(appScope, SharingStarted.Eagerly, initialValue = true)
+    /** [SettingsStore.feedGrouping], pre-warmed like [archiveInAllFeedState]. */
+    internal val feedGroupingState: StateFlow<dev.lyo.hortay.data.FeedGrouping> =
+        settingsStore.feedGrouping.stateIn(appScope, SharingStarted.Eagerly, initialValue = dev.lyo.hortay.data.FeedGrouping())
 
     /**
      * [SettingsStore.dynamicColor], pre-warmed for the same reason as [archiveInAllFeedState]:
@@ -221,6 +222,22 @@ class AppGraph(context: Context) {
         PeerNamePaletteRegistry().also { registry ->
             registry.bind(tdClient.updates, appScope)
             session.onEnd("peerNamePalette") { registry.clear() }
+        }
+
+    /**
+     * Earlier days' word use for the story clusterers' burst test (every `StoryClusterer`
+     * reads [dev.lyo.hortay.data.stories.StoryTermHistory.shared]). Wiped on logout.
+     *
+     * `<dataDir>/no_backup` spelled out instead of `Context.noBackupFilesDir`, which stats (and
+     * creates) the directory on every call — a StrictMode disk read on the main thread, where
+     * the graph is built. The history creates its directory when it first writes.
+     */
+    internal val storyTermHistory: dev.lyo.hortay.data.stories.StoryTermHistory =
+        dev.lyo.hortay.data.stories.StoryTermHistory(
+            File(context.applicationInfo.dataDir, "no_backup/stories/terms.json"),
+        ).also { history ->
+            dev.lyo.hortay.data.stories.StoryTermHistory.shared = history
+            session.onEnd("storyTerms") { history.wipe() }
         }
 
     // Bridge ProcessLifecycleOwner + ConnectivityManager into TDLib so the daemon knows
@@ -448,6 +465,13 @@ class AppGraph(context: Context) {
         archiveSweep = archiveSweep,
     )
 
+    /**
+     * Pushes the feed's unread posts to the home-screen widget (ui/widget). Declared before the
+     * session-start block below, which starts it on every Ready edge; wiped on logout.
+     */
+    val widgetSync: dev.lyo.hortay.ui.widget.WidgetSync =
+        dev.lyo.hortay.ui.widget.WidgetSync(context).also { sync -> session.onEnd("widget") { sync.clear() } }
+
     init {
         // One-shot session-start sync. Fires the first time TDLib reaches
         // `Ready` (cold start with existing creds OR fresh login completes),
@@ -464,6 +488,19 @@ class AppGraph(context: Context) {
                     // the followed channels' local restore runs alongside the drain.
                     followedChannels.start(session.scope)
                     followedChannelsRefresher.start(session.scope)
+                    val widgetFeed = combine(postsRepository.subscribedPosts, postsRepository.mutedSavedKeys) { posts, savedOnly ->
+                        if (savedOnly.isEmpty()) posts else posts.filterNot { it.bookmarkKey() in savedOnly }
+                    }
+                    widgetSync.start(
+                        scope = session.scope,
+                        posts = widgetFeed,
+                        unread = dev.lyo.hortay.ui.widget.WidgetSync.feedUnread(
+                            widgetFeed,
+                            postsRepository.chatUnreadCounts,
+                            postsRepository.chatReadCursors,
+                            followedChannelsStore.ids,
+                        ),
+                    )
                     postsRepository.triggerInitialSync()
                     // Backfill runs AFTER the chat-list drain returns so
                     // [PostsRepository._mainChatIds] / the chat registry have a
@@ -709,6 +746,54 @@ class AppGraph(context: Context) {
             session.onEnd("audioPlayback") { withContext(Dispatchers.Main) { audio.endSession() } }
         }
 
+    // Read aloud (data/speech): one TextToSpeech engine for the app, bound lazily on the first
+    // Listen. Pauses the audio session before speaking; stopped on logout.
+    val postSpeaker: dev.lyo.hortay.data.speech.PostSpeaker =
+        dev.lyo.hortay.data.speech.PostSpeaker(
+            context = context,
+            pauseOtherAudio = { audioPlaybackSession.pauseFromController() },
+        ).also { speaker ->
+            session.onEnd("postSpeaker") {
+                withContext(Dispatchers.Main) { speaker.stop() }
+                dev.lyo.hortay.data.speech.PostLanguage.clear()
+            }
+        }
+
+    // Launcher shortcuts for recently opened channels (ui/shortcuts); removed on logout.
+    val channelShortcuts: dev.lyo.hortay.ui.shortcuts.ChannelShortcuts =
+        dev.lyo.hortay.ui.shortcuts.ChannelShortcuts(
+            context,
+            channelDirectory,
+            mediaCache,
+            session,
+            // Guest mode publishes its own followed channels (avatar from Coil's disk cache only).
+            isGuest = { guestActiveState.value },
+            guestChannel = { chatId -> webFeedSource.shortcutChannel(chatId) },
+            cachedImageFile = { url -> coilCachedFile(url) },
+        )
+            .also { shortcuts -> session.onEnd("shortcuts") { shortcuts.clear() } }
+
+    /**
+     * Transcription, smart grouping's embeddings and the "Головне" digest — see
+     * [SmartFeaturesGraph]. Built here so its logout hooks keep their place in the order.
+     */
+    internal val smartFeatures: SmartFeaturesGraph = SmartFeaturesGraph(
+        context = context,
+        appScope = appScope,
+        session = session,
+        tdClient = tdClient,
+        mediaCache = mediaCache,
+        settingsStore = settingsStore,
+        foreground = lifecycleBridge.foreground,
+        postsRepository = postsRepository,
+        webHttpClient = { webHttpClient },
+        webMediaHttpClient = { webMediaHttpClient },
+    )
+    val voiceTranscription: dev.lyo.hortay.data.transcribe.VoiceTranscription get() = smartFeatures.voiceTranscription
+    val embeddingModelStore: dev.lyo.hortay.data.embed.EmbeddingModelStore get() = smartFeatures.embeddingModelStore
+    val embedderHolder: dev.lyo.hortay.data.embed.EmbedderHolder get() = smartFeatures.embedderHolder
+    val storiesRepository: dev.lyo.hortay.data.stories.StoriesRepository get() = smartFeatures.storiesRepository
+
     // Decoded-frame LRU cache for VP9+alpha WebM animations (stickers, custom emoji).
     // Shares appScope so decode coroutines are cancelled with the process; see the class
     // KDoc for the maxBytes budget. Keyed by TDLib local file ids, which restart per TDLib
@@ -952,6 +1037,12 @@ class AppGraph(context: Context) {
         viewReporter = webViewReporter,
     )
 
+    /** Channel topics for the Channels tab, both modes; offline. See [dev.lyo.hortay.data.topics.ChannelTopicsHolder]. */
+    val channelTopics: dev.lyo.hortay.data.topics.ChannelTopicsHolder = dev.lyo.hortay.data.topics.ChannelTopicsHolder(
+        File(context.noBackupFilesDir, "topics"), session, { postsRepository.posts }, { followedChannelsStore.channels },
+        channelDirectory::publicUsername, { webFeedSource.posts }, { webFeedSource.channels },
+    )
+
     /**
      * Guest mode without a signed-in account — the gate of everything guest-only that runs
      * on its own (tier-2 polling, view reports, new-post notifications).
@@ -993,11 +1084,30 @@ class AppGraph(context: Context) {
             dev.lyo.hortay.data.web.WebPostAdapter.stableChatId(username) in ignoredChannels.ignored.first()
         },
         mutedWords = { mutedWords.words.first() },
+        hideAds = { mutedWords.hideAds.first() },
         notifications = webPostNotifier,
     )
 
     /** The guest read-ack: local read cursor + view report. See [WebReadAck]. */
     val webReadAck: WebReadAck = WebReadAck(webRepository, webViewReporter, webNotifyCoordinator::onChannelRead)
+
+    /** [guestActive] as a value, for callers that read it synchronously (launcher shortcuts). */
+    private val guestActiveState: StateFlow<Boolean> =
+        guestActive.stateIn(appScope, SharingStarted.Eagerly, initialValue = false)
+
+    private val coilCachedFile: (String) -> java.io.File? = coilCachedFileReader(context)
+
+    /** "Головне" over the guest feed; see [buildGuestStoriesRepository]. */
+    val guestStoriesRepository: dev.lyo.hortay.data.stories.StoriesRepository by lazy {
+        buildGuestStoriesRepository(
+            webFeedSource, webRepository, webNotifyCoordinator, settingsStore, smartFeatures.storyBreakTracker,
+            coilCachedFile, appScope, embedderHolder, File(context.noBackupFilesDir, "stories/guest.json"),
+        )
+    }
+
+    init {
+        startGuestWidget(widgetSync, webFeedSource, guestActive, appScope)
+    }
 
     /**
      * Tier-2 foreground polling for the web pipeline. Bound here so the

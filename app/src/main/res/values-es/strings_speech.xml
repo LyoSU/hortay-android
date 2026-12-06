@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Listen to post" (text-to-speech) strings. -->
+<resources>
+    <string name="speech_listen">Escuchar</string>
+    <string name="speech_stop_reading">Dejar de leer</string>
+    <string name="speech_reading_aloud">Leyendo en voz alta</string>
+    <string name="speech_preparing">Preparando…</string>
+    <string name="speech_part">Parte %1$d de %2$d</string>
+    <string name="speech_no_voice">No hay voz para %1$s; se lee con la voz predeterminada</string>
+    <string name="speech_engine_missing">No hay ninguna voz de lectura instalada en este teléfono. Activa una en los ajustes de Android</string>
+    <string name="speech_audio_busy">No se puede leer en voz alta mientras otra app usa el sonido</string>
+    <string name="speech_engine_error">La lectura en voz alta se detuvo inesperadamente. Inténtalo de nuevo</string>
+    <string name="speech_dismiss">Cerrar</string>
+</resources>

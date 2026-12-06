@@ -115,7 +115,7 @@ fun TdMediaImage(
                         listener(
                             onError = { _, result ->
                                 val code = (result.throwable as? HttpException)?.response?.code
-                                if (code == 401 || code == 403 || code == 410) {
+                                if (code in STALE_CDN_CODES) {
                                     onStaleMedia(remoteUrl)
                                 }
                             },
@@ -275,7 +275,7 @@ fun TdMediaImage(
 
 /**
  * Guest-mode-only hook: reports a remote media URL that failed to load with an
- * auth/expiry HTTP code (401/403/410) so [dev.lyo.hortay.data.web.WebFeedSource]
+ * expiry HTTP code ([STALE_CDN_CODES]) so [dev.lyo.hortay.data.web.WebFeedSource]
  * can re-fetch the owning channel and pick up fresh CDN tokens. Null in TDLib
  * mode (fileId-backed media never hits this path); provided by
  * [dev.lyo.hortay.ui.web.WebModeScaffold] in guest mode. Static because the value
@@ -283,6 +283,14 @@ fun TdMediaImage(
  * lifetime of a guest session — no need to invalidate readers on a new provider.
  */
 val LocalWebStaleMedia = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/**
+ * HTTP codes that mean a t.me CDN link has expired. The CDN now answers an expired
+ * `cdn*.telesco.pe/file/…` link with 404 (checked December 2026: links a few days old
+ * all 404 while the same post's fresh link answers 200), not just 401/403/410 — without
+ * 404 here an expired poster stayed an empty box and never asked for a fresh link.
+ */
+private val STALE_CDN_CODES = setOf(401, 403, 404, 410)
 
 private val MINITHUMB_BLUR_RADIUS = 20.dp
 

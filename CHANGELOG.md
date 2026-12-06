@@ -11,8 +11,33 @@
 - Settings has a “Connection & proxy” row on its main page, so the proxy screen no longer hides under Privacy.
 - When the post archive is on, the Saved tab has a button that opens it.
 - Tapping the Saved, Channels or Profile tab again scrolls it back to the top, as the Feed tab does.
+- The feed has three views — Cards, Big photos and List — picked in Profile → Appearance → Feed view or switched with a two-finger pinch, and each tab and channel screen can keep its own.
+- In List and Big photos, tapping a post opens it with its comments, as in Cards, pressing and holding it opens the same menu as a card, swiping it toward the end marks its whole channel as read, and swiping it the other way saves it.
+- Tapping a reply's quote shows the post it answers in a sheet, with a button that jumps to it.
+- Settings → Feed → Grouping has a separate switch for merging reposts, folding post series and showing “Also covered by”, instead of one switch for all three, and all three now work without an account too.
+- Settings → Reading picks how much of a long post the feed shows before “Show more” — short, medium or the whole post.
+- Settings → Reading has “Quiet cards”, which hides view and forward counts and other people's reactions under posts while keeping your own reaction.
+- A post's long-press menu can read the post aloud with your phone's text-to-speech, with a strip to stop it while it plays.
+- Voice messages and round videos can be turned into text — with Telegram's recognition, or with an on-device speech pack downloaded in Settings → Data and storage → Voice transcription, which also works without an account.
+- A home-screen widget shows how many posts are unread and the newest headlines, also without an account.
+- Long-pressing the app icon offers shortcuts to the channels you open most, also without an account.
+- A fullscreen video keeps playing in a small picture-in-picture window when you leave the app.
+- On Android 14 and newer, the share sheet for a post has “Copy link” and “Open in Telegram” buttons.
+- Smart grouping can use an on-device model, downloaded in Settings → Feed → Grouping, to find posts about the same story even when they are worded differently or written in another language — in “Also covered by” and in Top stories — also without an account.
+- Switching between Cards, Big photos and List, or opening a post in List or Big photos, smoothly morphs the post instead of swapping it.
+- A “Top stories” tab, first among the feed tabs, groups posts that three or more of your channels wrote on their own into stories, each with its channels, a quote, a photo and what changed since the first report — also without an account.
+- A story's screen shows how it developed: who reported first, which posts brought something new, and how many only repeated or reprinted it.
+- After a break of four hours or more, the All feed opens with the top three stories from while you were away.
+- Settings → Feed → Grouping → Top stories sets how many independent channels make a story, the order — by importance (how many channels, how much faster than usual they are read, how fresh) or by time — and whether reprints and identical photos count as evidence.
+- In guest mode, tapping a channel's name opens its info card — description, subscriber and media counts, a grid of its saved photos and videos, notifications, link, share, hide, unsubscribe and report.
+- The Channels tab sorts channels by topic — news, tech, sport, food and more — with a chip per topic to filter the list, and a channel's topic can be changed from its long-press menu or info card, also without an account.
+- Settings → Feed has “Hide ads”, on by default, which keeps posts their channel marked as advertising out of the feed and Top stories in every language, also without an account.
 
 ### Changed
+- The Profile tab is a short list of sections — Appearance, Reading, Feed, Language, Data and storage, Privacy and more — each opening its own page as in Telegram, with the current choice shown under its name.
+- Profile opens with a card of your photo, name and channel count, and its sections sit in three labelled groups with coloured icons.
+- Merging reposts, folding series, smart grouping and Top stories share one Grouping page under Settings → Feed.
+- Top stories leads with the biggest story in a large card with its photo and sources, lists the rest below with a thumbnail each, and says at the top how long you were away and how many stories it found.
 - Leaving a channel asks for confirmation first, and warns when the channel is private and can only be rejoined with a new invite.
 - Removing a post from the archive can be undone for a few seconds before it is deleted.
 - Removing a proxy and clearing the media cache ask for confirmation first.
@@ -39,8 +64,15 @@
 - “Show more” expands a long post right in the feed and in channels with a smooth animation, and “Show less” folds it back — tapping the post still opens it with its comments.
 - Replies, quotes and link previews take the colour of the channel or person they belong to, with Telegram's striped line for two- and three-colour names, and share one frame.
 - Buttons under a post are small rounded tiles with the keyboard's bottom corners matching the card, as in Telegram.
+- The “New posts” marker is a small pill instead of a line, so it no longer doubles up with the line between posts.
+- Saving or unsaving a post with a swipe no longer shows a message — the row's bookmark mark shows it.
+- The share arrow under a post shows only when the post has been forwarded, with the count — Share stays in the long-press menu — and the Profile header drops its subtitle.
+- Replies show the date of the post they answer instead of its author, replies to another channel keep that channel's colour, and a run of replies no longer folds into a thread with a connecting line.
+- “Also covered by” links Ukrainian and Russian posts about the same story even when they spell names and words differently.
 
 ### Fixed
+- In guest mode, GIFs play on their own in a silent loop with a “GIF” label, as when signed in, and photos and videos whose links expired load again instead of staying blank.
+- The press highlight no longer stays on a post or comment while its long-press menu is open, or on the post after the menu closes.
 - Saved keeps every post you bookmarked after the app restarts, including posts from channels you hid or left.
 - Reopening the app no longer flashes the sign-in welcome screen before your feed.
 - An empty feed says why it is empty — every channel hidden, the word filter, an empty tab, archived channels, or posts that failed to load — and offers the matching next step, and pull to refresh works on an empty or still-loading feed.
@@ -71,6 +103,7 @@
 - Closing the post search with the system Back gesture no longer stops it from opening again.
 - In landscape, the feed and channel headers, posts and buttons no longer slide under the navigation bar or the camera cutout.
 - In Arabic and Persian, the accent bar of quotes and link previews sits on the edge where the text starts.
+- In guest mode, tapping a reply quote — in the feed, a channel or an opened post — lands on the post it answers with a brief highlight, loading it if needed, instead of opening the channel at its newest posts, leaving for t.me or doing nothing.
 - Long poll answers are no longer cut off at large text sizes, and “Show more”, the translation line and “Forwarded from” are easier to tap.
 - The selected tab's label, green bot buttons, paid-reaction counts and the Premium star in the light theme are easier to read.
 - View counts just under a million show “1M” instead of “1000K”.
@@ -81,6 +114,7 @@
 - After signing out, the next account sees the explanation of how reports work on its first report.
 
 ### Performance
+- Smart grouping is several times faster and lighter on memory, works only on the last day's posts, newest first, pauses while the phone is hot or in battery saver, and keeps its work and Top stories across restarts and updates.
 - The app opens faster: Telegram's engine loads in the background instead of holding up the first screen, and rarely used parts start only when first needed.
 - Scrolling the feed and channels is smoother: view and reaction updates no longer rebuild whole posts, reaction chips and text with links take less work to draw, and feed filtering runs off the main thread.
 - Animated stickers and custom emoji redraw only as often as their own frames change, which saves battery on high-refresh-rate screens.
@@ -90,6 +124,7 @@
 
 ### Build
 - The startup profile generator also profiles scrolling the feed and opening a channel, a post and the media viewer, with new cold-start and feed-scroll benchmarks to compare against.
+- llama.cpp and tinyasr, the engines behind on-device smart grouping and speech recognition, are pinned git submodules built from source in CI and for F-Droid, and release and beta builds fail if either native library is missing.
 
 ## [0.15.3] — 2026-11-30
 

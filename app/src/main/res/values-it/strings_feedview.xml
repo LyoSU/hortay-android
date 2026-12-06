@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Vista del feed</string>
+    <string name="feed_view_cards">Schede</string>
+    <string name="feed_view_big_photos">Foto grandi</string>
+    <string name="feed_view_list">Elenco</string>
+    <string name="feed_view_cards_desc">Post completi, come su Telegram</string>
+    <string name="feed_view_big_photos_desc">Una foto grande e un titolo, per i canali con molti media</string>
+    <string name="feed_view_list_desc">Un titolo e una riga di testo, per scorrere tanto in fretta</string>
+    <string name="feed_view_per_tab_title">Separata per ogni scheda</string>
+    <string name="feed_view_per_tab_subtitle">Un pizzico su una scheda cambia la vista solo lì</string>
+    <string name="feed_view_pinch_title">Cambia con un pizzico</string>
+    <string name="feed_view_pinch_subtitle">Avvicina o allontana due dita sul feed</string>
+    <string name="feed_view_switched_to">Vista: %1$s</string>
+</resources>

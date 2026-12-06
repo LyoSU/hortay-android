@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_channel_tile_notify">Notifica</string>
+    <string name="guest_channel_tile_mute">Silenzia</string>
+    <string name="guest_channel_photos">Foto: %1$s</string>
+    <string name="guest_channel_videos">Video: %1$s</string>
+    <string name="guest_channel_files">File: %1$s</string>
+    <string name="guest_channel_links">Link: %1$s</string>
+    <string name="guest_channel_subscribe">Iscriviti</string>
+</resources>

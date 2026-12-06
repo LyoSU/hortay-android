@@ -18,10 +18,10 @@
     <string name="update_permission_action">Autoriser dans les paramètres</string>
     <string name="update_error_network">Impossible de joindre GitHub. Vérifiez la connexion et réessayez.</string>
     <string name="update_error_integrity">Le fichier téléchargé est endommagé. Réessayez.</string>
-    <string name="update_error_signature">Ce fichier n’est pas signé par le développeur de Hortay, il n’a donc pas été installé.</string>
+    <string name="update_error_signature">Impossible de vérifier que cette mise à jour est officielle, elle n’a donc pas été installée.</string>
     <string name="update_error_storage">Pas assez d’espace libre pour la mise à jour.</string>
-    <string name="update_error_install">Android n’a pas pu installer la mise à jour.</string>
-    <string name="update_safe_note">Téléchargée depuis GitHub et vérifiée avec la signature du développeur avant l’installation.</string>
+    <string name="update_error_install">Android n’a pas pu installer la mise à jour. Réessayez.</string>
+    <string name="update_safe_note">Téléchargée depuis GitHub et vérifiée comme officielle avant l’installation.</string>
     <string name="update_banner_title">Mettre à jour Hortay</string>
     <string name="update_banner_subtitle">Version %1$s · %2$s</string>
     <string name="update_banner_downloading">Téléchargement · %1$d %%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">La version %1$s est disponible</string>
     <string name="about_check_failed">Échec de la vérification — touchez pour réessayer</string>
     <string name="about_auto_check_title">Vérifier automatiquement</string>
-    <string name="about_auto_check_subtitle">Interroge GitHub toutes les quelques heures tant que l’app est ouverte</string>
+    <string name="about_auto_check_subtitle">Vérifie sur GitHub s’il y a de nouvelles versions toutes les quelques heures tant que l’app est ouverte</string>
     <string name="about_whats_new_title">Nouveautés</string>
     <string name="about_whats_new_subtitle">Changements de la version %1$s</string>
     <string name="about_updates_via_play">Les mises à jour arrivent par Google Play</string>

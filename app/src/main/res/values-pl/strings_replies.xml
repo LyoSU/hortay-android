@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">Odpowiedź na post z %1$s: %2$s</string>
+    <string name="reply_quote_cd">Odpowiedź na post: %1$s</string>
+    <string name="reply_quote_cd_foreign">Odpowiedź do %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Wcześniejszy post</string>
+    <string name="reply_quote_open_label">Zobacz post</string>
+    <string name="reply_peek_close">Zamknij</string>
+    <string name="reply_peek_go_to_post">Przejdź do posta</string>
+    <string name="reply_peek_failed">Nie udało się wczytać posta</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d kontynuacja na kanale</item>
+        <item quantity="few">%d kontynuacje na kanale</item>
+        <item quantity="many">%d kontynuacji na kanale</item>
+        <item quantity="other">%d kontynuacji na kanale</item>
+    </plurals>
+</resources>

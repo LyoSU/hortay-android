@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Yazıya dök</string>
+    <string name="transcribe_hide">Metni gizle</string>
+    <string name="transcribe_working">Yazıya dökülüyor…</string>
+    <string name="transcribe_source_on_device">Bu telefonda</string>
+    <string name="transcribe_failed">Bu mesaj metne dönüştürülemedi. Tekrar dene</string>
+    <string name="transcribe_failed_audio">Bu mesajın sesi yüklenemedi. Bağlantını kontrol edip tekrar dene</string>
+    <string name="transcribe_retry">Tekrar dene</string>
+    <string name="transcribe_rate_limited">Telegram beklemeni istedi. Daha sonra tekrar dene</string>
+    <string name="transcribe_premium_required">Telegram’ın yazıya dökme özelliği Telegram Premium gerektirir</string>
+    <string name="transcribe_too_long">Bu mesaj yazıya dökmek için çok uzun</string>
+    <string name="transcribe_no_pack">Sesli mesajları çevrimdışı metne dönüştürmek için bir dil paketi indir</string>
+    <string name="transcribe_no_speech">Konuşma duyulmadı</string>
+    <string name="transcribe_open_settings">Dil paketleri</string>
+    <string name="transcribe_settings_title">Sesli mesaj metni</string>
+    <string name="transcribe_settings_row_subtitle">Sesli ve görüntülü mesajları metne dönüştür</string>
+    <string name="transcribe_settings_unsupported">Çevrimdışı sesten metne dönüştürme bu telefonda desteklenmiyor</string>
+    <string name="transcribe_settings_packs">Dil paketleri</string>
+    <string name="transcribe_settings_wifi_only">Yalnızca Wi-Fi ile indir</string>
+    <string name="transcribe_settings_delete">Sil</string>
+    <string name="transcribe_settings_cancel">İptal</string>
+    <string name="transcribe_settings_delete_title">%1$s silinsin mi?</string>
+    <string name="transcribe_settings_delete_body">Paketi istediğin zaman yeniden indirebilirsin.</string>
+    <string name="transcribe_settings_waiting_wifi">Wi-Fi bekleniyor</string>
+    <string name="transcribe_settings_installing">Yükleniyor…</string>
+    <string name="transcribe_settings_failed_network">İndirilemedi. Bağlantını kontrol edip tekrar denemek için dokun</string>
+    <string name="transcribe_settings_failed_integrity">İndirilen dosya bozuktu ve silindi. Tekrar denemek için dokun</string>
+    <string name="transcribe_settings_failed_storage">Yeterli boş alan yok</string>
+    <string name="transcribe_settings_telegram">Telegram ile metne dönüştürme</string>
+    <string name="transcribe_settings_trial_reset">%1$s, %2$s tarihinde yenilenir</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">Bu hafta %d ücretsiz metne dönüştürme hakkın kaldı</item>
+        <item quantity="other">Bu hafta %d ücretsiz metne dönüştürme hakkın kaldı</item>
+    </plurals>
+</resources>

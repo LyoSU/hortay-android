@@ -18,10 +18,10 @@
     <string name="update_permission_action">Izinkan di Setelan</string>
     <string name="update_error_network">Tidak bisa terhubung ke GitHub. Periksa koneksi lalu coba lagi.</string>
     <string name="update_error_integrity">File yang diunduh rusak. Coba lagi.</string>
-    <string name="update_error_signature">File ini tidak ditandatangani oleh pengembang Hortay, jadi tidak dipasang.</string>
+    <string name="update_error_signature">Tidak dapat memastikan pembaruan ini resmi, jadi tidak dipasang.</string>
     <string name="update_error_storage">Ruang kosong tidak cukup untuk pembaruan.</string>
-    <string name="update_error_install">Android gagal memasang pembaruan.</string>
-    <string name="update_safe_note">Diunduh dari GitHub dan dicocokkan dengan tanda tangan pengembang sebelum dipasang.</string>
+    <string name="update_error_install">Android gagal memasang pembaruan. Coba lagi.</string>
+    <string name="update_safe_note">Diunduh dari GitHub dan dipastikan resmi sebelum dipasang.</string>
     <string name="update_banner_title">Perbarui Hortay</string>
     <string name="update_banner_subtitle">Versi %1$s · %2$s</string>
     <string name="update_banner_downloading">Mengunduh · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">Versi %1$s tersedia</string>
     <string name="about_check_failed">Gagal memeriksa — ketuk untuk mencoba lagi</string>
     <string name="about_auto_check_title">Periksa otomatis</string>
-    <string name="about_auto_check_subtitle">Bertanya ke GitHub setiap beberapa jam selama aplikasi terbuka</string>
+    <string name="about_auto_check_subtitle">Memeriksa versi baru di GitHub setiap beberapa jam selama aplikasi terbuka</string>
     <string name="about_whats_new_title">Yang baru</string>
     <string name="about_whats_new_subtitle">Perubahan di versi %1$s</string>
     <string name="about_updates_via_play">Pembaruan datang dari Google Play</string>

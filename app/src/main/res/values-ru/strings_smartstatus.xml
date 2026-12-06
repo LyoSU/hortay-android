@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
+<resources>
+    <string name="smart_status_explainer">Всё это происходит на телефоне — посты никуда не отправляются.</string>
+    <string name="smart_status_coverage_off">«Об этом пишут» выключено, поэтому модель сейчас не работает.</string>
+    <string name="smart_status_not_started">Пока ничего — модель возьмётся за работу, как только вы откроете ленту.</string>
+    <string name="smart_status_working">Обрабатываю новые посты…</string>
+    <string name="smart_status_working_progress">Обрабатываю новые посты: %1$d из %2$d</string>
+    <string name="smart_status_done_at">Готово в %1$s</string>
+    <string name="smart_status_failed">Модель не запустилась — пока группирую по совпадению слов.</string>
+    <string name="smart_status_no_matches">в других каналах пока ничего похожего</string>
+    <plurals name="smart_status_matches">
+        <item quantity="one">%d пост есть и в других каналах</item>
+        <item quantity="few">%d поста есть и в других каналах</item>
+        <item quantity="many">%d постов есть и в других каналах</item>
+        <item quantity="other">%d поста есть и в других каналах</item>
+    </plurals>
+</resources>

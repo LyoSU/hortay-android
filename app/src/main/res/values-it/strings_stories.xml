@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">In primo piano</string>
+    <string name="stories_header_away">Mentre eri via · %1$s</string>
+    <string name="stories_header_counts">%1$s %2$s</string>
+    <string name="stories_strip_away">Mentre eri via (%1$s): %2$s</string>
+    <string name="stories_strip_recent">Nelle ultime %1$s: %2$s</string>
+    <string name="stories_lead_label">Notizia principale</string>
+    <string name="stories_view_sources">Vedi %1$s</string>
+    <string name="stories_since">dalle %1$s</string>
+    <string name="stories_quote">«%1$s» — %2$s</string>
+    <string name="stories_open_story">Apri la notizia</string>
+    <string name="stories_state_unread">Non letta</string>
+    <string name="stories_state_read">Letta</string>
+    <string name="stories_photo_description">Foto della notizia</string>
+    <string name="stories_away_card_title">Mentre eri via</string>
+    <string name="stories_away_card_all">Tutto in primo piano</string>
+    <string name="stories_screen_title">Notizia</string>
+    <string name="stories_story_gone">Questa notizia non è più nell’app.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Apri il post</string>
+    <string name="stories_open_in_feed">Apri nel feed</string>
+    <string name="stories_mark_read">Segna come letto (%1$d)</string>
+    <string name="stories_all_read">Tutto letto</string>
+    <string name="stories_settings_title">In primo piano</string>
+    <string name="stories_settings_row_subtitle">Notizie di cui hanno scritto più dei tuoi canali</string>
+    <string name="stories_settings_tab_title">Scheda «In primo piano»</string>
+    <string name="stories_settings_tab_subtitle">Prima tra le schede del feed</string>
+    <string name="stories_settings_away_title">Scheda «Mentre eri via»</string>
+    <string name="stories_settings_away_subtitle">Dopo una pausa di almeno 4 ore, le notizie principali compaiono in cima a «Tutti»</string>
+    <string name="stories_settings_min_sources_title">Una notizia richiede almeno</string>
+    <string name="stories_settings_min_sources_hint">Canali che ne hanno scritto in modo indipendente.</string>
+    <string name="stories_settings_order_title">Ordine</string>
+    <string name="stories_settings_order_importance">Per importanza</string>
+    <string name="stories_settings_order_time">Per ora</string>
+    <string name="stories_settings_evidence_title">Come vengono raggruppate le notizie</string>
+    <string name="stories_settings_reprints_title">Conta i repost come una sola fonte</string>
+    <string name="stories_settings_reprints_subtitle">Inoltri e canali che si copiano a vicenda contano come uno</string>
+    <string name="stories_settings_pictures_title">Raggruppa i post con la stessa foto</string>
+    <string name="stories_settings_pictures_subtitle">I post con la stessa foto finiscono in una notizia anche quando le parole sono diverse</string>
+    <string name="stories_settings_footnote">Funziona offline sul telefono dai post già nell’app. Non viene inviato nulla.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d ora</item>
+        <item quantity="other">%d ore</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d canale</item>
+        <item quantity="other">%d canali</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d notizia</item>
+        <item quantity="other">%d notizie</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">da %d post</item>
+        <item quantity="other">da %d post</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d fonte</item>
+        <item quantity="other">%d fonti</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">Altro %d canale ha scritto lo stesso</item>
+        <item quantity="other">Altri %d canali hanno scritto lo stesso</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d di questi è un repost</item>
+        <item quantity="other">%d di questi sono repost</item>
+    </plurals>
+</resources>

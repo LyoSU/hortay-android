@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Listen to post" (text-to-speech) strings. -->
+<resources>
+    <string name="speech_listen">Dinle</string>
+    <string name="speech_stop_reading">Okumayı durdur</string>
+    <string name="speech_reading_aloud">Sesli okunuyor</string>
+    <string name="speech_preparing">Hazırlanıyor…</string>
+    <string name="speech_part">Bölüm %1$d / %2$d</string>
+    <string name="speech_no_voice">%1$s için ses yok; varsayılan sesle okunuyor</string>
+    <string name="speech_engine_missing">Bu telefonda sesli okuma sesi yüklü değil. Android ayarlarından bir ses aç</string>
+    <string name="speech_audio_busy">Başka bir uygulama sesi kullanırken sesli okuma yapılamıyor</string>
+    <string name="speech_engine_error">Sesli okuma beklenmedik şekilde durdu. Tekrar dene</string>
+    <string name="speech_dismiss">Kapat</string>
+</resources>

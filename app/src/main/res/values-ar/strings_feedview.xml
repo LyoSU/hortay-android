@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">عرض الخلاصة</string>
+    <string name="feed_view_cards">بطاقات</string>
+    <string name="feed_view_big_photos">صور كبيرة</string>
+    <string name="feed_view_list">قائمة</string>
+    <string name="feed_view_cards_desc">المنشورات كاملة، كما في تيليجرام</string>
+    <string name="feed_view_big_photos_desc">صورة كبيرة وعنوان، للقنوات الغنية بالوسائط</string>
+    <string name="feed_view_list_desc">عنوان وسطر من النص، لتصفح الكثير بسرعة</string>
+    <string name="feed_view_per_tab_title">منفصل لكل تبويب</string>
+    <string name="feed_view_per_tab_subtitle">القرص في تبويب يغيّر العرض فيه وحده</string>
+    <string name="feed_view_pinch_title">التبديل بالقرص</string>
+    <string name="feed_view_pinch_subtitle">قرّب إصبعين أو باعد بينهما على الخلاصة</string>
+    <string name="feed_view_switched_to">العرض: %1$s</string>
+</resources>

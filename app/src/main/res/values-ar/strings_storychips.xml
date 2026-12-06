@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stories_chip_numbers">رقم جديد: %2$s %3$s (سابقًا %1$s)</string>
+    <string name="stories_chip_update">تفاصيل جديدة · %1$s</string>
+    <string name="stories_chip_trending">يُقرأ أكثر بكثير من المعتاد</string>
+    <string name="stories_chip_who_wrote">من كتب عنه ومتى</string>
+    <string name="stories_chip_tag_first">نشر أولًا</string>
+    <string name="stories_chip_tag_new">تفاصيل جديدة</string>
+    <string name="stories_chip_updated_short">حُدّث %1$s</string>
+    <string name="stories_chip_trending_short">رائج</string>
+    <string name="stories_empty_gathering">جارٍ جمع الأخبار…</string>
+    <string name="stories_empty_quiet_title">الهدوء يسود الآن</string>
+    <string name="stories_empty_no_posts">لا منشورات جديدة خلال هذه المدة</string>
+    <plurals name="stories_empty_quiet_hint">
+        <item quantity="zero">يظهر الخبر حين تكتب %d قناة عن الشيء نفسه</item>
+        <item quantity="one">يظهر الخبر حين تكتب قناة واحدة عن الشيء نفسه</item>
+        <item quantity="two">يظهر الخبر حين تكتب قناتان عن الشيء نفسه</item>
+        <item quantity="few">يظهر الخبر حين تكتب %d قنوات عن الشيء نفسه</item>
+        <item quantity="many">يظهر الخبر حين تكتب %d قناة عن الشيء نفسه</item>
+        <item quantity="other">يظهر الخبر حين تكتب %d قناة عن الشيء نفسه</item>
+    </plurals>
+</resources>

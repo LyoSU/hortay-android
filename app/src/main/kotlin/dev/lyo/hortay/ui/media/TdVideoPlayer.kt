@@ -120,6 +120,13 @@ fun TdVideoPlayer(
      * is false.
      */
     controlsExtras: (@Composable (holdChrome: (Boolean) -> Unit) -> Unit)? = null,
+    /**
+     * Non-null = this player is the video picture-in-picture shows when the user leaves the
+     * app while it plays (see [PipController]); called when the user closes the PiP window,
+     * after the player was paused. Only the fullscreen viewer's active page passes it — at
+     * most one player is attached at a time. Inside PiP the chrome and overlays are hidden.
+     */
+    onPictureInPictureDismissed: (() -> Unit)? = null,
 ) {
     val pool = LocalExoPlayerPool.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -243,10 +250,35 @@ fun TdVideoPlayer(
     val latestRemoteUrl = rememberUpdatedState(if (isRemote) remoteUrl else null)
     val onStaleMedia = LocalWebStaleMedia.current
 
+    // Picture-in-picture: attached only while the caller asks for it (the viewer's active
+    // page). The controller is per activity; `pip` is null when PiP is not requested.
+    val pipController = rememberPipController()
+    val pip = pipController?.takeIf { onPictureInPictureDismissed != null }
+    val inPip = pip?.isInPip == true
+    val latestPipDismissed = rememberUpdatedState(onPictureInPictureDismissed)
+    var pipSession by remember { mutableStateOf<PipSession?>(null) }
+    DisposableEffect(pip, exoPlayer) {
+        val session = pip?.attach(exoPlayer) { latestPipDismissed.value?.invoke() }
+        pipSession = session
+        onDispose {
+            session?.detach()
+            if (pipSession === session) pipSession = null
+        }
+    }
+    LaunchedEffect(pipSession, videoAspect) { pipSession?.setAspectRatio(videoAspect) }
+    // Read by the lifecycle observer below, which is keyed on the player only.
+    val latestPip = rememberUpdatedState(pip)
+
     DisposableEffect(exoPlayer) {
         val lifecycleObserver = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> exoPlayer.pause()
+                // Entering PiP pauses the activity; the attached video keeps playing there.
+                Lifecycle.Event.ON_PAUSE ->
+                    if (latestPip.value?.keepsPlaying(exoPlayer) != true) exoPlayer.pause()
+                // Safety net: a leave hint that armed PiP but never entered it (PiP turned off
+                // for the app in system settings) must not leave sound running in the background.
+                Lifecycle.Event.ON_STOP ->
+                    if (pipController?.isInPipNow() != true) exoPlayer.pause()
                 Lifecycle.Event.ON_RESUME -> if (currentAutoPlay) exoPlayer.play()
                 else -> Unit
             }
@@ -353,7 +385,8 @@ fun TdVideoPlayer(
             },
         )
         when (val s = mediaState) {
-            is MediaState.Downloading -> if (showLoadingOverlay) Box(
+            // The PiP window is a few dozen dp wide and takes no touches but its own buttons.
+            is MediaState.Downloading -> if (showLoadingOverlay && !inPip) Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
@@ -363,7 +396,7 @@ fun TdVideoPlayer(
                     onCancel = { binding.cancelExplicit() },
                 )
             }
-            is MediaState.Failed, MediaState.Paused -> Box(
+            is MediaState.Failed, MediaState.Paused -> if (!inPip) Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
@@ -407,7 +440,7 @@ fun TdVideoPlayer(
         // owns its own ready-state — so the chrome mounts as soon as the
         // composable enters: any pre-roll buffering is handled via the
         // player's STATE_BUFFERING listener inside [VideoPlayerControls].
-        if (showControls && (isRemote || mediaState is MediaState.Ready)) {
+        if (showControls && !inPip && (isRemote || mediaState is MediaState.Ready)) {
             VideoPlayerControls(
                 player = exoPlayer,
                 extraControls = controlsExtras,

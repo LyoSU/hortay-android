@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_channel_tile_notify">Bildir</string>
+    <string name="guest_channel_tile_mute">Sessize al</string>
+    <string name="guest_channel_photos">Fotoğraf: %1$s</string>
+    <string name="guest_channel_videos">Video: %1$s</string>
+    <string name="guest_channel_files">Dosya: %1$s</string>
+    <string name="guest_channel_links">Bağlantı: %1$s</string>
+    <string name="guest_channel_subscribe">Abone ol</string>
+</resources>

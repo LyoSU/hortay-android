@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Transcribe</string>
+    <string name="transcribe_hide">Hide transcript</string>
+    <string name="transcribe_working">Transcribing…</string>
+    <string name="transcribe_source_on_device">On this phone</string>
+    <string name="transcribe_failed">Couldn\'t turn this into text. Try again</string>
+    <string name="transcribe_failed_audio">Couldn\'t load this message\'s audio. Check your connection and try again</string>
+    <string name="transcribe_retry">Retry</string>
+    <string name="transcribe_rate_limited">Telegram asked to wait. Try again later</string>
+    <string name="transcribe_premium_required">Telegram transcription needs Telegram Premium</string>
+    <string name="transcribe_too_long">This message is too long to transcribe</string>
+    <string name="transcribe_no_pack">Download a language pack to turn voice messages into text offline</string>
+    <string name="transcribe_no_speech">No speech heard</string>
+    <string name="transcribe_open_settings">Language packs</string>
+    <string name="transcribe_settings_title">Voice transcription</string>
+    <string name="transcribe_settings_row_subtitle">Turn voice and video messages into text</string>
+    <string name="transcribe_settings_unsupported">Offline voice-to-text isn\'t supported on this phone</string>
+    <string name="transcribe_settings_packs">Language packs</string>
+    <string name="transcribe_settings_wifi_only">Download over Wi-Fi only</string>
+    <string name="transcribe_settings_delete">Delete</string>
+    <string name="transcribe_settings_cancel">Cancel</string>
+    <string name="transcribe_settings_delete_title">Delete %1$s?</string>
+    <string name="transcribe_settings_delete_body">You can download the pack again at any time.</string>
+    <string name="transcribe_settings_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="transcribe_settings_installing">Installing…</string>
+    <string name="transcribe_settings_failed_network">Couldn\'t download. Check your connection and tap to try again</string>
+    <string name="transcribe_settings_failed_integrity">The download was damaged and was deleted. Tap to try again</string>
+    <string name="transcribe_settings_failed_storage">Not enough free space</string>
+    <string name="transcribe_settings_telegram">Telegram transcription</string>
+    <string name="transcribe_settings_trial_reset">%1$s, renews %2$s</string>
+    <string name="transcribe_source_telegram" translatable="false">Telegram</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="one">%d free transcription left this week</item>
+        <item quantity="other">%d free transcriptions left this week</item>
+    </plurals>
+</resources>

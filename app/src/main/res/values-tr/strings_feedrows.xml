@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Gönderi</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">%2$s: %1$d gönderi daha</item>
+        <item quantity="other">%2$s: %1$d gönderi daha</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d kanal bundan bahsediyor</item>
+        <item quantity="other">%d kanal bundan bahsediyor</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Kaydet</string>
+    <string name="feed_row_swipe_unsave">Kaydedilenlerden çıkar</string>
+    <string name="feed_row_action_mark_read">Kanalı okundu olarak işaretle</string>
+    <string name="feed_row_swipe_hint">Gönderiyi kaydırın: sağa tüm kanalı okundu yap, sola kaydet</string>
+    <string name="feed_row_swipe_hint_close">İpucunu kapat</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

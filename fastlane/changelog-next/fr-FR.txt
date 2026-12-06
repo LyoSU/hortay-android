@@ -1,0 +1,7 @@
+• Nouvel onglet « L’essentiel » : les infos couvertes par plusieurs de vos chaînes, réunies en un sujet
+• Trois vues du fil : cartes, grandes photos et liste — changez en pinçant
+• Les messages vocaux et vidéo peuvent être transcrits, même hors ligne
+• Widget d'écran d'accueil et raccourcis vers vos chaînes préférées
+• Les longs messages s'ouvrent directement dans le fil
+• Noms et avatars des chaînes aux couleurs de Telegram
+• Nombreuses corrections et démarrage plus rapide

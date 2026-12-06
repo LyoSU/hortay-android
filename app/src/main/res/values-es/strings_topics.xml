@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
+    <string name="topic_chip_count">%1$s · %2$s</string>
+
+    <string name="topic_news">Noticias</string>
+    <string name="topic_war">Guerra</string>
+    <string name="topic_politics">Política</string>
+    <string name="topic_economy">Dinero</string>
+    <string name="topic_crypto">Cripto</string>
+    <string name="topic_business">Negocios</string>
+    <string name="topic_jobs">Empleo</string>
+    <string name="topic_tech">Tecnología</string>
+    <string name="topic_science">Ciencia</string>
+    <string name="topic_health">Salud</string>
+    <string name="topic_sport">Deporte</string>
+    <string name="topic_games">Juegos</string>
+    <string name="topic_culture">Cultura</string>
+    <string name="topic_humor">Humor</string>
+    <string name="topic_food">Comida</string>
+    <string name="topic_travel">Viajes</string>
+    <string name="topic_lifestyle">Estilo de vida</string>
+    <string name="topic_auto">Coches</string>
+    <string name="topic_deals">Ofertas</string>
+    <string name="topic_local">Local</string>
+    <string name="topic_other">Otros</string>
+    <string name="topic_automatic">Automático: %1$s</string>
+    <string name="topic_row">Tema: %1$s</string>
+    <string name="topic_pick_action">Elegir tema</string>
+</resources>

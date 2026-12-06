@@ -2,11 +2,11 @@
 <resources>
     <string name="chrome_auth_country_code">Ülke kodu</string>
     <string name="chrome_connection_flood_wait_a11y">Telegram yavaşlamamızı istedi. Bekleniyor…</string>
-    <string name="chrome_clear_media_cache_title">Medya önbelleği temizlensin mi?</string>
+    <string name="chrome_clear_media_cache_title">İndirilen medyalar silinsin mi?</string>
     <string name="chrome_proxy_remove_title">Proxy kaldırılsın mı?</string>
     <string name="chrome_proxy_remove_body">%1$s proxy listenizden kaldırılacak.</string>
     <string name="chrome_lock_screen_details_privacy">Ekranınızı görenler ne dinlediğinizi bilmesin diye kapatın.</string>
     <string name="chrome_settings_connection_title">Bağlantı ve proxy</string>
-    <string name="chrome_proxy_web_hold_title">Bir proxy seçene kadar diğer bağlantılar duraklatıldı</string>
-    <string name="chrome_proxy_web_hold_body">Bu proxy yalnızca Telegram\'ı taşıyor; bu yüzden kanal önizlemeleri, görseller ve güncelleme denetimleri onu atlamak yerine bekliyor. Bir SOCKS5 veya HTTP proxy seç, doğrudan bağlanmaları için buna dokun ya da proxy\'yi kapat.</string>
+    <string name="chrome_proxy_web_hold_title">Önizlemeler ve güncellemeler duraklatıldı</string>
+    <string name="chrome_proxy_web_hold_body">Bu proxy yalnızca Telegram için çalışır; bu yüzden önizlemeler, görseller ve güncelleme denetimleri onu atlamak yerine bekler. Bir SOCKS5 veya HTTP proxy seç, doğrudan bağlantıya izin vermek için buna dokun ya da proxy\'yi kapat.</string>
 </resources>

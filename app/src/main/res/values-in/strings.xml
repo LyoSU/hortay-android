@@ -58,12 +58,12 @@
     <string name="web_retry_for">Coba lagi untuk %1$s</string>
     <string name="web_settings_subtitle">Tanpa masuk Telegram</string>
     <string name="web_settings_signin">Masuk ke Telegram</string>
-    <string name="web_settings_signin_helper">Beri reaksi, ikut voting, berkomentar, buka kanal privat, dan sinkron dengan Telegram. Langganan tetap tersimpan</string>
-    <string name="web_settings_clear_cache">Hapus cache</string>
+    <string name="web_settings_signin_helper">Beri reaksi, ikut voting, berkomentar, buka kanal privat, dan simpan status dibaca di Telegram. Kanal-kanalmu tetap ada</string>
+    <string name="web_settings_clear_cache">Hapus data sementara</string>
     <string name="web_settings_clearing">Menghapus…</string>
-    <string name="web_settings_clear_cache_helper">Menghapus kiriman dan aset yang di-cache. Langganan dan kiriman tersimpan tetap ada</string>
-    <string name="web_settings_clear_cache_confirm_title">Hapus kiriman yang di-cache?</string>
-    <string name="web_settings_clear_cache_confirm_body">Menghapus kiriman kanal dan gambar yang di-cache secara lokal. Langganan dan kiriman tersimpan tetap ada. Konten akan dimuat ulang dari t.me</string>
+    <string name="web_settings_clear_cache_helper">Menghapus kiriman dan gambar yang diunduh untuk mengosongkan ruang. Kanal dan kiriman tersimpan tetap ada</string>
+    <string name="web_settings_clear_cache_confirm_title">Hapus data sementara?</string>
+    <string name="web_settings_clear_cache_confirm_body">Menghapus kiriman dan gambar yang diunduh dari ponsel ini. Kanal dan kiriman tersimpan tetap ada, dan kiriman akan dimuat ulang dari Telegram saat kamu membukanya.</string>
     <string name="web_settings_clear_cache_confirm_action">Hapus</string>
     <string name="web_settings_clear_cache_cancel">Batal</string>
     <string name="web_comments_not_shown">Telegram tidak menampilkan komentar postingan ini tanpa akun. Buka postingan di Telegram, atau masuk untuk membacanya di sini</string>
@@ -74,7 +74,7 @@
     <string name="web_comments_unavailable_title">Komentar tidak tersedia</string>
     <string name="web_settings_privacy_title">Apa yang dilihat Telegram di mode ini</string>
     <string name="web_settings_privacy_body">Alamat IP-mu, sama seperti saat membuka halaman kanal di browser. Tanpa cookie, tanpa akun, tanpa data pribadimu</string>
-    <string name="web_add_validating">Memvalidasi…</string>
+    <string name="web_add_validating">Memeriksa…</string>
     <string name="web_add_lookup">Cari</string>
     <string name="web_add_confirm">Tambah</string>
     <string name="web_add_curated_title">Kanal populer</string>
@@ -145,15 +145,15 @@
     <string name="auth_err_password_too_fresh">Kata sandi baru saja diganti. Telegram akan meminta kamu menunggu sebentar</string>
     <string name="auth_err_password_recovery_na">Pemulihan kata sandi tidak tersedia di sini. Reset verifikasi dua langkah di Telegram resmi</string>
     <string name="auth_err_session_password_needed">Kata sandi verifikasi dua langkah diperlukan</string>
-    <string name="auth_err_app_misconfigured">Kesalahan konfigurasi aplikasi. Coba restart Hortay atau periksa pembaruan</string>
-    <string name="auth_err_token_invalid">Kredensial tidak cocok. Mulai ulang proses masuk</string>
+    <string name="auth_err_app_misconfigured">Hortay tidak bisa terhubung ke Telegram. Mulai ulang aplikasi atau periksa pembaruan</string>
+    <string name="auth_err_token_invalid">Proses masuk kedaluwarsa. Mulai ulang proses masuk</string>
     <string name="auth_err_generic">Terjadi kesalahan. Coba lagi</string>
     <string name="auth_err_step_failed">Langkah gagal diselesaikan. Coba lagi. Detail: %1$s</string>
     <string name="auth_err_email_required">Konfirmasi email di Telegram resmi, lalu kembali</string>
     <string name="auth_err_phone_unregistered">Nomor ini belum memiliki akun Telegram. Buat akun di aplikasi resmi</string>
     <string name="auth_err_other_device">Konfirmasi masuk via Telegram di perangkat lain</string>
     <string name="auth_err_premium_required">Telegram Premium diperlukan. Berlangganan di Telegram resmi, lalu kembali</string>
-    <string name="auth_err_init_failure">Gagal mengonfigurasi klien Telegram. Restart aplikasi</string>
+    <string name="auth_err_init_failure">Tidak dapat memulai proses masuk Telegram. Mulai ulang aplikasi lalu coba lagi</string>
 
     <!-- Format durasi -->
     <string name="duration_seconds_short">%1$d dtk</string>
@@ -345,7 +345,6 @@
 
     <!-- Pengaturan -->
     <string name="settings_profile_title">Profil</string>
-    <string name="settings_subtitle_profile">Akun, data, unduhan</string>
     <string name="settings_subtitle_auto_download">Foto, video, GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">Lewat Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Lewat data seluler</string>
@@ -364,8 +363,18 @@
     <string name="settings_snap_scroll_subtitle">Setiap gesekan berhenti di kiriman berikutnya</string>
     <string name="settings_archive_in_all_title">Kanal yang diarsipkan di “Semua”</string>
     <string name="settings_archive_in_all_subtitle">Tampilkan juga postingan dari kanal yang diarsipkan di feed “Semua”</string>
-    <string name="settings_group_feed_title">Kelompokkan teruskan dan seri</string>
-    <string name="settings_group_feed_subtitle">Satu kartu untuk postingan yang diteruskan beberapa saluran, dan rentetan postingan saluran dilipat di bawah yang pertama</string>
+    <string name="settings_group_forwards_title">Gabungkan teruskan</string>
+    <string name="settings_group_forwards_subtitle">Postingan yang diteruskan beberapa saluranmu tampil sekali, dengan “Juga diteruskan oleh…”</string>
+    <string name="settings_group_series_title">Lipat rangkaian postingan</string>
+    <string name="settings_group_series_subtitle">Beberapa postingan beruntun dari satu kanal dilipat di bawah yang pertama</string>
+    <string name="settings_group_coverage_title">Tampilkan “Juga dibahas oleh”</string>
+    <string name="settings_group_coverage_subtitle">Postingan dari saluran berbeda tentang satu berita menyebut saluran lainnya</string>
+    <string name="settings_grouping_title">Pengelompokan dan Sorotan</string>
+    <string name="settings_grouping_page_title">Pengelompokan</string>
+    <string name="settings_grouping_summary_all">Semua pengelompokan aktif</string>
+    <string name="settings_grouping_summary_some">Sebagian pengelompokan aktif</string>
+    <string name="settings_grouping_summary_off">Pengelompokan nonaktif</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. Pengelompokan pintar dipakai</string>
     <string name="settings_quick_reaction_title">Reaksi ketuk dua kali</string>
     <string name="settings_quick_reaction_subtitle">Ketuk postingan dua kali untuk bereaksi dengan emoji pilihan. Ketukan tunggal lalu membuka postingan sesaat lebih lambat.</string>
     <string name="feed_also_forwarded_by">Juga diteruskan oleh %1$s</string>
@@ -383,30 +392,35 @@
         <item quantity="other">%d postingan lagi dalam seri ini</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Putar otomatis video di feed</string>
-    <string name="settings_inline_autoplay_subtitle">Video pendek yang sudah di cache diputar tanpa suara saat digulir. Ketuk untuk membuka layar penuh dengan suara.</string>
+    <string name="settings_inline_autoplay_subtitle">Video pendek yang sudah diunduh diputar tanpa suara saat digulir. Ketuk untuk menonton layar penuh dengan suara.</string>
     <string name="settings_section_privacy">Privasi</string>
     <string name="settings_hide_online_title">Sembunyikan status online</string>
-    <string name="settings_hide_online_subtitle">Tidak menampilkan kepada kontak Telegram bahwa kamu sedang online saat membaca Hortay. Aplikasi Telegram resmi tetap menampilkan status seperti biasa. Pengaturan ini hanya berlaku untuk sesi Hortay.</string>
+    <string name="settings_hide_online_subtitle">Jangan tampilkan ke kontak Telegram bahwa kamu online saat membaca di Hortay. Aplikasi Telegram resmi tetap tampil seperti biasa.</string>
     <string name="settings_count_web_views_title">Hitung tayangan saya</string>
     <string name="settings_count_web_views_subtitle">Kanal menghitungmu dalam jumlah tayangan, dan Telegram melihat postingan mana yang kamu baca.</string>
     <string name="timeline_unread_boundary">Belum dibaca</string>
-    <string name="settings_section_traffic">Data</string>
+    <string name="settings_section_traffic">Penggunaan data</string>
     <string name="settings_section_storage">Penyimpanan</string>
-    <string name="settings_section_account">Akun</string>
     <string name="settings_section_author">Pembuat</string>
     <string name="settings_author_channel_title">Kanal pembuat</string>
     <string name="settings_author_developer_title">Pengembang</string>
     <string name="settings_author_source_title">Kode sumber</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_category_data_title">Data dan penyimpanan</string>
-    <string name="settings_category_data_subtitle">Lalu lintas, penyimpanan, unduh otomatis</string>
+    <string name="settings_category_data_subtitle">Penggunaan data, ruang di ponsel, unduh otomatis</string>
+    <string name="settings_hub_group_look">Tampilan dan membaca</string>
+    <string name="settings_hub_group_data">Data dan privasi</string>
+    <string name="settings_hub_group_app">Aplikasi</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="other">%d kanal</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">Status online, kebijakan</string>
     <string name="settings_category_privacy_subtitle_guest">Tayangan, proxy, kebijakan</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_summary_system">Default sistem</string>
     <string name="settings_language_dialog_title">Bahasa aplikasi</string>
     <string name="settings_logout_title">Keluar</string>
-    <string name="settings_logout_subtitle">Kamu harus masuk lagi. Media yang diunduh tetap ada di perangkat</string>
+    <string name="settings_logout_subtitle">Media tetap ada di perangkat</string>
     <string name="settings_version">Versi</string>
     <string name="settings_logout_dialog_title">Keluar dari Telegram?</string>
     <string name="settings_logout_dialog_text">Kamu perlu memasukkan nomor dan kode konfirmasi lagi</string>
@@ -414,22 +428,23 @@
     <string name="settings_logout_cancel">Batal</string>
     <string name="settings_traffic_downloaded">Diunduh</string>
     <string name="settings_traffic_uploaded">Diunggah</string>
-    <string name="settings_traffic_helper">Total sejak pertama kali diluncurkan. Menghapus cache tidak mereset ini, itu penghitung terpisah</string>
+    <string name="settings_traffic_helper">Total data terpakai sejak pertama kali kamu membuka Hortay. Menghapus media yang diunduh tidak mereset penghitung ini.</string>
     <string name="settings_traffic_reset">Reset penghitung</string>
     <string name="settings_storage_used_by">digunakan Hortay di perangkat ini</string>
     <string name="settings_storage_clearing">Menghapus…</string>
-    <string name="settings_storage_clear">Hapus cache media</string>
+    <string name="settings_storage_clear">Hapus media yang diunduh</string>
     <string name="settings_storage_clear_helper">Menghapus foto, video, dan file yang diunduh untuk mengosongkan ruang; akan diunduh lagi saat dibutuhkan. Feed dan sesi masuk tetap ada, hanya dihapus saat keluar</string>
-    <string name="settings_storage_clear_failed">Gagal menghapus cache media. Coba lagi</string>
+    <string name="settings_storage_clear_failed">Gagal menghapus media yang diunduh. Coba lagi</string>
     <string name="settings_storage_media">Media</string>
-    <string name="settings_storage_db">Database</string>
+    <string name="settings_storage_db">Kiriman dan data</string>
+    <string name="settings_storage_models">Model yang diunduh</string>
 
     <!-- Unduhan otomatis media -->
     <string name="autodownload_section">Unduhan otomatis media</string>
     <string name="autodownload_entry_title">Unduhan otomatis media</string>
     <string name="autodownload_entry_subtitle">Foto, video, dan GIF lewat Wi-Fi, data seluler, atau roaming</string>
     <string name="autodownload_screen_title">Unduhan otomatis</string>
-    <string name="autodownload_header_helper">Kiriman baru diunduh di latar belakang agar kamu tidak melihat loading. Pilih apa yang dimuat dan seberapa besar</string>
+    <string name="autodownload_header_helper">Foto dan video baru dimuat lebih dulu agar langsung terbuka. Pilih apa yang diunduh dan batas ukurannya.</string>
     <string name="autodownload_category_wifi">Lewat Wi-Fi</string>
     <string name="autodownload_category_mobile">Lewat data seluler</string>
     <string name="autodownload_category_roaming">Saat roaming</string>
@@ -473,7 +488,7 @@
     <string name="web_media_placeholder_document">[dokumen]</string>
     <string name="web_media_placeholder_sticker">[stiker]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">Postingan ini hanya bisa dilihat di Telegram</string>
+    <string name="web_post_unsupported">Telegram tidak menampilkan postingan ini tanpa akun — masuk untuk melihatnya</string>
     <string name="web_reactions_signin">Masuk ke Telegram untuk memberi reaksi</string>
 
     <!-- Mode kanal personal-author: subjudul "di <Kanal>" di bawah nama admin -->
@@ -498,10 +513,10 @@
     <string name="error_generic">Terjadi kesalahan</string>
     <string name="err_flood_with_time">Telegram meminta kita melambat. Coba lagi dalam %1$s</string>
     <string name="err_flood_generic">Telegram meminta kita melambat. Coba lagi nanti</string>
-    <string name="err_unauthorized">Sesi direset. Masuk kembali</string>
+    <string name="err_unauthorized">Kamu telah keluar. Masuk kembali</string>
     <string name="err_forbidden">Telegram tidak mengizinkan %1$s</string>
     <string name="err_not_found">Tidak ditemukan: %1$s</string>
-    <string name="err_server">Server Telegram sementara tidak tersedia. Coba lagi dalam semenit</string>
+    <string name="err_server">Telegram sedang bermasalah saat ini. Coba lagi dalam semenit</string>
     <string name="err_no_connection">Tidak ada koneksi. Periksa internet dan coba lagi</string>
     <string name="err_failed_op">Gagal %1$s</string>
 
@@ -520,9 +535,9 @@
     <string name="op_search">mencari di kanal</string>
 
     <!-- Lembar proposal migrasi anonim → terautentikasi -->
-    <string name="migration_title">Pindahkan kanal dari mode tamu ke akun ini?</string>
+    <string name="migration_title">Pindahkan kanalmu ke akun ini?</string>
     <plurals name="migration_subtitle">
-        <item quantity="other">Kamu menambahkan %1$d kanal di mode tamu. Pilih yang ingin kamu ikuti dengan akunmu</item>
+        <item quantity="other">Kamu menambahkan %1$d kanal sebelum masuk. Pilih yang ingin kamu ikuti dengan akun Telegram-mu</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Mengikuti menambahkan kanal ke Telegram-mu. Admin akan melihatmu sebagai anggota baru</string>
     <string name="migration_select_all">Pilih semua</string>
@@ -613,8 +628,8 @@
 
     <!-- Layar Laporkan konten (Pengaturan → Keamanan → Laporkan konten) -->
     <string name="report_content_title">Laporkan konten</string>
-    <string name="report_handle_label">Handle kanal</string>
-    <string name="report_invalid_handle">Masukkan @handle yang valid (2–32 karakter)</string>
+    <string name="report_handle_label">Kanal (@username)</string>
+    <string name="report_invalid_handle">Masukkan @username yang valid (2–32 karakter)</string>
     <string name="report_post_id_label">ID kiriman (opsional)</string>
     <string name="report_post_id_placeholder">mis. 12345</string>
     <string name="report_continue">Lanjutkan</string>
@@ -635,7 +650,7 @@
 
     <!-- Penjelasan sekali tampil sebelum laporan pertama (kedua mode). -->
     <string name="report_about_dialog_title">Cara kerja pelaporan</string>
-    <string name="report_about_dialog_body">Laporanmu langsung dikirim ke moderator Telegram. Hortay tidak meninjau konten — semua moderasi diserahkan ke Telegram.</string>
+    <string name="report_about_dialog_body">Laporanmu langsung dikirim ke moderator Telegram. Hortay tidak meninjau kiriman — Telegram menangani semua laporan.</string>
     <string name="report_about_dialog_ok">Mengerti</string>
 
     <!-- Dialog instruksi setelah delegasi mode tamu membuka Telegram atau web. -->
@@ -646,15 +661,15 @@
     <string name="report_action">Laporkan</string>
 
     <!-- Alasan kegagalan MediaShareActions (ditampilkan via Toast di penampil layar penuh). -->
-    <string name="media_share_error_source_missing">Sumber tidak tersedia</string>
+    <string name="media_share_error_source_missing">File belum diunduh</string>
     <string name="media_share_error_only_photos">Hanya foto yang bisa disalin</string>
     <string name="media_share_error_clipboard_unavailable">Clipboard tidak tersedia</string>
     <string name="media_share_error_insert_failed">Gagal menyimpan ke galeri</string>
     <string name="media_share_error_mkdir">Gagal membuat folder %1$s</string>
-    <string name="media_share_error_intent_failed">Tidak ada aplikasi untuk menerima berbagi</string>
+    <string name="media_share_error_intent_failed">Tidak ada aplikasi di ponsel ini yang bisa membagikan ini</string>
 
     <!-- WebTelegramClient.lookupChannel timed out (tanpa gerbang rate-limit). -->
-    <string name="web_lookup_timed_out">Pencarian habis waktu</string>
+    <string name="web_lookup_timed_out">Terlalu lama merespons. Coba lagi</string>
 
     <!-- Label aksesibilitas untuk lencana kanal terverifikasi di PostCard. -->
     <string name="cd_verified_badge">Terverifikasi</string>
@@ -669,7 +684,7 @@
     <string name="user_profile_birthday">Ulang tahun</string>
     <string name="user_profile_groups_in_common">Grup bersama</string>
     <string name="user_profile_action_message">Pesan</string>
-    <string name="user_profile_handle_copied">Handle disalin</string>
+    <string name="user_profile_handle_copied">Nama pengguna disalin</string>
     <string name="user_profile_chip_bot">bot</string>
     <string name="user_profile_chip_support">dukungan</string>
     <string name="user_profile_status_online">online</string>
@@ -711,18 +726,18 @@
     <string name="archive_export_continue">Ekspor</string>
     <string name="archive_export_done">Arsip diekspor</string>
     <string name="archive_export_failed">Gagal mengekspor arsip. Coba lagi</string>
-    <string name="archive_export_json">Ekspor ke JSON</string>
+    <string name="archive_export_json">Ekspor arsip ke file</string>
     <string name="archive_export_size_warning">Perkiraan ukuran: %d MB. Lanjutkan?</string>
     <string name="archive_filter_all">Semua</string>
     <string name="archive_filter_deleted">Dihapus</string>
     <string name="archive_filter_edited">Diedit</string>
-    <string name="archive_master_subtitle">Tersimpan lokal di perangkat ini. Dihapus saat keluar.</string>
+    <string name="archive_master_subtitle">Hanya di ponsel ini</string>
     <string name="archive_onboarding_cancel">Batal</string>
     <string name="archive_onboarding_enable">Aktifkan</string>
     <string name="archive_onboarding_logout">Dihapus otomatis saat kamu keluar</string>
     <string name="archive_onboarding_title">Simpan pengeditan dan penghapusan?</string>
     <string name="archive_onboarding_what">Saat kanal mengedit atau menghapus kiriman, Hortay menyimpan teksnya serta foto dan video yang sudah ada di perangkat ini. Tidak ada yang diunduh tambahan.</string>
-    <string name="archive_onboarding_where">Tersimpan lokal di perangkat ini. Tidak pernah diunggah.</string>
+    <string name="archive_onboarding_where">Hanya disimpan di ponsel ini. Tidak pernah dikirim ke mana pun.</string>
     <string name="archive_records_unlimited">Tanpa batas</string>
     <plurals name="archive_retention_days">
         <item quantity="other">%d hari</item>
@@ -737,9 +752,9 @@
     <plurals name="post_edited_chip_count">
         <item quantity="other">diedit ×%d</item>
     </plurals>
-    <string name="revision_baseline_caveat">Asli tidak direkam — ini menampilkan konten setelah pengeditan paling awal yang Hortay lihat</string>
+    <string name="revision_baseline_caveat">Versi asli tidak tersimpan — ini adalah versi paling awal yang dilihat Hortay</string>
     <string name="revision_reconciled_note">Ditemukan setelah aplikasi ditutup, jadi mungkin ada pengeditan lain di antaranya</string>
-    <string name="revision_empty">Belum ada revisi tersimpan</string>
+    <string name="revision_empty">Belum ada versi sebelumnya yang tersimpan</string>
     <string name="revision_go_to_current">Ke versi saat ini</string>
     <string name="revision_media_audio_caption">Audio · %1$d dtk</string>
     <string name="revision_media_document">Dokumen</string>
@@ -758,14 +773,13 @@
     <string name="revision_change_deleted">Postingan telah dihapus</string>
     <string name="revision_unreadable">Versi ini tidak dapat ditampilkan</string>
     <string name="revision_show_changes">Tampilkan perubahan</string>
-    <string name="revision_media_unavailable">Media tidak direkam</string>
+    <string name="revision_media_unavailable">Foto atau video tidak tersimpan</string>
     <string name="revision_open_in_telegram">Buka di Telegram</string>
     <string name="revision_sheet_title">Riwayat pengeditan</string>
     <string name="revision_sheet_title_deleted">Kiriman yang dihapus</string>
     <string name="settings_archive_title">Arsip kiriman</string>
     <string name="settings_logout_dialog_text_archive">Arsip lokal kiriman yang diedit dan dihapus akan terhapus permanen. Kamu perlu memasukkan nomor dan kode konfirmasi lagi</string>
     <string name="post_unread_state">Belum dibaca</string>
-    <string name="post_thread_continues">Lanjutan utas di atas</string>
     <string name="discover_add_channel">Temukan kanal</string>
     <string name="discover_search_hint">Cari kanal</string>
     <string name="discover_no_results">Tidak ada kanal ditemukan</string>
@@ -781,7 +795,7 @@
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
     <string name="proxy_section">Koneksi</string>
-    <string name="proxy_row_subtitle">Sambungkan melalui SOCKS5, HTTP, atau MTProto</string>
+    <string name="proxy_row_subtitle">Jika jaringanmu memblokir Telegram</string>
     <string name="proxy_add">Tambah proxy</string>
     <string name="proxy_add_from_link">Tambah dari tautan</string>
     <string name="proxy_link_label">Tautan proxy</string>
@@ -791,27 +805,27 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">Nama pengguna</string>
     <string name="proxy_field_password">Kata sandi</string>
-    <string name="proxy_field_http_only">Proxy khusus HTTP (tanpa CONNECT)</string>
+    <string name="proxy_field_http_only">HTTP dasar saja (untuk Telegram, tanpa pratinjau web)</string>
     <string name="proxy_use_toggle">Gunakan proxy</string>
-    <string name="proxy_use_toggle_subtitle">Arahkan koneksi melalui proxy yang dipilih</string>
-    <string name="proxy_empty">Belum ada proxy. Tambahkan satu untuk mengarahkan koneksimu.</string>
+    <string name="proxy_use_toggle_subtitle">Terhubung melalui proxy yang dipilih di bawah</string>
+    <string name="proxy_empty">Belum ada proxy. Tambahkan satu jika Telegram diblokir atau lambat di jaringanmu.</string>
     <string name="proxy_test">Uji</string>
     <string name="proxy_remove">Hapus</string>
     <string name="proxy_health_unknown">Belum diuji</string>
     <string name="proxy_not_used_for_guest">Tidak dipakai untuk membaca tanpa akun</string>
     <string name="proxy_health_checking">Memeriksa…</string>
     <string name="proxy_health_latency">%1$d ms</string>
-    <string name="proxy_health_unreachable">Tidak dapat dijangkau</string>
-    <string name="proxy_error_generic">Tidak dapat menambahkan proxy</string>
-    <string name="proxy_error_not_link">Itu bukan tautan proxy yang valid</string>
+    <string name="proxy_health_unreachable">Tidak merespons</string>
+    <string name="proxy_error_generic">Tidak dapat menambahkan proxy ini. Periksa detailnya lalu coba lagi</string>
+    <string name="proxy_error_not_link">Bukan tautan proxy Telegram. Tempel tautan t.me/proxy</string>
     <string name="proxy_trouble">Masalah menyambung melalui proxy</string>
     <string name="proxy_switching">Beralih ke proxy lain…</string>
-    <string name="proxy_all_unreachable">Semua proxy tidak dapat dijangkau — mencoba lagi</string>
+    <string name="proxy_all_unreachable">Tidak ada proxy yang merespons — mencoba lagi</string>
     <plurals name="proxy_count">
         <item quantity="other">%d proxy</item>
     </plurals>
     <string name="proxy_active_summary">Aktif: %1$s</string>
-    <string name="proxy_test_reachable">Dapat dijangkau</string>
+    <string name="proxy_test_reachable">Proxy berfungsi</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">Luaskan</string>
     <string name="rich_details_collapse">Ciutkan</string>
@@ -967,7 +981,7 @@
     <string name="archive_section_archive">Data arsip</string>
     <string name="archive_section_channels">Kanal</string>
     <string name="archive_retention_label">Simpan selama</string>
-    <string name="archive_max_records_label">Batas entri</string>
+    <string name="archive_max_records_label">Maks. kiriman tersimpan</string>
     <string name="archive_max_records_subtitle">Jika melewati batas, postingan yang tidak pernah berubah dihapus lebih dulu, lalu yang terlama</string>
     <string name="archive_storage_label">Ruang terpakai</string>
     <string name="archive_clear_confirm">Semua isi arsip akan dihapus permanen. Kanal tidak akan tahu.</string>
@@ -988,7 +1002,7 @@
         <item quantity="other">%d kanal</item>
     </plurals>
     <string name="archive_excluded_hint">Editan dan penghapusan di kanal ini tidak disimpan. Yang sudah diarsipkan tetap ada.</string>
-    <string name="archive_excluded_empty">Kanal akan muncul di sini setelah arsip melihat kirimannya.</string>
+    <string name="archive_excluded_empty">Kanal akan muncul di sini setelah kamu melihat kirimannya.</string>
     <string name="archive_unknown_channel">Kanal tidak dikenal</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="other">Diedit · %d versi</item>

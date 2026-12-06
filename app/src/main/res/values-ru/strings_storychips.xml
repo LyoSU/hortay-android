@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stories_chip_numbers">Новые данные: %2$s %3$s (раньше писали %1$s)</string>
+    <string name="stories_chip_update">Новые подробности · %1$s</string>
+    <string name="stories_chip_trending">Читают намного больше обычного</string>
+    <string name="stories_chip_who_wrote">Кто и когда об этом писал</string>
+    <string name="stories_chip_tag_first">Написали первыми</string>
+    <string name="stories_chip_tag_new">Новые детали</string>
+    <string name="stories_chip_updated_short">Обновлено %1$s</string>
+    <string name="stories_chip_trending_short">Популярное</string>
+    <string name="stories_empty_gathering">Собираю сюжеты…</string>
+    <string name="stories_empty_quiet_title">Пока тихо</string>
+    <string name="stories_empty_no_posts">За это время новых постов не было</string>
+    <plurals name="stories_empty_quiet_hint">
+        <item quantity="one">Сюжет появится, когда об одном напишет %d канал</item>
+        <item quantity="few">Сюжет появится, когда об одном напишут %d канала</item>
+        <item quantity="many">Сюжет появится, когда об одном напишут %d каналов</item>
+        <item quantity="other">Сюжет появится, когда об одном напишут %d канала</item>
+    </plurals>
+</resources>

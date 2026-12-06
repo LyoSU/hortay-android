@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Affichage du fil</string>
+    <string name="feed_view_cards">Cartes</string>
+    <string name="feed_view_big_photos">Grandes photos</string>
+    <string name="feed_view_list">Liste</string>
+    <string name="feed_view_cards_desc">Publications complètes, comme dans Telegram</string>
+    <string name="feed_view_big_photos_desc">Une grande photo et un titre, pour les chaînes riches en médias</string>
+    <string name="feed_view_list_desc">Un titre et une ligne de texte, pour parcourir beaucoup en peu de temps</string>
+    <string name="feed_view_per_tab_title">Séparément pour chaque onglet</string>
+    <string name="feed_view_per_tab_subtitle">Pincer dans un onglet ne change l’affichage que de cet onglet</string>
+    <string name="feed_view_pinch_title">Changer en pinçant</string>
+    <string name="feed_view_pinch_subtitle">Rapprochez ou écartez deux doigts sur le fil</string>
+    <string name="feed_view_switched_to">Affichage : %1$s</string>
+</resources>

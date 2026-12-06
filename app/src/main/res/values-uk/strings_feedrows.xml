@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Допис</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Ще %1$d від %2$s</item>
+        <item quantity="few">Ще %1$d від %2$s</item>
+        <item quantity="many">Ще %1$d від %2$s</item>
+        <item quantity="other">Ще %1$d від %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">Про це пише %d канал</item>
+        <item quantity="few">Про це пишуть %d канали</item>
+        <item quantity="many">Про це пишуть %d каналів</item>
+        <item quantity="other">Про це пишуть %d каналу</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Зберегти</string>
+    <string name="feed_row_swipe_unsave">Прибрати зі збереженого</string>
+    <string name="feed_row_action_mark_read">Позначити канал прочитаним</string>
+    <string name="feed_row_swipe_hint">Проведи по допису: вправо — позначити весь канал прочитаним, вліво — зберегти</string>
+    <string name="feed_row_swipe_hint_close">Закрити підказку</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

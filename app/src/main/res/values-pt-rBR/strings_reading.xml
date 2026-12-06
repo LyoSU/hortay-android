@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Tamanho dos posts no feed</string>
+    <string name="settings_post_length_short">Curto</string>
+    <string name="settings_post_length_medium">Médio</string>
+    <string name="settings_post_length_full">Completo</string>
+    <string name="settings_post_length_short_subtitle">Posts longos ficam recolhidos depois de algumas linhas</string>
+    <string name="settings_post_length_medium_subtitle">Posts longos ficam recolhidos por volta da metade da tela</string>
+    <string name="settings_post_length_full_subtitle">Cada post aparece inteiro, sem “Mostrar mais”</string>
+    <string name="settings_quiet_cards_title">Cards discretos</string>
+    <string name="settings_quiet_cards_subtitle">Oculta visualizações, encaminhamentos e reações dos outros nos posts; sua reação continua</string>
+</resources>

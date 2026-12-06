@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">طول پست در فید</string>
+    <string name="settings_post_length_short">کوتاه</string>
+    <string name="settings_post_length_medium">متوسط</string>
+    <string name="settings_post_length_full">کامل</string>
+    <string name="settings_post_length_short_subtitle">پست‌های طولانی بعد از چند خط جمع می‌شوند</string>
+    <string name="settings_post_length_medium_subtitle">پست‌های طولانی حدود نیمهٔ صفحه جمع می‌شوند</string>
+    <string name="settings_post_length_full_subtitle">هر پست کامل و بدون «نمایش بیشتر» دیده می‌شود</string>
+    <string name="settings_quiet_cards_title">کارت‌های آرام</string>
+    <string name="settings_quiet_cards_subtitle">بازدیدها، بازارسال‌ها و واکنش دیگران زیر پست‌ها پنهان می‌شود؛ واکنش خودت می‌ماند</string>
+</resources>

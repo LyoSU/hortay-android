@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — okunmamış</string>
+    <string name="widget_unread_description">Okunmamış gönderi sayısı ve kanallarındaki en yeni gönderiler. Gönderi metnini ana ekranda gösterir.</string>
+    <string name="widget_unread_empty_hint">En yeni gönderilerini burada görmek için Hortay\'ı aç</string>
+    <string name="widget_unread_open_feed">Akışı aç</string>
+    <string name="widget_unread_all_read">Hepsi okundu</string>
+    <string name="widget_unread_count_only_label">Akışında okunmamış</string>
+    <string name="widget_unread_post_fallback">Gönderi</string>
+    <string name="widget_unread_preview_count">12 okunmamış</string>
+    <string name="widget_unread_preview_channel">Kanal</string>
+    <string name="widget_unread_preview_headline_1">En yeni gönderinin başlığı burada görünür</string>
+    <string name="widget_unread_preview_headline_2">Gönderiyi açmak için bir satıra dokun</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d okunmamış</item>
+        <item quantity="other">%d okunmamış</item>
+    </plurals>
+</resources>

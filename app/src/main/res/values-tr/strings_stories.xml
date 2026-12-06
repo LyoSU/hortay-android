@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Головне" digest (data/stories, ui/stories). -->
+<resources>
+    <string name="stories_tab">Öne çıkanlar</string>
+    <string name="stories_header_away">Sen yokken · %1$s</string>
+    <string name="stories_header_counts">%2$s %1$s</string>
+    <string name="stories_strip_away">Sen yokken (%1$s): %2$s</string>
+    <string name="stories_strip_recent">Son %1$s: %2$s</string>
+    <string name="stories_lead_label">Ana haber</string>
+    <string name="stories_view_sources">Kaynaklara bak · %1$s</string>
+    <string name="stories_since">%1$s itibarıyla</string>
+    <string name="stories_quote">“%1$s” — %2$s</string>
+    <string name="stories_open_story">Haberi aç</string>
+    <string name="stories_state_unread">Okunmadı</string>
+    <string name="stories_state_read">Okundu</string>
+    <string name="stories_photo_description">Haberden fotoğraf</string>
+    <string name="stories_away_card_title">Sen yokken</string>
+    <string name="stories_away_card_all">Tüm öne çıkanlar</string>
+    <string name="stories_screen_title">Haber</string>
+    <string name="stories_story_gone">Bu haber artık uygulamada yok.</string>
+    <string name="stories_time_span">%1$s – %2$s</string>
+    <string name="stories_open_post">Gönderiyi aç</string>
+    <string name="stories_open_in_feed">Akışta aç</string>
+    <string name="stories_mark_read">Okundu (%1$d)</string>
+    <string name="stories_all_read">Hepsi okundu</string>
+    <string name="stories_settings_title">Öne çıkanlar</string>
+    <string name="stories_settings_row_subtitle">Birkaç kanalının yazdığı haberler</string>
+    <string name="stories_settings_tab_title">“Öne çıkanlar” sekmesi</string>
+    <string name="stories_settings_tab_subtitle">Akış sekmelerinin ilki</string>
+    <string name="stories_settings_away_title">“Sen yokken” kartı</string>
+    <string name="stories_settings_away_subtitle">4 saat veya daha uzun bir aradan sonra öne çıkan haberler “Tümü” akışının başında görünür</string>
+    <string name="stories_settings_min_sources_title">Bir haber için en az</string>
+    <string name="stories_settings_min_sources_hint">Bu konuda kendi başına yazan kanallar.</string>
+    <string name="stories_settings_order_title">Sıralama</string>
+    <string name="stories_settings_order_importance">Öneme göre</string>
+    <string name="stories_settings_order_time">Saate göre</string>
+    <string name="stories_settings_evidence_title">Haberler nasıl gruplanır</string>
+    <string name="stories_settings_reprints_title">Yeniden paylaşımları tek kaynak say</string>
+    <string name="stories_settings_reprints_subtitle">İletmeler ve birbirinden kopyalayan kanallar tek kaynak sayılır</string>
+    <string name="stories_settings_pictures_title">Aynı fotoğrafı içeren gönderileri grupla</string>
+    <string name="stories_settings_pictures_subtitle">Aynı fotoğrafı taşıyan gönderiler, sözcükleri farklı olsa da tek habere katılır</string>
+    <string name="stories_settings_footnote">Uygulamada zaten bulunan gönderilerle telefonunda çevrimdışı çalışır. Hiçbir yere bir şey gönderilmez.</string>
+    <plurals name="stories_minutes">
+        <item quantity="one">%d dakika</item>
+        <item quantity="other">%d dakika</item>
+    </plurals>
+    <plurals name="stories_hours">
+        <item quantity="one">%d saat</item>
+        <item quantity="other">%d saat</item>
+    </plurals>
+    <plurals name="stories_days">
+        <item quantity="one">%d gün</item>
+        <item quantity="other">%d gün</item>
+    </plurals>
+    <plurals name="stories_channels">
+        <item quantity="one">%d kanal</item>
+        <item quantity="other">%d kanal</item>
+    </plurals>
+    <plurals name="stories_count">
+        <item quantity="one">%d haber</item>
+        <item quantity="other">%d haber</item>
+    </plurals>
+    <plurals name="stories_from_posts">
+        <item quantity="one">%d gönderiden</item>
+        <item quantity="other">%d gönderiden</item>
+    </plurals>
+    <plurals name="stories_sources">
+        <item quantity="one">%d kaynak</item>
+        <item quantity="other">%d kaynak</item>
+    </plurals>
+    <plurals name="stories_repeats">
+        <item quantity="one">%d kanal daha aynısını yazdı</item>
+        <item quantity="other">%d kanal daha aynısını yazdı</item>
+    </plurals>
+    <plurals name="stories_repeats_reprints">
+        <item quantity="one">%d tanesi yeniden paylaşım</item>
+        <item quantity="other">%d tanesi yeniden paylaşım</item>
+    </plurals>
+</resources>

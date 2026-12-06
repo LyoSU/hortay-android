@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">Умная группировка</string>
+    <string name="smart_intro_title">Поиск похожих новостей по смыслу</string>
+    <string name="smart_cd_license">Открыть условия использования</string>
+    <string name="smart_state_verifying">Проверка файла…</string>
+    <string name="smart_state_paused">Приостановлено на %1$s из %2$s</string>
+    <string name="smart_error_wifi">Подключитесь к Wi-Fi или выключите «Скачивать только по Wi-Fi»</string>
+    <string name="smart_error_network">Нет соединения — попробуйте, когда появится интернет</string>
+    <string name="smart_error_storage">Недостаточно свободного места</string>
+    <string name="smart_error_integrity">Загруженный файл повреждён и удалён. Попробуйте снова</string>
+    <string name="smart_action_delete">Удалить</string>
+    <string name="smart_wifi_only_title">Скачивать только по Wi-Fi</string>
+    <string name="smart_wifi_only_subtitle">Разовая загрузка 130–330 МБ</string>
+    <string name="smart_delete_confirm_title">Удалить %1$s?</string>
+    <string name="smart_delete_confirm_body">Поиск похожих новостей по смыслу остановится, пока вы снова не скачаете вариант.</string>
+</resources>

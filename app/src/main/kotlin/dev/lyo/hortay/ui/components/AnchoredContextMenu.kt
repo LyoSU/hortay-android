@@ -7,6 +7,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -233,6 +235,56 @@ fun Modifier.contextMenuAnchor(anchor: ContextMenuAnchor): Modifier = this
         }
     }
     .then(AnchorSnapshotElement(anchor))
+
+/**
+ * The press of a surface whose long-press opens an [AnchoredContextMenu]: hand
+ * [interactionSource] to the surface's `combinedClickable`, call [endPress] first thing in
+ * its `onLongClick`, and give the clickable no indication while the menu is up.
+ *
+ * The long-press does not end the gesture: the finger stays down and may slide onto an
+ * action, so the clickable keeps its press open until that finger lifts — and the menu
+ * opens in the meantime. Whatever draws the press then shows in the menu: the lifted copy is
+ * a snapshot of the anchor taken a frame after the menu opens, so a ripple still running on
+ * it is frozen into the copy for as long as the menu is up, and the press-scale and ripple
+ * on the original are left to whatever Release eventually arrives — after the indication was
+ * swapped out and back, a fresh ripple node that never saw the Press. [endPress] cancels
+ * every press the source still holds at the moment the menu takes over, so every reader of
+ * the source (ripple, `collectIsPressedAsState`) is back at rest before the snapshot; the
+ * clickable's late Release for the same press is then a no-op for all of them.
+ */
+@Stable
+class ContextMenuPress internal constructor() {
+    val interactionSource: MutableInteractionSource = MutableInteractionSource()
+
+    /** Presses the source has seen without their Release or Cancel. Main thread only. */
+    private val held = ArrayList<PressInteraction.Press>()
+
+    internal suspend fun track() {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> held.add(interaction)
+                is PressInteraction.Release -> held.remove(interaction.press)
+                is PressInteraction.Cancel -> held.remove(interaction.press)
+            }
+        }
+    }
+
+    /** Cancels every press still held; call it from the long-press that opens the menu. */
+    fun endPress() {
+        if (held.isEmpty()) return
+        val pressed = held.toList()
+        held.clear()
+        pressed.forEach { interactionSource.tryEmit(PressInteraction.Cancel(it)) }
+    }
+}
+
+/** A [ContextMenuPress] for this composition, tracking its source while it is composed. */
+@Composable
+fun rememberContextMenuPress(): ContextMenuPress {
+    val press = remember { ContextMenuPress() }
+    LaunchedEffect(press) { press.track() }
+    return press
+}
 
 /** Receiver of the menu's content: the only way out of the menu from inside it. */
 @Stable

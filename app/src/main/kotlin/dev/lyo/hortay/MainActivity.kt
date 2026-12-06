@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
             // Theme mode / pure black / reading text size — pre-warmed by SettingsStore for the
             // same first-frame reason. Only ThemeMode.System consults the platform night mode.
             val appearance by graph.settingsStore.appearanceState.collectAsStateWithLifecycle()
+            val readingPrefs by graph.settingsStore.readingPrefsState.collectAsStateWithLifecycle()
             HortayTheme(
                 darkTheme = appearance.themeMode.isDark(systemDark = isSystemInDarkTheme()),
                 dynamicColor = dynamicColor,
@@ -139,6 +140,8 @@ class MainActivity : ComponentActivity() {
                     LocalWebmFrameCache provides graph.webmFrameCache,
                     LocalWebmClock provides webmClock,
                     LocalProfileAccent provides graph.profileAccent,
+                    dev.lyo.hortay.ui.timeline.LocalReadingPrefs provides readingPrefs,
+                    dev.lyo.hortay.ui.transcribe.LocalVoiceTranscription provides graph.voiceTranscription,
                 ) {
                     LaunchedEffect(webmClock) { webmClock.run() }
                     Surface(modifier = Modifier.fillMaxSize()) {

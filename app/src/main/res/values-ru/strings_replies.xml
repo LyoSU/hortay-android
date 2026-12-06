@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">Ответ на пост от %1$s: %2$s</string>
+    <string name="reply_quote_cd">Ответ на пост: %1$s</string>
+    <string name="reply_quote_cd_foreign">Ответ на пост — %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Предыдущий пост</string>
+    <string name="reply_quote_open_label">Посмотреть пост</string>
+    <string name="reply_peek_close">Закрыть</string>
+    <string name="reply_peek_go_to_post">Перейти к посту</string>
+    <string name="reply_peek_failed">Не удалось загрузить пост</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d продолжение в канале</item>
+        <item quantity="few">%d продолжения в канале</item>
+        <item quantity="many">%d продолжений в канале</item>
+        <item quantity="other">%d продолжения в канале</item>
+    </plurals>
+</resources>

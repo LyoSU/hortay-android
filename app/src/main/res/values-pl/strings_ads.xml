@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hide_ads_title">Ukrywaj reklamy</string>
+    <string name="settings_hide_ads_subtitle">Posty oznaczone przez kanał jako reklama nie pojawią się w feedzie</string>
+</resources>

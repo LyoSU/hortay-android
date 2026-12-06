@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Łączy posty o jednym temacie, nawet innymi słowami</string>
+    <string name="ondevice_badge">Tylko na telefonie</string>
+    <string name="smart_choice_accurate">Dokładniejszy</string>
+    <string name="smart_choice_fast">Szybszy</string>
+    <string name="smart_model_terms">%1$s · warunki</string>
+    <string name="dl_cd_download">Pobierz %1$s</string>
+    <string name="dl_cd_cancel">Zatrzymaj pobieranie %1$s</string>
+    <string name="dl_cd_delete">Usuń %1$s</string>
+    <string name="dl_cd_resume">Wznów %1$s</string>
+    <string name="dl_cd_retry">Spróbuj ponownie: %1$s</string>
+    <string name="dl_cd_downloaded">Pobrano</string>
+    <string name="dl_err_network">Brak połączenia</string>
+    <string name="dl_err_storage">Za mało miejsca</string>
+    <string name="dl_err_integrity">Plik uszkodzony</string>
+    <string name="dl_err_wifi">Wymaga Wi-Fi</string>
+    <string name="dl_paused">Wstrzymano</string>
+    <string name="smart_work_waiting">Czeka na kanał</string>
+    <string name="smart_work_coverage_off">„Piszą o tym też” jest wyłączone</string>
+    <string name="smart_work_failed">Nie uruchomiono</string>
+    <string name="transcribe_intro_short">Wiadomości głosowe i wideo na tekst</string>
+    <string name="transcribe_badge_cd">Transkrypcja działa na telefonie, dźwięk nie jest nigdzie wysyłany.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d post jest też w innych kanałach</item>
+        <item quantity="few">%d posty są też w innych kanałach</item>
+        <item quantity="many">%d postów jest też w innych kanałach</item>
+        <item quantity="other">%d posta jest też w innych kanałach</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Album · %d zdjęcie</item>
+        <item quantity="few">Album · %d zdjęcia</item>
+        <item quantity="many">Album · %d zdjęć</item>
+        <item quantity="other">Album · %d zdjęcia</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Album · %d wideo</item>
+        <item quantity="few">Album · %d wideo</item>
+        <item quantity="many">Album · %d wideo</item>
+        <item quantity="other">Album · %d wideo</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Album · %d element</item>
+        <item quantity="few">Album · %d elementy</item>
+        <item quantity="many">Album · %d elementów</item>
+        <item quantity="other">Album · %d elementu</item>
+    </plurals>
+</resources>

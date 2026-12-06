@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice transcription (data/transcribe, ui/transcribe). -->
+<resources>
+    <string name="transcribe_action">Transkripsikan</string>
+    <string name="transcribe_hide">Sembunyikan transkrip</string>
+    <string name="transcribe_working">Mentranskripsikan…</string>
+    <string name="transcribe_source_on_device">Di ponsel ini</string>
+    <string name="transcribe_failed">Tidak dapat mengubah pesan ini menjadi teks. Coba lagi</string>
+    <string name="transcribe_failed_audio">Tidak dapat memuat audio pesan ini. Periksa koneksimu lalu coba lagi</string>
+    <string name="transcribe_retry">Coba lagi</string>
+    <string name="transcribe_rate_limited">Telegram meminta menunggu. Coba lagi nanti</string>
+    <string name="transcribe_premium_required">Transkripsi Telegram memerlukan Telegram Premium</string>
+    <string name="transcribe_too_long">Pesan ini terlalu panjang untuk ditranskripsikan</string>
+    <string name="transcribe_no_pack">Unduh paket bahasa untuk mengubah pesan suara menjadi teks secara offline</string>
+    <string name="transcribe_no_speech">Tidak ada ucapan terdengar</string>
+    <string name="transcribe_open_settings">Paket bahasa</string>
+    <string name="transcribe_settings_title">Transkripsi suara</string>
+    <string name="transcribe_settings_row_subtitle">Ubah pesan suara dan video menjadi teks</string>
+    <string name="transcribe_settings_unsupported">Pengubahan suara ke teks secara offline tidak didukung di ponsel ini</string>
+    <string name="transcribe_settings_packs">Paket bahasa</string>
+    <string name="transcribe_settings_wifi_only">Unduh hanya lewat Wi-Fi</string>
+    <string name="transcribe_settings_delete">Hapus</string>
+    <string name="transcribe_settings_cancel">Batal</string>
+    <string name="transcribe_settings_delete_title">Hapus %1$s?</string>
+    <string name="transcribe_settings_delete_body">Kamu dapat mengunduh paket ini lagi kapan saja.</string>
+    <string name="transcribe_settings_waiting_wifi">Menunggu Wi-Fi</string>
+    <string name="transcribe_settings_installing">Memasang…</string>
+    <string name="transcribe_settings_failed_network">Tidak dapat mengunduh. Periksa koneksimu lalu ketuk untuk mencoba lagi</string>
+    <string name="transcribe_settings_failed_integrity">Unduhan rusak dan telah dihapus. Ketuk untuk mencoba lagi</string>
+    <string name="transcribe_settings_failed_storage">Ruang kosong tidak cukup</string>
+    <string name="transcribe_settings_telegram">Transkripsi Telegram</string>
+    <string name="transcribe_settings_trial_reset">%1$s, diperbarui %2$s</string>
+    <plurals name="transcribe_trial_left">
+        <item quantity="other">Tersisa %d transkripsi gratis minggu ini</item>
+    </plurals>
+</resources>

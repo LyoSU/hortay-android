@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Postingan</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="other">%1$d lagi dari %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="other">%d kanal membahas ini</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Simpan</string>
+    <string name="feed_row_swipe_unsave">Hapus dari tersimpan</string>
+    <string name="feed_row_action_mark_read">Tandai kanal sudah dibaca</string>
+    <string name="feed_row_swipe_hint">Geser postingan: ke kanan untuk menandai seluruh kanal sudah dibaca, ke kiri untuk menyimpan</string>
+    <string name="feed_row_swipe_hint_close">Tutup tips</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

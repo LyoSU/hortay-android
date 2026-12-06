@@ -17,6 +17,7 @@ import androidx.core.content.getSystemService
 import coil3.SingletonImageLoader
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.AlbumItem
+import dev.lyo.hortay.ui.actions.ShareChooser
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -176,18 +177,22 @@ object MediaShareActions {
         context: Context,
         item: AlbumItem,
         localPath: String,
-    ): Result = shareFile(context, localPath, item.guessMimeType())
+        link: String? = null,
+    ): Result = shareFile(context, localPath, item.guessMimeType(), link = link)
 
     /**
      * [shareMedia] for any TDLib file with a known [mime] — documents included. With a
      * non-blank [displayName] the receiving app sees the file under that name (the
-     * FileProvider's `DISPLAY_NAME` column) instead of TDLib's on-disk name.
+     * FileProvider's `DISPLAY_NAME` column) instead of TDLib's on-disk name. [link] — the
+     * post's `t.me` link, when the caller knows it — adds the sheet's "Copy link" / "Open in
+     * Telegram" actions on Android 14+ ([ShareChooser]).
      */
     fun shareFile(
         context: Context,
         localPath: String,
         mime: String,
         displayName: String? = null,
+        link: String? = null,
     ): Result {
         val src = File(localPath)
         if (!src.exists()) return Result.Failure(R.string.media_share_error_source_missing)
@@ -199,14 +204,11 @@ object MediaShareActions {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = Intent.createChooser(send, null).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
             // No resolveActivity pre-check: under targetSdk 30+ package visibility it returns
             // null for ACTION_SEND unless <queries> declares it, even where the system chooser
             // works. The chooser itself always resolves; a real failure throws into the catch.
-            context.startActivity(chooser)
+            // ShareChooser carries the read grant over to the chooser intent.
+            ShareChooser.start(context, send, link = link)
             Result.Success
         } catch (t: Throwable) {
             Log.w(TAG, "shareMedia failed", t)
@@ -269,7 +271,7 @@ object MediaShareActions {
      * so the playback file never enters its disk cache). Recipients resolve
      * the URL back to bytes via their own HTTP stack, or just open the link.
      */
-    fun shareUrl(context: Context, url: String): Result {
+    fun shareUrl(context: Context, url: String, link: String? = null): Result {
         if (url.isBlank()) return Result.Failure(R.string.media_share_error_source_missing)
         return try {
             val send = Intent(Intent.ACTION_SEND).apply {
@@ -277,10 +279,9 @@ object MediaShareActions {
                 putExtra(Intent.EXTRA_TEXT, url)
             }
             // See shareMedia: the chooser resolves even when package visibility hides targets.
-            val chooser = Intent.createChooser(send, null).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooser)
+            // [url] is a CDN address here, not a t.me link, so only an explicit [link] adds
+            // the sheet's link actions.
+            ShareChooser.start(context, send, link = link)
             Result.Success
         } catch (t: Throwable) {
             Log.w(TAG, "shareUrl failed", t)

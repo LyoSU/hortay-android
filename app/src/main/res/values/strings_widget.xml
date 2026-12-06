@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — unread</string>
+    <string name="widget_unread_description">Unread count and the newest posts from your channels. Shows post text on your home screen.</string>
+    <string name="widget_unread_empty_hint">Open Hortay to see your newest posts here</string>
+    <string name="widget_unread_open_feed">Open the feed</string>
+    <string name="widget_unread_all_read">All read</string>
+    <string name="widget_unread_count_only_label">Unread in your feed</string>
+    <string name="widget_unread_post_fallback">Post</string>
+    <string name="widget_unread_preview_count">12 unread</string>
+    <string name="widget_unread_preview_channel">Channel</string>
+    <string name="widget_unread_preview_headline_1">The newest post\'s headline shows here</string>
+    <string name="widget_unread_preview_headline_2">Tap a row to open the post</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d unread</item>
+        <item quantity="other">%d unread</item>
+    </plurals>
+</resources>

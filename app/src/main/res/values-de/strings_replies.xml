@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">Antwort auf den Beitrag vom %1$s: %2$s</string>
+    <string name="reply_quote_cd">Antwort auf einen Beitrag: %1$s</string>
+    <string name="reply_quote_cd_foreign">Antwort an %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Früherer Beitrag</string>
+    <string name="reply_quote_open_label">Beitrag ansehen</string>
+    <string name="reply_peek_close">Schließen</string>
+    <string name="reply_peek_go_to_post">Zum Beitrag</string>
+    <string name="reply_peek_failed">Beitrag konnte nicht geladen werden</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="one">%d Fortsetzung im Kanal</item>
+        <item quantity="other">%d Fortsetzungen im Kanal</item>
+    </plurals>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Вигляд стрічки</string>
+    <string name="feed_view_cards">Картки</string>
+    <string name="feed_view_big_photos">Великі фото</string>
+    <string name="feed_view_list">Список</string>
+    <string name="feed_view_cards_desc">Пости повністю, як у Telegram</string>
+    <string name="feed_view_big_photos_desc">Велике фото і заголовок — для каналів з медіа</string>
+    <string name="feed_view_list_desc">Заголовок і рядок тексту — щоб швидко переглянути багато</string>
+    <string name="feed_view_per_tab_title">Окремо для кожної вкладки</string>
+    <string name="feed_view_per_tab_subtitle">Щипок на вкладці змінює вигляд лише в ній</string>
+    <string name="feed_view_pinch_title">Перемикати щипком</string>
+    <string name="feed_view_pinch_subtitle">Зведіть або розведіть два пальці на стрічці</string>
+    <string name="feed_view_switched_to">Вигляд: %1$s</string>
+</resources>

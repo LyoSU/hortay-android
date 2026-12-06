@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact feed rows («List», «Big photos»): headline fallback, folds, swipes and their hint. -->
+<resources>
+    <string name="feed_row_post_fallback">Post</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">%1$d more from %2$s</item>
+        <item quantity="other">%1$d more from %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d channel writes about this</item>
+        <item quantity="other">%d channels write about this</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Save</string>
+    <string name="feed_row_swipe_unsave">Remove from saved</string>
+    <string name="feed_row_action_mark_read">Mark channel as read</string>
+    <string name="feed_row_swipe_hint">Swipe a post: right to mark its whole channel as read, left to save it</string>
+    <string name="feed_row_swipe_hint_close">Close tip</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

@@ -2,11 +2,11 @@
 <resources>
     <string name="chrome_auth_country_code">کد کشور</string>
     <string name="chrome_connection_flood_wait_a11y">Telegram خواسته است سرعت را کم کنیم. در انتظار…</string>
-    <string name="chrome_clear_media_cache_title">کش رسانه پاک شود؟</string>
+    <string name="chrome_clear_media_cache_title">رسانه‌های دانلودشده پاک شوند؟</string>
     <string name="chrome_proxy_remove_title">پروکسی حذف شود؟</string>
     <string name="chrome_proxy_remove_body">%1$s از فهرست پروکسی‌های شما حذف می‌شود.</string>
     <string name="chrome_lock_screen_details_privacy">خاموشش کنید تا کسانی که صفحه شما را می‌بینند ندانند به چه گوش می‌دهید.</string>
     <string name="chrome_settings_connection_title">اتصال و پروکسی</string>
-    <string name="chrome_proxy_web_hold_title">اتصال‌های دیگر تا وقتی پروکسی انتخاب کنید متوقف‌اند</string>
-    <string name="chrome_proxy_web_hold_body">این پروکسی فقط تلگرام را عبور می‌دهد، پس پیش‌نمایش کانال‌ها، تصاویر و بررسی به‌روزرسانی به‌جای دور زدن آن منتظر می‌مانند. یک پروکسی SOCKS5 یا HTTP انتخاب کنید، روی همین بزنید تا مستقیم وصل شوند، یا پروکسی را خاموش کنید.</string>
+    <string name="chrome_proxy_web_hold_title">پیش‌نمایش‌ها و به‌روزرسانی‌ها متوقف‌اند</string>
+    <string name="chrome_proxy_web_hold_body">این پروکسی فقط برای تلگرام کار می‌کند، پس پیش‌نمایش‌ها، تصاویر و بررسی به‌روزرسانی به‌جای دور زدن آن منتظر می‌مانند. یک پروکسی SOCKS5 یا HTTP انتخاب کنید، روی همین بزنید تا اتصال مستقیم مجاز شود، یا پروکسی را خاموش کنید.</string>
 </resources>

@@ -59,12 +59,12 @@
     <string name="web_retry_for">%1$s için yeniden dene</string>
     <string name="web_settings_subtitle">Telegram girişi yok</string>
     <string name="web_settings_signin">Telegram\'a giriş yap</string>
-    <string name="web_settings_signin_helper">Tepki ver, oy kullan, yorum yap, özel kanalları aç ve Telegram ile eşitle. Abonelikler korunur</string>
-    <string name="web_settings_clear_cache">Önbelleği temizle</string>
+    <string name="web_settings_signin_helper">Tepki ver, oy kullan, yorum yap, özel kanalları aç ve okundu durumunu Telegram\'da koru. Kanalların kalır</string>
+    <string name="web_settings_clear_cache">Geçici verileri temizle</string>
     <string name="web_settings_clearing">Temizleniyor…</string>
-    <string name="web_settings_clear_cache_helper">Önbelleğe alınan gönderileri ve içerikleri siler. Abonelikler ve kaydedilen gönderiler korunur</string>
-    <string name="web_settings_clear_cache_confirm_title">Önbelleğe alınan gönderiler silinsin mi?</string>
-    <string name="web_settings_clear_cache_confirm_body">Yerel olarak önbelleğe alınan kanal gönderileri ve görseller silinir. Abonelikler ve kaydedilen gönderiler korunur. Görünen içerik t.me\'den yeniden yüklenir</string>
+    <string name="web_settings_clear_cache_helper">Yer açmak için indirilen gönderileri ve görselleri siler. Kanalların ve kaydedilen gönderiler kalır</string>
+    <string name="web_settings_clear_cache_confirm_title">Geçici veriler silinsin mi?</string>
+    <string name="web_settings_clear_cache_confirm_body">Bu telefondan indirilen gönderileri ve görselleri siler. Kanalların ve kaydedilen gönderiler kalır; gönderileri açtığında Telegram\'dan yeniden yüklenir.</string>
     <string name="web_settings_clear_cache_confirm_action">Temizle</string>
     <string name="web_settings_clear_cache_cancel">İptal</string>
     <string name="web_comments_not_shown">Telegram bu gönderinin yorumlarını hesap olmadan göstermiyor. Gönderiyi Telegram\'da aç ya da burada okumak için giriş yap</string>
@@ -75,7 +75,7 @@
     <string name="web_comments_unavailable_title">Yorumlar kullanılamıyor</string>
     <string name="web_settings_privacy_title">Bu modda Telegram ne görüyor</string>
     <string name="web_settings_privacy_body">IP adresin; tıpkı bir kanalın sayfasını tarayıcıda açtığındaki gibi. Çerez, hesap veya kişisel bilgi yok</string>
-    <string name="web_add_validating">Doğrulanıyor…</string>
+    <string name="web_add_validating">Kontrol ediliyor…</string>
     <string name="web_add_lookup">Bul</string>
     <string name="web_add_confirm">Ekle</string>
     <string name="web_add_curated_title">Popüler kanallar</string>
@@ -148,15 +148,15 @@
     <string name="auth_err_password_too_fresh">Şifre az önce değiştirildi. Telegram biraz beklenmesini isteyecek</string>
     <string name="auth_err_password_recovery_na">Şifre kurtarma burada kullanılamıyor. İki adımlı doğrulamayı resmi Telegram\'dan sıfırla</string>
     <string name="auth_err_session_password_needed">İki adımlı doğrulama şifresi gerekiyor</string>
-    <string name="auth_err_app_misconfigured">Uygulama yapılandırma hatası. Hortay\'ı yeniden başlat veya güncellemeleri kontrol et</string>
-    <string name="auth_err_token_invalid">Kimlik bilgileri eşleşmiyor. Girişi yeniden başlat</string>
+    <string name="auth_err_app_misconfigured">Hortay, Telegram\'a bağlanamadı. Uygulamayı yeniden başlat veya güncellemeleri kontrol et</string>
+    <string name="auth_err_token_invalid">Giriş süresi doldu. Girişi baştan başlat</string>
     <string name="auth_err_generic">Bir şeyler ters gitti. Tekrar dene</string>
     <string name="auth_err_step_failed">Adım tamamlanamadı. Tekrar dene. Ayrıntılar: %1$s</string>
     <string name="auth_err_email_required">Resmi Telegram\'da e-postayı onayla, sonra geri dön</string>
     <string name="auth_err_phone_unregistered">Bu numaraya bağlı Telegram hesabı yok. Resmi uygulamada bir tane oluştur</string>
     <string name="auth_err_other_device">Başka bir cihazdaki Telegram üzerinden girişi onayla</string>
     <string name="auth_err_premium_required">Telegram Premium gerekiyor. Resmi Telegram\'a abone ol, sonra geri dön</string>
-    <string name="auth_err_init_failure">Telegram istemcisi yapılandırılamadı. Uygulamayı yeniden başlat</string>
+    <string name="auth_err_init_failure">Telegram girişi başlatılamadı. Uygulamayı yeniden başlatıp tekrar dene</string>
 
     <!-- Süre biçimlendirme -->
     <string name="duration_seconds_short">%1$d sn</string>
@@ -358,7 +358,6 @@
 
     <!-- Ayarlar -->
     <string name="settings_profile_title">Profil</string>
-    <string name="settings_subtitle_profile">Hesap, trafik, indirmeler</string>
     <string name="settings_subtitle_auto_download">Fotoğraflar, videolar, GIF\'ler</string>
     <string name="settings_subtitle_auto_download_category_wifi">Wi-Fi üzerinden</string>
     <string name="settings_subtitle_auto_download_category_mobile">Mobil veriyle</string>
@@ -377,8 +376,18 @@
     <string name="settings_snap_scroll_subtitle">Her kaydırma bir sonraki gönderide durur</string>
     <string name="settings_archive_in_all_title">Arşivlenmiş kanallar “Tümü” akışında</string>
     <string name="settings_archive_in_all_subtitle">Arşivlenmiş kanalların gönderilerini “Tümü” akışında da göster</string>
-    <string name="settings_group_feed_title">İletmeleri ve serileri grupla</string>
-    <string name="settings_group_feed_subtitle">Birden çok kanalın ilettiği gönderi için tek kart; bir kanalın art arda gönderileri ilkinin altında toplanır</string>
+    <string name="settings_group_forwards_title">İletilenleri birleştir</string>
+    <string name="settings_group_forwards_subtitle">Birkaç kanalının ilettiği bir gönderi, “Şunlar da iletti…” ile bir kez görünür</string>
+    <string name="settings_group_series_title">Gönderi serilerini katla</string>
+    <string name="settings_group_series_subtitle">Bir kanalın art arda gelen gönderileri ilkinin altına katlanır</string>
+    <string name="settings_group_coverage_title">“Bunu da yazdı” göster</string>
+    <string name="settings_group_coverage_subtitle">Farklı kanalların aynı haberle ilgili gönderileri diğer kanalları listeler</string>
+    <string name="settings_grouping_title">Gruplama ve Öne çıkanlar</string>
+    <string name="settings_grouping_page_title">Gruplama</string>
+    <string name="settings_grouping_summary_all">Tüm gruplamalar açık</string>
+    <string name="settings_grouping_summary_some">Bazı gruplamalar açık</string>
+    <string name="settings_grouping_summary_off">Gruplama kapalı</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. Akıllı gruplama kullanılıyor</string>
     <string name="settings_quick_reaction_title">Çift dokunuşla tepki</string>
     <string name="settings_quick_reaction_subtitle">Seçilen emojiyle tepki vermek için gönderiye iki kez dokun. Tek dokunuş gönderiyi o zaman bir an sonra açar.</string>
     <string name="feed_also_forwarded_by">Ayrıca iletenler: %1$s</string>
@@ -398,30 +407,36 @@
         <item quantity="other">Bu seriden %d gönderi daha</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Akışta videoları otomatik oynat</string>
-    <string name="settings_inline_autoplay_subtitle">Önbellekte bulunan kısa videolar kaydırırken sessiz oynar. Sesle tam ekranda açmak için tıkla.</string>
+    <string name="settings_inline_autoplay_subtitle">İndirilen kısa videolar kaydırırken sessiz oynar. Sesli tam ekran izlemek için dokun.</string>
     <string name="settings_section_privacy">Gizlilik</string>
     <string name="settings_hide_online_title">Çevrimiçi durumunu gizle</string>
-    <string name="settings_hide_online_subtitle">Hortay\'ı okurken Telegram kişilerine çevrimiçi göründüğünü gizler. Resmi Telegram uygulaması normal durum davranışını korur. Bu ayar yalnızca Hortay oturumlarını etkiler.</string>
+    <string name="settings_hide_online_subtitle">Hortay\'da okurken Telegram kişilerine çevrimiçi görünmezsin. Resmi Telegram uygulaması her zamanki gibi çalışır.</string>
     <string name="settings_count_web_views_title">Görüntülemelerimi say</string>
     <string name="settings_count_web_views_subtitle">Kanallar seni görüntülenme sayısına katar, Telegram da hangi gönderileri okuduğunu görür.</string>
     <string name="timeline_unread_boundary">Okunmamış</string>
-    <string name="settings_section_traffic">Trafik</string>
+    <string name="settings_section_traffic">Veri kullanımı</string>
     <string name="settings_section_storage">Depolama</string>
-    <string name="settings_section_account">Hesap</string>
     <string name="settings_section_author">Geliştirici</string>
     <string name="settings_author_channel_title">Geliştiricinin kanalı</string>
     <string name="settings_author_developer_title">Geliştirici</string>
     <string name="settings_author_source_title">Kaynak kodu</string>
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_category_data_title">Veri ve depolama</string>
-    <string name="settings_category_data_subtitle">Trafik, depolama, otomatik indirme</string>
+    <string name="settings_category_data_subtitle">Veri kullanımı, telefondaki alan, otomatik indirme</string>
+    <string name="settings_hub_group_look">Görünüm ve okuma</string>
+    <string name="settings_hub_group_data">Veri ve gizlilik</string>
+    <string name="settings_hub_group_app">Uygulama</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="one">%d kanal</item>
+        <item quantity="other">%d kanal</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">Çevrimiçi durumu, ilkeler</string>
     <string name="settings_category_privacy_subtitle_guest">Görüntülemeler, proxy, ilkeler</string>
     <string name="settings_language">Dil</string>
     <string name="settings_language_summary_system">Sistem varsayılanı</string>
     <string name="settings_language_dialog_title">Uygulama dili</string>
     <string name="settings_logout_title">Çıkış yap</string>
-    <string name="settings_logout_subtitle">Yeniden giriş yapman gerekir. İndirilen medya cihazında kalır</string>
+    <string name="settings_logout_subtitle">Medya cihazında kalır</string>
     <string name="settings_version">Sürüm</string>
     <string name="settings_logout_dialog_title">Telegram\'dan çıkış yapılsın mı?</string>
     <string name="settings_logout_dialog_text">Numaran ve doğrulama kodunu yeniden girmek gerekecek</string>
@@ -429,22 +444,23 @@
     <string name="settings_logout_cancel">İptal</string>
     <string name="settings_traffic_downloaded">İndirildi</string>
     <string name="settings_traffic_uploaded">Yüklendi</string>
-    <string name="settings_traffic_helper">İlk başlatmadan bu yana toplam. Önbellek temizleme bu sayacı sıfırlamaz, ayrı bir sayaçtır</string>
+    <string name="settings_traffic_helper">Hortay\'ı ilk açtığından beri kullanılan toplam veri. İndirilen medyaları silmek bu sayacı sıfırlamaz.</string>
     <string name="settings_traffic_reset">Sayacı sıfırla</string>
     <string name="settings_storage_used_by">bu cihazda Hortay tarafından kullanılıyor</string>
     <string name="settings_storage_clearing">Temizleniyor…</string>
-    <string name="settings_storage_clear">Medya önbelleğini temizle</string>
+    <string name="settings_storage_clear">İndirilen medyaları temizle</string>
     <string name="settings_storage_clear_helper">Yer açmak için indirilen fotoğraf, video ve dosyaları siler; gerektiğinde yeniden indirilir. Akış ve oturum korunur; bunları yalnızca çıkış yapmak siler</string>
-    <string name="settings_storage_clear_failed">Medya önbelleği temizlenemedi. Tekrar dene</string>
+    <string name="settings_storage_clear_failed">İndirilen medyalar silinemedi. Tekrar dene</string>
     <string name="settings_storage_media">Medya</string>
-    <string name="settings_storage_db">Veritabanı</string>
+    <string name="settings_storage_db">Gönderiler ve veriler</string>
+    <string name="settings_storage_models">İndirilen modeller</string>
 
     <!-- Medyayı otomatik indir -->
     <string name="autodownload_section">Medyayı otomatik indir</string>
     <string name="autodownload_entry_title">Medyayı otomatik indir</string>
     <string name="autodownload_entry_subtitle">Wi-Fi, mobil veri veya dolaşımda fotoğraf, video ve GIF\'ler</string>
     <string name="autodownload_screen_title">Otomatik indirme</string>
-    <string name="autodownload_header_helper">Kaydırırken beklememen için yeni gönderiler arka planda indirilir. Ne yükleneceğini ve boyut sınırını seç</string>
+    <string name="autodownload_header_helper">Yeni fotoğraf ve videolar hemen açılmaları için önceden yüklenir. Nelerin indirileceğini ve boyut sınırını seç.</string>
     <string name="autodownload_category_wifi">Wi-Fi üzerinden</string>
     <string name="autodownload_category_mobile">Mobil veri üzerinden</string>
     <string name="autodownload_category_roaming">Dolaşımda</string>
@@ -479,7 +495,7 @@
     <string name="media_video_quality">Video kalitesi</string>
     <string name="media_video_speed">Oynatma hızı</string>
     <string name="media_retry">Yeniden dene</string>
-    <string name="media_load_stalled">indirme takıldı</string>
+    <string name="media_load_stalled">indirme durdu</string>
     <string name="spoiler_sensitive_tap">Hassas içerik. Görmek için tıkla</string>
     <string name="web_media_placeholder_photo">[görsel]</string>
     <string name="web_media_placeholder_video">[video]</string>
@@ -488,7 +504,7 @@
     <string name="web_media_placeholder_document">[belge]</string>
     <string name="web_media_placeholder_sticker">[çıkartma]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">Bu gönderi yalnızca Telegram’da görüntülenebilir</string>
+    <string name="web_post_unsupported">Telegram bu gönderiyi hesap olmadan göstermiyor — görmek için giriş yap</string>
     <string name="web_reactions_signin">Tepki vermek için Telegram’da oturum aç</string>
 
     <!-- Kişisel yazar kanal modu: yöneticinin adının altında "kanal adında" alt başlığı -->
@@ -513,10 +529,10 @@
     <string name="error_generic">Bir şeyler ters gitti</string>
     <string name="err_flood_with_time">Telegram yavaşlamamızı istedi. %1$s içinde tekrar dene</string>
     <string name="err_flood_generic">Telegram yavaşlamamızı istedi. Daha sonra tekrar dene</string>
-    <string name="err_unauthorized">Oturum sıfırlandı. Yeniden giriş yap</string>
+    <string name="err_unauthorized">Oturumun kapatıldı. Yeniden giriş yap</string>
     <string name="err_forbidden">Telegram buna izin vermiyor: %1$s</string>
     <string name="err_not_found">Bulunamadı: %1$s</string>
-    <string name="err_server">Telegram sunucusu geçici olarak kullanılamıyor. Bir dakika sonra tekrar dene</string>
+    <string name="err_server">Telegram\'da şu anda sorun var. Bir dakika sonra tekrar dene</string>
     <string name="err_no_connection">Bağlantı yok. İnterneti kontrol edip tekrar dene</string>
     <string name="err_failed_op">%1$s yapılamadı</string>
 
@@ -535,10 +551,10 @@
     <string name="op_search">kanalda ara</string>
 
     <!-- Anonim → kimlik doğrulamalı geçiş öneri sayfası -->
-    <string name="migration_title">Misafir modundaki kanallar bu hesaba taşınsın mı?</string>
+    <string name="migration_title">Kanalların bu hesaba taşınsın mı?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Misafir modunda %1$d kanal ekledin. Hesabınla abone olmak ister misin?</item>
-        <item quantity="other">Misafir modunda %1$d kanal ekledin. Hesabınla abone olmak istediklerini seç</item>
+        <item quantity="one">Giriş yapmadan önce %1$d kanal ekledin. Telegram hesabınla abone olmak ister misin?</item>
+        <item quantity="other">Giriş yapmadan önce %1$d kanal ekledin. Telegram hesabınla abone olmak istediklerini seç</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Abone olmak kanalı Telegram\'ına ekler. Yönetici seni yeni üye olarak görecek</string>
     <string name="migration_select_all">Tümünü seç</string>
@@ -649,7 +665,7 @@
 
     <!-- İlk bildirimden önce bir kez gösterilen açıklama (her iki modda da). -->
     <string name="report_about_dialog_title">Bildirme nasıl çalışır</string>
-    <string name="report_about_dialog_body">Bildirin doğrudan Telegram moderatörlerine iletilir. Hortay içerik incelemez — tüm moderasyonu Telegram üstlenir.</string>
+    <string name="report_about_dialog_body">Bildirin doğrudan Telegram moderatörlerine gider. Hortay gönderileri incelemez — tüm bildirimlerle Telegram ilgilenir.</string>
     <string name="report_about_dialog_ok">Anladım</string>
 
     <!-- Misafir modu delegasyonu Telegram\'ı veya web\'i açtıktan sonra gösterilen talimat iletişim kutusu. -->
@@ -660,15 +676,15 @@
     <string name="report_action">Bildir</string>
 
     <!-- MediaShareActions hata nedenleri (tam ekran görüntüleyicide Toast olarak gösterilir). -->
-    <string name="media_share_error_source_missing">Kaynak mevcut değil</string>
+    <string name="media_share_error_source_missing">Dosya henüz indirilmedi</string>
     <string name="media_share_error_only_photos">Yalnızca fotoğraflar kopyalanabilir</string>
     <string name="media_share_error_clipboard_unavailable">Pano kullanılamıyor</string>
     <string name="media_share_error_insert_failed">Galeriye kaydedilemedi</string>
     <string name="media_share_error_mkdir">%1$s klasörü oluşturulamadı</string>
-    <string name="media_share_error_intent_failed">Paylaşım için uygulama bulunamadı</string>
+    <string name="media_share_error_intent_failed">Bu telefonda bunu paylaşabilecek uygulama yok</string>
 
     <!-- WebTelegramClient.lookupChannel zaman aşımına uğradı (hız sınırı yok). -->
-    <string name="web_lookup_timed_out">Arama zaman aşımına uğradı</string>
+    <string name="web_lookup_timed_out">Yanıt vermesi çok uzun sürdü. Tekrar dene</string>
 
     <!-- PostCard'daki doğrulanmış kanal rozeti için erişilebilirlik etiketi. -->
     <string name="cd_verified_badge">Doğrulandı</string>
@@ -729,18 +745,18 @@
     <string name="archive_export_continue">Dışa aktar</string>
     <string name="archive_export_done">Arşiv dışa aktarıldı</string>
     <string name="archive_export_failed">Arşiv dışa aktarılamadı. Tekrar dene</string>
-    <string name="archive_export_json">JSON olarak dışa aktar</string>
+    <string name="archive_export_json">Arşivi dosyaya aktar</string>
     <string name="archive_export_size_warning">Yaklaşık boyut: %d MB. Devam edilsin mi?</string>
     <string name="archive_filter_all">Tümü</string>
     <string name="archive_filter_deleted">Silinmiş</string>
     <string name="archive_filter_edited">Düzenlenmiş</string>
-    <string name="archive_master_subtitle">Bu cihazda yerel olarak. Çıkış yapınca temizlenir.</string>
+    <string name="archive_master_subtitle">Yalnızca bu telefonda</string>
     <string name="archive_onboarding_cancel">İptal</string>
     <string name="archive_onboarding_enable">Etkinleştir</string>
     <string name="archive_onboarding_logout">Çıkış yapınca otomatik olarak temizlenir</string>
     <string name="archive_onboarding_title">Düzenlemeler ve silmeler kaydedilsin mi?</string>
     <string name="archive_onboarding_what">Bir kanal gönderiyi düzenlediğinde veya sildiğinde Hortay metnini ve bu cihazda zaten bulunan fotoğraf ve videoları saklar. Ek olarak hiçbir şey indirilmez.</string>
-    <string name="archive_onboarding_where">Bu cihazda yerel olarak saklanır. Hiçbir yere yüklenmez.</string>
+    <string name="archive_onboarding_where">Yalnızca bu telefonda saklanır. Hiçbir yere gönderilmez.</string>
     <string name="archive_records_unlimited">Sınırsız</string>
     <plurals name="archive_retention_days">
         <item quantity="one">%d gün</item>
@@ -757,9 +773,9 @@
         <item quantity="one">düzenlendi</item>
         <item quantity="other">%d kez düzenlendi</item>
     </plurals>
-    <string name="revision_baseline_caveat">Orijinal kaydedilmedi — bu, Hortay\'ın gözlemlediği en erken düzenlemeden sonraki içeriği gösteriyor</string>
+    <string name="revision_baseline_caveat">Orijinal kaydedilmedi — bu, Hortay\'ın gördüğü en eski sürüm</string>
     <string name="revision_reconciled_note">Uygulama kapalıyken yapılmış ve sonradan fark edildi, arada başka düzenlemeler de olmuş olabilir</string>
-    <string name="revision_empty">Kaydedilmiş revizyon yok</string>
+    <string name="revision_empty">Kaydedilmiş önceki sürüm yok</string>
     <string name="revision_go_to_current">Güncel sürüme git</string>
     <string name="revision_media_audio_caption">Ses · %1$d sn</string>
     <string name="revision_media_document">Belge</string>
@@ -779,14 +795,13 @@
     <string name="revision_change_deleted">Gönderi silindi</string>
     <string name="revision_unreadable">Bu sürüm gösterilemiyor</string>
     <string name="revision_show_changes">Değişiklikleri göster</string>
-    <string name="revision_media_unavailable">Medya kaydedilmedi</string>
+    <string name="revision_media_unavailable">Fotoğraf veya video kaydedilmedi</string>
     <string name="revision_open_in_telegram">Telegram\'da aç</string>
     <string name="revision_sheet_title">Düzenleme geçmişi</string>
     <string name="revision_sheet_title_deleted">Silinen gönderi</string>
     <string name="settings_archive_title">Gönderi arşivi</string>
     <string name="settings_logout_dialog_text_archive">Düzenlenen ve silinen gönderilerin yerel arşivi kalıcı olarak silinecek. Numaran ve doğrulama kodunu yeniden girmek gerekecek</string>
     <string name="post_unread_state">Okunmadı</string>
-    <string name="post_thread_continues">Yukarıdaki dizinin devamı</string>
     <string name="discover_add_channel">Kanal bul</string>
     <string name="discover_search_hint">Kanal ara</string>
     <string name="discover_no_results">Kanal bulunamadı</string>
@@ -803,7 +818,7 @@
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
     <string name="proxy_section">Bağlantı</string>
-    <string name="proxy_row_subtitle">SOCKS5, HTTP veya MTProto üzerinden bağlan</string>
+    <string name="proxy_row_subtitle">Ağın Telegram\'ı engelliyorsa</string>
     <string name="proxy_add">Proxy ekle</string>
     <string name="proxy_add_from_link">Bağlantıdan ekle</string>
     <string name="proxy_link_label">Proxy bağlantısı</string>
@@ -813,28 +828,28 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">Kullanıcı adı</string>
     <string name="proxy_field_password">Parola</string>
-    <string name="proxy_field_http_only">Yalnızca HTTP proxy (CONNECT yok)</string>
+    <string name="proxy_field_http_only">Yalnızca temel HTTP (Telegram için, web önizlemeleri hariç)</string>
     <string name="proxy_use_toggle">Proxy kullan</string>
-    <string name="proxy_use_toggle_subtitle">Bağlantıyı seçili proxy üzerinden yönlendir</string>
-    <string name="proxy_empty">Henüz proxy yok. Bağlantını yönlendirmek için bir tane ekle.</string>
+    <string name="proxy_use_toggle_subtitle">Aşağıda seçilen proxy ile bağlan</string>
+    <string name="proxy_empty">Henüz proxy yok. Ağında Telegram engelliyse veya yavaşsa bir tane ekle.</string>
     <string name="proxy_test">Test et</string>
     <string name="proxy_remove">Kaldır</string>
     <string name="proxy_health_unknown">Test edilmedi</string>
     <string name="proxy_not_used_for_guest">Hesapsız okumada kullanılmaz</string>
     <string name="proxy_health_checking">Kontrol ediliyor…</string>
     <string name="proxy_health_latency">%1$d ms</string>
-    <string name="proxy_health_unreachable">Erişilemiyor</string>
-    <string name="proxy_error_generic">Proxy eklenemedi</string>
-    <string name="proxy_error_not_link">Bu geçerli bir proxy bağlantısı değil</string>
+    <string name="proxy_health_unreachable">Yanıt vermiyor</string>
+    <string name="proxy_error_generic">Bu proxy eklenemedi. Bilgileri kontrol edip tekrar dene</string>
+    <string name="proxy_error_not_link">Telegram proxy bağlantısı değil. Bir t.me/proxy bağlantısı yapıştır</string>
     <string name="proxy_trouble">Proxy üzerinden bağlanma sorunu</string>
     <string name="proxy_switching">Başka bir proxy\'ye geçiliyor…</string>
-    <string name="proxy_all_unreachable">Tüm proxy\'ler erişilemez durumda — yeniden deneniyor</string>
+    <string name="proxy_all_unreachable">Proxy\'lerinin hiçbiri yanıt vermedi — tekrar deneniyor</string>
     <plurals name="proxy_count">
         <item quantity="one">%d proxy</item>
         <item quantity="other">%d proxy</item>
     </plurals>
     <string name="proxy_active_summary">Etkin: %1$s</string>
-    <string name="proxy_test_reachable">Erişilebilir</string>
+    <string name="proxy_test_reachable">Proxy çalışıyor</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">Genişlet</string>
     <string name="rich_details_collapse">Daralt</string>
@@ -995,7 +1010,7 @@
     <string name="archive_section_archive">Arşiv verileri</string>
     <string name="archive_section_channels">Kanallar</string>
     <string name="archive_retention_label">Saklama süresi</string>
-    <string name="archive_max_records_label">Kayıt sınırı</string>
+    <string name="archive_max_records_label">En fazla kayıtlı gönderi</string>
     <string name="archive_max_records_subtitle">Sınır aşılınca önce hiç değişmemiş gönderiler, sonra en eskiler silinir</string>
     <string name="archive_storage_label">Kullanılan alan</string>
     <string name="archive_clear_confirm">Arşivdeki her şey kalıcı olarak silinecek. Kanallar bunu fark etmez.</string>
@@ -1019,7 +1034,7 @@
         <item quantity="other">%d kanal</item>
     </plurals>
     <string name="archive_excluded_hint">Bu kanallardaki düzenlemeler ve silmeler kaydedilmez. Zaten arşivde olanlar kalır.</string>
-    <string name="archive_excluded_empty">Arşiv bir kanaldan gönderi gördüğünde kanal burada görünür.</string>
+    <string name="archive_excluded_empty">Bir kanaldan gönderi gördüğünde kanal burada görünür.</string>
     <string name="archive_unknown_channel">Bilinmeyen kanal</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="one">Düzenlendi · %d sürüm</item>

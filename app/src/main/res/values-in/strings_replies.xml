@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">Balasan untuk postingan %1$s: %2$s</string>
+    <string name="reply_quote_cd">Balasan untuk postingan: %1$s</string>
+    <string name="reply_quote_cd_foreign">Balasan untuk %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Postingan sebelumnya</string>
+    <string name="reply_quote_open_label">Lihat postingan</string>
+    <string name="reply_peek_close">Tutup</string>
+    <string name="reply_peek_go_to_post">Buka postingan</string>
+    <string name="reply_peek_failed">Gagal memuat postingan</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="other">%d lanjutan di kanal</item>
+    </plurals>
+</resources>

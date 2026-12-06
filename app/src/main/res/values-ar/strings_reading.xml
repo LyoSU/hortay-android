@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">طول المنشور في الخلاصة</string>
+    <string name="settings_post_length_short">قصير</string>
+    <string name="settings_post_length_medium">متوسط</string>
+    <string name="settings_post_length_full">كامل</string>
+    <string name="settings_post_length_short_subtitle">تُطوى المنشورات الطويلة بعد بضعة أسطر</string>
+    <string name="settings_post_length_medium_subtitle">تُطوى المنشورات الطويلة عند منتصف الشاشة تقريبًا</string>
+    <string name="settings_post_length_full_subtitle">يظهر كل منشور كاملًا بلا «عرض المزيد»</string>
+    <string name="settings_quiet_cards_title">بطاقات هادئة</string>
+    <string name="settings_quiet_cards_subtitle">إخفاء المشاهدات وإعادات التوجيه وتفاعلات الآخرين أسفل المنشورات، ويبقى تفاعلك</string>
+</resources>

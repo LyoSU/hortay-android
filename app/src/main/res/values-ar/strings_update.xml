@@ -18,10 +18,10 @@
     <string name="update_permission_action">السماح من الإعدادات</string>
     <string name="update_error_network">تعذّر الوصول إلى GitHub. تحقّق من الاتصال وحاول مجددًا.</string>
     <string name="update_error_integrity">وصل الملف تالفًا. حاول مجددًا.</string>
-    <string name="update_error_signature">هذا الملف غير موقَّع من مطوّر Hortay، لذا لم يُثبَّت.</string>
+    <string name="update_error_signature">تعذّر التأكد من أن هذا التحديث رسمي، لذا لم يُثبَّت.</string>
     <string name="update_error_storage">لا توجد مساحة فارغة كافية للتحديث.</string>
-    <string name="update_error_install">تعذّر على Android تثبيت التحديث.</string>
-    <string name="update_safe_note">يُنزَّل من GitHub ويُطابَق مع توقيع المطوّر قبل تثبيته.</string>
+    <string name="update_error_install">تعذّر على Android تثبيت التحديث. أعد المحاولة.</string>
+    <string name="update_safe_note">يُنزَّل من GitHub ويُتحقَّق من أنه رسمي قبل التثبيت.</string>
     <string name="update_banner_title">حدِّث Hortay</string>
     <string name="update_banner_subtitle">الإصدار %1$s · %2$s</string>
     <string name="update_banner_downloading">جارٍ التنزيل · %1$d٪</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">الإصدار %1$s متاح</string>
     <string name="about_check_failed">تعذّر التحقق — انقر لإعادة المحاولة</string>
     <string name="about_auto_check_title">التحقق تلقائيًا</string>
-    <string name="about_auto_check_subtitle">يسأل GitHub كل بضع ساعات ما دام التطبيق مفتوحًا</string>
+    <string name="about_auto_check_subtitle">يتحقق من GitHub بحثًا عن إصدارات جديدة كل بضع ساعات ما دام التطبيق مفتوحًا</string>
     <string name="about_whats_new_title">ما الجديد</string>
     <string name="about_whats_new_subtitle">تغييرات الإصدار %1$s</string>
     <string name="about_updates_via_play">تصل التحديثات عبر Google Play</string>

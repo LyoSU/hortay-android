@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_quote_cd_dated">ردّ على منشور %1$s: %2$s</string>
+    <string name="reply_quote_cd">ردّ على منشور: %1$s</string>
+    <string name="reply_quote_cd_foreign">ردّ على %1$s: %2$s</string>
+    <string name="reply_quote_unknown">منشور سابق</string>
+    <string name="reply_quote_open_label">عرض المنشور</string>
+    <string name="reply_peek_close">إغلاق</string>
+    <string name="reply_peek_go_to_post">الانتقال إلى المنشور</string>
+    <string name="reply_peek_failed">تعذّر تحميل المنشور</string>
+    <plurals name="reply_peek_continuations">
+        <item quantity="zero">%d متابعة في القناة</item>
+        <item quantity="one">%d متابعة في القناة</item>
+        <item quantity="two">%d متابعتان في القناة</item>
+        <item quantity="few">%d متابعات في القناة</item>
+        <item quantity="many">%d متابعة في القناة</item>
+        <item quantity="other">%d متابعة في القناة</item>
+    </plurals>
+</resources>

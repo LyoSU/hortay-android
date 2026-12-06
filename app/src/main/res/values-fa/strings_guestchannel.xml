@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_channel_tile_notify">اعلان</string>
+    <string name="guest_channel_tile_mute">بی‌صدا</string>
+    <string name="guest_channel_photos">عکس: %1$s</string>
+    <string name="guest_channel_videos">ویدیو: %1$s</string>
+    <string name="guest_channel_files">فایل: %1$s</string>
+    <string name="guest_channel_links">پیوند: %1$s</string>
+    <string name="guest_channel_subscribe">عضویت</string>
+</resources>

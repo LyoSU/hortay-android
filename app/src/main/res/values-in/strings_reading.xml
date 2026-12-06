@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_post_length_title">Panjang postingan di feed</string>
+    <string name="settings_post_length_short">Pendek</string>
+    <string name="settings_post_length_medium">Sedang</string>
+    <string name="settings_post_length_full">Penuh</string>
+    <string name="settings_post_length_short_subtitle">Postingan panjang dilipat setelah beberapa baris</string>
+    <string name="settings_post_length_medium_subtitle">Postingan panjang dilipat sekitar setengah layar</string>
+    <string name="settings_post_length_full_subtitle">Setiap postingan tampil penuh, tanpa “Tampilkan lainnya”</string>
+    <string name="settings_quiet_cards_title">Kartu tenang</string>
+    <string name="settings_quiet_cards_subtitle">Sembunyikan tayangan, terusan, dan reaksi orang lain di bawah postingan — reaksimu tetap tampil</string>
+</resources>

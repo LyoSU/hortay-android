@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feed rows: confirmation after a swipe saves or un-saves a post. -->
+<resources>
+    <string name="feed_swipe_channel_read">%1$s: wszystko przeczytane</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Visualização do feed</string>
+    <string name="feed_view_cards">Cartões</string>
+    <string name="feed_view_big_photos">Fotos grandes</string>
+    <string name="feed_view_list">Lista</string>
+    <string name="feed_view_cards_desc">Posts completos, como no Telegram</string>
+    <string name="feed_view_big_photos_desc">Uma foto grande e um título, para canais com mídia</string>
+    <string name="feed_view_list_desc">Um título e uma linha de texto, para ver muita coisa rápido</string>
+    <string name="feed_view_per_tab_title">Separada para cada aba</string>
+    <string name="feed_view_per_tab_subtitle">Uma pinça em uma aba muda a visualização só nela</string>
+    <string name="feed_view_pinch_title">Alternar com uma pinça</string>
+    <string name="feed_view_pinch_subtitle">Junte ou afaste dois dedos no feed</string>
+    <string name="feed_view_switched_to">Visualização: %1$s</string>
+</resources>

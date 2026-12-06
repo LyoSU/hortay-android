@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hide_ads_title">Скрывать рекламу</string>
+    <string name="settings_hide_ads_subtitle">Посты, которые канал пометил как рекламу, не попадут в ленту</string>
+</resources>

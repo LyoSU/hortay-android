@@ -18,10 +18,10 @@
     <string name="update_permission_action">Permitir en Ajustes</string>
     <string name="update_error_network">No se pudo conectar con GitHub. Revisa la conexión e inténtalo de nuevo.</string>
     <string name="update_error_integrity">La descarga llegó dañada. Inténtalo de nuevo.</string>
-    <string name="update_error_signature">Este archivo no lo firmó el desarrollador de Hortay, así que no se instaló.</string>
+    <string name="update_error_signature">No se pudo confirmar que esta actualización sea oficial, así que no se instaló.</string>
     <string name="update_error_storage">No hay espacio libre suficiente para la actualización.</string>
-    <string name="update_error_install">Android no pudo instalar la actualización.</string>
-    <string name="update_safe_note">Se descarga de GitHub y se comprueba con la firma del desarrollador antes de instalarse.</string>
+    <string name="update_error_install">Android no pudo instalar la actualización. Inténtalo de nuevo.</string>
+    <string name="update_safe_note">Se descarga de GitHub y se verifica que sea oficial antes de instalarse.</string>
     <string name="update_banner_title">Actualiza Hortay</string>
     <string name="update_banner_subtitle">Versión %1$s · %2$s</string>
     <string name="update_banner_downloading">Descargando · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">Versión %1$s disponible</string>
     <string name="about_check_failed">No se pudo comprobar: toca para reintentar</string>
     <string name="about_auto_check_title">Buscar automáticamente</string>
-    <string name="about_auto_check_subtitle">Consulta GitHub cada pocas horas mientras la app está abierta</string>
+    <string name="about_auto_check_subtitle">Comprueba si hay versiones nuevas en GitHub cada pocas horas mientras la app está abierta</string>
     <string name="about_whats_new_title">Novedades</string>
     <string name="about_whats_new_subtitle">Cambios en la versión %1$s</string>
     <string name="about_updates_via_play">Las actualizaciones llegan por Google Play</string>

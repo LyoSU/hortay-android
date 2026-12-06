@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.media
 
+import androidx.compose.ui.draw.blur
 import dev.lyo.hortay.ui.components.MediaChipScrim
 import android.os.Build
 import androidx.compose.foundation.Canvas
@@ -300,6 +301,28 @@ fun SpoilerOverlay(
         }
     }
 }
+
+/**
+ * Spoiler / self-destructing media in a slot that opens elsewhere (the channel media grid, a
+ * collapsed List / Big photos row): the blurred inline minithumbnail under Telegram's particle
+ * field, never a download — the content stays hidden until the reader opens it. Fills its
+ * parent; the caller clips and sizes the slot.
+ */
+@Composable
+fun SpoilerCoverThumb(minithumb: ByteArray?, seed: Int, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        minithumb?.let { bytes ->
+            MinithumbImage(
+                bytes = bytes,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().blur(SPOILER_COVER_BLUR),
+            )
+        }
+        SpoilerParticleField(seed = seed)
+    }
+}
+
+private val SPOILER_COVER_BLUR = 16.dp
 
 /**
  * A static-position media particle field over [modifier]'s bounds, for covers that open

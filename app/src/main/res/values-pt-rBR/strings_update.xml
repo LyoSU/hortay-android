@@ -18,10 +18,10 @@
     <string name="update_permission_action">Permitir nas Configurações</string>
     <string name="update_error_network">Não foi possível acessar o GitHub. Verifique a conexão e tente de novo.</string>
     <string name="update_error_integrity">O download chegou corrompido. Tente de novo.</string>
-    <string name="update_error_signature">Este arquivo não foi assinado pelo desenvolvedor do Hortay, então não foi instalado.</string>
+    <string name="update_error_signature">Não foi possível confirmar se esta atualização é oficial, então ela não foi instalada.</string>
     <string name="update_error_storage">Não há espaço livre suficiente para a atualização.</string>
-    <string name="update_error_install">O Android não conseguiu instalar a atualização.</string>
-    <string name="update_safe_note">Baixado do GitHub e conferido com a assinatura do desenvolvedor antes da instalação.</string>
+    <string name="update_error_install">O Android não conseguiu instalar a atualização. Tente de novo.</string>
+    <string name="update_safe_note">Baixado do GitHub e confirmado como oficial antes da instalação.</string>
     <string name="update_banner_title">Atualize o Hortay</string>
     <string name="update_banner_subtitle">Versão %1$s · %2$s</string>
     <string name="update_banner_downloading">Baixando · %1$d%%</string>
@@ -34,7 +34,7 @@
     <string name="about_check_available">Versão %1$s disponível</string>
     <string name="about_check_failed">Não foi possível verificar — toque para tentar de novo</string>
     <string name="about_auto_check_title">Verificar automaticamente</string>
-    <string name="about_auto_check_subtitle">Consulta o GitHub a cada poucas horas enquanto o app está aberto</string>
+    <string name="about_auto_check_subtitle">Verifica no GitHub se há novas versões a cada poucas horas enquanto o app está aberto</string>
     <string name="about_whats_new_title">Novidades</string>
     <string name="about_whats_new_subtitle">Mudanças na versão %1$s</string>
     <string name="about_updates_via_play">As atualizações vêm do Google Play</string>

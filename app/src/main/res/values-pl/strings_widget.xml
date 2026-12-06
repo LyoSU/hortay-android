@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — nieprzeczytane</string>
+    <string name="widget_unread_description">Liczba nieprzeczytanych i najnowsze posty z twoich kanałów. Pokazuje treść postów na ekranie głównym.</string>
+    <string name="widget_unread_empty_hint">Otwórz Hortay, żeby widzieć tu najnowsze posty</string>
+    <string name="widget_unread_open_feed">Otwórz kanał</string>
+    <string name="widget_unread_all_read">Wszystko przeczytane</string>
+    <string name="widget_unread_count_only_label">Nieprzeczytane w kanale</string>
+    <string name="widget_unread_post_fallback">Post</string>
+    <string name="widget_unread_preview_count">12 nieprzeczytanych</string>
+    <string name="widget_unread_preview_channel">Kanał</string>
+    <string name="widget_unread_preview_headline_1">Tu pojawi się nagłówek najnowszego posta</string>
+    <string name="widget_unread_preview_headline_2">Dotknij wiersza, żeby otworzyć post</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d nieprzeczytany</item>
+        <item quantity="few">%d nieprzeczytane</item>
+        <item quantity="many">%d nieprzeczytanych</item>
+        <item quantity="other">%d nieprzeczytanego</item>
+    </plurals>
+</resources>

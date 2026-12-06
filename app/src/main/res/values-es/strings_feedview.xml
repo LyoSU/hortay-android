@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Vista de inicio</string>
+    <string name="feed_view_cards">Tarjetas</string>
+    <string name="feed_view_big_photos">Fotos grandes</string>
+    <string name="feed_view_list">Lista</string>
+    <string name="feed_view_cards_desc">Publicaciones completas, como en Telegram</string>
+    <string name="feed_view_big_photos_desc">Una foto grande y un titular, para canales con fotos y vídeos</string>
+    <string name="feed_view_list_desc">Un titular y una línea de texto, para repasar mucho rápido</string>
+    <string name="feed_view_per_tab_title">Por separado en cada pestaña</string>
+    <string name="feed_view_per_tab_subtitle">Pellizcar en una pestaña cambia la vista solo en ella</string>
+    <string name="feed_view_pinch_title">Cambiar con un pellizco</string>
+    <string name="feed_view_pinch_subtitle">Junta o separa dos dedos sobre las publicaciones</string>
+    <string name="feed_view_switched_to">Vista: %1$s</string>
+</resources>

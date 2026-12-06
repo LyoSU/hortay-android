@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — خوانده‌نشده</string>
+    <string name="widget_unread_description">تعداد پست‌های خوانده‌نشده و جدیدترین پست‌های کانال‌های شما. متن پست‌ها را روی صفحهٔ اصلی نشان می‌دهد.</string>
+    <string name="widget_unread_empty_hint">Hortay را باز کنید تا جدیدترین پست‌ها را اینجا ببینید</string>
+    <string name="widget_unread_open_feed">باز کردن فید</string>
+    <string name="widget_unread_all_read">همه خوانده شد</string>
+    <string name="widget_unread_count_only_label">خوانده‌نشده در فید</string>
+    <string name="widget_unread_post_fallback">پست</string>
+    <string name="widget_unread_preview_count">۱۲ خوانده‌نشده</string>
+    <string name="widget_unread_preview_channel">کانال</string>
+    <string name="widget_unread_preview_headline_1">عنوان جدیدترین پست اینجا نشان داده می‌شود</string>
+    <string name="widget_unread_preview_headline_2">برای باز کردن پست روی یک ردیف بزنید</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d خوانده‌نشده</item>
+        <item quantity="other">%d خوانده‌نشده</item>
+    </plurals>
+</resources>

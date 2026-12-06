@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_view_title">Feed-Ansicht</string>
+    <string name="feed_view_cards">Karten</string>
+    <string name="feed_view_big_photos">Große Fotos</string>
+    <string name="feed_view_list">Liste</string>
+    <string name="feed_view_cards_desc">Ganze Beiträge, wie in Telegram</string>
+    <string name="feed_view_big_photos_desc">Großes Foto und Überschrift – für Kanäle mit Medien</string>
+    <string name="feed_view_list_desc">Überschrift und eine Textzeile – um viel schnell zu überfliegen</string>
+    <string name="feed_view_per_tab_title">Für jeden Tab einzeln</string>
+    <string name="feed_view_per_tab_subtitle">Ein Zwicken in einem Tab ändert die Ansicht nur dort</string>
+    <string name="feed_view_pinch_title">Mit zwei Fingern wechseln</string>
+    <string name="feed_view_pinch_subtitle">Zwei Finger im Feed zusammenziehen oder spreizen</string>
+    <string name="feed_view_switched_to">Ansicht: %1$s</string>
+</resources>

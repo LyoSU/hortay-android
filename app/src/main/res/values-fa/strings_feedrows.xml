@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">پست</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">%1$d پست دیگر از %2$s</item>
+        <item quantity="other">%1$d پست دیگر از %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">%d کانال درباره این می‌نویسد</item>
+        <item quantity="other">%d کانال درباره این می‌نویسند</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">ذخیره</string>
+    <string name="feed_row_swipe_unsave">حذف از ذخیره‌شده‌ها</string>
+    <string name="feed_row_action_mark_read">علامت‌گذاری کانال به‌عنوان خوانده‌شده</string>
+    <string name="feed_row_swipe_hint">پست را بکشید: به چپ برای خوانده‌شدن کل کانال، به راست برای ذخیره</string>
+    <string name="feed_row_swipe_hint_close">بستن راهنما</string>
+    <string name="feed_row_a11y">%1$s، %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

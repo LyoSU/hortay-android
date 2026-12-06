@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_hide_ads_title">Werbung ausblenden</string>
+    <string name="settings_hide_ads_subtitle">Beiträge, die der Kanal als Werbung kennzeichnet, erscheinen nicht im Feed</string>
+</resources>

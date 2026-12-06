@@ -59,12 +59,12 @@
     <string name="web_retry_for">تلاش مجدد برای %1$s</string>
     <string name="web_settings_subtitle">بدون ورود به Telegram</string>
     <string name="web_settings_signin">ورود به Telegram</string>
-    <string name="web_settings_signin_helper">واکنش، رأی‌دادن، نظر گذاشتن، کانال‌های خصوصی و همگام‌سازی با تلگرام. اشتراک‌ها حفظ می‌شوند</string>
-    <string name="web_settings_clear_cache">پاک کردن کش</string>
+    <string name="web_settings_signin_helper">واکنش، رأی‌دادن، نظر گذاشتن، کانال‌های خصوصی و حفظ وضعیت خوانده‌شده در تلگرام. کانال‌هایتان می‌مانند</string>
+    <string name="web_settings_clear_cache">پاک کردن داده‌های موقت</string>
     <string name="web_settings_clearing">در حال پاک کردن…</string>
-    <string name="web_settings_clear_cache_helper">پست‌ها و فایل‌های کش‌شده را حذف می‌کند. اشتراک‌ها و پست‌های ذخیره‌شده باقی می‌مانند</string>
-    <string name="web_settings_clear_cache_confirm_title">پاک کردن پست‌های کش‌شده؟</string>
-    <string name="web_settings_clear_cache_confirm_body">پست‌ها و تصاویر کش‌شده محلی حذف می‌شوند. اشتراک‌ها و پست‌های ذخیره‌شده نگه داشته می‌شوند. محتوا دوباره از t.me بارگذاری می‌شود</string>
+    <string name="web_settings_clear_cache_helper">پست‌ها و تصاویر دانلودشده را برای آزاد کردن فضا حذف می‌کند. کانال‌ها و پست‌های ذخیره‌شده‌تان می‌مانند</string>
+    <string name="web_settings_clear_cache_confirm_title">پاک کردن داده‌های موقت؟</string>
+    <string name="web_settings_clear_cache_confirm_body">پست‌ها و تصاویر دانلودشده را از این گوشی حذف می‌کند. کانال‌ها و پست‌های ذخیره‌شده‌تان می‌مانند و پست‌ها هنگام باز کردن دوباره از تلگرام بارگذاری می‌شوند.</string>
     <string name="web_settings_clear_cache_confirm_action">پاک کردن</string>
     <string name="web_settings_clear_cache_cancel">انصراف</string>
     <string name="web_comments_not_shown">تلگرام نظرات این پست را بدون حساب کاربری نشان نمی‌دهد. پست را در تلگرام باز کنید یا وارد شوید تا آن‌ها را اینجا بخوانید</string>
@@ -146,15 +146,15 @@
     <string name="auth_err_password_too_fresh">رمز تازه تغییر کرده. Telegram از شما می‌خواهد کمی صبر کنید</string>
     <string name="auth_err_password_recovery_na">بازیابی رمز اینجا در دسترس نیست. تأیید دو مرحله‌ای را در Telegram رسمی بازنشانی کنید</string>
     <string name="auth_err_session_password_needed">رمز عبور تأیید دو مرحله‌ای لازم است</string>
-    <string name="auth_err_app_misconfigured">خطای پیکربندی برنامه. Hortay را راه‌اندازی مجدد کنید یا به‌روزرسانی‌ها را بررسی کنید</string>
-    <string name="auth_err_token_invalid">اطلاعات مطابقت ندارد. ورود را دوباره شروع کنید</string>
+    <string name="auth_err_app_misconfigured">Hortay نتوانست به Telegram وصل شود. برنامه را دوباره باز کنید یا به‌روزرسانی‌ها را بررسی کنید</string>
+    <string name="auth_err_token_invalid">زمان ورود منقضی شد. ورود را از نو شروع کنید</string>
     <string name="auth_err_generic">مشکلی پیش آمد. دوباره امتحان کنید</string>
     <string name="auth_err_step_failed">مرحله انجام نشد. دوباره امتحان کنید. جزئیات: %1$s</string>
     <string name="auth_err_email_required">ایمیل را در Telegram رسمی تأیید کنید، سپس برگردید</string>
     <string name="auth_err_phone_unregistered">هنوز حساب Telegram روی این شماره ساخته نشده. در برنامه رسمی بسازید</string>
     <string name="auth_err_other_device">ورود را از Telegram روی دستگاه دیگری تأیید کنید</string>
     <string name="auth_err_premium_required">تلگرام پریمیوم لازم است. در Telegram رسمی اشتراک بگیرید، سپس برگردید</string>
-    <string name="auth_err_init_failure">پیکربندی کلاینت Telegram انجام نشد. برنامه را دوباره راه‌اندازی کنید</string>
+    <string name="auth_err_init_failure">شروع ورود به Telegram ممکن نشد. برنامه را دوباره باز کنید و تلاش کنید</string>
 
     <!-- نمایش زمان -->
     <string name="duration_seconds_short">%1$d ث</string>
@@ -356,7 +356,6 @@
 
     <!-- تنظیمات -->
     <string name="settings_profile_title">پروفایل</string>
-    <string name="settings_subtitle_profile">حساب، ترافیک، دانلودها</string>
     <string name="settings_subtitle_auto_download">عکس‌ها، ویدیوها، GIFها</string>
     <string name="settings_subtitle_auto_download_category_wifi">از طریق Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">با داده موبایل</string>
@@ -375,8 +374,18 @@
     <string name="settings_snap_scroll_subtitle">هر کشیدن روی پست بعدی متوقف می‌شود</string>
     <string name="settings_archive_in_all_title">کانال‌های آرشیوشده در «همه»</string>
     <string name="settings_archive_in_all_subtitle">پست‌های کانال‌های آرشیوشده در فید «همه» هم نمایش داده شود</string>
-    <string name="settings_group_feed_title">گروه‌بندی بازارسال‌ها و سری‌ها</string>
-    <string name="settings_group_feed_subtitle">یک کارت برای پستی که چند کانال بازارسال کرده‌اند، و پست‌های پشت‌سرهم یک کانال زیر اولی جمع می‌شوند</string>
+    <string name="settings_group_forwards_title">ادغام بازارسال‌ها</string>
+    <string name="settings_group_forwards_subtitle">پستی که چند کانال شما بازارسال کرده‌اند یک بار نمایش داده می‌شود، با «همچنین بازارسال‌شده توسط…»</string>
+    <string name="settings_group_series_title">جمع کردن سری پست‌ها</string>
+    <string name="settings_group_series_subtitle">چند پست پشت‌سرهم از یک کانال زیر اولین پست جمع می‌شوند</string>
+    <string name="settings_group_coverage_title">نمایش «دربارهٔ این هم نوشته‌اند»</string>
+    <string name="settings_group_coverage_subtitle">پست‌های کانال‌های مختلف دربارهٔ یک خبر، کانال‌های دیگر را نام می‌برند</string>
+    <string name="settings_grouping_title">گروه‌بندی و مهم‌ترین‌ها</string>
+    <string name="settings_grouping_page_title">گروه‌بندی</string>
+    <string name="settings_grouping_summary_all">همه گروه‌بندی‌ها روشن است</string>
+    <string name="settings_grouping_summary_some">برخی گروه‌بندی‌ها روشن است</string>
+    <string name="settings_grouping_summary_off">گروه‌بندی خاموش است</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. گروه‌بندی هوشمند فعال است</string>
     <string name="settings_quick_reaction_title">واکنش با دو ضربه</string>
     <string name="settings_quick_reaction_subtitle">برای واکنش با ایموجی انتخاب‌شده، دو بار روی پست ضربه بزنید. در این حالت یک ضربه پست را لحظه‌ای دیرتر باز می‌کند.</string>
     <string name="feed_also_forwarded_by">بازارسال‌شده توسط %1$s</string>
@@ -396,30 +405,36 @@
         <item quantity="other">%d پست دیگر از این سری</item>
     </plurals>
     <string name="settings_inline_autoplay_title">پخش خودکار ویدیو در فید</string>
-    <string name="settings_inline_autoplay_subtitle">ویدیوهای کوتاه موجود در کش هنگام اسکرول بی‌صدا پخش می‌شوند. برای باز کردن با صدا در تمام‌صفحه ضربه بزنید.</string>
+    <string name="settings_inline_autoplay_subtitle">ویدیوهای کوتاه دانلودشده هنگام اسکرول بی‌صدا پخش می‌شوند. برای تماشای تمام‌صفحه با صدا ضربه بزنید.</string>
     <string name="settings_section_privacy">حریم خصوصی</string>
     <string name="settings_hide_online_title">پنهان کردن وضعیت آنلاین</string>
-    <string name="settings_hide_online_subtitle">هنگام خواندن Hortay، وضعیت آنلاین شما برای مخاطبان Telegram نمایش داده نمی‌شود. رفتار وضعیت در برنامه رسمی Telegram تغییر نمی‌کند. این تنظیم فقط روی نشست‌های Hortay تأثیر می‌گذارد.</string>
+    <string name="settings_hide_online_subtitle">هنگام خواندن در Hortay، به مخاطبان Telegram نشان نمی‌دهد آنلاین هستید. برنامه رسمی Telegram مثل همیشه کار می‌کند.</string>
     <string name="settings_count_web_views_title">شمارش بازدیدهای من</string>
     <string name="settings_count_web_views_subtitle">کانال‌ها شما را در شمار بازدیدها حساب می‌کنند و Telegram می‌بیند کدام پست‌ها را می‌خوانید.</string>
     <string name="timeline_unread_boundary">خوانده‌نشده</string>
-    <string name="settings_section_traffic">ترافیک</string>
+    <string name="settings_section_traffic">مصرف داده</string>
     <string name="settings_section_storage">حافظه</string>
-    <string name="settings_section_account">حساب</string>
     <string name="settings_section_author">سازنده</string>
     <string name="settings_author_channel_title">کانال سازنده</string>
     <string name="settings_author_developer_title">توسعه‌دهنده</string>
     <string name="settings_author_source_title">کد منبع</string>
     <string name="settings_section_about">درباره</string>
     <string name="settings_category_data_title">داده‌ها و فضای ذخیره‌سازی</string>
-    <string name="settings_category_data_subtitle">ترافیک، فضای ذخیره‌سازی، دانلود خودکار</string>
+    <string name="settings_category_data_subtitle">مصرف داده، فضای گوشی، دانلود خودکار</string>
+    <string name="settings_hub_group_look">ظاهر و خواندن</string>
+    <string name="settings_hub_group_data">داده‌ها و حریم خصوصی</string>
+    <string name="settings_hub_group_app">برنامه</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="one">%d کانال</item>
+        <item quantity="other">%d کانال</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">وضعیت آنلاین، سیاست‌ها</string>
     <string name="settings_category_privacy_subtitle_guest">بازدیدها، پروکسی، سیاست‌ها</string>
     <string name="settings_language">زبان</string>
     <string name="settings_language_summary_system">پیش‌فرض سیستم</string>
     <string name="settings_language_dialog_title">زبان برنامه</string>
     <string name="settings_logout_title">خروج از حساب</string>
-    <string name="settings_logout_subtitle">باید دوباره وارد شوید. رسانه‌های دانلودشده روی دستگاه می‌مانند</string>
+    <string name="settings_logout_subtitle">رسانه‌ها روی دستگاه می‌مانند</string>
     <string name="settings_version">نسخه</string>
     <string name="settings_logout_dialog_title">از Telegram خارج شوید؟</string>
     <string name="settings_logout_dialog_text">باید دوباره شماره و کد تأیید را وارد کنید</string>
@@ -427,22 +442,23 @@
     <string name="settings_logout_cancel">انصراف</string>
     <string name="settings_traffic_downloaded">دانلود شده</string>
     <string name="settings_traffic_uploaded">آپلود شده</string>
-    <string name="settings_traffic_helper">مجموع از اولین راه‌اندازی. پاک کردن کش این شمارنده را بازنشانی نمی‌کند</string>
+    <string name="settings_traffic_helper">کل دادهٔ مصرف‌شده از اولین باری که Hortay را باز کردید. پاک کردن رسانه‌های دانلودشده این شمارنده را صفر نمی‌کند.</string>
     <string name="settings_traffic_reset">بازنشانی شمارنده</string>
     <string name="settings_storage_used_by">توسط Hortay در این دستگاه استفاده شده</string>
     <string name="settings_storage_clearing">در حال پاک کردن…</string>
-    <string name="settings_storage_clear">پاک کردن کش رسانه</string>
+    <string name="settings_storage_clear">پاک کردن رسانه‌های دانلودشده</string>
     <string name="settings_storage_clear_helper">عکس‌ها، ویدیوها و فایل‌های دانلودشده را برای آزاد کردن فضا حذف می‌کند؛ در صورت نیاز دوباره دانلود می‌شوند. فید و ورود شما حفظ می‌شود؛ فقط با خروج پاک می‌شوند</string>
-    <string name="settings_storage_clear_failed">پاک کردن کش رسانه انجام نشد. دوباره امتحان کنید</string>
+    <string name="settings_storage_clear_failed">حذف رسانه‌های دانلودشده انجام نشد. دوباره امتحان کنید</string>
     <string name="settings_storage_media">رسانه</string>
-    <string name="settings_storage_db">پایگاه داده</string>
+    <string name="settings_storage_db">پست‌ها و داده‌ها</string>
+    <string name="settings_storage_models">مدل‌های دانلودشده</string>
 
     <!-- دانلود خودکار رسانه -->
     <string name="autodownload_section">دانلود خودکار رسانه</string>
     <string name="autodownload_entry_title">دانلود خودکار رسانه</string>
     <string name="autodownload_entry_subtitle">عکس‌ها، ویدیوها و GIFها از طریق Wi-Fi، داده موبایل یا رومینگ</string>
     <string name="autodownload_screen_title">دانلود خودکار</string>
-    <string name="autodownload_header_helper">پست‌های جدید در پس‌زمینه دانلود می‌شوند تا لودینگ نبینید. انتخاب کنید چه چیزی و تا چه اندازه‌ای دانلود شود</string>
+    <string name="autodownload_header_helper">عکس‌ها و ویدیوهای جدید از قبل بارگذاری می‌شوند تا فوراً باز شوند. انتخاب کنید چه چیزی و تا چه حجمی دانلود شود.</string>
     <string name="autodownload_category_wifi">از طریق Wi-Fi</string>
     <string name="autodownload_category_mobile">از طریق داده موبایل</string>
     <string name="autodownload_category_roaming">در رومینگ</string>
@@ -486,7 +502,7 @@
     <string name="web_media_placeholder_document">[سند]</string>
     <string name="web_media_placeholder_sticker">[استیکر]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">این پست فقط در تلگرام قابل مشاهده است</string>
+    <string name="web_post_unsupported">متأسفانه تلگرام این پست را بدون حساب نشان نمی‌دهد — برای دیدنش وارد شو</string>
     <string name="web_reactions_signin">برای واکنش دادن وارد تلگرام شوید</string>
 
     <!-- حالت کانال نویسنده شخصی: زیرنویس «در <کانال>» زیر نام ادمین -->
@@ -511,10 +527,10 @@
     <string name="error_generic">مشکلی پیش آمد</string>
     <string name="err_flood_with_time">Telegram خواسته است سرعت را کم کنیم. %1$s دیگر دوباره امتحان کنید</string>
     <string name="err_flood_generic">Telegram خواسته است سرعت را کم کنیم. بعداً دوباره امتحان کنید</string>
-    <string name="err_unauthorized">نشست بازنشانی شد. دوباره وارد شوید</string>
+    <string name="err_unauthorized">از حساب خارج شدید. دوباره وارد شوید</string>
     <string name="err_forbidden">Telegram اجازهٔ %1$s را نمی‌دهد</string>
     <string name="err_not_found">یافت نشد: %1$s</string>
-    <string name="err_server">سرور Telegram موقتاً در دسترس نیست. یک دقیقه دیگر امتحان کنید</string>
+    <string name="err_server">Telegram الان با مشکل روبه‌روست. یک دقیقه دیگر دوباره امتحان کنید</string>
     <string name="err_no_connection">اتصال ندارید. اینترنت را بررسی کنید و دوباره امتحان کنید</string>
     <string name="err_failed_op">%1$s انجام نشد</string>
 
@@ -533,10 +549,10 @@
     <string name="op_search">جستجو در کانال</string>
 
     <!-- برگه پیشنهاد مهاجرت از حالت ناشناس به احراز هویت‌شده -->
-    <string name="migration_title">کانال‌های حالت مهمان به این حساب منتقل شوند؟</string>
+    <string name="migration_title">کانال‌هایتان به این حساب منتقل شوند؟</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">در حالت مهمان %1$d کانال اضافه کردید. با حساب‌تان عضو آن شوید؟</item>
-        <item quantity="other">در حالت مهمان %1$d کانال اضافه کردید. کانال‌هایی را که می‌خواهید با حساب‌تان عضوشان شوید انتخاب کنید</item>
+        <item quantity="one">پیش از ورود %1$d کانال اضافه کردید. با حساب Telegram خود عضو آن شوید؟</item>
+        <item quantity="other">پیش از ورود %1$d کانال اضافه کردید. کانال‌هایی را که می‌خواهید با حساب Telegram خود عضوشان شوید انتخاب کنید</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">عضویت، کانال را به Telegram شما اضافه می‌کند. ادمین شما را به عنوان عضو جدید خواهد دید</string>
     <string name="migration_select_all">انتخاب همه</string>
@@ -625,8 +641,8 @@
 
     <!-- صفحه گزارش محتوا (تنظیمات → ایمنی → گزارش محتوا) -->
     <string name="report_content_title">گزارش محتوا</string>
-    <string name="report_handle_label">آدرس کانال</string>
-    <string name="report_invalid_handle">یک @handle معتبر وارد کنید (2 تا 32 کاراکتر)</string>
+    <string name="report_handle_label">نام کاربری کانال (@username)</string>
+    <string name="report_invalid_handle">یک @username معتبر وارد کنید (2 تا 32 کاراکتر)</string>
     <string name="report_post_id_label">شناسه پست (اختیاری)</string>
     <string name="report_post_id_placeholder">مثلاً 12345</string>
     <string name="report_continue">ادامه</string>
@@ -648,7 +664,7 @@
 
     <!-- توضیح یک‌بار نمایشی قبل از اولین گزارش (هر دو حالت) -->
     <string name="report_about_dialog_title">نحوه گزارش‌دهی</string>
-    <string name="report_about_dialog_body">گزارش شما مستقیماً به مدیران Telegram می‌رسد. Hortay محتوا را بررسی نمی‌کند — تمام مدیریت به Telegram سپرده شده.</string>
+    <string name="report_about_dialog_body">گزارش شما مستقیماً به مدیران Telegram می‌رسد. Hortay پست‌ها را بررسی نمی‌کند — Telegram به همه گزارش‌ها رسیدگی می‌کند.</string>
     <string name="report_about_dialog_ok">متوجه شدم</string>
 
     <!-- گفت‌وگوی راهنما پس از باز شدن Telegram در حالت مهمان -->
@@ -659,15 +675,15 @@
     <string name="report_action">گزارش</string>
 
     <!-- دلایل خرابی MediaShareActions (نمایش از طریق Toast در نمایشگر تمام‌صفحه) -->
-    <string name="media_share_error_source_missing">منبع در دسترس نیست</string>
+    <string name="media_share_error_source_missing">فایل هنوز دانلود نشده است</string>
     <string name="media_share_error_only_photos">فقط عکس‌ها قابل کپی هستند</string>
     <string name="media_share_error_clipboard_unavailable">کلیپ‌بورد در دسترس نیست</string>
     <string name="media_share_error_insert_failed">ذخیره در گالری انجام نشد</string>
     <string name="media_share_error_mkdir">پوشه %1$s ساخته نشد</string>
-    <string name="media_share_error_intent_failed">برنامه‌ای برای دریافت اشتراک‌گذاری وجود ندارد</string>
+    <string name="media_share_error_intent_failed">هیچ برنامه‌ای روی این گوشی نمی‌تواند این را به اشتراک بگذارد</string>
 
     <!-- WebTelegramClient.lookupChannel به پایان رسید (بدون دروازه محدودیت نرخ) -->
-    <string name="web_lookup_timed_out">جستجو با وقفه روبرو شد</string>
+    <string name="web_lookup_timed_out">پاسخ دادن بیش از حد طول کشید. دوباره امتحان کنید</string>
 
     <!-- برچسب دسترسی‌پذیری برای نشان کانال تأییدشده در PostCard -->
     <string name="cd_verified_badge">تأییدشده</string>
@@ -682,7 +698,7 @@
     <string name="user_profile_birthday">تولد</string>
     <string name="user_profile_groups_in_common">گروه‌های مشترک</string>
     <string name="user_profile_action_message">پیام</string>
-    <string name="user_profile_handle_copied">آدرس کپی شد</string>
+    <string name="user_profile_handle_copied">نام کاربری کپی شد</string>
     <string name="user_profile_chip_bot">ربات</string>
     <string name="user_profile_chip_support">پشتیبانی</string>
     <string name="user_profile_status_online">آنلاین</string>
@@ -728,18 +744,18 @@
     <string name="archive_export_continue">خروجی بگیر</string>
     <string name="archive_export_done">آرشیو خروجی گرفته شد</string>
     <string name="archive_export_failed">خروجی گرفتن از آرشیو انجام نشد. دوباره امتحان کنید</string>
-    <string name="archive_export_json">خروجی به JSON</string>
+    <string name="archive_export_json">ذخیره آرشیو در یک فایل</string>
     <string name="archive_export_size_warning">حجم تقریبی: %d MB. ادامه می‌دهی؟</string>
     <string name="archive_filter_all">همه</string>
     <string name="archive_filter_deleted">حذف‌شده</string>
     <string name="archive_filter_edited">ویرایش‌شده</string>
-    <string name="archive_master_subtitle">فقط روی این دستگاه. با خروج از حساب پاک می‌شود.</string>
+    <string name="archive_master_subtitle">فقط روی این گوشی</string>
     <string name="archive_onboarding_cancel">انصراف</string>
     <string name="archive_onboarding_enable">فعال</string>
     <string name="archive_onboarding_logout">با خروج از حساب به‌طور خودکار پاک می‌شود</string>
     <string name="archive_onboarding_title">ویرایش‌ها و حذف‌ها ذخیره شوند؟</string>
     <string name="archive_onboarding_what">وقتی کانالی پستی را ویرایش یا حذف می‌کند، Hortay متن آن و عکس‌ها و ویدیوهایی را که از قبل روی این دستگاه هستند نگه می‌دارد. چیز اضافه‌ای دانلود نمی‌شود.</string>
-    <string name="archive_onboarding_where">فقط روی این دستگاه ذخیره می‌شود. هرگز آپلود نمی‌شود.</string>
+    <string name="archive_onboarding_where">فقط روی این گوشی ذخیره می‌شود. هرگز به جایی فرستاده نمی‌شود.</string>
     <string name="archive_records_unlimited">بدون محدودیت</string>
     <plurals name="archive_retention_days">
         <item quantity="one">%d روز</item>
@@ -756,9 +772,9 @@
         <item quantity="one">ویرایش‌شده ×%d</item>
         <item quantity="other">ویرایش‌شده ×%d</item>
     </plurals>
-    <string name="revision_baseline_caveat">نسخه‌ی اصلی ثبت نشده — این محتوا پس از اولین ویرایشی است که Hortay دیده</string>
+    <string name="revision_baseline_caveat">نسخهٔ اصلی ذخیره نشده — این قدیمی‌ترین نسخه‌ای است که Hortay دیده</string>
     <string name="revision_reconciled_note">این تغییر بعد از بسته‌شدن برنامه پیدا شد، پس شاید در این فاصله ویرایش‌های دیگری هم بوده باشد</string>
-    <string name="revision_empty">هیچ ویرایشی ذخیره نشده</string>
+    <string name="revision_empty">هیچ نسخهٔ قبلی ذخیره نشده</string>
     <string name="revision_go_to_current">رفتن به نسخه‌ی فعلی</string>
     <string name="revision_media_audio_caption">صدا · %1$d ث</string>
     <string name="revision_media_document">سند</string>
@@ -778,14 +794,13 @@
     <string name="revision_change_deleted">پست حذف شد</string>
     <string name="revision_unreadable">نمایش این نسخه ممکن نیست</string>
     <string name="revision_show_changes">نمایش تغییرات</string>
-    <string name="revision_media_unavailable">رسانه ثبت نشده</string>
+    <string name="revision_media_unavailable">عکس یا ویدیو ذخیره نشده</string>
     <string name="revision_open_in_telegram">باز کردن در Telegram</string>
     <string name="revision_sheet_title">تاریخچه‌ی ویرایش</string>
     <string name="revision_sheet_title_deleted">پست حذف‌شده</string>
     <string name="settings_archive_title">آرشیو پست</string>
     <string name="settings_logout_dialog_text_archive">بایگانی محلی پست‌های ویرایش‌شده و حذف‌شده برای همیشه پاک می‌شود. باید دوباره شماره و کد تأیید را وارد کنید</string>
     <string name="post_unread_state">خوانده‌نشده</string>
-    <string name="post_thread_continues">ادامهٔ رشتهٔ بالا</string>
     <string name="discover_add_channel">یافتن کانال‌ها</string>
     <string name="discover_search_hint">جستجوی کانال‌ها</string>
     <string name="discover_no_results">کانالی یافت نشد</string>
@@ -802,7 +817,7 @@
     <!-- Proxy -->
     <string name="proxy_title">پروکسی</string>
     <string name="proxy_section">اتصال</string>
-    <string name="proxy_row_subtitle">اتصال از طریق SOCKS5، HTTP یا MTProto</string>
+    <string name="proxy_row_subtitle">اگر شبکه‌تان Telegram را مسدود کرده</string>
     <string name="proxy_add">افزودن پروکسی</string>
     <string name="proxy_add_from_link">افزودن از پیوند</string>
     <string name="proxy_link_label">پیوند پروکسی</string>
@@ -812,28 +827,28 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">نام کاربری</string>
     <string name="proxy_field_password">گذرواژه</string>
-    <string name="proxy_field_http_only">پروکسی فقط‌HTTP (بدون CONNECT)</string>
+    <string name="proxy_field_http_only">فقط HTTP ساده (برای Telegram، بدون پیش‌نمایش وب)</string>
     <string name="proxy_use_toggle">استفاده از پروکسی</string>
-    <string name="proxy_use_toggle_subtitle">هدایت اتصال از طریق پروکسی انتخاب‌شده</string>
-    <string name="proxy_empty">هنوز پروکسی‌ای نیست. یکی اضافه کنید تا اتصال از طریق آن هدایت شود.</string>
+    <string name="proxy_use_toggle_subtitle">اتصال از طریق پروکسی انتخاب‌شده در پایین</string>
+    <string name="proxy_empty">هنوز پروکسی‌ای نیست. اگر Telegram روی شبکه‌تان مسدود یا کند است یکی اضافه کنید.</string>
     <string name="proxy_test">آزمایش</string>
     <string name="proxy_remove">حذف</string>
     <string name="proxy_health_unknown">آزمایش‌نشده</string>
     <string name="proxy_not_used_for_guest">برای خواندن بدون حساب استفاده نمی‌شود</string>
     <string name="proxy_health_checking">در حال بررسی…</string>
     <string name="proxy_health_latency">%1$d میلی‌ثانیه</string>
-    <string name="proxy_health_unreachable">در دسترس نیست</string>
-    <string name="proxy_error_generic">افزودن پروکسی ممکن نشد</string>
-    <string name="proxy_error_not_link">این یک پیوند پروکسی معتبر نیست</string>
+    <string name="proxy_health_unreachable">پاسخ نمی‌دهد</string>
+    <string name="proxy_error_generic">افزودن این پروکسی ممکن نشد. مشخصات را بررسی کنید و دوباره امتحان کنید</string>
+    <string name="proxy_error_not_link">این لینک پروکسی Telegram نیست. یک لینک t.me/proxy جای‌گذاری کنید</string>
     <string name="proxy_trouble">مشکل در اتصال از طریق پروکسی</string>
     <string name="proxy_switching">در حال تغییر به پروکسی دیگر…</string>
-    <string name="proxy_all_unreachable">هیچ پروکسی‌ای در دسترس نیست — در حال تلاش مجدد</string>
+    <string name="proxy_all_unreachable">هیچ‌کدام از پروکسی‌هایتان پاسخ نداد — در حال تلاش دوباره</string>
     <plurals name="proxy_count">
         <item quantity="one">%d پروکسی</item>
         <item quantity="other">%d پروکسی</item>
     </plurals>
     <string name="proxy_active_summary">فعال: %1$s</string>
-    <string name="proxy_test_reachable">در دسترس</string>
+    <string name="proxy_test_reachable">پروکسی کار می‌کند</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">گسترش</string>
     <string name="rich_details_collapse">بستن</string>
@@ -994,7 +1009,7 @@
     <string name="archive_section_archive">داده‌های آرشیو</string>
     <string name="archive_section_channels">کانال‌ها</string>
     <string name="archive_retention_label">مدت نگه‌داری</string>
-    <string name="archive_max_records_label">سقف موارد</string>
+    <string name="archive_max_records_label">حداکثر پست‌های ذخیره‌شده</string>
     <string name="archive_max_records_subtitle">با رسیدن به سقف، اول پست‌هایی که هیچ‌وقت تغییر نکرده‌اند حذف می‌شوند، بعد قدیمی‌ترین‌ها</string>
     <string name="archive_storage_label">فضای اشغال‌شده</string>
     <string name="archive_clear_confirm">همه‌چیز در آرشیو برای همیشه پاک می‌شود. کانال‌ها متوجه نمی‌شوند.</string>
@@ -1018,7 +1033,7 @@
         <item quantity="other">%d کانال</item>
     </plurals>
     <string name="archive_excluded_hint">ویرایش‌ها و حذف‌ها در این کانال‌ها ذخیره نمی‌شوند. آنچه قبلاً آرشیو شده می‌ماند.</string>
-    <string name="archive_excluded_empty">کانال‌ها وقتی آرشیو پستی از آن‌ها ببیند اینجا نشان داده می‌شوند.</string>
+    <string name="archive_excluded_empty">کانال‌ها وقتی پستی از آن‌ها ببینید اینجا نشان داده می‌شوند.</string>
     <string name="archive_unknown_channel">کانال ناشناس</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="one">ویرایش‌شده · %d نسخه</item>

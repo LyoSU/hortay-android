@@ -61,12 +61,12 @@
     <string name="web_retry_for">Повторити для %1$s</string>
     <string name="web_settings_subtitle">Без входу в Telegram</string>
     <string name="web_settings_signin">Увійти в Telegram</string>
-    <string name="web_settings_signin_helper">Зможеш реагувати, голосувати, коментувати, читати приватні канали й синхронізуватися з Telegram. Підписки збережуться</string>
-    <string name="web_settings_clear_cache">Очистити кеш</string>
+    <string name="web_settings_signin_helper">Зможеш реагувати, голосувати, коментувати, читати приватні канали й зберігати позначки прочитаного між Telegram і Hortay. Твої канали залишаться</string>
+    <string name="web_settings_clear_cache">Очистити тимчасові дані</string>
     <string name="web_settings_clearing">Очищаємо…</string>
-    <string name="web_settings_clear_cache_helper">Видаляє кешовані пости й медіа. Підписки та збережені пости залишаються</string>
-    <string name="web_settings_clear_cache_confirm_title">Очистити кешовані пости?</string>
-    <string name="web_settings_clear_cache_confirm_body">Кешовані на пристрої пости й зображення буде видалено. Підписки та збережені пости залишаться. Вміст знову завантажиться з t.me</string>
+    <string name="web_settings_clear_cache_helper">Видаляє завантажені пости й картинки, щоб звільнити місце. Твої канали та збережені пости залишаться</string>
+    <string name="web_settings_clear_cache_confirm_title">Очистити тимчасові дані?</string>
+    <string name="web_settings_clear_cache_confirm_body">Видаляє завантажені пости й картинки з цього телефона. Твої канали та збережені пости залишаться, а пости знову завантажаться з Telegram, коли відкриєш їх.</string>
     <string name="web_settings_clear_cache_confirm_action">Очистити</string>
     <string name="web_settings_clear_cache_cancel">Скасувати</string>
     <string name="web_comments_not_shown">Telegram не показує коментарі до цього поста без акаунта. Відкрий пост у Telegram або увійди, щоб читати їх тут</string>
@@ -148,15 +148,15 @@
     <string name="auth_err_password_too_fresh">Пароль щойно змінили. Telegram попросить трохи почекати</string>
     <string name="auth_err_password_recovery_na">Відновлення пароля тут недоступне. Скинь двоетапну перевірку в офіційному Telegram</string>
     <string name="auth_err_session_password_needed">Потрібен пароль двоетапної перевірки</string>
-    <string name="auth_err_app_misconfigured">Застосунок налаштовано неправильно. Перезапусти Hortay або перевір оновлення</string>
-    <string name="auth_err_token_invalid">Дані не підходять. Почни вхід заново</string>
+    <string name="auth_err_app_misconfigured">Hortay не зміг звʼязатися з Telegram. Перезапусти застосунок або перевір оновлення</string>
+    <string name="auth_err_token_invalid">Час входу вийшов. Почни вхід заново</string>
     <string name="auth_err_generic">Щось пішло не так. Спробуй ще раз</string>
     <string name="auth_err_step_failed">Не вдалося завершити крок. Спробуй ще раз. Подробиці: %1$s</string>
     <string name="auth_err_email_required">Підтверди електронну пошту в офіційному Telegram і повернися сюди</string>
     <string name="auth_err_phone_unregistered">На цьому номері ще немає акаунта. Створи його в офіційному Telegram</string>
     <string name="auth_err_other_device">Підтверди вхід у Telegram на іншому пристрої</string>
     <string name="auth_err_premium_required">Потрібен Telegram Premium. Оформи його в офіційному Telegram і повернися</string>
-    <string name="auth_err_init_failure">Не вдалося налаштувати клієнт Telegram. Перезапусти застосунок</string>
+    <string name="auth_err_init_failure">Не вдалося почати вхід у Telegram. Перезапусти застосунок і спробуй ще раз</string>
 
     <!-- Duration humanisation -->
     <string name="duration_seconds_short">%1$d с</string>
@@ -375,7 +375,6 @@
 
     <!-- Settings -->
     <string name="settings_profile_title">Профіль</string>
-    <string name="settings_subtitle_profile">Акаунт, трафік, завантаження</string>
     <string name="settings_subtitle_auto_download">Фото, відео, GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">Через Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Через мобільний інтернет</string>
@@ -394,8 +393,18 @@
     <string name="settings_snap_scroll_subtitle">Кожне гортання зупиняється на наступному пості</string>
     <string name="settings_archive_in_all_title">Архівні канали в «Усі»</string>
     <string name="settings_archive_in_all_subtitle">Показувати пости з архівованих каналів і в стрічці «Усі»</string>
-    <string name="settings_group_feed_title">Групувати репости й серії</string>
-    <string name="settings_group_feed_subtitle">Одна картка для поста, який переслали кілька каналів, а серія постів каналу згортається під перший</string>
+    <string name="settings_group_forwards_title">Об’єднувати репости</string>
+    <string name="settings_group_forwards_subtitle">Пост, який переслали кілька твоїх каналів, показується один раз, з «Також переслали…»</string>
+    <string name="settings_group_series_title">Згортати серії постів</string>
+    <string name="settings_group_series_subtitle">Кілька постів каналу поспіль згортаються під першим</string>
+    <string name="settings_group_coverage_title">Показувати «Про це також пишуть»</string>
+    <string name="settings_group_coverage_subtitle">Під постом видно, які ще канали пишуть про ту саму подію своїми словами</string>
+    <string name="settings_grouping_title">Групування й «Головне»</string>
+    <string name="settings_grouping_page_title">Групування</string>
+    <string name="settings_grouping_summary_all">Усі види групування ввімкнено</string>
+    <string name="settings_grouping_summary_some">Деякі види групування ввімкнено</string>
+    <string name="settings_grouping_summary_off">Групування вимкнено</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. Розумне групування працює</string>
     <string name="settings_quick_reaction_title">Реакція подвійним дотиком</string>
     <string name="settings_quick_reaction_subtitle">Торкнись поста двічі, щоб поставити обрану реакцію. Звичайний дотик тоді відкриває пост на мить пізніше.</string>
     <string name="feed_also_forwarded_by">Також переслали %1$s</string>
@@ -419,30 +428,38 @@
         <item quantity="other">Ще %d поста цієї серії</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Автозапуск відео у стрічці</string>
-    <string name="settings_inline_autoplay_subtitle">Короткі відео, які вже в кеші, без звуку відтворюються під час прокручування. Натисни, щоб відкрити на весь екран зі звуком.</string>
+    <string name="settings_inline_autoplay_subtitle">Короткі завантажені відео грають без звуку, коли гортаєш стрічку. Торкнись, щоб дивитися на весь екран зі звуком.</string>
     <string name="settings_section_privacy">Приватність</string>
     <string name="settings_hide_online_title">Приховувати онлайн-статус</string>
-    <string name="settings_hide_online_subtitle">Не показує контактам Telegram, що ти в мережі, поки читаєш Hortay. В офіційному застосунку Telegram статус працює як завжди. Діє лише в Hortay.</string>
+    <string name="settings_hide_online_subtitle">Не показувати контактам Telegram, що ти в мережі, поки читаєш у Hortay. В офіційному Telegram статус працює як завжди.</string>
     <string name="settings_count_web_views_title">Враховувати мої перегляди</string>
     <string name="settings_count_web_views_subtitle">Канали бачать тебе в лічильнику переглядів, а Telegram — які пости ти читаєш.</string>
     <string name="timeline_unread_boundary">Нові пости</string>
     <string name="settings_section_traffic">Трафік</string>
     <string name="settings_section_storage">Сховище</string>
-    <string name="settings_section_account">Акаунт</string>
     <string name="settings_section_author">Автор</string>
     <string name="settings_author_channel_title">Канал автора</string>
     <string name="settings_author_developer_title">Розробник</string>
     <string name="settings_author_source_title">Вихідний код</string>
     <string name="settings_section_about">Про застосунок</string>
     <string name="settings_category_data_title">Дані та сховище</string>
-    <string name="settings_category_data_subtitle">Трафік, сховище, автозавантаження</string>
+    <string name="settings_category_data_subtitle">Трафік, місце на телефоні, автозавантаження</string>
+    <string name="settings_hub_group_look">Як виглядає й читається</string>
+    <string name="settings_hub_group_data">Дані й приватність</string>
+    <string name="settings_hub_group_app">Застосунок</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="one">%d канал</item>
+        <item quantity="few">%d канали</item>
+        <item quantity="many">%d каналів</item>
+        <item quantity="other">%d каналів</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">Онлайн-статус, правила</string>
     <string name="settings_category_privacy_subtitle_guest">Перегляди, проксі, правила</string>
     <string name="settings_language">Мова</string>
     <string name="settings_language_summary_system">Системна</string>
     <string name="settings_language_dialog_title">Мова застосунку</string>
     <string name="settings_logout_title">Вийти з акаунта</string>
-    <string name="settings_logout_subtitle">Потрібно буде ввійти знову. Завантажені медіа лишаться на пристрої</string>
+    <string name="settings_logout_subtitle">Медіа лишаться на пристрої</string>
     <string name="settings_version">Версія</string>
     <string name="settings_logout_dialog_title">Вийти з Telegram?</string>
     <string name="settings_logout_dialog_text">Потрібно буде знову ввести номер і код підтвердження</string>
@@ -450,22 +467,23 @@
     <string name="settings_logout_cancel">Скасувати</string>
     <string name="settings_traffic_downloaded">Завантажено</string>
     <string name="settings_traffic_uploaded">Надіслано</string>
-    <string name="settings_traffic_helper">Загалом за весь час. Очищення кешу не скидає цей лічильник</string>
+    <string name="settings_traffic_helper">Загалом від першого запуску Hortay. Видалення завантажених медіа не скидає цей лічильник.</string>
     <string name="settings_traffic_reset">Скинути лічильник</string>
     <string name="settings_storage_used_by">займає Hortay на пристрої</string>
     <string name="settings_storage_clearing">Очищаємо…</string>
-    <string name="settings_storage_clear">Очистити кеш медіа</string>
+    <string name="settings_storage_clear">Видалити завантажені медіа</string>
     <string name="settings_storage_clear_helper">Видаляє завантажені фото, відео й файли, щоб звільнити місце. За потреби вони завантажаться знову. Стрічка та вхід в акаунт залишаються — їх скидає лише вихід</string>
-    <string name="settings_storage_clear_failed">Не вдалося очистити кеш медіа. Спробуй ще раз</string>
+    <string name="settings_storage_clear_failed">Не вдалося видалити завантажені медіа. Спробуй ще раз</string>
     <string name="settings_storage_media">Медіа</string>
-    <string name="settings_storage_db">База даних</string>
+    <string name="settings_storage_db">Пости й дані</string>
+    <string name="settings_storage_models">Завантажені моделі</string>
 
     <!-- Auto-download media -->
     <string name="autodownload_section">Автозавантаження медіа</string>
     <string name="autodownload_entry_title">Автозавантаження медіа</string>
     <string name="autodownload_entry_subtitle">Фото, відео й GIF через Wi-Fi, мобільну мережу чи роумінг</string>
     <string name="autodownload_screen_title">Автозавантаження</string>
-    <string name="autodownload_header_helper">Нові пости завантажуються у фоні, щоб не чекати під час прокручування. Вибери типи медіа та максимальний розмір</string>
+    <string name="autodownload_header_helper">Нові фото й відео завантажуються заздалегідь, щоб відкриватися миттєво. Вибери, що завантажувати і до якого розміру.</string>
     <string name="autodownload_category_wifi">Через Wi-Fi</string>
     <string name="autodownload_category_mobile">Через мобільну мережу</string>
     <string name="autodownload_category_roaming">У роумінгу</string>
@@ -509,7 +527,7 @@
     <string name="web_media_placeholder_document">[документ]</string>
     <string name="web_media_placeholder_sticker">[стікер]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">Цей пост можна переглянути лише в Telegram</string>
+    <string name="web_post_unsupported">На жаль, без акаунта Telegram не віддає цей пост — увійди, щоб його побачити</string>
     <string name="web_reactions_signin">Увійди в Telegram, щоб ставити реакції</string>
 
     <!-- Personal-author channel mode -->
@@ -534,10 +552,10 @@
     <string name="error_generic">Щось пішло не так</string>
     <string name="err_flood_with_time">Telegram просить пригальмувати. Спробуй за %1$s</string>
     <string name="err_flood_generic">Telegram просить пригальмувати. Спробуй пізніше</string>
-    <string name="err_unauthorized">Сесію скинуто. Увійди знову</string>
+    <string name="err_unauthorized">Вхід скинувся. Увійди в акаунт знову</string>
     <string name="err_forbidden">Telegram не дозволяє %1$s</string>
     <string name="err_not_found">Не знайдено: %1$s</string>
-    <string name="err_server">Сервер Telegram тимчасово недоступний. Спробуй за хвилину</string>
+    <string name="err_server">У Telegram зараз тимчасові збої. Спробуй за хвилину</string>
     <string name="err_no_connection">Немає мережі. Перевір інтернет і спробуй ще раз</string>
     <string name="err_failed_op">Не вдалося %1$s</string>
 
@@ -556,12 +574,12 @@
     <string name="op_search">шукати в каналі</string>
 
     <!-- Anonymous → authenticated migration proposal sheet -->
-    <string name="migration_title">Перенести канали з гостьового режиму в цей акаунт?</string>
+    <string name="migration_title">Перенести твої канали в цей акаунт?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">%1$d канал у гостьовому режимі. Підписатися на нього з твого акаунта?</item>
-        <item quantity="few">%1$d канали у гостьовому режимі. Вибери, на які підписатися з акаунта</item>
-        <item quantity="many">%1$d каналів у гостьовому режимі. Вибери, на які підписатися з акаунта</item>
-        <item quantity="other">%1$d каналу у гостьовому режимі. Вибери, на які підписатися з акаунта</item>
+        <item quantity="one">У тебе є %1$d канал, доданий до входу. Підписатися на нього з акаунта Telegram?</item>
+        <item quantity="few">У тебе є %1$d канали, додані до входу. Вибери, на які підписатися з акаунта Telegram</item>
+        <item quantity="many">У тебе є %1$d каналів, доданих до входу. Вибери, на які підписатися з акаунта Telegram</item>
+        <item quantity="other">У тебе є %1$d каналу, доданих до входу. Вибери, на які підписатися з акаунта Telegram</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Підписка додасть канал у твій Telegram. Адмін побачить тебе як нового учасника</string>
     <string name="migration_select_all">Вибрати всі</string>
@@ -651,8 +669,8 @@
 
     <!-- Report content screen (Settings → Safety → Report content) -->
     <string name="report_content_title">Поскаржитися</string>
-    <string name="report_handle_label">Адреса каналу</string>
-    <string name="report_invalid_handle">Введи правильну адресу каналу, наприклад @username</string>
+    <string name="report_handle_label">Канал (@username)</string>
+    <string name="report_invalid_handle">Введи правильне @username (2–32 символи)</string>
     <string name="report_post_id_label">ID поста (необовʼязково)</string>
     <string name="report_post_id_placeholder">напр. 12345</string>
     <string name="report_continue">Далі</string>
@@ -676,7 +694,7 @@
 
     <!-- One-time explainer shown before first report (both modes). -->
     <string name="report_about_dialog_title">Як це працює</string>
-    <string name="report_about_dialog_body">Скарга надходить просто до модераторів Telegram. Hortay сам нічого не перевіряє — усю модерацію виконує Telegram.</string>
+    <string name="report_about_dialog_body">Скарга йде просто до модераторів Telegram. Hortay не перевіряє пости — усі скарги розглядає Telegram.</string>
     <string name="report_about_dialog_ok">Зрозуміло</string>
 
     <!-- Instruction dialog shown after guest-mode delegation opens Telegram or web. -->
@@ -687,15 +705,15 @@
     <string name="report_action">Поскаржитися</string>
 
     <!-- MediaShareActions failure reasons (surfaced via Toast in the fullscreen viewer). -->
-    <string name="media_share_error_source_missing">Джерело недоступне</string>
+    <string name="media_share_error_source_missing">Файл ще не завантажено</string>
     <string name="media_share_error_only_photos">Скопіювати можна тільки фото</string>
     <string name="media_share_error_clipboard_unavailable">Буфер обміну недоступний</string>
     <string name="media_share_error_insert_failed">Не вдалося зберегти в галерею</string>
     <string name="media_share_error_mkdir">Не вдалося створити теку %1$s</string>
-    <string name="media_share_error_intent_failed">Немає застосунку, щоб поділитися</string>
+    <string name="media_share_error_intent_failed">На телефоні немає застосунку, щоб поділитися</string>
 
     <!-- WebTelegramClient.lookupChannel timed out (no rate-limit gate). -->
-    <string name="web_lookup_timed_out">Не дочекалися відповіді</string>
+    <string name="web_lookup_timed_out">Відповідь тривала надто довго. Спробуй ще раз</string>
 
     <!-- Accessibility label for the verified-channel badge in PostCard. -->
     <string name="cd_verified_badge">Верифіковано</string>
@@ -710,7 +728,7 @@
     <string name="user_profile_birthday">День народження</string>
     <string name="user_profile_groups_in_common">Спільні групи</string>
     <string name="user_profile_action_message">Написати</string>
-    <string name="user_profile_handle_copied">Скопійовано</string>
+    <string name="user_profile_handle_copied">Імʼя користувача скопійовано</string>
     <string name="user_profile_chip_bot">бот</string>
     <string name="user_profile_chip_support">служба підтримки</string>
     <string name="user_profile_status_online">у мережі</string>
@@ -779,14 +797,14 @@
     <!-- Archive: revision sheet -->
     <string name="revision_sheet_title">Історія редагувань</string>
     <string name="revision_sheet_title_deleted">Видалений пост</string>
-    <string name="revision_empty">Версій ще немає</string>
-    <string name="revision_baseline_caveat">Оригінал не зафіксовано — показано вміст після найранішого редагування, яке побачив Hortay</string>
+    <string name="revision_empty">Попередніх версій немає</string>
+    <string name="revision_baseline_caveat">Оригінал не зберігся — це найраніша версія, яку побачив Hortay</string>
     <string name="revision_reconciled_note">Цю зміну помічено вже після того, як застосунок був закритий, тож між версіями могли бути й інші правки</string>
     <string name="revision_go_to_current">До поточної</string>
     <string name="revision_open_in_telegram">Відкрити в Telegram</string>
     <string name="revision_media_audio_caption">Аудіо · %1$dс</string>
     <string name="revision_media_document">Документ</string>
-    <string name="revision_media_unavailable">Медіа не вдалося зберегти</string>
+    <string name="revision_media_unavailable">Фото чи відео не збереглося</string>
     <string name="revision_media_low_res_overlay">Лише превʼю</string>
     <plurals name="revision_versions_count">
         <item quantity="one">%d версія</item>
@@ -808,7 +826,7 @@
 
     <!-- Archive: settings screen -->
     <string name="settings_archive_title">Архів постів</string>
-    <string name="archive_master_subtitle">Лише на цьому пристрої. Очищається після виходу з акаунта.</string>
+    <string name="archive_master_subtitle">Лише на цьому телефоні</string>
     <plurals name="archive_retention_days">
         <item quantity="one">%d день</item>
         <item quantity="few">%d дні</item>
@@ -824,7 +842,7 @@
     <string name="archive_disable_purge">Видалити й вимкнути</string>
 
     <!-- Archive: export -->
-    <string name="archive_export_json">Експортувати в JSON</string>
+    <string name="archive_export_json">Експортувати архів у файл</string>
     <string name="archive_export_size_warning">Приблизний розмір: %d МБ. Продовжити?</string>
     <string name="archive_export_continue">Експортувати</string>
     <string name="archive_export_done">Архів експортовано</string>
@@ -833,7 +851,7 @@
     <!-- Archive: onboarding sheet -->
     <string name="archive_onboarding_title">Зберігати редагування й видалення?</string>
     <string name="archive_onboarding_what">Коли канал редагує або видаляє пост, Hortay зберігає його текст, а також фото й відео, які вже є на цьому пристрої. Нічого додатково не завантажується.</string>
-    <string name="archive_onboarding_where">Локально на цьому пристрої. Нікуди не надсилається.</string>
+    <string name="archive_onboarding_where">Зберігається лише на цьому телефоні. Нікуди не надсилається.</string>
     <string name="archive_onboarding_logout">Автоматично очищається, коли виходиш з акаунта</string>
     <string name="archive_onboarding_enable">Увімкнути</string>
     <string name="archive_onboarding_cancel">Скасувати</string>
@@ -841,7 +859,6 @@
     <!-- Archive: settings sections -->
     <string name="settings_logout_dialog_text_archive">Локальний архів редагувань і видалень буде стерто назавжди. Потрібно буде знову ввести номер і код підтвердження</string>
     <string name="post_unread_state">Непрочитано</string>
-    <string name="post_thread_continues">Продовжує гілку вище</string>
     <string name="discover_add_channel">Знайти канали</string>
     <string name="discover_search_hint">Пошук каналів</string>
     <string name="discover_no_results">Каналів не знайдено</string>
@@ -860,7 +877,7 @@
     <!-- Proxy -->
     <string name="proxy_title">Проксі</string>
     <string name="proxy_section">Зʼєднання</string>
-    <string name="proxy_row_subtitle">Зʼєднання через SOCKS5, HTTP або MTProto</string>
+    <string name="proxy_row_subtitle">Якщо мережа блокує Telegram</string>
     <string name="proxy_add">Додати проксі</string>
     <string name="proxy_add_from_link">Додати з посилання</string>
     <string name="proxy_link_label">Посилання на проксі</string>
@@ -870,22 +887,22 @@
     <string name="proxy_field_secret">Секрет</string>
     <string name="proxy_field_username">Імʼя користувача</string>
     <string name="proxy_field_password">Пароль</string>
-    <string name="proxy_field_http_only">Лише HTTP (без CONNECT)</string>
+    <string name="proxy_field_http_only">Звичайний HTTP (для Telegram, без превʼю вебсторінок)</string>
     <string name="proxy_use_toggle">Використовувати проксі</string>
-    <string name="proxy_use_toggle_subtitle">Спрямувати зʼєднання через вибраний проксі</string>
-    <string name="proxy_empty">Проксі ще немає. Додай, щоб спрямувати зʼєднання через нього.</string>
+    <string name="proxy_use_toggle_subtitle">Підключатися через вибраний нижче проксі</string>
+    <string name="proxy_empty">Проксі ще немає. Додай один, якщо Telegram заблоковано або він повільно працює в твоїй мережі.</string>
     <string name="proxy_test">Перевірити</string>
     <string name="proxy_remove">Видалити</string>
     <string name="proxy_health_unknown">Не перевірено</string>
     <string name="proxy_not_used_for_guest">Не використовується для читання без акаунта</string>
     <string name="proxy_health_checking">Перевірка…</string>
     <string name="proxy_health_latency">%1$d мс</string>
-    <string name="proxy_health_unreachable">Недоступний</string>
-    <string name="proxy_error_generic">Не вдалося додати проксі</string>
-    <string name="proxy_error_not_link">Це не схоже на посилання на проксі</string>
+    <string name="proxy_health_unreachable">Не відповідає</string>
+    <string name="proxy_error_generic">Не вдалося додати цей проксі. Перевір дані й спробуй ще раз</string>
+    <string name="proxy_error_not_link">Це не посилання на проксі Telegram. Встав посилання t.me/proxy</string>
     <string name="proxy_trouble">Проблема зі зʼєднанням через проксі</string>
     <string name="proxy_switching">Перемикаюся на інший проксі…</string>
-    <string name="proxy_all_unreachable">Усі проксі недоступні — повторюю спроби</string>
+    <string name="proxy_all_unreachable">Жоден проксі не відповідає — пробую ще раз</string>
     <plurals name="proxy_count">
         <item quantity="one">%d проксі</item>
         <item quantity="few">%d проксі</item>
@@ -893,7 +910,7 @@
         <item quantity="other">%d проксі</item>
     </plurals>
     <string name="proxy_active_summary">Активний: %1$s</string>
-    <string name="proxy_test_reachable">Доступний</string>
+    <string name="proxy_test_reachable">Проксі працює</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">Розгорнути</string>
     <string name="rich_details_collapse">Згорнути</string>
@@ -1064,7 +1081,7 @@
     <string name="archive_section_archive">Дані архіву</string>
     <string name="archive_section_channels">Канали</string>
     <string name="archive_retention_label">Скільки зберігати</string>
-    <string name="archive_max_records_label">Ліміт записів</string>
+    <string name="archive_max_records_label">Максимум збережених постів</string>
     <string name="archive_max_records_subtitle">Коли ліміт вичерпано, першими зникають пости без змін, далі найстаріші</string>
     <string name="archive_storage_label">Займає місця</string>
     <string name="archive_clear_confirm">Усе з архіву буде видалено назавжди. Канали цього не помітять.</string>
@@ -1094,7 +1111,7 @@
         <item quantity="other">%d каналу</item>
     </plurals>
     <string name="archive_excluded_hint">Редагування й видалення в цих каналах не зберігаються. Те, що вже є в архіві, лишається.</string>
-    <string name="archive_excluded_empty">Канали зʼявляться тут, щойно архів побачить у них пост.</string>
+    <string name="archive_excluded_empty">Канали зʼявляться тут, щойно ти побачиш хоча б один їхній пост.</string>
     <string name="archive_unknown_channel">Невідомий канал</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="one">Змінено · %d версія</item>

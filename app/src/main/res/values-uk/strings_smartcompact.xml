@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Об’єднує пости про одне, навіть різними словами</string>
+    <string name="ondevice_badge">Лише на телефоні</string>
+    <string name="smart_choice_accurate">Точніший</string>
+    <string name="smart_choice_fast">Швидший</string>
+    <string name="smart_model_terms">%1$s · умови</string>
+    <string name="dl_cd_download">Завантажити «%1$s»</string>
+    <string name="dl_cd_cancel">Зупинити завантаження «%1$s»</string>
+    <string name="dl_cd_delete">Видалити «%1$s»</string>
+    <string name="dl_cd_resume">Продовжити «%1$s»</string>
+    <string name="dl_cd_retry">Спробувати ще «%1$s»</string>
+    <string name="dl_cd_downloaded">Завантажено</string>
+    <string name="dl_err_network">Немає з’єднання</string>
+    <string name="dl_err_storage">Бракує місця</string>
+    <string name="dl_err_integrity">Файл пошкоджено</string>
+    <string name="dl_err_wifi">Потрібен Wi-Fi</string>
+    <string name="dl_paused">На паузі</string>
+    <string name="smart_work_waiting">Чекає на стрічку</string>
+    <string name="smart_work_coverage_off">«Про це також пишуть» вимкнено</string>
+    <string name="smart_work_failed">Не запустилась</string>
+    <string name="transcribe_intro_short">Голосові й відеоповідомлення — в текст</string>
+    <string name="transcribe_badge_cd">Розшифровка йде на телефоні, аудіо нікуди не надсилається.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d пост є і в інших каналах</item>
+        <item quantity="few">%d пости є і в інших каналах</item>
+        <item quantity="many">%d постів є і в інших каналах</item>
+        <item quantity="other">%d поста є і в інших каналах</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Альбом · %d фото</item>
+        <item quantity="few">Альбом · %d фото</item>
+        <item quantity="many">Альбом · %d фото</item>
+        <item quantity="other">Альбом · %d фото</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Альбом · %d відео</item>
+        <item quantity="few">Альбом · %d відео</item>
+        <item quantity="many">Альбом · %d відео</item>
+        <item quantity="other">Альбом · %d відео</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Альбом · %d фото й відео</item>
+        <item quantity="few">Альбом · %d фото й відео</item>
+        <item quantity="many">Альбом · %d фото й відео</item>
+        <item quantity="other">Альбом · %d фото й відео</item>
+    </plurals>
+</resources>

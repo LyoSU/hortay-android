@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Guest-mode channel info card (WebChannelInfoSheet). Tile labels are the short form of web_notify_turn_on / web_notify_turn_off. Counter values are Telegram's own text ("18.1K"). -->
+    <string name="guest_channel_tile_notify">Notify</string>
+    <string name="guest_channel_tile_mute">Mute</string>
+    <string name="guest_channel_photos">Photos: %1$s</string>
+    <string name="guest_channel_videos">Videos: %1$s</string>
+    <string name="guest_channel_files">Files: %1$s</string>
+    <string name="guest_channel_links">Links: %1$s</string>
+    <string name="guest_channel_subscribe">Subscribe</string>
+</resources>

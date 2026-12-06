@@ -59,12 +59,12 @@
     <string name="web_retry_for">Erneut versuchen für %1$s</string>
     <string name="web_settings_subtitle">Ohne Telegram-Anmeldung</string>
     <string name="web_settings_signin">Bei Telegram anmelden</string>
-    <string name="web_settings_signin_helper">Reagieren, abstimmen, kommentieren, private Kanäle öffnen und mit Telegram synchronisieren. Abonnements bleiben erhalten</string>
-    <string name="web_settings_clear_cache">Cache leeren</string>
+    <string name="web_settings_signin_helper">Reagieren, abstimmen, kommentieren, private Kanäle öffnen und deinen Lesestand mit Telegram abgleichen. Deine Kanäle bleiben erhalten</string>
+    <string name="web_settings_clear_cache">Temporäre Daten löschen</string>
     <string name="web_settings_clearing">Wird geleert…</string>
-    <string name="web_settings_clear_cache_helper">Entfernt gecachte Beiträge und Medien. Abonnements und gespeicherte Beiträge bleiben erhalten</string>
-    <string name="web_settings_clear_cache_confirm_title">Gecachte Beiträge löschen?</string>
-    <string name="web_settings_clear_cache_confirm_body">Lokal gecachte Beiträge und Bilder werden entfernt. Abonnements und gespeicherte Beiträge bleiben erhalten. Inhalte werden erneut von t.me geladen</string>
+    <string name="web_settings_clear_cache_helper">Löscht heruntergeladene Beiträge und Bilder, um Speicher freizugeben. Deine Kanäle und gespeicherten Beiträge bleiben erhalten</string>
+    <string name="web_settings_clear_cache_confirm_title">Temporäre Daten löschen?</string>
+    <string name="web_settings_clear_cache_confirm_body">Löscht heruntergeladene Beiträge und Bilder von diesem Handy. Deine Kanäle und gespeicherten Beiträge bleiben erhalten, und Beiträge laden beim Öffnen neu von Telegram.</string>
     <string name="web_settings_clear_cache_confirm_action">Löschen</string>
     <string name="web_settings_clear_cache_cancel">Abbrechen</string>
     <string name="web_comments_not_shown">Telegram zeigt die Kommentare zu diesem Beitrag nicht ohne Konto. Öffne den Beitrag in Telegram oder melde dich an, um sie hier zu lesen</string>
@@ -148,15 +148,15 @@
     <string name="auth_err_password_too_fresh">Passwort wurde gerade geändert. Telegram bittet dich, kurz zu warten</string>
     <string name="auth_err_password_recovery_na">Passwortwiederherstellung ist hier nicht verfügbar. Setze die Zwei-Schritt-Verifizierung in Telegram zurück</string>
     <string name="auth_err_session_password_needed">Passwort der Zwei-Schritt-Verifizierung erforderlich</string>
-    <string name="auth_err_app_misconfigured">App-Konfigurationsfehler. Hortay neu starten oder nach Updates suchen</string>
-    <string name="auth_err_token_invalid">Zugangsdaten stimmen nicht überein. Anmeldung neu starten</string>
+    <string name="auth_err_app_misconfigured">Hortay konnte sich nicht mit Telegram verbinden. Starte die App neu oder prüfe auf Updates</string>
+    <string name="auth_err_token_invalid">Die Anmeldung ist abgelaufen. Starte die Anmeldung neu</string>
     <string name="auth_err_generic">Etwas ist schiefgelaufen. Erneut versuchen</string>
     <string name="auth_err_step_failed">Schritt konnte nicht abgeschlossen werden. Versuche es erneut. Details: %1$s</string>
     <string name="auth_err_email_required">E-Mail in Telegram bestätigen und dann zurückkommen</string>
     <string name="auth_err_phone_unregistered">Noch kein Telegram-Konto auf dieser Nummer. In der offiziellen App erstellen</string>
     <string name="auth_err_other_device">Anmeldung über Telegram auf einem anderen Gerät bestätigen</string>
     <string name="auth_err_premium_required">Telegram Premium erforderlich. In Telegram abonnieren und dann zurückkommen</string>
-    <string name="auth_err_init_failure">Telegram-Client konnte nicht konfiguriert werden. App neu starten</string>
+    <string name="auth_err_init_failure">Die Telegram-Anmeldung konnte nicht gestartet werden. Starte die App neu und versuche es erneut</string>
 
     <!-- Zeitanzeige -->
     <string name="duration_seconds_short">%1$d s</string>
@@ -358,7 +358,6 @@
 
     <!-- Einstellungen -->
     <string name="settings_profile_title">Profil</string>
-    <string name="settings_subtitle_profile">Konto, Datenverkehr, Downloads</string>
     <string name="settings_subtitle_auto_download">Fotos, Videos, GIFs</string>
     <string name="settings_subtitle_auto_download_category_wifi">Über Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Über mobile Daten</string>
@@ -377,8 +376,18 @@
     <string name="settings_snap_scroll_subtitle">Jede Wischgeste hält beim nächsten Beitrag an</string>
     <string name="settings_archive_in_all_title">Archivierte Kanäle in „Alle“</string>
     <string name="settings_archive_in_all_subtitle">Beiträge aus archivierten Kanälen auch im Feed „Alle“ zeigen</string>
-    <string name="settings_group_feed_title">Weiterleitungen und Serien bündeln</string>
-    <string name="settings_group_feed_subtitle">Eine Karte für einen Beitrag, den mehrere Kanäle weitergeleitet haben; Beitragsserien eines Kanals klappen unter den ersten</string>
+    <string name="settings_group_forwards_title">Weiterleitungen zusammenfassen</string>
+    <string name="settings_group_forwards_subtitle">Ein Beitrag, den mehrere deiner Kanäle weitergeleitet haben, erscheint einmal, mit „Auch weitergeleitet von…“</string>
+    <string name="settings_group_series_title">Beitragsserien einklappen</string>
+    <string name="settings_group_series_subtitle">Mehrere Beiträge eines Kanals in Folge werden unter dem ersten eingeklappt</string>
+    <string name="settings_group_coverage_title">„Auch berichtet von“ zeigen</string>
+    <string name="settings_group_coverage_subtitle">Beiträge verschiedener Kanäle zur selben Meldung nennen die anderen Kanäle</string>
+    <string name="settings_grouping_title">Gruppierung und Wichtigstes</string>
+    <string name="settings_grouping_page_title">Gruppierung</string>
+    <string name="settings_grouping_summary_all">Alle Gruppierungen an</string>
+    <string name="settings_grouping_summary_some">Einige Gruppierungen an</string>
+    <string name="settings_grouping_summary_off">Gruppierung aus</string>
+    <string name="settings_grouping_summary_with_smart">%1$s. Intelligente Gruppierung aktiv</string>
     <string name="settings_quick_reaction_title">Reaktion per Doppeltipp</string>
     <string name="settings_quick_reaction_subtitle">Doppelt auf einen Beitrag tippen, um mit dem gewählten Emoji zu reagieren. Ein einfaches Tippen öffnet den Beitrag dann einen Moment später.</string>
     <string name="feed_also_forwarded_by">Auch weitergeleitet von %1$s</string>
@@ -398,30 +407,36 @@
         <item quantity="other">%d weitere Beiträge dieser Serie</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Videos im Feed automatisch abspielen</string>
-    <string name="settings_inline_autoplay_subtitle">Kurze Videos im Cache spielen beim Scrollen stumm ab. Tippen zum Vollbild mit Ton.</string>
+    <string name="settings_inline_autoplay_subtitle">Kurze heruntergeladene Videos spielen beim Scrollen stumm ab. Tippe für Vollbild mit Ton.</string>
     <string name="settings_section_privacy">Datenschutz</string>
     <string name="settings_hide_online_title">Online-Status verbergen</string>
-    <string name="settings_hide_online_subtitle">Zeigt deinen Telegram-Kontakten nicht an, dass du online bist, während du Hortay liest. Die offizielle Telegram-App behält ihr übliches Statusverhalten. Diese Einstellung betrifft nur Hortay-Sitzungen.</string>
+    <string name="settings_hide_online_subtitle">Zeigt deinen Telegram-Kontakten nicht, dass du online bist, während du in Hortay liest. Die offizielle Telegram-App behält ihr übliches Verhalten.</string>
     <string name="settings_count_web_views_title">Meine Aufrufe für Kanäle zählen</string>
     <string name="settings_count_web_views_subtitle">Kanäle zählen dich bei ihren Aufrufen mit, und Telegram sieht, welche Beiträge du liest.</string>
     <string name="timeline_unread_boundary">Ungelesen</string>
-    <string name="settings_section_traffic">Datenverkehr</string>
+    <string name="settings_section_traffic">Datenverbrauch</string>
     <string name="settings_section_storage">Speicher</string>
-    <string name="settings_section_account">Konto</string>
     <string name="settings_section_author">Autor</string>
     <string name="settings_author_channel_title">Autorenkanal</string>
     <string name="settings_author_developer_title">Entwickler</string>
     <string name="settings_author_source_title">Quellcode</string>
     <string name="settings_section_about">Über die App</string>
     <string name="settings_category_data_title">Daten und Speicher</string>
-    <string name="settings_category_data_subtitle">Datenverkehr, Speicher, Auto-Download</string>
+    <string name="settings_category_data_subtitle">Datenverbrauch, Platz auf dem Handy, Auto-Download</string>
+    <string name="settings_hub_group_look">Aussehen und Lesen</string>
+    <string name="settings_hub_group_data">Daten und Datenschutz</string>
+    <string name="settings_hub_group_app">App</string>
+    <plurals name="settings_profile_channels_count">
+        <item quantity="one">%d Kanal</item>
+        <item quantity="other">%d Kanäle</item>
+    </plurals>
     <string name="settings_category_privacy_subtitle">Online-Status, Richtlinien</string>
     <string name="settings_category_privacy_subtitle_guest">Aufrufe, Proxy, Richtlinien</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_language_summary_system">Systemstandard</string>
     <string name="settings_language_dialog_title">App-Sprache</string>
     <string name="settings_logout_title">Abmelden</string>
-    <string name="settings_logout_subtitle">Du musst dich erneut anmelden. Heruntergeladene Medien bleiben auf dem Gerät</string>
+    <string name="settings_logout_subtitle">Medien bleiben auf dem Gerät</string>
     <string name="settings_version">Version</string>
     <string name="settings_logout_dialog_title">Von Telegram abmelden?</string>
     <string name="settings_logout_dialog_text">Du musst Nummer und Bestätigungscode erneut eingeben</string>
@@ -429,22 +444,23 @@
     <string name="settings_logout_cancel">Abbrechen</string>
     <string name="settings_traffic_downloaded">Heruntergeladen</string>
     <string name="settings_traffic_uploaded">Hochgeladen</string>
-    <string name="settings_traffic_helper">Gesamt seit dem ersten Start. Cache leeren setzt diesen Zähler nicht zurück</string>
+    <string name="settings_traffic_helper">Gesamter Datenverbrauch seit dem ersten Start von Hortay. Das Löschen heruntergeladener Medien setzt diesen Zähler nicht zurück.</string>
     <string name="settings_traffic_reset">Zähler zurücksetzen</string>
     <string name="settings_storage_used_by">von Hortay auf diesem Gerät genutzt</string>
     <string name="settings_storage_clearing">Wird geleert…</string>
-    <string name="settings_storage_clear">Mediencache leeren</string>
+    <string name="settings_storage_clear">Heruntergeladene Medien löschen</string>
     <string name="settings_storage_clear_helper">Löscht heruntergeladene Fotos, Videos und Dateien, um Speicher freizugeben. Bei Bedarf werden sie erneut geladen. Feed und Anmeldung bleiben erhalten — nur Abmelden löscht sie</string>
-    <string name="settings_storage_clear_failed">Mediencache konnte nicht geleert werden. Versuche es erneut</string>
+    <string name="settings_storage_clear_failed">Heruntergeladene Medien konnten nicht gelöscht werden. Versuche es erneut</string>
     <string name="settings_storage_media">Medien</string>
-    <string name="settings_storage_db">Datenbank</string>
+    <string name="settings_storage_db">Beiträge und Daten</string>
+    <string name="settings_storage_models">Heruntergeladene Modelle</string>
 
     <!-- Automatischer Mediendownload -->
     <string name="autodownload_section">Automatischer Mediendownload</string>
     <string name="autodownload_entry_title">Automatischer Mediendownload</string>
     <string name="autodownload_entry_subtitle">Fotos, Videos und GIFs über Wi-Fi, mobile Daten oder Roaming</string>
     <string name="autodownload_screen_title">Automatischer Download</string>
-    <string name="autodownload_header_helper">Neue Beiträge laden im Hintergrund, damit du beim Scrollen keine Ladeanimation siehst. Wähle was und wie groß</string>
+    <string name="autodownload_header_helper">Neue Fotos und Videos laden vorab herunter, damit sie sich sofort öffnen. Wähle, was geladen wird und bis zu welcher Größe.</string>
     <string name="autodownload_category_wifi">Über Wi-Fi</string>
     <string name="autodownload_category_mobile">Über mobile Daten</string>
     <string name="autodownload_category_roaming">Im Roaming</string>
@@ -479,7 +495,7 @@
     <string name="media_video_quality">Videoqualität</string>
     <string name="media_video_speed">Wiedergabegeschwindigkeit</string>
     <string name="media_retry">Erneut versuchen</string>
-    <string name="media_load_stalled">Download hängt</string>
+    <string name="media_load_stalled">Download gestoppt</string>
     <string name="spoiler_sensitive_tap">Sensibel. Tippen zum Anzeigen</string>
     <string name="web_media_placeholder_photo">[Bild]</string>
     <string name="web_media_placeholder_video">[Video]</string>
@@ -488,7 +504,7 @@
     <string name="web_media_placeholder_document">[Dokument]</string>
     <string name="web_media_placeholder_sticker">[Sticker]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">Dieser Beitrag kann nur in Telegram angezeigt werden</string>
+    <string name="web_post_unsupported">Ohne Konto zeigt Telegram diesen Beitrag leider nicht an – melde dich an, um ihn zu sehen</string>
     <string name="web_reactions_signin">Melde dich bei Telegram an, um zu reagieren</string>
 
     <!-- Persönlicher-Autor-Kanalmodus: „in <Kanal>"-Untertitel unter dem Admin-Namen -->
@@ -513,10 +529,10 @@
     <string name="error_generic">Etwas ist schiefgelaufen</string>
     <string name="err_flood_with_time">Telegram bittet uns, langsamer zu machen. Erneut versuchen in %1$s</string>
     <string name="err_flood_generic">Telegram bittet uns, langsamer zu machen. Später erneut versuchen</string>
-    <string name="err_unauthorized">Sitzung zurückgesetzt. Erneut anmelden</string>
+    <string name="err_unauthorized">Du wurdest abgemeldet. Melde dich erneut an</string>
     <string name="err_forbidden">Telegram lässt das nicht zu: %1$s</string>
     <string name="err_not_found">Nicht gefunden: %1$s</string>
-    <string name="err_server">Telegram-Server vorübergehend nicht erreichbar. In einer Minute erneut versuchen</string>
+    <string name="err_server">Telegram hat gerade Probleme. Versuche es in einer Minute erneut</string>
     <string name="err_no_connection">Keine Verbindung. Internet prüfen und erneut versuchen</string>
     <string name="err_failed_op">%1$s fehlgeschlagen</string>
 
@@ -535,10 +551,10 @@
     <string name="op_search">Kanal durchsuchen</string>
 
     <!-- Migrationsvorschlag anonym → authentifiziert -->
-    <string name="migration_title">Kanäle aus dem Gastmodus in dieses Konto übernehmen?</string>
+    <string name="migration_title">Deine Kanäle in dieses Konto übernehmen?</string>
     <plurals name="migration_subtitle">
-        <item quantity="one">Du hast im Gastmodus %1$d Kanal hinzugefügt. Mit deinem Konto abonnieren?</item>
-        <item quantity="other">Du hast im Gastmodus %1$d Kanäle hinzugefügt. Wähle die, die du mit deinem Konto abonnieren möchtest</item>
+        <item quantity="one">Du hast vor der Anmeldung %1$d Kanal hinzugefügt. Mit deinem Telegram-Konto abonnieren?</item>
+        <item quantity="other">Du hast vor der Anmeldung %1$d Kanäle hinzugefügt. Wähle die aus, die du mit deinem Telegram-Konto abonnieren möchtest</item>
     </plurals>
     <string name="migration_subtitle_disclaimer">Abonnieren fügt den Kanal zu deinem Telegram hinzu. Der Admin sieht dich als neues Mitglied</string>
     <string name="migration_select_all">Alle auswählen</string>
@@ -631,8 +647,8 @@
 
     <!-- Inhalt-melden-Bildschirm (Einstellungen → Sicherheit → Inhalt melden) -->
     <string name="report_content_title">Inhalt melden</string>
-    <string name="report_handle_label">Kanal-Handle</string>
-    <string name="report_invalid_handle">Gültigen @handle eingeben (2–32 Zeichen)</string>
+    <string name="report_handle_label">Kanal (@Benutzername)</string>
+    <string name="report_invalid_handle">Gültigen @Benutzernamen eingeben (2–32 Zeichen)</string>
     <string name="report_post_id_label">Beitrags-ID (optional)</string>
     <string name="report_post_id_placeholder">z. B. 12345</string>
     <string name="report_continue">Weiter</string>
@@ -654,7 +670,7 @@
 
     <!-- Einmalige Erklärung vor der ersten Meldung (beide Modi). -->
     <string name="report_about_dialog_title">So funktioniert die Meldung</string>
-    <string name="report_about_dialog_body">Deine Meldung geht direkt an Telegram-Moderatoren. Hortay überprüft keine Inhalte — wir delegieren die gesamte Moderation an Telegram.</string>
+    <string name="report_about_dialog_body">Deine Meldung geht direkt an die Moderatoren von Telegram. Hortay prüft keine Beiträge – alle Meldungen bearbeitet Telegram.</string>
     <string name="report_about_dialog_ok">Verstanden</string>
 
     <!-- Anleitungsdialog nach Gastmodus-Delegation an Telegram oder Web. -->
@@ -665,15 +681,15 @@
     <string name="report_action">Melden</string>
 
     <!-- MediaShareActions-Fehlergründe (via Toast im Vollbild-Viewer). -->
-    <string name="media_share_error_source_missing">Quelle nicht verfügbar</string>
+    <string name="media_share_error_source_missing">Datei noch nicht heruntergeladen</string>
     <string name="media_share_error_only_photos">Nur Fotos können kopiert werden</string>
     <string name="media_share_error_clipboard_unavailable">Zwischenablage nicht verfügbar</string>
     <string name="media_share_error_insert_failed">Speichern in Galerie fehlgeschlagen</string>
     <string name="media_share_error_mkdir">Ordner %1$s konnte nicht erstellt werden</string>
-    <string name="media_share_error_intent_failed">Keine App zum Empfangen der Freigabe verfügbar</string>
+    <string name="media_share_error_intent_failed">Keine App auf diesem Handy kann das teilen</string>
 
     <!-- WebTelegramClient.lookupChannel hat das Zeitlimit überschritten. -->
-    <string name="web_lookup_timed_out">Suche hat das Zeitlimit überschritten</string>
+    <string name="web_lookup_timed_out">Antwort hat zu lange gedauert. Versuche es erneut</string>
 
     <!-- Barrierefreiheitsbezeichnung für das Verifizierungsbadge in PostCard. -->
     <string name="cd_verified_badge">Verifiziert</string>
@@ -688,7 +704,7 @@
     <string name="user_profile_birthday">Geburtstag</string>
     <string name="user_profile_groups_in_common">Gemeinsame Gruppen</string>
     <string name="user_profile_action_message">Nachricht</string>
-    <string name="user_profile_handle_copied">Handle kopiert</string>
+    <string name="user_profile_handle_copied">Benutzername kopiert</string>
     <string name="user_profile_chip_bot">Bot</string>
     <string name="user_profile_chip_support">Support</string>
     <string name="user_profile_status_online">online</string>
@@ -734,18 +750,18 @@
     <string name="archive_export_continue">Exportieren</string>
     <string name="archive_export_done">Archiv exportiert</string>
     <string name="archive_export_failed">Archiv konnte nicht exportiert werden. Versuche es erneut</string>
-    <string name="archive_export_json">Als JSON exportieren</string>
+    <string name="archive_export_json">Archiv als Datei exportieren</string>
     <string name="archive_export_size_warning">Ungefähre Größe: %d MB. Weiter?</string>
     <string name="archive_filter_all">Alle</string>
     <string name="archive_filter_deleted">Gelöscht</string>
     <string name="archive_filter_edited">Bearbeitet</string>
-    <string name="archive_master_subtitle">Lokal auf diesem Gerät. Wird beim Abmelden geleert.</string>
+    <string name="archive_master_subtitle">Nur auf diesem Handy</string>
     <string name="archive_onboarding_cancel">Abbrechen</string>
     <string name="archive_onboarding_enable">Aktivieren</string>
     <string name="archive_onboarding_logout">Wird automatisch geleert, wenn du dich abmeldest</string>
     <string name="archive_onboarding_title">Bearbeitungen und Löschungen speichern?</string>
     <string name="archive_onboarding_what">Wenn ein Kanal einen Beitrag bearbeitet oder löscht, behält Hortay seinen Text und alle Fotos und Videos, die schon auf diesem Gerät sind. Zusätzlich wird nichts heruntergeladen.</string>
-    <string name="archive_onboarding_where">Lokal auf diesem Gerät gespeichert. Wird nie hochgeladen.</string>
+    <string name="archive_onboarding_where">Nur auf diesem Handy gespeichert. Wird nirgendwohin gesendet.</string>
     <string name="archive_records_unlimited">Kein Limit</string>
     <plurals name="archive_retention_days">
         <item quantity="one">%d Tag</item>
@@ -762,9 +778,9 @@
         <item quantity="one">bearbeitet</item>
         <item quantity="other">bearbeitet ×%d</item>
     </plurals>
-    <string name="revision_baseline_caveat">Original nicht erfasst — gezeigt wird der Inhalt nach der frühesten Bearbeitung, die Hortay beobachtet hat</string>
+    <string name="revision_baseline_caveat">Das Original wurde nicht gespeichert – dies ist die früheste Version, die Hortay gesehen hat</string>
     <string name="revision_reconciled_note">Erst nach dem Schließen der App bemerkt, dazwischen gab es eventuell weitere Bearbeitungen</string>
-    <string name="revision_empty">Keine Versionen gespeichert</string>
+    <string name="revision_empty">Keine früheren Versionen gespeichert</string>
     <string name="revision_go_to_current">Zur aktuellen Version</string>
     <string name="revision_media_audio_caption">Audio · %1$ds</string>
     <string name="revision_media_document">Dokument</string>
@@ -784,14 +800,13 @@
     <string name="revision_change_deleted">Der Beitrag wurde gelöscht</string>
     <string name="revision_unreadable">Diese Version kann nicht angezeigt werden</string>
     <string name="revision_show_changes">Änderungen zeigen</string>
-    <string name="revision_media_unavailable">Medien wurden nicht erfasst</string>
+    <string name="revision_media_unavailable">Foto oder Video wurde nicht gespeichert</string>
     <string name="revision_open_in_telegram">In Telegram öffnen</string>
     <string name="revision_sheet_title">Bearbeitungsverlauf</string>
     <string name="revision_sheet_title_deleted">Gelöschter Beitrag</string>
     <string name="settings_archive_title">Beitragsarchiv</string>
     <string name="settings_logout_dialog_text_archive">Dein lokales Archiv bearbeiteter und gelöschter Beiträge wird endgültig gelöscht. Du musst Nummer und Bestätigungscode erneut eingeben</string>
     <string name="post_unread_state">Ungelesen</string>
-    <string name="post_thread_continues">Setzt den Thread oben fort</string>
     <string name="discover_add_channel">Kanäle finden</string>
     <string name="discover_search_hint">Kanäle suchen</string>
     <string name="discover_no_results">Keine Kanäle gefunden</string>
@@ -808,7 +823,7 @@
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
     <string name="proxy_section">Verbindung</string>
-    <string name="proxy_row_subtitle">Über SOCKS5, HTTP oder MTProto verbinden</string>
+    <string name="proxy_row_subtitle">Wenn dein Netz Telegram blockiert</string>
     <string name="proxy_add">Proxy hinzufügen</string>
     <string name="proxy_add_from_link">Aus Link hinzufügen</string>
     <string name="proxy_link_label">Proxy-Link</string>
@@ -818,28 +833,28 @@
     <string name="proxy_field_secret">Secret</string>
     <string name="proxy_field_username">Benutzername</string>
     <string name="proxy_field_password">Passwort</string>
-    <string name="proxy_field_http_only">Nur-HTTP-Proxy (kein CONNECT)</string>
+    <string name="proxy_field_http_only">Einfaches HTTP (nur für Telegram, keine Web-Vorschauen)</string>
     <string name="proxy_use_toggle">Proxy verwenden</string>
-    <string name="proxy_use_toggle_subtitle">Verbindung über den ausgewählten Proxy leiten</string>
-    <string name="proxy_empty">Noch keine Proxys. Füge einen hinzu, um deine Verbindung darüber zu leiten.</string>
+    <string name="proxy_use_toggle_subtitle">Über den unten gewählten Proxy verbinden</string>
+    <string name="proxy_empty">Noch keine Proxys. Füge einen hinzu, wenn Telegram in deinem Netz blockiert oder langsam ist.</string>
     <string name="proxy_test">Testen</string>
     <string name="proxy_remove">Entfernen</string>
     <string name="proxy_health_unknown">Nicht getestet</string>
     <string name="proxy_not_used_for_guest">Wird beim Lesen ohne Konto nicht verwendet</string>
     <string name="proxy_health_checking">Wird geprüft…</string>
     <string name="proxy_health_latency">%1$d ms</string>
-    <string name="proxy_health_unreachable">Nicht erreichbar</string>
-    <string name="proxy_error_generic">Proxy konnte nicht hinzugefügt werden</string>
-    <string name="proxy_error_not_link">Das ist kein gültiger Proxy-Link</string>
+    <string name="proxy_health_unreachable">Antwortet nicht</string>
+    <string name="proxy_error_generic">Dieser Proxy konnte nicht hinzugefügt werden. Prüfe die Angaben und versuche es erneut</string>
+    <string name="proxy_error_not_link">Kein Telegram-Proxy-Link. Füge einen t.me/proxy-Link ein</string>
     <string name="proxy_trouble">Verbindungsprobleme über den Proxy</string>
     <string name="proxy_switching">Wechsle zu einem anderen Proxy…</string>
-    <string name="proxy_all_unreachable">Alle Proxys sind nicht erreichbar – erneuter Versuch</string>
+    <string name="proxy_all_unreachable">Kein Proxy antwortet – neuer Versuch</string>
     <plurals name="proxy_count">
         <item quantity="one">%d Proxy</item>
         <item quantity="other">%d Proxys</item>
     </plurals>
     <string name="proxy_active_summary">Aktiv: %1$s</string>
-    <string name="proxy_test_reachable">Erreichbar</string>
+    <string name="proxy_test_reachable">Proxy funktioniert</string>
     <!-- Rich message renderer -->
     <string name="rich_details_expand">Aufklappen</string>
     <string name="rich_details_collapse">Zuklappen</string>
@@ -1000,7 +1015,7 @@
     <string name="archive_section_archive">Archivdaten</string>
     <string name="archive_section_channels">Kanäle</string>
     <string name="archive_retention_label">Aufbewahren für</string>
-    <string name="archive_max_records_label">Eintragslimit</string>
+    <string name="archive_max_records_label">Max. gespeicherte Beiträge</string>
     <string name="archive_max_records_subtitle">Über dem Limit fallen zuerst nie geänderte Beiträge weg, dann die ältesten</string>
     <string name="archive_storage_label">Belegter Speicher</string>
     <string name="archive_clear_confirm">Alles im Archiv wird endgültig gelöscht. Kanäle merken davon nichts.</string>
@@ -1024,7 +1039,7 @@
         <item quantity="other">%d Kanäle</item>
     </plurals>
     <string name="archive_excluded_hint">Bearbeitungen und Löschungen in diesen Kanälen werden nicht gespeichert. Bereits Archiviertes bleibt.</string>
-    <string name="archive_excluded_empty">Kanäle erscheinen hier, sobald das Archiv einen Beitrag von ihnen gesehen hat.</string>
+    <string name="archive_excluded_empty">Kanäle erscheinen hier, sobald du einen Beitrag von ihnen gesehen hast.</string>
     <string name="archive_unknown_channel">Unbekannter Kanal</string>
     <plurals name="archive_row_edited_versions">
         <item quantity="one">Bearbeitet · %d Version</item>

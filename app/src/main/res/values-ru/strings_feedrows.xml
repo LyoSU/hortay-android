@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_row_post_fallback">Пост</string>
+    <plurals name="feed_row_series_more">
+        <item quantity="one">Ещё %1$d от %2$s</item>
+        <item quantity="few">Ещё %1$d от %2$s</item>
+        <item quantity="many">Ещё %1$d от %2$s</item>
+        <item quantity="other">Ещё %1$d от %2$s</item>
+    </plurals>
+    <plurals name="feed_row_covered_by">
+        <item quantity="one">Об этом пишет %d канал</item>
+        <item quantity="few">Об этом пишут %d канала</item>
+        <item quantity="many">Об этом пишут %d каналов</item>
+        <item quantity="other">Об этом пишут %d канала</item>
+    </plurals>
+    <string name="feed_row_meta_separator">· %1$s</string>
+    <string name="feed_row_swipe_save">Сохранить</string>
+    <string name="feed_row_swipe_unsave">Убрать из сохранённого</string>
+    <string name="feed_row_action_mark_read">Отметить канал прочитанным</string>
+    <string name="feed_row_swipe_hint">Проведите по посту: вправо — отметить весь канал прочитанным, влево — сохранить</string>
+    <string name="feed_row_swipe_hint_close">Закрыть подсказку</string>
+    <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
+    <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>
+</resources>

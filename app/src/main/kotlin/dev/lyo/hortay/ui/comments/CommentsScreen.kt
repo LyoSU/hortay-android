@@ -11,9 +11,6 @@ import dev.lyo.hortay.ui.text.quoteRange
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -64,17 +61,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.lyo.hortay.ui.theme.HortayAlpha
 import dev.lyo.hortay.ui.theme.HortaySpacing
-import dev.lyo.hortay.ui.theme.mediaFrame
 import dev.lyo.hortay.ui.theme.rememberPeerNameColor
 import dev.lyo.hortay.ui.theme.LocalPostAccent
-import dev.lyo.hortay.ui.theme.PeerAccent
 import dev.lyo.hortay.ui.theme.rememberPeerAccent
-import dev.lyo.hortay.ui.components.ACCENT_LINE_WIDTH
-import dev.lyo.hortay.ui.components.AccentFrame
-import dev.lyo.hortay.ui.components.AccentFrameDefaults
-import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.components.PremiumStatusBadge
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
@@ -112,12 +102,15 @@ import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.TdAvatar
-import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.media.toAlbumItems
 import dev.lyo.hortay.ui.timeline.PostBody
 import dev.lyo.hortay.ui.timeline.formatRelative
 import dev.lyo.hortay.ui.timeline.PostCard
+import dev.lyo.hortay.ui.timeline.ReplyPeekSheet
+import dev.lyo.hortay.ui.timeline.ReplyQuote
+import dev.lyo.hortay.ui.timeline.openFor
+import dev.lyo.hortay.ui.timeline.rememberReplyPeekState
 import dev.lyo.hortay.ui.timeline.PostInteractions
 import dev.lyo.hortay.ui.timeline.ReactionChip
 import dev.lyo.hortay.ui.timeline.ReactionEffectRequest
@@ -129,8 +122,6 @@ import dev.lyo.hortay.ui.components.ContextMenuItem
 import dev.lyo.hortay.ui.components.contextMenuAnchor
 import dev.lyo.hortay.ui.timeline.ReactionPickerStrip
 import dev.lyo.hortay.ui.timeline.rememberReactionEffectRequest
-import dev.lyo.hortay.ui.timeline.label
-import dev.lyo.hortay.ui.timeline.symbolName
 import dev.lyo.hortay.ui.timeline.visibleFraction
 import dev.lyo.hortay.data.isUnplayableVideo
 import androidx.lifecycle.Lifecycle
@@ -246,6 +237,12 @@ fun CommentsScreen(
      * discipline as [TimelineScreen]'s own `onQuotedSourceClick`.
      */
     onQuotedSourceClick: (TimelinePost) -> Unit = {},
+    /**
+     * Loads the parent of the anchor's reply quote for the peek sheet where there is no
+     * [feedRepo] (guest mode: web.db or the one t.me/s/ page ending at it). Null with no
+     * [feedRepo] = only the direct jump.
+     */
+    replyPeekLoader: (suspend (chatId: Long, messageId: Long) -> TimelinePost?)? = null,
     /**
      * Opens the source of a forwarded anchor post (its header, and the "original post"
      * row under it). Null where the source can't be opened in-app (guest mode) — the row
@@ -478,7 +475,13 @@ fun CommentsScreen(
             }
         }
     }
+    // The anchor's reply quote peeks at its parent first, like the feed's ([ReplyPeekSheet]);
+    // "Go to post" there runs the caller's jump. Guest mode loads it through [replyPeekLoader].
+    // No continuation count: the thread holds comments, not posts.
+    val replyPeek = rememberReplyPeekState(loader = feedRepo?.let { it::peekPost } ?: replyPeekLoader)
+    ReplyPeekSheet(state = replyPeek)
     val pinnedPostInteractions = remember(
+        replyPeek,
         viewer,
         context,
         actionScope,
@@ -512,7 +515,10 @@ fun CommentsScreen(
             // Anchor post (and any tappable inline preview the user gets to via the
             // post-detail screen) — the reply quote card now drills into the original
             // instead of being a dead surface.
-            onQuotedSourceClick = onQuotedSourceClick,
+            onQuotedSourceClick = { p ->
+                val jump = { onQuotedSourceClick(p) }
+                if (!replyPeek.openFor(p, loaded = emptyList(), onJump = jump)) jump()
+            },
             onForwardSourceClick = onForwardSourceClick ?: {},
             // Album anchor: Telegram pins reaction state to the FIRST message of an
             // album (the carrier the rest of the members link back to). Mirrors the
@@ -1533,6 +1539,11 @@ private class OlderPageTracker {
         val visible = layout.visibleItemsInfo
         val first = visible.firstOrNull() ?: return
         if (first.index >= beforeLeading) return
+        // Still at the very top of the thread (a fresh open, typically: the earlier-comments
+        // row fires its first page on its own as soon as it shows): the reader is on the
+        // post. Re-anchoring on the first comment here threw them past the post into the
+        // middle of the thread the moment the page landed; the page opens below the post.
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) return
         // The pinned post still fills most of the screen (a fresh open, a long post): the
         // reader is on the post, which Compose's own anchoring keeps still.
         if (first.index == 0 && (first.offset + first.size) * 2 > layout.viewportEndOffset) return
@@ -1673,28 +1684,27 @@ private fun CommentNode(
     val railColor = MaterialTheme.colorScheme.outlineVariant
 
     // Long-press surface lives on the OUTER full-width row, BEFORE the horizontal
-    // padding — the press highlight paints edge-to-edge like a list item instead of
-    // a bare rectangle hugging the bubble's text. Inner tap targets (avatar, author
-    // name, reaction chips, media) still win over this surface.
+    // padding, so the whole row edge to edge opens the menu. Inner tap targets (avatar,
+    // author name, reaction chips, media) still win over this surface.
     //
     // A comment has no tap action, so this is a long-press detector, not a
     // `combinedClickable(onClick = {})`: that one rippled on every tap and announced every
-    // comment as a button that did nothing. The ripple now plays only when the long-press
-    // fires, and screen readers get the long-press as a labelled action of the row.
-    val interactionSource = remember { MutableInteractionSource() }
+    // comment as a button that did nothing. Screen readers get the long-press as a labelled
+    // action of the row.
+    //
+    // No ripple on the long-press either: the menu opens in the same moment and lifts a
+    // snapshot of this row taken a frame later, so a ripple started here (a Press + Release
+    // pair still animating) was frozen into the lifted copy and stayed on it for as long as
+    // the menu was up. The haptic tick and the lift are the feedback, as in Telegram.
     val currentLongPress by rememberUpdatedState(onLongPress)
     val longPressLabel = stringResource(R.string.post_more_actions)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .drawThreadRails(rails, visualDepth, railColor)
-            .indication(interactionSource, ripple())
-            .pointerInput(interactionSource) {
+            .pointerInput(Unit) {
                 detectTapGestures(
-                    onLongPress = { offset ->
-                        val press = PressInteraction.Press(offset)
-                        interactionSource.tryEmit(press)
-                        interactionSource.tryEmit(PressInteraction.Release(press))
+                    onLongPress = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         currentLongPress()
                     },
@@ -1835,10 +1845,12 @@ private fun CommentBubble(
             // would just duplicate context the layout already conveys.
             message.reply?.takeIf { it.isQuote }?.let {
                 Spacer(Modifier.height(HortaySpacing.sm))
-                // The quoted author's colour (Telegram's reply rule), else the theme accent.
-                ReplyBlock(
-                    it,
-                    accent = rememberPeerAccent(it.nameColor.takeUnless { message.isDeleted }),
+                // The shared reply quote (feed tile style), colour rule included — see [ReplyQuote].
+                ReplyQuote(
+                    reply = it,
+                    hostChatId = message.chatId,
+                    monochrome = message.isDeleted,
+                    namesAuthor = true,
                     onClick = { onQuoteClick(it) },
                 )
             }
@@ -2074,105 +2086,6 @@ private fun CommentSelectTextSheet(text: String, onDismiss: () -> Unit) {
     }
 }
 
-/**
- * Comments-side reply preview, in the app-wide [AccentFrame] PostCard's ReplyBlock, block quotes
- * and link previews share — see PostCard.ReplyBlock KDoc for the colour rationale. [accent] is
- * the quoted author's peer colour (null → the theme accent); the author's name takes it, the
- * excerpt stays `onSurface`.
- *
- * Sized a touch tighter than the feed variant: `labelSmall` author, 36 dp thumb, 12 dp glyph.
- * Comments are physically smaller cards than feed posts, so the reply chip scales with them.
- */
-@Composable
-private fun ReplyBlock(reply: ReplyPreview, accent: PeerAccent?, onClick: () -> Unit) {
-    val frameAccent = rememberFrameAccent(accent)
-    val hasThumb = reply.mediaThumb != null
-    AccentFrame(
-        accent = frameAccent,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            start = ACCENT_LINE_WIDTH + AccentFrameDefaults.LineGap,
-            end = if (hasThumb) AccentFrameDefaults.VerticalPadding else 24.dp,
-            top = AccentFrameDefaults.VerticalPadding,
-            bottom = AccentFrameDefaults.VerticalPadding,
-        ),
-        onClick = onClick,
-        overlay = if (hasThumb) {
-            null
-        } else {
-            {
-                Symbol(
-                    name = if (reply.isQuote) "format_quote" else "reply",
-                    tint = frameAccent.color1.copy(alpha = HortayAlpha.FAINT),
-                    size = 12.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 5.dp, end = 6.dp),
-                )
-            }
-        },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = reply.authorName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = frameAccent.color1,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val bodyText = reply.excerpt.ifBlank { reply.mediaKind.label() }
-                if (bodyText.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (reply.excerpt.isBlank()) {
-                            reply.mediaKind.symbolName()?.let { name ->
-                                Symbol(
-                                    name = name,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    size = 12.dp,
-                                )
-                                Spacer(Modifier.width(HortaySpacing.xs))
-                            }
-                        }
-                        // A hand-picked quote is the point of the card: give it room
-                        // instead of clipping it after two lines.
-                        Text(
-                            text = bodyText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = if (reply.isQuote) QUOTE_MAX_LINES else 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            reply.mediaThumb?.let { thumb ->
-                Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        // D1 — reply-preview thumbnail is rectangular photographic / video
-                        // content; frame it on the same shape it clips to so a pale image
-                        // doesn't dissolve into the tinted reply block on the clean canvas.
-                        .mediaFrame(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                ) {
-                    TdMediaImage(
-                        media = thumb,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
-    }
-}
-
 // Label/symbol mapping + relative timestamps are shared with the feed via
 // dev.lyo.hortay.ui.timeline — see ReplyKindResources.kt and TimeFormat.kt.
 
@@ -2270,9 +2183,6 @@ private const val COMMENT_READ_DWELL_MS = 500L
 
 /** Share of a comment row that must be on screen before its dwell counts — same as the feed. */
 private const val COMMENT_READ_VISIBLE_FRACTION = 0.6f
-
-/** Lines of a hand-picked quote shown in a comment's quote card. */
-private const val QUOTE_MAX_LINES = 4
 
 /**
  * "Original post in <Channel>" under a forwarded anchor: one quiet list row — the source's

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
+    <string name="topic_chip_count">%1$s · %2$s</string>
+
+    <string name="topic_news">Новости</string>
+    <string name="topic_war">Война</string>
+    <string name="topic_politics">Политика</string>
+    <string name="topic_economy">Деньги</string>
+    <string name="topic_crypto">Крипта</string>
+    <string name="topic_business">Бизнес</string>
+    <string name="topic_jobs">Работа</string>
+    <string name="topic_tech">Технологии</string>
+    <string name="topic_science">Наука</string>
+    <string name="topic_health">Здоровье</string>
+    <string name="topic_sport">Спорт</string>
+    <string name="topic_games">Игры</string>
+    <string name="topic_culture">Культура</string>
+    <string name="topic_humor">Юмор</string>
+    <string name="topic_food">Еда</string>
+    <string name="topic_travel">Путешествия</string>
+    <string name="topic_lifestyle">Стиль жизни</string>
+    <string name="topic_auto">Авто</string>
+    <string name="topic_deals">Скидки</string>
+    <string name="topic_local">Местное</string>
+    <string name="topic_other">Другое</string>
+    <string name="topic_automatic">Автоматически: %1$s</string>
+    <string name="topic_row">Тема: %1$s</string>
+    <string name="topic_pick_action">Выбрать тему</string>
+</resources>

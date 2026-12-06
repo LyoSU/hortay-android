@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay: sin leer</string>
+    <string name="widget_unread_description">El número de publicaciones sin leer y las más recientes de tus canales. Muestra el texto de las publicaciones en la pantalla de inicio.</string>
+    <string name="widget_unread_empty_hint">Abre Hortay para ver aquí tus publicaciones más recientes</string>
+    <string name="widget_unread_open_feed">Abrir el inicio</string>
+    <string name="widget_unread_all_read">Todo leído</string>
+    <string name="widget_unread_count_only_label">Sin leer en tu inicio</string>
+    <string name="widget_unread_post_fallback">Publicación</string>
+    <string name="widget_unread_preview_count">12 sin leer</string>
+    <string name="widget_unread_preview_channel">Canal</string>
+    <string name="widget_unread_preview_headline_1">Aquí aparece el titular de la publicación más reciente</string>
+    <string name="widget_unread_preview_headline_2">Toca una fila para abrir la publicación</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d sin leer</item>
+        <item quantity="other">%d sin leer</item>
+    </plurals>
+</resources>

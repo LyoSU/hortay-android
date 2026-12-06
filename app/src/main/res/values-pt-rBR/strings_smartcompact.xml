@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
+<resources>
+    <string name="smart_intro_short">Agrupa posts sobre o mesmo assunto, mesmo com outras palavras</string>
+    <string name="ondevice_badge">Só no celular</string>
+    <string name="smart_choice_accurate">Mais preciso</string>
+    <string name="smart_choice_fast">Mais rápido</string>
+    <string name="smart_model_terms">%1$s · termos</string>
+    <string name="dl_cd_download">Baixar %1$s</string>
+    <string name="dl_cd_cancel">Parar o download de %1$s</string>
+    <string name="dl_cd_delete">Excluir %1$s</string>
+    <string name="dl_cd_resume">Retomar %1$s</string>
+    <string name="dl_cd_retry">Tentar %1$s de novo</string>
+    <string name="dl_cd_downloaded">Baixado</string>
+    <string name="dl_err_network">Sem conexão</string>
+    <string name="dl_err_storage">Pouco espaço</string>
+    <string name="dl_err_integrity">Arquivo danificado</string>
+    <string name="dl_err_wifi">Precisa de Wi-Fi</string>
+    <string name="dl_paused">Pausado</string>
+    <string name="smart_work_waiting">Aguardando o feed</string>
+    <string name="smart_work_coverage_off">“Também falam disso” está desativado</string>
+    <string name="smart_work_failed">Não iniciou</string>
+    <string name="transcribe_intro_short">Mensagens de voz e vídeo em texto</string>
+    <string name="transcribe_badge_cd">A transcrição acontece no seu celular; o áudio não é enviado a lugar nenhum.</string>
+    <plurals name="smart_work_matches">
+        <item quantity="one">%d post também em outros canais</item>
+        <item quantity="many">%d posts também em outros canais</item>
+        <item quantity="other">%d posts também em outros canais</item>
+    </plurals>
+    <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
+    <string name="headline_labelled">%1$s: %2$s</string>
+    <plurals name="headline_album_photos">
+        <item quantity="one">Álbum · %d foto</item>
+        <item quantity="many">Álbum · %d fotos</item>
+        <item quantity="other">Álbum · %d fotos</item>
+    </plurals>
+    <plurals name="headline_album_videos">
+        <item quantity="one">Álbum · %d vídeo</item>
+        <item quantity="many">Álbum · %d vídeos</item>
+        <item quantity="other">Álbum · %d vídeos</item>
+    </plurals>
+    <plurals name="headline_album_items">
+        <item quantity="one">Álbum · %d item</item>
+        <item quantity="many">Álbum · %d itens</item>
+        <item quantity="other">Álbum · %d itens</item>
+    </plurals>
+</resources>

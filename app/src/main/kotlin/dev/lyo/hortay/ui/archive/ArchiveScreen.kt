@@ -54,8 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -65,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
+import dev.lyo.hortay.ui.util.ShortDateStyle
+import dev.lyo.hortay.ui.util.rememberShortDateFormatter
 import dev.lyo.hortay.data.SCREEN_MOUNT_GRACE_MS
 import dev.lyo.hortay.data.archive.ArchiveEntry
 import dev.lyo.hortay.data.archive.ArchiveEntryStatus
@@ -89,11 +89,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Archive browser: one row per archived message — deleted, or edited at least once —
@@ -298,7 +293,11 @@ private fun ArchiveList(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val labels = rememberArchiveTimeLabels()
+    // Day headers spell the month out and name today; row times are the bare time of day.
+    val labels = rememberShortDateFormatter(
+        style = ShortDateStyle.DayHeader,
+        todayLabel = stringResource(R.string.archive_day_today),
+    )
     LazyColumn(modifier = modifier, contentPadding = contentPadding) {
         item(key = "controls", contentType = "controls") {
             Column(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
@@ -348,7 +347,7 @@ private fun ArchiveList(
         ) { item ->
             when (item) {
                 is ArchiveListItem.DayHeader -> ArchiveDayHeader(
-                    label = labels.day(item.dayStartMs),
+                    label = labels.formatMillis(item.dayStartMs),
                     modifier = Modifier.animateItem(),
                 )
                 is ArchiveListItem.Entry -> {
@@ -569,56 +568,6 @@ private fun ArchiveEmptyState(
             }
         }
     }
-}
-
-/** Day-header and row-time formatters in the app locale and the device time zone. */
-private class ArchiveTimeLabels(
-    private val today: String,
-    private val yesterday: String,
-    private val locale: Locale,
-    is24h: Boolean,
-) {
-    private val zone = TimeZone.getDefault()
-    private val cal = Calendar.getInstance(zone)
-    private val todayStart = startOfDay(cal, System.currentTimeMillis())
-    private val yesterdayStart = run {
-        cal.timeInMillis = todayStart
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        cal.timeInMillis
-    }
-    private val currentYear = run {
-        cal.timeInMillis = todayStart
-        cal.get(Calendar.YEAR)
-    }
-    private val timeFormat = pattern(if (is24h) "Hmm" else "hmm")
-    private val dayFormat = pattern("MMMMd")
-    private val dayYearFormat = pattern("yMMMMd")
-
-    private fun pattern(skeleton: String) =
-        SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-            .apply { timeZone = zone }
-
-    fun time(epochMs: Long): String = timeFormat.format(Date(epochMs))
-
-    fun day(dayStartMs: Long): String = when (dayStartMs) {
-        todayStart -> today
-        yesterdayStart -> yesterday
-        else -> {
-            cal.timeInMillis = dayStartMs
-            val fmt = if (cal.get(Calendar.YEAR) == currentYear) dayFormat else dayYearFormat
-            fmt.format(Date(dayStartMs))
-        }
-    }
-}
-
-@Composable
-private fun rememberArchiveTimeLabels(): ArchiveTimeLabels {
-    val context = LocalContext.current
-    val locale = LocalLocale.current.platformLocale
-    val is24h = android.text.format.DateFormat.is24HourFormat(context)
-    val today = stringResource(R.string.archive_day_today)
-    val yesterday = stringResource(R.string.archive_day_yesterday)
-    return remember(locale, is24h, today, yesterday) { ArchiveTimeLabels(today, yesterday, locale, is24h) }
 }
 
 private const val SEARCH_DEBOUNCE_MS = 250L

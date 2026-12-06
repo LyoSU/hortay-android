@@ -97,6 +97,7 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.subscriptions.TransferMode
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.topics.ChannelTopic
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.tabularFigures
@@ -243,18 +244,37 @@ fun ChannelsScreen(
             }
         }
     }
-    val shown = remember(buckets, activeFilter, query) {
-        val base = buckets[activeFilter].orEmpty()
-        val q = query.trim()
-        if (q.isEmpty()) base else base.filter { it.title.contains(q, ignoreCase = true) }
-    }
-    // Joined / Not joined / Other. The filters and the search above apply across all three;
+    // Joined / Not joined / Other. The filters and the search apply across all three;
     // "Other" (channels only met through updates) starts collapsed.
     // "Joined" is TDLib's member status (update-fed, offline), unioned with the chat lists.
     val memberIds by graph.channelDirectory.memberChatIds.collectAsStateWithLifecycle()
     val mainIds by repo.mainChatIds.collectAsStateWithLifecycle()
     val archivedIds by repo.archivedChatIds.collectAsStateWithLifecycle()
     val joinedIds = remember(memberIds, mainIds, archivedIds) { joinedChatIds(memberIds, mainIds, archivedIds) }
+    // Topics: classified offline while this tab is on screen (see ChannelTopicsHolder).
+    LaunchedEffect(graph) { graph.channelTopics.watchAccount() }
+    val topicStore = graph.channelTopics.account
+    val topicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Topics sort the channels in the feed — Joined and Not joined — under the selected quick
+    // filter, so a chip's count is exactly the rows its list shows (before a search). The
+    // "Other" section (not in the feed) has no topic chips and is hidden while one is picked.
+    val topicBase = remember(buckets, activeFilter, joinedIds, followed) {
+        buckets[activeFilter].orEmpty().filter { channelSection(it.chatId, joinedIds, followed.keys) != ChannelSection.Other }
+    }
+    val topicTally = remember(topicBase, topicAssignments) { topicTally(topicBase.map { it.chatId }, topicAssignments) }
+    // A topic that emptied out (its last channel moved) simply stops filtering.
+    val activeTopic = topicTally.active(topicFilterId?.let(ChannelTopic::fromId))
+    var topicPickFor by remember { mutableStateOf<ChannelSummary?>(null) }
+    val shown = remember(buckets, activeFilter, query, activeTopic, topicAssignments, topicBase) {
+        val base = if (activeTopic == null) {
+            buckets[activeFilter].orEmpty()
+        } else {
+            topicBase.filter { topicAssignments[it.chatId]?.topics?.contains(activeTopic) == true }
+        }
+        val q = query.trim()
+        if (q.isEmpty()) base else base.filter { it.title.contains(q, ignoreCase = true) }
+    }
     // A row whose supergroup update predates the registry's collector has no status yet:
     // read it once from TDLib's local store (offline GetSupergroup, no network).
     val unresolvedIds = remember(channels, joinedIds, followed) {
@@ -449,10 +469,21 @@ fun ChannelsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         ChannelsFilterChips(
-                            selected = activeFilter,
+                            // With a topic picked the list isn't "All" any more: All shows
+                            // unselected, and tapping it clears the topic.
+                            selected = activeFilter.takeUnless { it == ChannelsFilter.All && activeTopic != null },
                             counts = remember(buckets) { buckets.mapValues { it.value.size } },
-                            onSelect = { filter = it },
+                            onSelect = {
+                                if (it == ChannelsFilter.All) topicFilterId = null
+                                filter = it
+                            },
                             modifier = Modifier.padding(top = 10.dp),
+                        )
+                        TopicFilterChips(
+                            tally = topicTally,
+                            selected = activeTopic,
+                            onSelect = { topicFilterId = it?.id },
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                         // Teach the swipe once: a dismissible hint until the user has either
                         // closed it or used the gesture.
@@ -462,6 +493,11 @@ fun ChannelsScreen(
                                 modifier = Modifier.padding(top = HortaySpacing.md),
                             )
                         }
+                    }
+                }
+                if (shown.isEmpty()) {
+                    item(key = "no_matches", contentType = "no_matches") {
+                        NoMatchingChannels(Modifier.animateItem())
                     }
                 }
                 for ((section, rows) in sections.filterValues { it.isNotEmpty() }) {
@@ -506,10 +542,10 @@ fun ChannelsScreen(
                     }
                     // Per-channel "Mark as read": the same acks as the bulk action, for one
                     // chat, in the session scope so they outlive a tab switch. Offered only
-                    // when there is a count to clear (markChannelsRead skips the rest).
+                    // when there is a count to clear (markChannelRead skips the rest).
                     val onMarkRead: (() -> Unit)? = if (unreadCount > 0 && section != ChannelSection.Other) {
                         remember(ch.chatId) {
-                            { graph.session.scope.launch { repo.markChannelsRead(listOf(ch.chatId)) }; Unit }
+                            { graph.session.scope.launch { repo.markChannelRead(ch.chatId) }; Unit }
                         }
                     } else {
                         null
@@ -541,6 +577,8 @@ fun ChannelsScreen(
                         onHideToggle = onHideToggle,
                         rowActions = rowActions,
                         onMarkRead = onMarkRead,
+                        topic = topicAssignments[ch.chatId]?.primary,
+                        onTopic = remember(ch) { { topicPickFor = ch } },
                         modifier = Modifier.animateItem(),
                     )
                     }
@@ -548,6 +586,18 @@ fun ChannelsScreen(
             }
             }
         }
+    }
+
+    topicPickFor?.let { ch ->
+        ChannelTopicPicker(
+            channelName = ch.title,
+            assignment = topicAssignments[ch.chatId],
+            onPick = { picked ->
+                topicPickFor = null
+                graph.session.scope.launch { topicStore.setManual(ch.chatId, picked) }
+            },
+            onDismiss = { topicPickFor = null },
+        )
     }
 
     if (addSheetOpen) {
@@ -597,6 +647,10 @@ private fun ChannelRow(
     rowActions: ChannelRowActions? = null,
     /** Marks this channel read; null when there is nothing to mark. */
     onMarkRead: (() -> Unit)? = null,
+    /** The channel's topic, named in the long-press menu; null before it is classified. */
+    topic: ChannelTopic? = null,
+    /** Opens the topic picker for this channel. */
+    onTopic: () -> Unit = {},
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
@@ -629,7 +683,7 @@ private fun ChannelRow(
     )
     val menuLabel = stringResource(R.string.follow_row_actions)
     val markReadLabel = stringResource(R.string.channels_mark_read)
-    val hasMenu = rowActions != null || onMarkRead != null
+    val topicLabel = stringResource(R.string.topic_row, stringResource((topic ?: ChannelTopic.Other).label))
     // At large font scale the title and excerpt may wrap to a second line instead of
     // truncating after a word or two.
     val textLines = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 2 else 1
@@ -641,6 +695,7 @@ private fun ChannelRow(
                 if (onMarkRead != null) {
                     add(CustomAccessibilityAction(markReadLabel) { onMarkRead(); true })
                 }
+                add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
                 if (rowActions != null) {
                     add(CustomAccessibilityAction(joinLabel) { rowActions.onJoin(); true })
                     add(CustomAccessibilityAction(followToggleLabel) { rowActions.onFollowToggle(); true })
@@ -681,12 +736,12 @@ private fun ChannelRow(
         Box {
         SegmentedListItem(
             onClick = onClick,
-            // Long-press opens Mark as read (rows with unread posts) and, for rows not
-            // joined, Join / Stop reading (or Read without joining); all of them are also
-            // offered to screen readers as custom actions above. A joined row with
-            // nothing unread keeps plain taps.
-            onLongClick = if (hasMenu) { { menuOpen = true } } else null,
-            onLongClickLabel = if (hasMenu) menuLabel else null,
+            // Long-press opens the row's menu: Mark as read (rows with unread posts), the
+            // channel's topic (every row) and, for rows not joined, Join / Stop reading (or
+            // Read without joining); all of them are also offered to screen readers as
+            // custom actions above.
+            onLongClick = { menuOpen = true },
+            onLongClickLabel = menuLabel,
             shapes = shapes,
             colors = ListItemDefaults.colors(containerColor = channelsRowColor()),
             leadingContent = {
@@ -793,29 +848,32 @@ private fun ChannelRow(
                 )
             },
         )
-        if (hasMenu) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                if (onMarkRead != null) {
-                    DropdownMenuItem(
-                        text = { Text(markReadLabel) },
-                        leadingIcon = { Symbol(name = "check_circle", contentDescription = null) },
-                        onClick = { menuOpen = false; onMarkRead() },
-                    )
-                }
-                if (rowActions != null) {
-                    DropdownMenuItem(
-                        text = { Text(joinLabel) },
-                        leadingIcon = { Symbol(name = "add", contentDescription = null) },
-                        onClick = { menuOpen = false; rowActions.onJoin() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(followToggleLabel) },
-                        leadingIcon = {
-                            Symbol(name = if (rowActions.isFollowed) "close" else "rss_feed", contentDescription = null)
-                        },
-                        onClick = { menuOpen = false; rowActions.onFollowToggle() },
-                    )
-                }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onMarkRead != null) {
+                DropdownMenuItem(
+                    text = { Text(markReadLabel) },
+                    leadingIcon = { Symbol(name = "check_circle", contentDescription = null) },
+                    onClick = { menuOpen = false; onMarkRead() },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(topicLabel) },
+                leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
+                onClick = { menuOpen = false; onTopic() },
+            )
+            if (rowActions != null) {
+                DropdownMenuItem(
+                    text = { Text(joinLabel) },
+                    leadingIcon = { Symbol(name = "add", contentDescription = null) },
+                    onClick = { menuOpen = false; rowActions.onJoin() },
+                )
+                DropdownMenuItem(
+                    text = { Text(followToggleLabel) },
+                    leadingIcon = {
+                        Symbol(name = if (rowActions.isFollowed) "close" else "rss_feed", contentDescription = null)
+                    },
+                    onClick = { menuOpen = false; rowActions.onFollowToggle() },
+                )
             }
         }
         }
@@ -1120,7 +1178,7 @@ private fun channelsRowColor(): Color =
  */
 @Composable
 private fun ChannelsFilterChips(
-    selected: ChannelsFilter,
+    selected: ChannelsFilter?,
     counts: Map<ChannelsFilter, Int>,
     onSelect: (ChannelsFilter) -> Unit,
     modifier: Modifier = Modifier,

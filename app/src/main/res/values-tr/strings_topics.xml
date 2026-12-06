@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
+    <string name="topic_chip_count">%1$s · %2$s</string>
+
+    <string name="topic_news">Haberler</string>
+    <string name="topic_war">Savaş</string>
+    <string name="topic_politics">Siyaset</string>
+    <string name="topic_economy">Para</string>
+    <string name="topic_crypto">Kripto</string>
+    <string name="topic_business">İş dünyası</string>
+    <string name="topic_jobs">İş ilanları</string>
+    <string name="topic_tech">Teknoloji</string>
+    <string name="topic_science">Bilim</string>
+    <string name="topic_health">Sağlık</string>
+    <string name="topic_sport">Spor</string>
+    <string name="topic_games">Oyunlar</string>
+    <string name="topic_culture">Kültür</string>
+    <string name="topic_humor">Mizah</string>
+    <string name="topic_food">Yemek</string>
+    <string name="topic_travel">Seyahat</string>
+    <string name="topic_lifestyle">Yaşam tarzı</string>
+    <string name="topic_auto">Otomobil</string>
+    <string name="topic_deals">Fırsatlar</string>
+    <string name="topic_local">Yerel</string>
+    <string name="topic_other">Diğer</string>
+    <string name="topic_automatic">Otomatik: %1$s</string>
+    <string name="topic_row">Konu: %1$s</string>
+    <string name="topic_pick_action">Konu seç</string>
+</resources>

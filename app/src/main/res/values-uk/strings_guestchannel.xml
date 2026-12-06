@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_channel_tile_notify">Сповіщати</string>
+    <string name="guest_channel_tile_mute">Без звуку</string>
+    <string name="guest_channel_photos">Фото: %1$s</string>
+    <string name="guest_channel_videos">Відео: %1$s</string>
+    <string name="guest_channel_files">Файли: %1$s</string>
+    <string name="guest_channel_links">Посилання: %1$s</string>
+    <string name="guest_channel_subscribe">Підписатися</string>
+</resources>

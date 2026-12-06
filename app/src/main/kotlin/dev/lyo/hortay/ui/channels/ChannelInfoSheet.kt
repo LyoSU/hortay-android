@@ -155,6 +155,8 @@ fun ChannelInfoSheet(
      * read). Null hides the row — pass it only while the channel has unread posts.
      */
     onMarkRead: (() -> Unit)? = null,
+    /** The signed-in channel topics; non-null shows the "Topic: X" row that changes it. */
+    topics: dev.lyo.hortay.data.topics.ChannelTopics? = null,
 ) {
     val sheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
@@ -185,14 +187,14 @@ fun ChannelInfoSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         val current = info
         // Rows carry ListItem's own 16 dp inset, so the column only pads them by
-        // [ROW_INSET]; every other block adds [CONTENT_INSET] to land on the same 24 dp
+        // [ROW_INSET]; every other block adds [CHANNEL_INFO_CONTENT_INSET] to land on the same 24 dp
         // edge as the rows' leading discs.
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
-            val blockPadding = Modifier.padding(horizontal = CONTENT_INSET)
+            val blockPadding = Modifier.padding(horizontal = CHANNEL_INFO_CONTENT_INSET)
             if (current == null) {
                 Text(
                     stringResource(R.string.channels_loading),
@@ -211,7 +213,7 @@ fun ChannelInfoSheet(
             )
             current.description?.let { desc ->
                 Spacer(Modifier.height(20.dp))
-                ChannelDescription(text = desc, onNavigate = onDismiss, modifier = blockPadding)
+                ChannelInfoDescription(text = desc, onNavigate = onDismiss, modifier = blockPadding)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -281,17 +283,18 @@ fun ChannelInfoSheet(
             }.toImmutableList()
             ActionTileStrip(
                 tiles = tiles,
-                contentInset = CONTENT_INSET,
+                contentInset = CHANNEL_INFO_CONTENT_INSET,
                 row = { tile ->
                     key(tile.key) {
-                        ActionRow(symbol = tile.symbol, label = tile.rowLabel, onClick = tile.onClick)
+                        ChannelInfoActionRow(symbol = tile.symbol, label = tile.rowLabel, onClick = tile.onClick)
                     }
                 },
             )
             Spacer(Modifier.height(8.dp))
 
+            if (topics != null) ChannelTopicInfoRow(topics, chatId, current.title)
             if (onMarkRead != null) {
-                ActionRow(
+                ChannelInfoActionRow(
                     symbol = "check_circle",
                     label = stringResource(R.string.channels_mark_read),
                     onClick = {
@@ -309,7 +312,7 @@ fun ChannelInfoSheet(
             // Hiding offers the post menu's durations (8 h / a day / a week / until shown
             // again); showing a hidden channel again is one tap, as before.
             if (ignoredChannels != null) {
-                ActionRow(
+                ChannelInfoActionRow(
                     symbol = if (isIgnored) "visibility" else "visibility_off",
                     label = stringResource(
                         if (isIgnored) R.string.channels_unhide_from_feed
@@ -327,14 +330,14 @@ fun ChannelInfoSheet(
             // Tint rule: Leave and Report read in the error role — the same rule as the post
             // menu, where Report is `destructive`. Join is the one positive row (primary).
             if (current.isMember) {
-                ActionRow(
+                ChannelInfoActionRow(
                     symbol = "logout",
                     label = stringResource(R.string.channels_leave),
                     tint = MaterialTheme.colorScheme.error,
                     onClick = { leaveConfirmOpen = true },
                 )
             } else {
-                ActionRow(
+                ChannelInfoActionRow(
                     symbol = "add",
                     label = stringResource(R.string.channels_join),
                     tint = MaterialTheme.colorScheme.primary,
@@ -349,7 +352,7 @@ fun ChannelInfoSheet(
                 // Read without joining — public channels only (a private one has no handle
                 // to read it by). Quiet rows: Join stays the one positive action.
                 if (follow != null && isFollowed) {
-                    ActionRow(
+                    ChannelInfoActionRow(
                         symbol = "close",
                         label = stringResource(R.string.follow_stop_reading),
                         onClick = {
@@ -364,7 +367,7 @@ fun ChannelInfoSheet(
                         modifier = blockPadding.padding(vertical = 8.dp),
                     )
                 } else if (follow != null && current.handle != null) {
-                    ActionRow(
+                    ChannelInfoActionRow(
                         symbol = "rss_feed",
                         label = stringResource(R.string.follow_read_without_joining),
                         onClick = {
@@ -381,7 +384,7 @@ fun ChannelInfoSheet(
             // in guest mode (caller passes onReport=null) — guest mode has no
             // TDLib bridge for the dynamic option flow.
             if (onReport != null) {
-                ActionRow(
+                ChannelInfoActionRow(
                     symbol = "flag",
                     label = stringResource(R.string.report_action),
                     tint = MaterialTheme.colorScheme.error,
@@ -459,32 +462,57 @@ private fun ChannelInfoHeader(
     notJoined: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.clearAndSetSemantics {}) {
+    ChannelProfileHeader(
+        title = info.title,
+        handle = info.handle,
+        subscribers = info.subscribers?.let {
+            stringResource(R.string.channels_subscribers, formatThousands(it))
+        },
+        avatar = {
             TdAvatar(
                 name = info.title.ifBlank { "?" },
                 thumb = avatarThumb,
                 fileId = avatarFileId,
-                size = AVATAR_SIZE,
+                size = CHANNEL_INFO_AVATAR_SIZE,
                 textStyle = MaterialTheme.typography.headlineMedium,
                 peerId = info.chatId,
             )
-        }
+        },
+        // Quiet state line for a channel read without joining — no chip, no colour.
+        statusLine = if (notJoined) stringResource(R.string.follow_not_joined) else null,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The header's layout, shared by the signed-in sheet and the guest one
+ * ([dev.lyo.hortay.ui.web.WebChannelInfoSheet]): [avatar] (decorative for screen readers),
+ * the title, one meta line `@handle · [subscribers]`, then optional quiet lines — [detail]
+ * (the guest page's media counters) and [statusLine].
+ */
+@Composable
+internal fun ChannelProfileHeader(
+    title: String,
+    handle: String?,
+    subscribers: String?,
+    avatar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    statusLine: String? = null,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.clearAndSetSemantics {}) { avatar() }
         Spacer(Modifier.height(12.dp))
         Text(
-            text = info.title,
+            text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val handle = info.handle
-        val subscribers = info.subscribers?.let {
-            stringResource(R.string.channels_subscribers, formatThousands(it))
-        }
         if (handle != null || subscribers != null) {
             val metaStyle = MaterialTheme.typography.bodyMedium
             val metaColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -520,10 +548,9 @@ private fun ChannelInfoHeader(
                 }
             }
         }
-        // Quiet state line for a channel read without joining — no chip, no colour.
-        if (notJoined) {
+        for (line in listOfNotNull(detail, statusLine)) {
             Text(
-                text = stringResource(R.string.follow_not_joined),
+                text = line,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -542,7 +569,7 @@ private fun ChannelInfoHeader(
  * ([LocalShowFullPost] is cleared — there is no post to open from here).
  */
 @Composable
-private fun ChannelDescription(
+internal fun ChannelInfoDescription(
     text: String,
     onNavigate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -604,7 +631,7 @@ private fun ChannelDescription(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ActionRow(
+internal fun ChannelInfoActionRow(
     symbol: String,
     label: String,
     tint: Color = MaterialTheme.colorScheme.onSurface,
@@ -674,8 +701,10 @@ private fun LeaveChannelDialog(
     )
 }
 
-private val AVATAR_SIZE = 64.dp
-private val CONTENT_INSET = 24.dp
+internal val CHANNEL_INFO_AVATAR_SIZE = 64.dp
+
+/** Horizontal inset of the info sheets' non-row blocks; rows add [ROW_INSET] to ListItem's own 16 dp. */
+internal val CHANNEL_INFO_CONTENT_INSET = 24.dp
 private val ROW_INSET = 8.dp
 private const val DESCRIPTION_MAX_LINES = 6
 
@@ -737,7 +766,7 @@ internal fun channelPublicLink(handle: String?): String? {
  * `ClipData.Item.getText()` paste the URL); the toast only below Android 13, where the
  * system doesn't confirm clipboard writes itself.
  */
-private fun copyChannelLink(context: Context, link: String, copiedToast: String) {
+internal fun copyChannelLink(context: Context, link: String, copiedToast: String) {
     context.copyPlainText("link", link)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()

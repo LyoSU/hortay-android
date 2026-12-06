@@ -73,12 +73,16 @@ No account needed, public channels only. The app reads the `t.me/s/<channel>` pr
 
 ## Privacy
 
-No analytics, no crash reporting, no ads, no third-party push. The app makes network requests to three places:
+No analytics, no crash reporting, no ads, no third-party push. The app makes network requests only to these places:
 
 - Telegram, through TDLib, when you are signed in.
 - `t.me` in guest mode, anonymously: the `t.me/s/` channel previews, and a post's comments through Telegram's public comments widget when you open the post. Like the t.me web page itself, guest mode also tells Telegram which posts you read, so they count in the channels' view counters; Settings → Privacy turns this off. With notifications turned on for some channels, the app also checks those channels' previews in the background about every 30 minutes.
 - `cdn.jsdelivr.net`, to fetch the public [list of suggested channels](suggestions.json) from this repository. No user data is sent, though the CDN sees the request's IP address.
 - `github.com`, only in the APK from the Releases page and the beta: about every six hours while the app is open, it reads the latest release's `update.json` to offer an update, and downloads the APK when you tap Update. About → Check automatically turns the background check off. The Google Play and F-Droid builds never contact GitHub; their store handles updates.
+- `huggingface.co` (and the CDN it redirects to), only when you tap Download under smart grouping in Settings → Feed: it fetches one pinned model file and checks it against its SHA-256 before use.
+- `raw.githubusercontent.com`, only when you tap Download for an on-device speech pack in Settings → Data and storage → Voice transcription: it fetches the pinned files from the tinyasr repository and checks them before use.
+
+Neither download sends anything about you, and neither ever runs in the background.
 
 The post archive, bookmarks and settings never leave the device.
 
@@ -93,7 +97,7 @@ Android 8.0 or newer, arm64 devices.
 
 ## Building
 
-Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and `gperf`, `php-cli`, `cmake` and `ninja` for the TDLib build. Linux x86_64 or macOS: the NDK ships no other host toolchains.
+Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, `gperf`, `php-cli`, `cmake` and `ninja` for the TDLib build, and [rustup](https://rustup.rs) for the speech recognizer. Linux x86_64 or macOS: the NDK ships no other host toolchains.
 
 1. Get an `api_id` and `api_hash` at <https://my.telegram.org> → API development tools.
 2. Copy `local.properties.example` to `local.properties` and fill them in.
@@ -111,13 +115,26 @@ Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, and `gperf`, `ph
    ./scripts/build-ffmpeg.sh
    ```
 
-5. Install a debug build:
+5. Fetch llama.cpp, which the on-device embeddings module (`:libembed`) compiles during the Gradle build (about 4 minutes the first time):
+
+   ```bash
+   git submodule update --init --depth 1 third_party/llama.cpp
+   ```
+
+6. Build the on-device speech recognizer, tinyasr, with the Rust version pinned in `scripts/tinyasr-version.txt` (about a minute). The script fetches the `third_party/tinyasr` submodule without its speech packs if it is empty; `git submodule update --init third_party/tinyasr` works too. Without this step the app builds and offers only Telegram's transcription:
+
+   ```bash
+   rustup toolchain install 1.100.1 --profile minimal --target aarch64-linux-android
+   ./scripts/build-tinyasr.sh
+   ```
+
+7. Install a debug build:
 
    ```bash
    ./gradlew :app:installDebug
    ```
 
-The Gradle wrapper is checked in. Both native builds are gitignored and only need repeating when their pinned versions change.
+The Gradle wrapper is checked in. The native builds are gitignored and only need repeating when their pinned versions change.
 
 ## Releases and CI
 
@@ -127,6 +144,7 @@ Release artifacts are built by GitHub Actions, never on a developer machine.
 - **User changelog**: short notes for readers, one file per language, live in `fastlane/changelog-next/` until a release; `prepare.sh` files them under the release's versionCode in `fastlane/metadata/android/<locale>/changelogs/`. That one text is what F-Droid, Google Play's release notes, the update sheet and the in-app “What's new” show. `CHANGELOG.md` stays the detailed log.
 - **Store listing**: `./scripts/release/sync-fastlane.sh` copies the Play texts in `playstore/listing/` into the fastlane layout F-Droid reads.
 - **Beta**: after CI passes on `main`, a signed `dev.lyo.hortay.beta` APK replaces the rolling `beta` pre-release.
+- **Native code**: release and beta builds compile TDLib, the WebM decoder, llama.cpp and tinyasr from their pinned sources (cached between runs) and fail if any of the four libraries is missing from an artifact.
 - **TDLib bump**: the *TDLib bump* workflow builds TDLib on a native x86_64 runner and opens a PR that changes only the `third_party/td` submodule and `scripts/tdlib-version.txt`.
 - **Gate**: detekt, unit tests and `lintRelease` (which checks that every string exists in all 13 languages) on every push and PR.
 

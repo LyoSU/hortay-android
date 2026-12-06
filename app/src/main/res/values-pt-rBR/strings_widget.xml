@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget "Hortay — unread" (ui/widget). -->
+<resources>
+    <string name="widget_unread_name">Hortay — não lidas</string>
+    <string name="widget_unread_description">O número de publicações não lidas e as mais recentes dos seus canais. Mostra o texto das publicações na tela inicial.</string>
+    <string name="widget_unread_empty_hint">Abra o Hortay para ver aqui suas publicações mais recentes</string>
+    <string name="widget_unread_open_feed">Abrir o feed</string>
+    <string name="widget_unread_all_read">Tudo lido</string>
+    <string name="widget_unread_count_only_label">Não lidas no seu feed</string>
+    <string name="widget_unread_post_fallback">Publicação</string>
+    <string name="widget_unread_preview_count">12 não lidas</string>
+    <string name="widget_unread_preview_channel">Canal</string>
+    <string name="widget_unread_preview_headline_1">O título da publicação mais recente aparece aqui</string>
+    <string name="widget_unread_preview_headline_2">Toque em uma linha para abrir a publicação</string>
+    <plurals name="widget_unread_count">
+        <item quantity="one">%d não lida</item>
+        <item quantity="many">%d não lidas</item>
+        <item quantity="other">%d não lidas</item>
+    </plurals>
+</resources>

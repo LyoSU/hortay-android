@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings → Smart grouping (optional on-device embedding model). See data/embed/. -->
+<resources>
+    <string name="smart_section_title">Intelligente Gruppierung</string>
+    <string name="smart_intro_title">Themen nach Bedeutung erkennen</string>
+    <string name="smart_cd_license">Nutzungsbedingungen öffnen</string>
+    <string name="smart_state_verifying">Datei wird geprüft…</string>
+    <string name="smart_state_paused">Pausiert bei %1$s von %2$s</string>
+    <string name="smart_error_wifi">Verbinde dich mit WLAN oder schalte „Nur über WLAN herunterladen“ aus</string>
+    <string name="smart_error_network">Keine Verbindung – versuche es wieder, sobald du online bist</string>
+    <string name="smart_error_storage">Nicht genug freier Speicher</string>
+    <string name="smart_error_integrity">Der Download war beschädigt und wurde gelöscht. Versuche es erneut</string>
+    <string name="smart_action_delete">Löschen</string>
+    <string name="smart_wifi_only_title">Nur über WLAN herunterladen</string>
+    <string name="smart_wifi_only_subtitle">Einmaliger Download von 130–330 MB</string>
+    <string name="smart_delete_confirm_title">%1$s löschen?</string>
+    <string name="smart_delete_confirm_body">Die Gruppierung nach Bedeutung pausiert, bis du wieder eine Option herunterlädst.</string>
+</resources>

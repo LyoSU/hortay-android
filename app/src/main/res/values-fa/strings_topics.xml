@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
+    <string name="topic_chip_count">%1$s · %2$s</string>
+
+    <string name="topic_news">اخبار</string>
+    <string name="topic_war">جنگ</string>
+    <string name="topic_politics">سیاست</string>
+    <string name="topic_economy">پول</string>
+    <string name="topic_crypto">رمزارز</string>
+    <string name="topic_business">کسب‌وکار</string>
+    <string name="topic_jobs">کار</string>
+    <string name="topic_tech">فناوری</string>
+    <string name="topic_science">علم</string>
+    <string name="topic_health">سلامت</string>
+    <string name="topic_sport">ورزش</string>
+    <string name="topic_games">بازی</string>
+    <string name="topic_culture">فرهنگ</string>
+    <string name="topic_humor">طنز</string>
+    <string name="topic_food">غذا</string>
+    <string name="topic_travel">سفر</string>
+    <string name="topic_lifestyle">سبک زندگی</string>
+    <string name="topic_auto">خودرو</string>
+    <string name="topic_deals">تخفیف</string>
+    <string name="topic_local">محلی</string>
+    <string name="topic_other">سایر</string>
+    <string name="topic_automatic">خودکار: %1$s</string>
+    <string name="topic_row">موضوع: %1$s</string>
+    <string name="topic_pick_action">انتخاب موضوع</string>
+</resources>
