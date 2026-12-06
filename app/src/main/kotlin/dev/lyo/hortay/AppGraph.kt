@@ -966,7 +966,10 @@ class AppGraph(context: Context) {
      * its wipe is registered with [session].
      */
     val channelDiscovery: ChannelDiscoveryRepository =
-        ChannelDiscoveryRepository(tdClient) { session.scope }
+        ChannelDiscoveryRepository(
+            td = tdClient,
+            floodGateArmed = { tdClient.floodWaitUntilMs.value > android.os.SystemClock.elapsedRealtime() },
+        )
             .also { discovery -> session.onEnd("channelDiscovery") { discovery.clear() } }
 
     /**
@@ -981,6 +984,7 @@ class AppGraph(context: Context) {
             discovery = channelDiscovery,
             store = dev.lyo.hortay.data.discover.SimilarChatsStoreImpl(context),
             subscribedChannels = { postsRepository.subscribedChannelsByRank() },
+            followedChannels = { followedChannelsStore.awaitLoaded(); followedChannelsStore.ids.value },
             hiddenChannels = { ignoredChannels.ignored.first() },
             startupPhase = startupCoordinator.phase,
             chatListLoaded = postsRepository.initialSyncDone,

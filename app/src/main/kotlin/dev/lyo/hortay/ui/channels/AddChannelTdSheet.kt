@@ -299,10 +299,7 @@ fun AddChannelTdSheet(
                     subscribedLabel = subscribedLabel,
                     onAdd = { item -> subscribeRecommended(item) },
                     onOpen = onOpenChannel?.let { open ->
-                        { item: RecommendedChannel ->
-                            discovery.reportSimilarOpened(item.topVoter, item.channel.chatId)
-                            open(item.channel.chatId)
-                        }
+                        { item: RecommendedChannel -> open(item.channel.chatId) }
                     },
                 )
                 discoverSuggestions(

@@ -96,6 +96,15 @@ data class RecommendedState(
  * scan publishes after every source so the section fills in progressively. Channels hidden
  * from the feed do not vote and are not fetched.
  *
+ * **Sources** are the joined channels in chat-list order, then the channels read without
+ * joining ([followedChannels], ARCHITECTURE.md → "Read without joining") — they are just as
+ * much the reader's taste. They share the same per-scan budget and spacing (appended after
+ * the joined ones, so a long joined list still spends the budget on its top channels first),
+ * never vote for themselves and are never recommended back.
+ *
+ * [loadStored] publishes what the store already holds with ZERO network requests, for
+ * surfaces that may show recommendations but must not cause a scan (the empty feed).
+ *
  * Session end ([clear]): every scan captures a session generation, and each of its
  * memory / store / state writes happens under [lock] only while that generation is still
  * current, so a scan that started before the wipe can neither publish nor write after it.
@@ -106,6 +115,8 @@ class RecommendedChannelsRepository(
     private val store: SimilarChatsStore,
     /** Subscribed channels (main + archive), most relevant first. */
     private val subscribedChannels: () -> List<Long>,
+    /** Channels read without joining (the followed store), once it has loaded from disk. */
+    private val followedChannels: suspend () -> Set<Long> = { emptySet() },
     /** Channels hidden from the feed right now (permanent + live snoozes). */
     private val hiddenChannels: suspend () -> Set<Long>,
     private val startupPhase: StateFlow<StartupCoordinator.Phase>,
@@ -212,15 +223,46 @@ class RecommendedChannelsRepository(
         scanJob.getAndSet(null)?.cancel()
     }
 
+    /** The voting sources of one pass: [sources] in order, [subscribed] = joined + followed. */
+    private class Sources(val sources: List<Long>, val subscribed: Set<Long>, val hidden: Set<Long>)
+
+    private suspend fun readSources(): Sources {
+        val ranked = subscribedChannels()
+        val followed = followedChannels()
+        // Joined first (chat-list rank), then followed ones not already joined (mid hand-off).
+        val all = LinkedHashSet<Long>(ranked.size + followed.size).apply {
+            addAll(ranked)
+            addAll(followed.sorted())
+        }
+        val hidden = hiddenChannels()
+        return Sources(all.filter { it !in hidden }, all, hidden)
+    }
+
+    /**
+     * Publish the recommendations the persisted store already holds — no
+     * `GetChatSimilarChats`, no scan, only the local card reads ([ChannelDiscoveryRepository.offlineCard]).
+     * A no-op while a scan runs (it publishes on its own) or when [state] already has items.
+     */
+    suspend fun loadStored() {
+        if (scanJob.get()?.isActive == true || _state.value.items.isNotEmpty()) return
+        val gen = generation.get()
+        val src = readSources()
+        lock.withLock {
+            if (gen != generation.get()) return
+            if (entries == null) entries = store.load().toMutableMap()
+        }
+        publish(gen, src.sources, src.subscribed, src.hidden, scanning = false)
+    }
+
     private suspend fun scan() {
         val gen = generation.get()
         startupPhase.first { it == StartupCoordinator.Phase.Active }
         // Read BEFORE the list: once the drain has completed, the list read after it is whole.
         val listComplete = chatListLoaded.value
-        val ranked = subscribedChannels()
-        val subscribed = ranked.toSet()
-        val hidden = hiddenChannels()
-        val sources = ranked.filter { it !in hidden }
+        val src = readSources()
+        val sources = src.sources
+        val subscribed = src.subscribed
+        val hidden = src.hidden
         val stale = lock.withLock {
             if (gen != generation.get()) return
             val map = entries ?: store.load().toMutableMap().also { entries = it }

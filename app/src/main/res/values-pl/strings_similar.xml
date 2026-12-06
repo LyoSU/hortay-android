@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Similar / recommended channels: the strip after joining a channel, the empty feed. -->
+<resources>
+    <string name="similar_strip_hide">Ukryj podobne kanały</string>
+    <string name="similar_open_channel">Otwórz kanał</string>
+    <string name="feed_empty_recommended_title">Kanały, które mogą Ci się spodobać</string>
+</resources>

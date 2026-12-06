@@ -25,7 +25,7 @@ class ChannelDiscoveryThrottleTest {
     fun `paced calls start at least the throttle apart`() = runTest {
         val starts = mutableListOf<Long>()
         val td = FakeTdSender().apply { resolveStarts(starts) { testScheduler.currentTime } }
-        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { testScheduler.currentTime }) { this }
+        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { testScheduler.currentTime })
         repeat(3) { i -> launch { discovery.resolve("channel$i") } }
         advanceUntilIdle()
 
@@ -47,7 +47,7 @@ class ChannelDiscoveryThrottleTest {
                 TdApi.Chats(0, LongArray(0))
             }
         }
-        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { testScheduler.currentTime }) { this }
+        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { testScheduler.currentTime })
         launch { discovery.paced { td.send(TdApi.GetChatSimilarChats(-1L)) } }
         runCurrent()
 
@@ -68,7 +68,7 @@ class ChannelDiscoveryThrottleTest {
         val starts = mutableListOf<Long>()
         var clock = 10_000_000L
         val td = FakeTdSender().apply { resolveStarts(starts) { testScheduler.currentTime } }
-        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { clock }) { this }
+        val discovery = ChannelDiscoveryRepository(td, elapsedMs = { clock })
         discovery.resolve("first")
 
         clock = 0L

@@ -345,14 +345,20 @@ fun ChannelDiscoverRow(
  * The glyph↔spinner↔check swap crossfades via `fastEffectsSpec`; under reduced
  * motion (`animatorDurationScale() == 0`) the crossfade collapses to an instant
  * swap so the state still changes visibly without animation.
+ *
+ * [compact] draws a 32 dp container with an 18 dp glyph (the touch target stays 48 dp via
+ * the icon button's minimum interactive size) for dense card rows such as
+ * [dev.lyo.hortay.ui.channels.SimilarChannelCards].
  */
 @Composable
-private fun SubscribeButton(
+internal fun SubscribeButton(
     label: String,
     subscribedLabel: String,
     enabled: Boolean,
     onAction: suspend () -> Boolean,
+    compact: Boolean = false,
 ) {
+    val glyphSize = if (compact) 18.dp else 24.dp
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(SubscribeState.IDLE) }
     val reducedMotion = animatorDurationScale() == 0f
@@ -400,7 +406,7 @@ private fun SubscribeButton(
                 colorScheme.onSecondaryContainer
             },
         ),
-        modifier = Modifier.semantics {
+        modifier = (if (compact) Modifier.size(32.dp) else Modifier).semantics {
             contentDescription = label
             stateText?.let { stateDescription = it }
             liveRegion = LiveRegionMode.Polite
@@ -421,9 +427,9 @@ private fun SubscribeButton(
             label = "subscribe_state",
         ) { s ->
             when (s) {
-                SubscribeState.IDLE -> Symbol(name = "add", size = 24.dp)
-                SubscribeState.IN_FLIGHT -> LoadingIndicator(modifier = Modifier.size(24.dp))
-                SubscribeState.SUBSCRIBED -> Symbol(name = "check_circle", size = 24.dp)
+                SubscribeState.IDLE -> Symbol(name = "add", size = glyphSize)
+                SubscribeState.IN_FLIGHT -> LoadingIndicator(modifier = Modifier.size(glyphSize))
+                SubscribeState.SUBSCRIBED -> Symbol(name = "check_circle", size = glyphSize)
             }
         }
     }

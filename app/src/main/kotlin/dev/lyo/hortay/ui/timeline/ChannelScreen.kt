@@ -101,6 +101,7 @@ import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -280,10 +281,25 @@ fun ChannelScreen(
     // jump button and the list's bottom padding clear of it.
     var joinBarHeight by remember { mutableStateOf(0.dp) }
     val joinBarVisible = follow != null && joinState == ChannelJoinState.NotJoined && !searchActive
+    // "Similar channels" take the join bar's place after a Join / "Read without joining"
+    // tap that succeeded (see [ChannelSimilarStrip]); signed-in only, as the bar is.
+    val followedIdsState = followedUi?.store?.ids?.collectAsStateWithLifecycle()
+    val followedIds = remember(followedIdsState?.value) {
+        followedIdsState?.value.orEmpty().toImmutableSet()
+    }
+    val (similarStrip, similarChannels) = rememberSimilarAfterJoin(chatId, discovery, followedIds)
+    var similarStripHeight by remember { mutableStateOf(0.dp) }
+    val similarStripVisible = follow != null && !joinBarVisible && !searchActive &&
+        !similarStrip.dismissed && similarChannels.isNotEmpty()
     // The bar's AnimatedVisibility keeps its last measured size after the exit, so the
     // measurement alone would leave the list padding and the toast lift behind once the
-    // channel is joined or followed; a hidden bar takes no room.
-    val joinBarFootprint = if (joinBarVisible) joinBarHeight else 0.dp
+    // channel is joined or followed; a hidden bar takes no room. The similar strip, when it
+    // replaces the bar, takes the same role.
+    val joinBarFootprint = when {
+        joinBarVisible -> joinBarHeight
+        similarStripVisible -> similarStripHeight
+        else -> 0.dp
+    }
     // Toasts rise above the bar. Its measured height includes the bottom inset the scaffold's
     // snackbar host already clears (system bar, mini-player), so report only the part above
     // it; 0 once the bar has slid out. Dropped when this screen leaves composition.
@@ -1173,17 +1189,37 @@ fun ChannelScreen(
                 backdrop = joinBarBackdrop,
                 onJoin = {
                     scope.launch {
-                        if (channelActions.joinChat(chatId)) vm.recheckMembership()
+                        if (channelActions.joinChat(chatId)) {
+                            vm.recheckMembership()
+                            similarStrip.request()
+                        }
                     }
                 },
                 onReadWithoutJoining = {
                     follow?.follow(chatId) { result ->
                         if (result == FollowResult.AlreadyMember) vm.recheckMembership()
+                        if (result == FollowResult.Followed) similarStrip.request()
                     }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { joinBarHeight = with(density) { it.height.toDp() } },
+            )
+            ChannelSimilarStrip(
+                visible = similarStripVisible,
+                channels = similarChannels,
+                bottomInset = contentPadding.calculateBottomPadding(),
+                backdrop = joinBarBackdrop,
+                onJoin = remember(channelActions) {
+                    val join: suspend (dev.lyo.hortay.data.discover.DiscoverChannel) -> Boolean =
+                        { channel -> channelActions.joinChat(channel.chatId) }
+                    join
+                },
+                onOpen = remember(onChannelOpen) { { id: Long -> onChannelOpen(id, null) } },
+                onDismiss = similarStrip::dismiss,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { similarStripHeight = with(density) { it.height.toDp() } },
             )
         }
     }
@@ -1204,6 +1240,7 @@ fun ChannelScreen(
             actions = channelActions,
             follow = follow,
             isFollowed = joinState == ChannelJoinState.Followed,
+            followedIds = followedIds,
             onMembershipChanged = vm::recheckMembership,
             onDismiss = { infoSheetVisible = false },
             onReport = onReportChannel,

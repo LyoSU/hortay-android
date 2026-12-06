@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Similar / recommended channels: the strip after joining a channel, the empty feed. -->
+<resources>
+    <string name="similar_strip_hide">پنهان کردن کانال‌های مشابه</string>
+    <string name="similar_open_channel">باز کردن کانال</string>
+    <string name="feed_empty_recommended_title">کانال‌هایی که شاید دوست داشته باشید</string>
+</resources>

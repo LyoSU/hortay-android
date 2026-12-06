@@ -2082,6 +2082,7 @@ fun TimelineScreen(
                                     },
                                     onRetry = vm::refresh,
                                     onShowHiddenChannels = onShowHiddenChannels,
+                                    onOpenChannel = remember { { chatId: Long -> onChannelOpenState.value(chatId, null) } },
                                 )
                             }
                         }

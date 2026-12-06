@@ -3,8 +3,6 @@ package dev.lyo.hortay.data.discover
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.TdSender
 import dev.lyo.hortay.data.warnUnlessCancelled
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.delay
@@ -24,17 +22,29 @@ import java.util.concurrent.ConcurrentHashMap
  * sheet paints instantly.
  *
  * Session-scoped: [resolveCache] carries `isMember`, which is account-specific, so
- * [clear] is registered with `AppGraph.session.onEnd`. [backgroundScope] is the current
- * session's scope, read at call time (the session replaces it on logout).
+ * [clear] is registered with `AppGraph.session.onEnd`.
+ *
+ * Opening a channel from a similar or recommended list sends nothing to Telegram: TDLib's
+ * `openChatSimilarChat` is a usage report (a `channels.open_recommended_channel` app-log
+ * event), not something the reader asked for, so it is never called.
  */
 class ChannelDiscoveryRepository(
     private val td: TdSender,
     /** Monotonic milliseconds for the [throttled] spacing; immune to the user changing the clock. */
     private val elapsedMs: () -> Long = { System.nanoTime() / NANOS_PER_MS },
-    private val backgroundScope: () -> CoroutineScope,
+    /**
+     * True while [dev.lyo.hortay.data.TdClient]'s FLOOD_WAIT gate is armed. The optional,
+     * tap-triggered lookups ([similarAfterAction], [recommendedForEmptyAccount]) are skipped
+     * then instead of queueing behind the gate.
+     */
+    private val floodGateArmed: () -> Boolean = { false },
 ) {
     private val resolveCache = ConcurrentHashMap<String, DiscoverChannel>()
     private val similarCache = ConcurrentHashMap<Long, List<DiscoverChannel>>()
+
+    /** [recommendedForEmptyAccount]'s answer for this session; null until it has one. */
+    @Volatile
+    private var recommendedCache: List<DiscoverChannel>? = null
     private val throttle = Mutex()
 
     /** [elapsedMs] when the last paced call started; null before the first one. Written under [throttle]. */
@@ -113,17 +123,43 @@ class ChannelDiscoveryRepository(
     }
 
     /**
-     * Tell TDLib the user opened [openedChatId] from [sourceChatId]'s similar-channels list
-     * (td_api.tl `openChatSimilarChat`: "Informs TDLib that a chat was opened from the list
-     * of similar chats"). Fire-and-forget in the session scope — a failure changes nothing
-     * the user can see, so it is logged and dropped.
+     * The similar list shown right after the reader joins or starts reading [chatId] without
+     * joining: at most ONE `GetChatSimilarChats` per call, and none when it can be avoided —
+     *  - a list already fetched this session ([similarCache]) is served from memory;
+     *  - nothing is sent while the FLOOD_WAIT gate is armed ([floodGateArmed]);
+     *  - `GetChatSimilarChatCount(return_local = true)` asks TDLib offline first (td_api.tl:
+     *    "without sending network requests, or -1 if the number of chats is unknown
+     *    locally"); a known 0 skips the network call. -1 (unknown) or a failure still asks.
+     * TDLib itself keeps the list for 24 h, so a repeat within a day is local too.
      */
-    fun reportSimilarOpened(sourceChatId: Long, openedChatId: Long) {
-        if (sourceChatId == 0L || openedChatId == 0L) return
-        backgroundScope().launch {
-            runCatching { td.send(TdApi.OpenChatSimilarChat(sourceChatId, openedChatId)) }
-                .warnUnlessCancelled(TAG, "openChatSimilarChat")
-        }
+    suspend fun similarAfterAction(chatId: Long): List<DiscoverChannel> {
+        if (similarCache.containsKey(chatId)) return similar(chatId)
+        if (floodGateArmed()) return emptyList()
+        val localCount = runCatching { td.send(TdApi.GetChatSimilarChatCount(chatId, true)) }
+            .warnUnlessCancelled(TAG, "similarAfterAction/count")
+            .getOrNull()?.count
+        if (localCount == 0) return emptyList()
+        return similar(chatId)
+    }
+
+    /**
+     * Channels Telegram recommends to the account as a whole (td_api.tl `getRecommendedChats`:
+     * "Returns a list of channel chats recommended to the current user"), for the empty feed
+     * of an account with no channels yet. ONE request per session at most — the answer
+     * (even an empty one) is kept in [recommendedCache], and TDLib caches it for 24 h on its
+     * side — and none while the FLOOD_WAIT gate is armed. A failure is not cached, so the
+     * next time the empty state appears may ask again. Cards come from local calls only.
+     */
+    suspend fun recommendedForEmptyAccount(): List<DiscoverChannel> {
+        recommendedCache?.let { cached -> return cached.filterNot { it.isMember } }
+        if (floodGateArmed()) return emptyList()
+        val chats = runCatching { td.send(TdApi.GetRecommendedChats()) }
+            .warnUnlessCancelled(TAG, "recommendedForEmptyAccount")
+            .getOrNull() ?: return emptyList()
+        val out = ArrayList<DiscoverChannel>(chats.chatIds.size)
+        for (id in chats.chatIds) offlineCard(id)?.let(out::add)
+        recommendedCache = out
+        return out.filterNot { it.isMember }
     }
 
     /**
@@ -135,6 +171,7 @@ class ChannelDiscoveryRepository(
     fun clear() {
         resolveCache.clear()
         similarCache.clear()
+        recommendedCache = null
     }
 
     /**
@@ -152,6 +189,11 @@ class ChannelDiscoveryRepository(
         for ((key, list) in similarCache) {
             if (list.any { it.chatId == chatId && it.isMember != isMember }) {
                 similarCache.replace(key, list, list.map { if (it.chatId == chatId) it.copy(isMember = isMember) else it })
+            }
+        }
+        recommendedCache?.let { list ->
+            if (list.any { it.chatId == chatId && it.isMember != isMember }) {
+                recommendedCache = list.map { if (it.chatId == chatId) it.copy(isMember = isMember) else it }
             }
         }
     }

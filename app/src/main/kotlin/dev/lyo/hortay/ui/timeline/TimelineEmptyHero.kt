@@ -168,6 +168,8 @@ internal fun EmptyState(
     guestMode: Boolean = false,
     onAddChannel: (() -> Unit)? = null,
     onAction: (() -> Unit)? = null,
+    /** Drawn under everything else, e.g. [FeedEmptyRecommendations]. */
+    footer: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -276,6 +278,7 @@ internal fun EmptyState(
                 Text(text = stringResource(actionRes))
             }
         }
+        footer?.invoke()
     }
 }
 
@@ -311,6 +314,8 @@ internal fun FeedEmptyState(
      * account's channels in place.
      */
     onShowHiddenChannels: (() -> Unit)? = null,
+    /** Opens a recommended channel tapped in the empty feed; null leaves the cards Join-only. */
+    onOpenChannel: ((Long) -> Unit)? = null,
 ) {
     if (showOnlyBookmarked) {
         EmptyState(EmptyKind.Saved, guestMode = guestMode, onAddChannel = onAddChannel)
@@ -363,7 +368,16 @@ internal fun FeedEmptyState(
         EmptyKind.NotLoaded -> onRetry
         EmptyKind.Default, EmptyKind.Saved, EmptyKind.CaughtUp, EmptyKind.Filtered -> null
     }
-    EmptyState(kind, guestMode = guestMode, onAddChannel = onAddChannel, onAction = onAction)
+    // Signed in only: guest mode has no TDLib session to recommend from.
+    val recommends = !guestMode && tdlibRepo != null && kind.showsRecommendations()
+    val footer: (@Composable () -> Unit)? = remember(kind, recommends, onOpenChannel) {
+        if (recommends) {
+            { FeedEmptyRecommendations(kind, onOpenChannel) }
+        } else {
+            null
+        }
+    }
+    EmptyState(kind, guestMode = guestMode, onAddChannel = onAddChannel, onAction = onAction, footer = footer)
 }
 
 /** Posts the feed can show at all: service notices and expired media never reach it. */

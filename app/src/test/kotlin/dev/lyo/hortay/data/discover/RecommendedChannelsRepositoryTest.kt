@@ -66,11 +66,13 @@ class RecommendedChannelsRepositoryTest {
         hidden: Set<Long> = emptySet(),
         now: () -> Long = { NOW },
         chatListLoaded: MutableStateFlow<Boolean> = MutableStateFlow(true),
+        followed: Set<Long> = emptySet(),
     ) = RecommendedChannelsRepository(
         td = td,
-        discovery = ChannelDiscoveryRepository(td) { this },
+        discovery = ChannelDiscoveryRepository(td),
         store = store,
         subscribedChannels = { sources },
+        followedChannels = { followed },
         hiddenChannels = { hidden },
         startupPhase = MutableStateFlow(StartupCoordinator.Phase.Active),
         chatListLoaded = chatListLoaded,
@@ -144,7 +146,7 @@ class RecommendedChannelsRepositoryTest {
         var sources = listOf(-1L)
         val repo = RecommendedChannelsRepository(
             td = td,
-            discovery = ChannelDiscoveryRepository(td) { this },
+            discovery = ChannelDiscoveryRepository(td),
             store = store,
             subscribedChannels = { sources },
             hiddenChannels = { emptySet() },
@@ -357,7 +359,7 @@ class RecommendedChannelsRepositoryTest {
             }
             onAny("SearchPublicChat") { TdApi.Error(400, "USERNAME_NOT_OCCUPIED") }
         }
-        val discovery = ChannelDiscoveryRepository(td) { this }
+        val discovery = ChannelDiscoveryRepository(td)
         val repo = RecommendedChannelsRepository(
             td = td,
             discovery = discovery,
@@ -501,6 +503,58 @@ class RecommendedChannelsRepositoryTest {
         assertEquals(1, td.rpcCount("GetChatSimilarChats"), "the scan did not go on")
         assertEquals(RecommendedState(), repo.state.value)
         assertTrue(store.map.isEmpty())
+    }
+
+    @Test
+    fun `channels read without joining vote as sources and are never recommended back`() = runTest {
+        val td = FakeTdSender().apply {
+            channels { source ->
+                when (source) {
+                    -1L -> chats(-100L, -5L)
+                    -5L -> chats(-100L, -300L, -1L)
+                    else -> chats()
+                }
+            }
+        }
+        val store = MemoryStore()
+        val repo = repo(td, store, sources = listOf(-1L), followed = setOf(-5L))
+        repo.requestScan()
+        advanceUntilIdle()
+
+        assertEquals(2, td.rpcCount("GetChatSimilarChats"), "the followed channel was scanned too")
+        val items = repo.state.value.items
+        assertEquals(listOf(-100L, -300L), items.map { it.channel.chatId })
+        assertEquals(listOf(-1L, -5L), items.first().voters)
+        assertFalse(items.any { it.channel.chatId == -5L || it.channel.chatId == -1L })
+        assertTrue(-5L in store.map, "a followed source's entry is kept, not pruned")
+    }
+
+    @Test
+    fun `followed channels share the per-scan budget after the joined ones`() = runTest {
+        val td = FakeTdSender().apply { channels { chats() } }
+        val joined = (1L..RecommendedChannelsRepository.MAX_CALLS_PER_SCAN.toLong()).map { -it }
+        val scanned = mutableListOf<Long>()
+        td.onAny("GetChatSimilarChats") { req ->
+            scanned += (req as TdApi.GetChatSimilarChats).chatId
+            chats()
+        }
+        val repo = repo(td, MemoryStore(), sources = joined, followed = setOf(-999L))
+        repo.requestScan()
+        advanceUntilIdle()
+
+        assertEquals(RecommendedChannelsRepository.MAX_CALLS_PER_SCAN, scanned.size)
+        assertFalse(-999L in scanned, "the joined channels spend the budget first")
+    }
+
+    @Test
+    fun `loadStored publishes the stored list without any similar-chats request`() = runTest {
+        val td = FakeTdSender().apply { channels { error("no network expected") } }
+        val store = MemoryStore().apply { map[-1L] = SimilarEntry(listOf(-100L), NOW - 1_000) }
+        val repo = repo(td, store, sources = listOf(-1L))
+        repo.loadStored()
+
+        assertEquals(listOf(-100L), repo.state.value.items.map { it.channel.chatId })
+        assertEquals(0, td.rpcCount("GetChatSimilarChats"))
     }
 
     private companion object {

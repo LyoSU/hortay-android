@@ -33,6 +33,8 @@
 - The Channels tab sorts channels by topic — news, tech, sport, food and more — with a chip per topic to filter the list, and a channel's topic can be changed from its long-press menu or info card, also without an account.
 - Settings → Feed has “Hide ads”, on by default, which keeps posts their channel marked as advertising out of the feed and Top stories in every language, also without an account.
 - When a bot changes a post just for you after you tap one of its buttons, the post says “Only you can see this” and “Show original” brings back what the channel posted.
+- After you join a channel or start reading it without joining, a low row of compact similar-channel cards takes the button's place, each with one-tap Join.
+- An empty feed suggests a few channels — the ones your channels recommend, or Telegram's picks for a new account.
 
 ### Changed
 - The Profile tab is a short list of sections — Appearance, Reading, Feed, Language, Data and storage, Privacy and more — each opening its own page as in Telegram, with the current choice shown under its name.
@@ -73,6 +75,8 @@
 - The share arrow under a post shows only when the post has been forwarded, with the count — Share stays in the long-press menu — and the Profile header drops its subtitle.
 - Replies show the date of the post they answer instead of its author, replies to another channel keep that channel's colour, and a run of replies no longer folds into a thread with a connecting line.
 - “Also covered by” links Ukrainian and Russian posts about the same story even when they spell names and words differently.
+- Channels you read without joining also count toward “Recommended by your channels” and no longer show up among a channel's similar channels.
+- Opening a channel from a similar or recommended list no longer tells Telegram where you found it.
 - Top stories gathers a short report and a long one about the same news into one story, takes its title from the post that best sums it up rather than a roundup of the day, and “Also covered by” no longer pulls in posts from many hours apart.
 
 ### Fixed

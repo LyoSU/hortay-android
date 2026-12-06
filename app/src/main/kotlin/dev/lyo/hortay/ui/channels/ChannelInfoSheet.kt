@@ -74,6 +74,7 @@ import dev.lyo.hortay.ui.timeline.ExpandableText
 import dev.lyo.hortay.ui.timeline.HideChannelSheet
 import dev.lyo.hortay.ui.timeline.formatSubscribers
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -148,6 +149,11 @@ fun ChannelInfoSheet(
     follow: FollowController? = null,
     /** The channel is read without joining right now. */
     isFollowed: Boolean = false,
+    /**
+     * Channels the account reads without joining: left out of "Similar channels", as the
+     * add-channel sheet does — TDLib only drops channels the account is a member of.
+     */
+    followedIds: ImmutableSet<Long> = persistentSetOf(),
     /** A join from this sheet landed — lets the host re-read membership. */
     onMembershipChanged: () -> Unit = {},
     /**
@@ -180,8 +186,11 @@ fun ChannelInfoSheet(
     LaunchedEffect(chatId) {
         info = actions.channelInfo(chatId)
     }
-    val similar by produceState<ImmutableList<DiscoverChannel>>(persistentListOf(), chatId, discovery) {
-        value = discovery?.similar(chatId).orEmpty().take(SIMILAR_MAX).toImmutableList()
+    val similarAll by produceState<ImmutableList<DiscoverChannel>>(persistentListOf(), chatId, discovery) {
+        value = discovery?.similar(chatId).orEmpty().toImmutableList()
+    }
+    val similar = remember(similarAll, followedIds) {
+        visibleSimilar(similarAll, followedIds, chatId).take(SIMILAR_MAX).toImmutableList()
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -434,7 +443,6 @@ fun ChannelInfoSheet(
                         onSubscribe = { channel -> actions.joinChat(channel.chatId) },
                         onOpen = onOpenChannel?.let { open ->
                             { id: Long ->
-                                discovery?.reportSimilarOpened(sourceChatId = chatId, openedChatId = id)
                                 onDismiss()
                                 open(id)
                             }
@@ -751,6 +759,17 @@ private fun SimilarChannels(
 }
 
 private const val SIMILAR_MAX = 6
+
+/**
+ * A similar list as a sheet or strip shows it: without [self], channels the account has
+ * joined ([DiscoverChannel.isMember]) and channels it reads without joining ([followed]).
+ * Pure so it is unit-tested.
+ */
+internal fun visibleSimilar(
+    channels: List<DiscoverChannel>,
+    followed: Set<Long>,
+    self: Long,
+): List<DiscoverChannel> = channels.filter { it.chatId != self && !it.isMember && it.chatId !in followed }
 
 /**
  * `https://t.me/<username>` for a channel's public handle (`@name` or bare `name`), or null
