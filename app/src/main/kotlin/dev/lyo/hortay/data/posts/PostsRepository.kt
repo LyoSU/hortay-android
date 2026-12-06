@@ -8,6 +8,7 @@ import dev.lyo.hortay.data.FeedSource
 import dev.lyo.hortay.data.HistoryRequestWindow
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.ChatRegistry
+import dev.lyo.hortay.data.EphemeralContent
 import dev.lyo.hortay.data.MessageContentMapper
 import dev.lyo.hortay.data.MessageMapper
 import dev.lyo.hortay.data.InlineKeyboardMapper
@@ -2640,6 +2641,8 @@ class PostsRepository(
             is TdApi.UpdateDeleteMessages -> handleDeleted(update)
             // Channel admins edit the body of a post — swap the rendered content in place.
             is TdApi.UpdateMessageContent -> handleContentChanged(update)
+            // A bot showed this reader a private version of a post, or took it back.
+            is TdApi.UpdateMessageEphemeralContent -> handleEphemeralContent(update)
             // Pin / unpin badge changes on a channel post.
             is TdApi.UpdateMessageIsPinned -> handleIsPinnedChanged(update)
             // A voice message / round video was played (here or in another client): clear its
@@ -3343,13 +3346,15 @@ class PostsRepository(
         val live = _posts.value.firstOrNull { p ->
             p.chatId == update.chatId && (p.id == update.messageId || update.messageId in p.albumMessageIds)
         } ?: return
-        if (live.inlineKeyboard == next) return
+        // The channel's own keyboard: while the reader sees a bot's private version, the
+        // change lands in the stored original (see [EphemeralContent.withPublishedKeyboard]).
+        if (live.publishedKeyboard == next) return
         updateOnePostByAnyMemberId(update.chatId, update.messageId) { post ->
-            val current = post.inlineKeyboard
+            val current = post.publishedKeyboard
             when {
                 current == next -> post
                 next == null && current != null && current.messageId != update.messageId -> post
-                else -> post.copy(inlineKeyboard = next)
+                else -> EphemeralContent.withPublishedKeyboard(post, next)
             }
         }
     }
@@ -3658,8 +3663,11 @@ class PostsRepository(
             // NOT bumped here: UMC fires for any content mutation (poll votes,
             // live-location ticks, paid-media reveals); the chip's counter is
             // bumped from handleEdited(editDate > 0) only.
+            // While the reader sees a bot's private version, the published change goes to
+            // the stored original and shows when the reader reverts.
+            val mapped = MessageContentMapper.map(update.newContent, res)
             updateOnePost(update.chatId, update.messageId) {
-                it.copy(content = MessageContentMapper.map(update.newContent, res))
+                EphemeralContent.withPublishedContent(it, mapped)
             }
             return
         }
@@ -3688,6 +3696,43 @@ class PostsRepository(
             // both places (UMC + UME) double-counted album edits.
         }
     }
+
+    /**
+     * `updateMessageEphemeralContent`: a bot replaced a post for this reader alone (usually
+     * after a tap on its inline button), or the replacement is gone (null). Display only —
+     * see [EphemeralContent] and ARCHITECTURE.md → "Ephemeral content":
+     *  - the payload is mapped here, ahead of the CAS loop, and swapped in by a pure
+     *    function of the snapshot ([EphemeralContent.apply]); no request of any kind, the
+     *    update carries everything and the post keeps its published side for the revert;
+     *  - not an edit: `editDate` and `revisionCount` stay, nothing reaches the archive
+     *    (it reads `Message.content`, which this update leaves untouched), no
+     *    [LiveDeletion] hint;
+     *  - pool posts only (the feed, channel screens). Albums are skipped: a bot answers a
+     *    callback query from an inline keyboard, and a media group carries none at send
+     *    time, so a merged album card swapping one member's content has no real case.
+     */
+    private fun handleEphemeralContent(update: TdApi.UpdateMessageEphemeralContent) {
+        val target = _posts.value.firstOrNull { it.chatId == update.chatId && it.id == update.messageId } ?: return
+        if (target.mediaAlbumId != 0L) return
+        val ephemeral = update.ephemeralContent
+        if (ephemeral == null && !target.isEphemeral) return
+        val view = ephemeral?.let { EphemeralContent.viewOf(it, update.messageId, res) }
+        updateOnePost(update.chatId, update.messageId) { EphemeralContent.apply(it, view) }
+    }
+
+    /**
+     * "Show original" on a post a bot replaced for this reader: td_api.tl
+     * `deleteMessageEphemeralContent` "removes the ephemeral content of a message and
+     * reverts the message state to the original". The swap back arrives as
+     * `updateMessageEphemeralContent(null)` ([handleEphemeralContent]); nothing is changed
+     * locally before it. Through [td.send], so the FLOOD_WAIT gate applies. Returns
+     * whether TDLib accepted it; a failure goes to the message bus.
+     */
+    suspend fun restoreEphemeral(chatId: Long, messageId: Long): Boolean =
+        runCatching { td.send(TdApi.DeleteMessageEphemeralContent(chatId, messageId)) }
+            .warnUnlessCancelled(TAG, "restoreEphemeral($chatId,$messageId)")
+            .onFailure { it.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_restore_original, connection.value) }
+            .isSuccess
 
     /**
      * Optimistic reaction toggle for the feed. The UI applies the obvious local effect

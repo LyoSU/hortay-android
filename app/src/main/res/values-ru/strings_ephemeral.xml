@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">Видите только вы</string>
+    <string name="ephemeral_show_original">Показать оригинал</string>
+    <string name="op_restore_original">показать оригинал поста</string>
+</resources>

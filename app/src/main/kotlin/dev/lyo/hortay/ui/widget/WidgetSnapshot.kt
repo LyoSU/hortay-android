@@ -87,7 +87,8 @@ internal fun buildWidgetSnapshot(
 
 private fun TimelinePost.toWidgetRow(style: WidgetLinkStyle): WidgetRow? {
     val link = rowLink(style) ?: return null
-    val headline = postHeadline(this)
+    // The home screen shows what the channel published, never a bot's private version.
+    val headline = postHeadline(if (isEphemeral) copy(content = publishedContent) else this)
     return WidgetRow(
         chatId = chatId,
         messageId = id,

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">فقط شما این را می‌بینید</string>
+    <string name="ephemeral_show_original">نمایش نسخهٔ اصلی</string>
+    <string name="op_restore_original">نمایش پست اصلی</string>
+</resources>

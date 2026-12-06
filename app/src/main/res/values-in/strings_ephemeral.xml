@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">Hanya kamu yang bisa melihat ini</string>
+    <string name="ephemeral_show_original">Tampilkan asli</string>
+    <string name="op_restore_original">menampilkan postingan asli</string>
+</resources>

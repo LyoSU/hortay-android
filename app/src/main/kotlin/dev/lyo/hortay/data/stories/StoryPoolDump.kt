@@ -81,7 +81,7 @@ internal object StoryPoolDump {
         put("key", key)
         put("chat", p.chatId)
         put("date", p.date)
-        put("text", p.content.captionPlain)
+        put("text", p.publishedContent.captionPlain)
         put("id", p.id)
         put("album", p.mediaAlbumId)
         put("albumSize", p.albumMessageIds.size)
@@ -89,7 +89,7 @@ internal object StoryPoolDump {
         put("views", p.views)
         put("title", p.channelContext?.name ?: p.senderName)
         put("handle", p.channelContext?.handle ?: p.senderHandle)
-        put("content", p.content::class.simpleName)
+        put("content", p.publishedContent::class.simpleName)
         when (val o = p.forwardOrigin) {
             is ForwardOrigin.Channel -> {
                 put("fwdChat", o.sourceChatId)

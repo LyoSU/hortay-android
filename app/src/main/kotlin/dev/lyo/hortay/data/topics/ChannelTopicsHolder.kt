@@ -120,7 +120,7 @@ class ChannelTopicsHolder(
                 title = title,
                 username = username,
                 description = description?.takeIf { it.isNotBlank() },
-                posts = recent.map { it.content.captionPlain },
+                posts = recent.map { it.publishedContent.captionPlain },
             ),
             newestPostDate = recent.firstOrNull()?.date ?: 0L,
         )

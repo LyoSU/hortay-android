@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">Bunu yalnızca sen görüyorsun</string>
+    <string name="ephemeral_show_original">Orijinali göster</string>
+    <string name="op_restore_original">orijinal gönderiyi göstermek</string>
+</resources>

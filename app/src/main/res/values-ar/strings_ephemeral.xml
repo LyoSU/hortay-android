@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">أنت وحدك ترى هذا</string>
+    <string name="ephemeral_show_original">عرض الأصل</string>
+    <string name="op_restore_original">عرض المنشور الأصلي</string>
+</resources>

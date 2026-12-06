@@ -30,11 +30,12 @@ import java.util.Locale
  * user switches device language would be stale and confusing. The per-language key also
  * lets a future "translate to specific language" UI reuse the same cache.
  *
- * Invalidation hooks into [TdApi.UpdateMessageContent], [TdApi.UpdateMessageEdited] and
- * [TdApi.UpdateDeleteMessages]: when the source body changes, the previous translation
- * no longer matches, and edits to a translated post are common (typo fixes, late-added
- * disclaimers). All language entries for that (chatId, messageId) drop together since
- * the underlying text changed regardless of which target language we cached.
+ * Invalidation hooks into [TdApi.UpdateMessageContent], [TdApi.UpdateMessageEdited],
+ * [TdApi.UpdateMessageEphemeralContent] and [TdApi.UpdateDeleteMessages]: when the source
+ * body changes, the previous translation no longer matches, and edits to a translated post
+ * are common (typo fixes, late-added disclaimers). All language entries for that
+ * (chatId, messageId) drop together since the underlying text changed regardless of which
+ * target language we cached.
  *
  * One [TdApi.TranslateMessageText] call per (chatId, messageId, language) tuple — the
  * mutex serialises concurrent translate taps on the same message so we don't fire two
@@ -65,6 +66,9 @@ class TranslationsStore(
                 when (update) {
                     is TdApi.UpdateMessageContent -> invalidate(update.chatId, update.messageId)
                     is TdApi.UpdateMessageEdited -> invalidate(update.chatId, update.messageId)
+                    // The reader now sees a bot's private version, or the original again:
+                    // a translation of the other body would no longer match the card.
+                    is TdApi.UpdateMessageEphemeralContent -> invalidate(update.chatId, update.messageId)
                     is TdApi.UpdateDeleteMessages ->
                         if (update.isPermanent) update.messageIds.forEach { id -> invalidate(update.chatId, id) }
                     else -> Unit

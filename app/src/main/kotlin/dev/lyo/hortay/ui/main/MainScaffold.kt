@@ -492,6 +492,10 @@ fun MainScaffold(graph: AppGraph) {
     val inlineCallbackPresser: dev.lyo.hortay.ui.timeline.InlineCallbackPresser = remember(graph) {
         { chatId, messageId, data -> graph.inlineKeyboards.pressCallback(chatId, messageId, data) }
     }
+    // "Show original" on a post a bot replaced for this reader; guest mode leaves this null.
+    val ephemeralRestorer: dev.lyo.hortay.ui.timeline.EphemeralRestorer = remember(graph) {
+        { chatId, messageId -> graph.postsRepository.restoreEphemeral(chatId, messageId) }
+    }
     // Static map pictures on location cards; guest mode (no TDLib) leaves this null.
     val mapThumbnailResolver: dev.lyo.hortay.ui.timeline.MapThumbnailResolver = remember(graph) {
         { request -> graph.mapThumbnails.resolve(request) }
@@ -499,6 +503,7 @@ fun MainScaffold(graph: AppGraph) {
     LinkAwareScaffold(graph, feed = graph.postsRepository) {
         CompositionLocalProvider(
             dev.lyo.hortay.ui.timeline.LocalInlineCallbackPresser provides inlineCallbackPresser,
+            dev.lyo.hortay.ui.timeline.LocalEphemeralRestorer provides ephemeralRestorer,
             dev.lyo.hortay.ui.timeline.LocalMapThumbnailResolver provides mapThumbnailResolver,
             LocalReadCursors provides cursorHolder,
             dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay provides inlineVideoAutoplay,

@@ -350,7 +350,7 @@ private fun LeadStoryCard(story: Story, onClick: () -> Unit, modifier: Modifier 
     // left white text on it unreadable (seen on device). A read lead keeps the card at full
     // strength; only the headline drops from Bold to SemiBold.
     val unread = rememberStoryUnread(story)
-    val headline = remember(story.representative.content) { postHeadline(story.representative.content) }
+    val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
     val picture = remember(story.photoPost) { story.photoPost?.let { storyPictureOf(it) } }
     val readState = stringResource(if (unread) R.string.stories_state_unread else R.string.stories_state_read)
     Column(
@@ -530,7 +530,7 @@ private fun StoryRow(
         animationSpec = HortayMotion.quietEffects(),
         label = "story-read",
     )
-    val headline = remember(story.representative.content) { postHeadline(story.representative.content) }
+    val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
     val picture = remember(story.photoPost) { story.photoPost?.let { storyPictureOf(it) } }
     val readState = stringResource(if (unread) R.string.stories_state_unread else R.string.stories_state_read)
     val shape = remember(first, last) {

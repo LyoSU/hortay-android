@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ephemeral_only_you">Solo tu puoi vederlo</string>
+    <string name="ephemeral_show_original">Mostra originale</string>
+    <string name="op_restore_original">mostrare il post originale</string>
+</resources>

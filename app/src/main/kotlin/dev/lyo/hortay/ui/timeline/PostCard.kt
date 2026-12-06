@@ -799,6 +799,12 @@ fun PostCard(
                     }
                 }
 
+                // A bot replaced this post for this reader alone: say so under the body, with
+                // the way back to what the channel published (see [EphemeralNotice]). The
+                // notice's 48 dp row carries its own slack, so no spacer above it.
+                if (post.isEphemeral && !post.isDeleted) {
+                    EphemeralNotice(chatId = post.chatId, messageId = post.id)
+                }
                 post.factCheck?.let { note ->
                     Spacer(Modifier.height(10.dp))
                     // The note is post content and follows the reading size; its `label*` title

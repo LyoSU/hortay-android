@@ -641,6 +641,7 @@ class CommentsRepository(
         is TdApi.UpdateNewMessage -> message.chatId
         is TdApi.UpdateMessageInteractionInfo -> chatId
         is TdApi.UpdateMessageContent -> chatId
+        is TdApi.UpdateMessageEphemeralContent -> chatId
         is TdApi.UpdateMessageEdited -> chatId
         is TdApi.UpdateDeleteMessages -> chatId
         else -> null
@@ -875,6 +876,18 @@ class CommentsRepository(
                     }
                     live[idx].content = upd.newContent; true
                 }
+            }
+        }
+        // A bot showing this reader a private version of a comment, or taking it back
+        // (null). Display only: the next [buildTree] pass maps it through
+        // [MessageMapper.toThreadComment]. Not an edit — no editDate stamp, nothing for
+        // the archive (it reads `Message.content`, which this leaves untouched).
+        is TdApi.UpdateMessageEphemeralContent -> {
+            if (upd.chatId != anchor.threadChatId) false
+            else {
+                val idx = live.indexOfFirst { it.id == upd.messageId }
+                if (idx == -1) false
+                else { live[idx].ephemeralContent = upd.ephemeralContent; true }
             }
         }
         is TdApi.UpdateMessageEdited -> {

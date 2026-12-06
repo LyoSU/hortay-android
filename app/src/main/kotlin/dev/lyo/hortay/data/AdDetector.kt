@@ -41,7 +41,7 @@ package dev.lyo.hortay.data
 object AdDetector {
 
     /** True when [post] carries the channel's own advertising mark (see the class KDoc). */
-    fun isAd(post: TimelinePost): Boolean = isAd(post.content, post.inlineKeyboard)
+    fun isAd(post: TimelinePost): Boolean = isAd(post.publishedContent, post.publishedKeyboard)
 
     fun isAd(content: PostContent, keyboard: InlineKeyboard? = null): Boolean {
         val formatted = content.formattedCaption()

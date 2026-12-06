@@ -94,6 +94,7 @@ import dev.lyo.hortay.data.ReplyMediaKind
 import dev.lyo.hortay.data.ReplyPreview
 import dev.lyo.hortay.data.ThreadRow
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.ui.timeline.EphemeralNotice
 import dev.lyo.hortay.ui.timeline.InlineKeyboardBlock
 import kotlinx.coroutines.flow.map
 import dev.lyo.hortay.ui.components.HortayTopBar
@@ -1882,6 +1883,11 @@ private fun CommentBubble(
                     onOpenInSource = openMessage,
                     contentProtected = message.protectedContent,
                 )
+            }
+
+            // A bot replaced this comment for this reader alone — the same notice as on a post.
+            if (message.isEphemeral && !message.isDeleted) {
+                EphemeralNotice(chatId = message.chatId, messageId = message.id)
             }
 
             // A bot's inline keyboard under the comment, as under a feed post; a deleted

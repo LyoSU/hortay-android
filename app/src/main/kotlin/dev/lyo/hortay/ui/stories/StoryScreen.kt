@@ -239,7 +239,7 @@ private fun StoryBody(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val headline = remember(story.representative.content) { postHeadline(story.representative.content) }
+    val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
     // Each picture once: copies other channels re-posted are folded by the digest pass.
     val pictures = story.pictures
     val viewer = LocalMediaViewer.current
@@ -382,7 +382,7 @@ private fun TimelineEntryRow(
                 if (entry.newFact) EntryTag(stringResource(R.string.stories_chip_tag_new), colors.tertiaryContainer, colors.onTertiaryContainer)
             }
             Text(
-                text = post.content.captionPlain.trim(),
+                text = post.publishedContent.captionPlain.trim(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurface,
                 maxLines = ENTRY_LINES,

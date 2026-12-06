@@ -98,7 +98,7 @@ data class MuteRules(val words: Set<String>, val hideAds: Boolean) {
     val isEmpty: Boolean get() = words.isEmpty() && !hideAds
 
     fun mutes(post: TimelinePost): Boolean =
-        MutedWordsFilter.isMuted(post.content.captionPlain, words) || (hideAds && AdDetector.isAd(post))
+        MutedWordsFilter.isMuted(post.publishedContent.captionPlain, words) || (hideAds && AdDetector.isAd(post))
 
     companion object {
         val NONE = MuteRules(emptySet(), hideAds = false)
@@ -158,8 +158,10 @@ class MutedWordsFilter {
         val mutedFlags = BooleanArray(posts.size)
         var anyMuted = false
         for ((index, post) in posts.withIndex()) {
-            val content = post.content
-            val keyboard = post.inlineKeyboard
+            // What the channel published: a bot's private version for this reader never
+            // decides whether the post is filtered (see TimelinePost.ephemeralOriginal).
+            val content = post.publishedContent
+            val keyboard = post.publishedKeyboard
             val cached = previous?.get(content)?.takeIf { it.keyboard === keyboard }
             val muted = cached?.muted ?: rules.mutes(post)
             next[content] = cached ?: Verdict(keyboard, muted)

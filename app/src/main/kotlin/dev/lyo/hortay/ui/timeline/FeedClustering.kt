@@ -210,7 +210,7 @@ internal fun clusterFeed(
                 seriesKey = key,
                 seriesMemberKeys = memberKeys.toImmutableList(),
                 seriesFolded = folded.map { it.folded() }.toImmutableList(),
-                seriesLatest = run.first().content.captionPlain
+                seriesLatest = run.first().publishedContent.captionPlain
                     .lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(SERIES_EXCERPT_CHARS),
             )
         } else {
@@ -253,8 +253,9 @@ internal fun clusterFeed(
  */
 internal fun storyInputOf(feed: List<TimelinePost>): List<StoryPost> = feed.mapNotNull { p ->
     if (p.parentId != null || p.isDeleted || p.forwardOrigin != null) return@mapNotNull null
-    if (p.content is PostContent.Service) return@mapNotNull null
-    val text = p.content.captionPlain
+    // What the channel published, never a bot's private version for this reader.
+    if (p.publishedContent is PostContent.Service) return@mapNotNull null
+    val text = p.publishedContent.captionPlain
     if (text.isBlank()) return@mapNotNull null
     StoryPost(key = p.feedKey(), chatId = p.chatId, date = p.date, text = text, version = p.editDate)
 }
@@ -382,7 +383,7 @@ internal fun storyCoverageItems(
             messageId = post.id,
             badge = badge,
             date = post.date,
-            excerpt = post.content.captionPlain.trim(),
+            excerpt = post.publishedContent.captionPlain.trim(),
         )
     }.toImmutableList()
 }

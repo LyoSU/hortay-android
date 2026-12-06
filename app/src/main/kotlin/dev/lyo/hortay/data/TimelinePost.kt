@@ -176,6 +176,45 @@ data class TimelinePost(
      * unknown (see [PeerNameColor]).
      */
     val nameColor: PeerNameColor? = null,
+    /**
+     * Set while a bot shows this reader a private version of the post
+     * (`Message.ephemeral_content`, usually after a tap on one of its inline buttons): then
+     * [content], [inlineKeyboard] and [protectedContent] hold that private version, as
+     * td_api.tl asks ("must be shown instead of the regular content"), and this holds what
+     * the channel actually published. Null for every ordinary post.
+     *
+     * The private version is for this reader's eyes only and is not what the channel
+     * published, so every consumer that stands for "the channel's post" reads
+     * [publishedContent] / [publishedKeyboard] instead: Top stories, feed grouping and
+     * "Also covered by", channel topics, the word and ad filters and the home-screen
+     * widget. It is never an edit: no edited mark, no [revisionCount] bump, and the post
+     * archive reads `TdApi.Message.content`, never this. See ARCHITECTURE.md → "Ephemeral
+     * content".
+     */
+    val ephemeralOriginal: PublishedOriginal? = null,
+) {
+    /** A bot shows this reader a private version of the post (see [ephemeralOriginal]). */
+    val isEphemeral: Boolean get() = ephemeralOriginal != null
+
+    /** What the channel published, whatever this reader is shown (see [ephemeralOriginal]). */
+    val publishedContent: PostContent get() = ephemeralOriginal?.content ?: content
+
+    /** The channel's own inline keyboard, whatever this reader is shown. */
+    val publishedKeyboard: InlineKeyboard?
+        get() = if (ephemeralOriginal != null) ephemeralOriginal.inlineKeyboard else inlineKeyboard
+}
+
+/**
+ * The published side of a post a bot replaced for this reader alone
+ * ([TimelinePost.ephemeralOriginal]): kept on the post so the stories / grouping / filter
+ * consumers read it and so reverting to it on `updateMessageEphemeralContent(null)` needs
+ * no request.
+ */
+@Immutable
+data class PublishedOriginal(
+    val content: PostContent,
+    val inlineKeyboard: InlineKeyboard?,
+    val protectedContent: Boolean,
 )
 
 /**

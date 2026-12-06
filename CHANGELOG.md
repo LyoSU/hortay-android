@@ -32,6 +32,7 @@
 - In guest mode, tapping a channel's name opens its info card — description, subscriber and media counts, a grid of its saved photos and videos, notifications, link, share, hide, unsubscribe and report.
 - The Channels tab sorts channels by topic — news, tech, sport, food and more — with a chip per topic to filter the list, and a channel's topic can be changed from its long-press menu or info card, also without an account.
 - Settings → Feed has “Hide ads”, on by default, which keeps posts their channel marked as advertising out of the feed and Top stories in every language, also without an account.
+- When a bot changes a post just for you after you tap one of its buttons, the post says “Only you can see this” and “Show original” brings back what the channel posted.
 
 ### Changed
 - The Profile tab is a short list of sections — Appearance, Reading, Feed, Language, Data and storage, Privacy and more — each opening its own page as in Telegram, with the current choice shown under its name.

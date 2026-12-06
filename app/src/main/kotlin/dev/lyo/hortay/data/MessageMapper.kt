@@ -99,6 +99,9 @@ class MessageMapper(
             )
         }
 
+        // A bot's private version for this reader replaces the content, keyboard and save
+        // protection; the published side stays on the post (see [EphemeralContent]).
+        val visible = EphemeralContent.visibleOf(message, res)
         return TimelinePost(
             id = message.id,
             chatId = message.chatId,
@@ -107,7 +110,7 @@ class MessageMapper(
             senderHandle = displayHandle,
             avatarThumb = displayThumb,
             avatarFileId = displayFileId,
-            content = MessageContentMapper.map(message.content, res),
+            content = visible.content,
             views = message.interactionInfo?.viewCount ?: 0,
             forwardCount = message.interactionInfo?.forwardCount ?: 0,
             date = message.date.toLong() * 1000L,
@@ -153,9 +156,10 @@ class MessageMapper(
             canReportChat = chat.canBeReported,
             factCheck = message.factCheck?.text?.text?.takeIf { it.isNotBlank() },
             canSummarize = !message.summaryLanguageCode.isNullOrEmpty(),
-            protectedContent = !message.canBeSaved,
-            inlineKeyboard = InlineKeyboardMapper.map(message.replyMarkup, message.id),
+            protectedContent = visible.protectedContent,
+            inlineKeyboard = visible.inlineKeyboard,
             nameColor = displayNameColor,
+            ephemeralOriginal = visible.original,
         )
     }
 
@@ -173,6 +177,7 @@ class MessageMapper(
     suspend fun toThreadComment(message: TdApi.Message): TimelinePost {
         val sender = resolveSender(message.senderId)
         val parent = (message.replyTo as? TdApi.MessageReplyToMessage)?.messageId
+        val visible = EphemeralContent.visibleOf(message, res)
         return TimelinePost(
             id = message.id,
             chatId = message.chatId,
@@ -181,7 +186,7 @@ class MessageMapper(
             senderHandle = sender.handle,
             avatarThumb = sender.avatarThumb,
             avatarFileId = sender.avatarFileId,
-            content = MessageContentMapper.map(message.content, res),
+            content = visible.content,
             views = 0,
             date = message.date.toLong() * 1000L,
             editDate = message.editDate.toLong() * 1000L,
@@ -201,11 +206,12 @@ class MessageMapper(
             senderChatId = (message.senderId as? TdApi.MessageSenderChat)?.chatId,
             isSenderPremium = sender.isPremium,
             senderEmojiStatusId = sender.emojiStatusId,
-            protectedContent = !message.canBeSaved,
-            inlineKeyboard = InlineKeyboardMapper.map(message.replyMarkup, message.id),
+            protectedContent = visible.protectedContent,
+            inlineKeyboard = visible.inlineKeyboard,
             // The author's Telegram colour (user, or the chat it wrote as), from the same
             // offline lookup that resolved the name — no extra request.
             nameColor = sender.nameColor,
+            ephemeralOriginal = visible.original,
         )
     }
 

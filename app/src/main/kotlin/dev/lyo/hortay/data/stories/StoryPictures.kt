@@ -28,7 +28,7 @@ internal const val STORY_PICTURE_DUPLICATE_HAMMING = 10
  * poster, a GIF, a round video's frame, a link preview's image). Spoiler and self-destructing
  * media are left out — their preview is never drawn.
  */
-internal fun storyPicturesOf(p: TimelinePost): List<TdMedia> = when (val c = p.content) {
+internal fun storyPicturesOf(p: TimelinePost): List<TdMedia> = when (val c = p.publishedContent) {
     is PostContent.PhotoAlbum -> c.items.filterNot { it.hasSpoiler || it.isSecret }.map { it.media }
     else -> feedRowMedia(c)?.takeUnless { it.hidden }?.let { listOf(it.media) }.orEmpty()
 }

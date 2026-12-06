@@ -407,7 +407,7 @@ internal fun namesChannel(name: String, post: TimelinePost): Boolean {
  */
 internal fun storyReprints(posts: List<TimelinePost>, tokens: List<Set<String>>): IntArray =
     IntArray(posts.size) { i ->
-        val text = posts[i].content.captionPlain
+        val text = posts[i].publishedContent.captionPlain
         val named = attributedSources(text)
         (0 until i).firstOrNull { j ->
             posts[i].chatId != posts[j].chatId && (
@@ -613,7 +613,7 @@ internal fun storyChannelBadge(p: TimelinePost): ChannelBadge = ChannelBadge(
 )
 
 /** The post's first picture worth showing (not a spoiler / self-destructing one), if any. */
-internal fun storyPictureOf(p: TimelinePost) = feedRowMedia(p.content)?.takeUnless { it.hidden }
+internal fun storyPictureOf(p: TimelinePost) = feedRowMedia(p.publishedContent)?.takeUnless { it.hidden }
 
 /** Does [later] forward [earlier], or are both forwards of the same original? */
 private fun sameOriginal(later: TimelinePost, earlier: TimelinePost): Boolean {
@@ -627,7 +627,7 @@ private fun sameOriginal(later: TimelinePost, earlier: TimelinePost): Boolean {
 /** The pool rows the digest reads: channel posts, not deleted, not service, not Saved-only. */
 internal fun storyFeed(pool: List<TimelinePost>, excludedBookmarkKeys: Set<String>): List<TimelinePost> =
     pool.filter { p ->
-        p.parentId == null && !p.isDeleted && p.content !is PostContent.Service &&
+        p.parentId == null && !p.isDeleted && p.publishedContent !is PostContent.Service &&
             (excludedBookmarkKeys.isEmpty() || p.bookmarkKey() !in excludedBookmarkKeys)
     }
 
@@ -637,7 +637,7 @@ internal fun storyRecent(feed: List<TimelinePost>, nowMs: Long): List<TimelinePo
 
 /** What the clusterer (and the embedding model) sees of [recent]: posts with text. */
 internal fun storyInput(recent: List<TimelinePost>): List<StoryPost> = recent.mapNotNull { p ->
-    val text = p.content.captionPlain
+    val text = p.publishedContent.captionPlain
     if (text.isBlank()) null else StoryPost(p.feedKey(), p.chatId, p.date, text, p.editDate)
 }
 
@@ -827,7 +827,7 @@ internal class StoryEngine(
         // Headline post: the best-connected own (not forwarded) post with a real headline.
         val representative = posts
             .sortedWith(
-                compareByDescending<TimelinePost> { it.forwardOrigin == null && !postHeadline(it.content).titleIsFallback }
+                compareByDescending<TimelinePost> { it.forwardOrigin == null && !postHeadline(it.publishedContent).titleIsFallback }
                     .thenByDescending { degree[it.feedKey()] ?: 0 }
                     .thenBy { it.date }
                     .thenBy { it.id },
@@ -838,18 +838,18 @@ internal class StoryEngine(
 
         // A reprint repeats what its source said: it brings no new fact and no update.
         val (update, newFacts) = detectUpdates(
-            posts.filterIndexed { i, _ -> reprints[i] < 0 }.map { UpdateInput(it.feedKey(), it.date, it.content.captionPlain) },
+            posts.filterIndexed { i, _ -> reprints[i] < 0 }.map { UpdateInput(it.feedKey(), it.date, it.publishedContent.captionPlain) },
         )
 
         // Quote: a sentence from a second independent source, the update's post preferred.
         val repIndex = posts.indexOf(representative)
         val repSource = sources[repIndex]
-        val headline = postHeadline(representative.content).title
+        val headline = postHeadline(representative.publishedContent).title
         val quote = posts.indices
             .filter { sources[it] != repSource && posts[it].forwardOrigin == null && reprints[it] < 0 }
             .sortedWith(compareByDescending<Int> { posts[it].feedKey() == update?.key }.thenBy { posts[it].date })
             .firstNotNullOfOrNull { i ->
-                quoteSentence(posts[i].content.captionPlain, headline, update?.word)?.let { text ->
+                quoteSentence(posts[i].publishedContent.captionPlain, headline, update?.word)?.let { text ->
                     StoryQuote(
                         text = text,
                         channelName = posts[i].channelContext?.name ?: posts[i].senderName,

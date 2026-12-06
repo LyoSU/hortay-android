@@ -114,7 +114,7 @@ fun WhileAwayCard(
 @Composable
 private fun AwayRow(story: Story, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val headline = remember(story.representative.content) { postHeadline(story.representative.content) }
+    val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
