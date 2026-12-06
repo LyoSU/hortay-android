@@ -20,8 +20,15 @@
     <string name="stories_story_gone">لم يعد هذا الخبر في التطبيق.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">فتح المنشور</string>
-    <string name="stories_open_in_feed">فتح في الموجز</string>
-    <string name="stories_mark_read">تمييز كمقروء (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="zero">تعليم %d منشور كمقروء</item>
+        <item quantity="one">تعليم منشور واحد كمقروء</item>
+        <item quantity="two">تعليم منشورين كمقروءين</item>
+        <item quantity="few">تعليم %d منشورات كمقروءة</item>
+        <item quantity="many">تعليم %d منشورًا كمقروءًا</item>
+        <item quantity="other">تعليم %d منشور كمقروء</item>
+    </plurals>
+    <string name="stories_mark_read_hint">لن تظهر كجديدة في الموجز بعد الآن</string>
     <string name="stories_all_read">كل شيء مقروء</string>
     <string name="stories_settings_title">الأهم</string>
     <string name="stories_settings_row_subtitle">أخبار غطّتها عدة قنوات من قنواتك</string>

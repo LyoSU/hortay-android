@@ -20,8 +20,11 @@
     <string name="stories_story_gone">This story is no longer in the app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Open post</string>
-    <string name="stories_open_in_feed">Open in feed</string>
-    <string name="stories_mark_read">Mark read (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Mark %d post as read</item>
+        <item quantity="other">Mark %d posts as read</item>
+    </plurals>
+    <string name="stories_mark_read_hint">They won\'t show as new in your feed</string>
     <string name="stories_all_read">All read</string>
     <string name="stories_settings_title">Top stories</string>
     <string name="stories_settings_row_subtitle">Stories several of your channels covered</string>

@@ -20,8 +20,11 @@
     <string name="stories_story_gone">Bu haber artık uygulamada yok.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Gönderiyi aç</string>
-    <string name="stories_open_in_feed">Akışta aç</string>
-    <string name="stories_mark_read">Okundu (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">%d gönderiyi okundu olarak işaretle</item>
+        <item quantity="other">%d gönderiyi okundu olarak işaretle</item>
+    </plurals>
+    <string name="stories_mark_read_hint">Akışta artık yeni olarak görünmezler</string>
     <string name="stories_all_read">Hepsi okundu</string>
     <string name="stories_settings_title">Öne çıkanlar</string>
     <string name="stories_settings_row_subtitle">Birkaç kanalının yazdığı haberler</string>

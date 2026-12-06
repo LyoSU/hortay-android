@@ -20,8 +20,11 @@
     <string name="stories_story_gone">این خبر دیگر در برنامه نیست.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">باز کردن پست</string>
-    <string name="stories_open_in_feed">باز کردن در فید</string>
-    <string name="stories_mark_read">خوانده شد (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">علامت‌گذاری %d پست به‌عنوان خوانده‌شده</item>
+        <item quantity="other">علامت‌گذاری %d پست به‌عنوان خوانده‌شده</item>
+    </plurals>
+    <string name="stories_mark_read_hint">در فید دیگر جدید نشان داده نمی‌شوند</string>
     <string name="stories_all_read">همه خوانده شد</string>
     <string name="stories_settings_title">مهم‌ترین‌ها</string>
     <string name="stories_settings_row_subtitle">خبرهایی که چند کانال شما پوشش داده‌اند</string>

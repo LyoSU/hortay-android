@@ -20,8 +20,13 @@
     <string name="stories_story_gone">Tego tematu nie ma już w aplikacji.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Otwórz post</string>
-    <string name="stories_open_in_feed">Otwórz w kanale</string>
-    <string name="stories_mark_read">Przeczytane (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Oznacz %d post jako przeczytany</item>
+        <item quantity="few">Oznacz %d posty jako przeczytane</item>
+        <item quantity="many">Oznacz %d postów jako przeczytane</item>
+        <item quantity="other">Oznacz %d posta jako przeczytane</item>
+    </plurals>
+    <string name="stories_mark_read_hint">W feedzie nie będą już nowe</string>
     <string name="stories_all_read">Wszystko przeczytane</string>
     <string name="stories_settings_title">Najważniejsze</string>
     <string name="stories_settings_row_subtitle">Tematy, o których pisało kilka twoich kanałów</string>

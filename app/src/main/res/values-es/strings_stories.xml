@@ -20,8 +20,11 @@
     <string name="stories_story_gone">Esta noticia ya no está en la app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Abrir publicación</string>
-    <string name="stories_open_in_feed">Abrir en el feed</string>
-    <string name="stories_mark_read">Marcar como leído (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Marcar %d publicación como leída</item>
+        <item quantity="other">Marcar %d publicaciones como leídas</item>
+    </plurals>
+    <string name="stories_mark_read_hint">Ya no aparecerán como nuevas en tu feed</string>
     <string name="stories_all_read">Todo leído</string>
     <string name="stories_settings_title">Lo principal</string>
     <string name="stories_settings_row_subtitle">Noticias que cubrieron varios de tus canales</string>

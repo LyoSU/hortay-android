@@ -11,13 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,8 +33,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -111,10 +109,9 @@ import dev.lyo.hortay.ui.timeline.postHeadline
  * posts that brought a new figure marked "New", and near-identical copies folded under the
  * post they repeat ("N more channels wrote the same · M of them reprints").
  *
- * Two actions in a floating glass pill ([StoryActionPill]): open the headline post in its
- * channel ([onOpenInFeed], the same channel push the feed uses), and mark the whole story read
+ * One action in a floating glass pill ([StoryActionPill]): mark the whole story read
  * ([onMarkRead]; the caller runs `StoriesRepository.markRead` in the session scope). Tapping a
- * source opens that post. [contentPadding]'s bottom (navigation bar, audio mini-player) is
+ * source opens that post ([onOpenPost], the same channel push the feed uses). [contentPadding]'s bottom (navigation bar, audio mini-player) is
  * cleared by the pill, which the list in turn clears by the pill's measured footprint.
  *
  * Reads the live [digest]; a story that drops out of it (the pool moved on, logout) keeps
@@ -125,7 +122,7 @@ fun StoryScreen(
     storyId: String,
     digest: StoriesDigest?,
     onBack: () -> Unit,
-    onOpenInFeed: (chatId: Long, messageId: Long) -> Unit,
+    onOpenPost: (chatId: Long, messageId: Long) -> Unit,
     onMarkRead: (Story) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -187,7 +184,7 @@ fun StoryScreen(
                 story = story,
                 topPadding = padding.calculateTopPadding(),
                 bottomPadding = maxOf(pillHeight, bottomInset) + HortaySpacing.sm,
-                onOpenPost = onOpenInFeed,
+                onOpenPost = onOpenPost,
                 // Backdrop of the floating pill (a sibling below, so it never blurs itself).
                 modifier = Modifier.fillMaxSize().hazeSource(backdrop),
             )
@@ -220,7 +217,6 @@ fun StoryScreen(
                 unread = unread,
                 bottomInset = bottomInset,
                 backdrop = backdrop,
-                onOpenInFeed = { onOpenInFeed(story.representative.chatId, story.representative.id) },
                 onMarkRead = { onMarkRead(story) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -414,23 +410,26 @@ private fun EntryTag(text: String, container: androidx.compose.ui.graphics.Color
 }
 
 /**
- * The story's two actions in a floating frosted-glass pill: "Open in feed" (secondary, tonal)
- * and "Mark read (N)" (primary, filled). Both carry the `clear` intensity — plain capsules, no
- * press morph: the story stays the focus. The same family as
+ * The story's one action in a floating frosted-glass pill: a full-width "Mark 7 posts as read"
+ * (primary, filled) with a line under the label saying what it does to the feed ("They won't
+ * show as new in your feed"). It carries the `clear` intensity — a plain capsule, no press
+ * morph: the story stays the focus. The same family as
  * [dev.lyo.hortay.ui.timeline.ChannelJoinBar], the floating nav bar and the audio mini-player
  * ([rememberGlassStyle], the shared pill width / shadow / hairline constants in
  * `ui/theme/Glass.kt`, 16 / 10 dp margins). The earlier opaque full-width surface carrying a
  * caption above its buttons cut a quarter of a phone screen off the story and read as a
- * different app's bottom sheet. A caption at the end of the story (what "Mark read" does to
- * older posts) was dropped as well (Dec 2026): mid-scroll it sat half under the pill and
- * read as cut off, and the count on the button already says what is unread.
+ * different app's bottom sheet; a caption at the end of the story sat half under the pill
+ * mid-scroll and read as cut off — the explanation now lives inside the button.
  *
- * All read: the primary half becomes a quiet status — a check and "All read" — instead of a
- * disabled button that looks tappable and does nothing. The swap is a quiet crossfade inside
- * the same half-width cell, so the pill keeps its size and nothing under it moves; the status
- * is a polite live region, so a screen reader hears the change after the tap. A tap on
- * "Mark read" gives the same `Confirm` haptic as the feed's floating unread / new-posts
- * button.
+ * "Open in feed" was dropped (Dec 2026): it only opened the headline post in its channel,
+ * which a tap on the first source row already does.
+ *
+ * All read: the button becomes a quiet status — a check and "All read" — instead of a
+ * disabled button that looks tappable and does nothing. The swap is a quiet crossfade; the
+ * pill keeps the tallest height it has shown ([keptHeight]), so the shorter status doesn't
+ * shrink it and nothing under it moves. The status is a polite live region, so a screen reader
+ * hears the change after the tap. A tap on the button gives the same `Confirm` haptic as the
+ * feed's floating unread / new-posts button.
  *
  * Backdrop: [backdrop] is the story screen's OWN haze source (its list). The tab scaffolds'
  * [dev.lyo.hortay.ui.theme.LocalGlassBackdrop] wraps only the tab content, not Navigation 3
@@ -444,16 +443,14 @@ private fun EntryTag(text: String, container: androidx.compose.ui.graphics.Color
  * it as the list's bottom padding — the last source row scrolls clear of the pill while the
  * story still passes visibly under the glass.
  *
- * Each half takes half the width and wraps its label to two centred lines instead of
- * clipping, which keeps both whole at font scale 2.0 and in the longest locales (de / uk /
- * ru); the row's intrinsic height gives both the taller one's height, at least 48 dp.
+ * Both lines wrap to two centred lines instead of clipping, which keeps them whole at font
+ * scale 2.0 and in the longest locales (de / uk / ru); the button is at least 48 dp tall.
  */
 @Composable
 private fun StoryActionPill(
     unread: Int,
     bottomInset: Dp,
     backdrop: HazeState?,
-    onOpenInFeed: () -> Unit,
     onMarkRead: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -464,15 +461,16 @@ private fun StoryActionPill(
     val shadowTint = Color.Black
     val hairline = colors.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
     val haptics = LocalHapticFeedback.current
-    Row(
+    val density = LocalDensity.current
+    // Tallest content height shown so far: the shorter "All read" status keeps it.
+    var keptHeight by remember { mutableStateOf(0.dp) }
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = PILL_OUTER_GAP, bottom = bottomInset + PILL_OUTER_GAP)
             .wrapContentWidth(Alignment.CenterHorizontally)
             .widthIn(max = GlassPillMaxWidth)
             .fillMaxWidth()
-            // Both halves take the taller one's height when one label wraps.
-            .height(IntrinsicSize.Min)
             .shadow(
                 elevation = GlassPillElevation,
                 shape = PILL_SHAPE,
@@ -486,41 +484,50 @@ private fun StoryActionPill(
                 else Modifier.background(fallback),
             )
             .border(width = 0.5.dp, color = hairline, shape = PILL_SHAPE)
-            // Equal inset on every side keeps the capsule buttons concentric with the pill.
+            // Equal inset on every side keeps the capsule button concentric with the pill.
             .padding(PILL_INSET),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalButton(
-            onClick = onOpenInFeed,
-            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
-        ) {
-            PillLabel(stringResource(R.string.stories_open_in_feed))
-        }
         AnimatedContent(
-            targetState = unread > 0,
+            targetState = unread,
+            contentKey = { it > 0 },
             transitionSpec = {
                 fadeIn(HortayMotion.quietEffects()) togetherWith fadeOut(HortayMotion.quietEffects()) using
                     SizeTransform(clip = false) { _, _ -> HortayMotion.quietSpatial() }
             },
             contentAlignment = Alignment.Center,
             label = "storyMarkRead",
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-        ) { hasUnread ->
-            if (hasUnread) {
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = keptHeight)
+                .onSizeChanged { size ->
+                    val h = with(density) { size.height.toDp() }
+                    if (h > keptHeight) keptHeight = h
+                },
+        ) { count ->
+            if (count > 0) {
                 Button(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onMarkRead()
                     },
-                    modifier = Modifier.fillMaxSize().heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    PillLabel(stringResource(R.string.stories_mark_read, unread))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PillLabel(pluralStringResource(R.plurals.stories_mark_posts_read, count, count))
+                        Text(
+                            text = stringResource(R.string.stories_mark_read_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalContentColor.current.copy(alpha = PILL_HINT_ALPHA),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             } else {
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .padding(horizontal = HortaySpacing.sm)
                         .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -558,8 +565,11 @@ private val PILL_SHAPE = RoundedCornerShape(percent = 50)
 /** Margin above and below the pill (below: on top of the bottom inset). */
 private val PILL_OUTER_GAP = 10.dp
 
-/** Gap between the pill's edge and its buttons. */
+/** Gap between the pill's edge and its button. */
 private val PILL_INSET = 6.dp
+
+/** The explanation line under the button's label: the label's colour, a step quieter. */
+private const val PILL_HINT_ALPHA = 0.8f
 
 private const val ENTRY_LINES = 3
 private val STRIP_WIDTH = 160.dp

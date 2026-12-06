@@ -20,8 +20,12 @@
     <string name="stories_story_gone">Ce sujet n’est plus dans l’appli.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Ouvrir la publication</string>
-    <string name="stories_open_in_feed">Ouvrir dans le fil</string>
-    <string name="stories_mark_read">Marquer comme lu (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Marquer %d publication comme lue</item>
+        <item quantity="many">Marquer %d publications comme lues</item>
+        <item quantity="other">Marquer %d publications comme lues</item>
+    </plurals>
+    <string name="stories_mark_read_hint">Elles n\'apparaîtront plus comme nouvelles dans ton fil</string>
     <string name="stories_all_read">Tout est lu</string>
     <string name="stories_settings_title">L’essentiel</string>
     <string name="stories_settings_row_subtitle">Les sujets que plusieurs de vos chaînes ont couverts</string>

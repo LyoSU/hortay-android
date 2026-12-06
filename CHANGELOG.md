@@ -40,6 +40,8 @@
 - Merging reposts, folding series, smart grouping and Top stories share one Grouping page under Settings → Feed.
 - Top stories leads with the biggest story in a large card with its photo and sources, lists the rest below with a thumbnail each, and says at the top how long you were away and how many stories it found.
 - In Top stories, a single post read far more than usual stays in the list below the stories several channels wrote and opens straight to the post.
+- In Top stories, a post or story read far more than usual is marked with a small ↗ before its channel and time instead of a line of text above the title.
+- A story's screen has one button that marks all its posts read, saying they won't show as new in your feed, and swiping a story in Top stories does the same — “Open in feed” is gone, a tap on a source already opens its post.
 - Leaving a channel asks for confirmation first, and warns when the channel is private and can only be rejoined with a new invite.
 - Removing a post from the archive can be undone for a few seconds before it is deleted.
 - Removing a proxy and clearing the media cache ask for confirmation first.

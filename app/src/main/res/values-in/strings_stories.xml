@@ -20,8 +20,10 @@
     <string name="stories_story_gone">Berita ini sudah tidak ada di aplikasi.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Buka postingan</string>
-    <string name="stories_open_in_feed">Buka di feed</string>
-    <string name="stories_mark_read">Tandai dibaca (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="other">Tandai %d postingan sudah dibaca</item>
+    </plurals>
+    <string name="stories_mark_read_hint">Postingan ini tidak akan tampil sebagai baru di feed</string>
     <string name="stories_all_read">Semua sudah dibaca</string>
     <string name="stories_settings_title">Sorotan</string>
     <string name="stories_settings_row_subtitle">Berita yang diliput beberapa kanal Anda</string>

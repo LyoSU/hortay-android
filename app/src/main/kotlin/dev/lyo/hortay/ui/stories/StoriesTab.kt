@@ -1,5 +1,13 @@
 package dev.lyo.hortay.ui.stories
 
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +55,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +90,7 @@ import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.LocalHortayDarkTheme
 import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
 import dev.lyo.hortay.ui.timeline.ChannelBadge
+import dev.lyo.hortay.ui.timeline.FeedRowSwipe
 import dev.lyo.hortay.ui.timeline.formatRelative
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
@@ -90,6 +101,11 @@ import kotlinx.coroutines.delay
  * rest as single-column rows with a 64 dp thumbnail ([StoryRow]). A story whose posts are all
  * read is dimmed, not removed — the list doesn't reshuffle under the reader as they read.
  *
+ * Swiping a story (the lead card included) toward the END edge marks all of it read through
+ * [onMarkRead] — the story screen's "Mark N posts as read", with the feed rows' swipe
+ * ([dev.lyo.hortay.ui.timeline.FeedRowSwipe], end direction only); a lone popular post marks
+ * that post. Off while nothing is unread; the same action is a custom accessibility action.
+ *
  * [digest] null = the first pass hasn't landed yet; the list stays empty for that moment
  * (a pass over a full pool takes tens of milliseconds after the debounce).
  */
@@ -98,6 +114,7 @@ fun StoriesTab(
     digest: StoriesDigest?,
     onOpenStory: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onMarkRead: ((Story) -> Unit)? = null,
     onOpenPost: ((TimelinePost) -> Unit)? = null,
     updating: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
@@ -140,7 +157,8 @@ fun StoriesTab(
             if (lead != null) {
                 item(key = lead.id, contentType = "story_lead") {
                     val open = remember(lead.id, onOpenStory) { { onOpenStory(lead.id) } }
-                    LeadStoryCard(story = lead, onClick = open, modifier = Modifier.readingWidth())
+                    val markRead = remember(lead, onMarkRead) { onMarkRead?.let { mark -> { mark(lead) } } }
+                    LeadStoryCard(story = lead, onClick = open, onMarkRead = markRead, modifier = Modifier.readingWidth())
                 }
             }
             val rows = if (lead != null) digest.stories.subList(1, digest.stories.size) else digest.stories
@@ -157,11 +175,13 @@ fun StoriesTab(
                         { onOpenStory(story.id) }
                     }
                 }
+                val markRead = remember(story, onMarkRead) { onMarkRead?.let { mark -> { mark(story) } } }
                 StoryRow(
                     story = story,
                     first = index == 0,
                     last = index == rows.size - 1,
                     onClick = open,
+                    onMarkRead = markRead,
                     modifier = Modifier.readingWidth(),
                 )
             }
@@ -357,67 +377,83 @@ private val ART_MAX_HEIGHT = 150.dp
  * read — only the headline weight drops.
  */
 @Composable
-private fun LeadStoryCard(story: Story, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeadStoryCard(
+    story: Story,
+    onClick: () -> Unit,
+    onMarkRead: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val (container, content) = leadContainerColors()
     // Never faded as a whole: alpha over the deep container turned it greyish lavender and
     // left white text on it unreadable (seen on device). A read lead keeps the card at full
     // strength; only the headline drops from Bold to SemiBold.
-    val unread = rememberStoryUnread(story)
+    val unreadCount = rememberStoryUnreadCount(story)
+    val unread = unreadCount > 0
     val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
     val picture = remember(story.photoPost) { story.photoPost?.let { storyPictureOf(it) } }
     val readState = stringResource(if (unread) R.string.stories_state_unread else R.string.stories_state_read)
-    Column(
+    val markReadActions = storyMarkReadActions(unreadCount, onMarkRead)
+    StorySwipe(
+        unread = unread,
+        onMarkRead = onMarkRead,
         modifier = modifier
             .padding(horizontal = LIST_EDGE, vertical = 4.dp)
-            .clip(LEAD_SHAPE)
-            .background(container)
-            .clickable(onClickLabel = stringResource(R.string.stories_open_story), role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = readState }
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 14.dp),
+            .clip(LEAD_SHAPE),
     ) {
-        if (picture != null) {
-            TdMediaImage(
-                media = picture.media,
-                contentDescription = stringResource(R.string.stories_photo_description),
-                showProgress = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(LEAD_PHOTO_ASPECT)
-                    .clip(LEAD_PHOTO_SHAPE),
-            )
-        }
         Column(
-            modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = if (picture != null) 12.dp else 8.dp),
-            verticalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(container)
+                .clickable(onClickLabel = stringResource(R.string.stories_open_story), role = Role.Button, onClick = onClick)
+                .semantics {
+                    stateDescription = readState
+                    if (markReadActions != null) customActions = markReadActions
+                }
+                .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 14.dp),
         ) {
-            if (storyReadFasterThanUsual(story)) {
-                TrendingLabel(color = content.copy(alpha = LEAD_SECONDARY_ALPHA))
-            }
-            Text(
-                text = stringResource(R.string.stories_lead_label) + SEPARATOR +
-                    stringResource(R.string.stories_since, storyClock(story.firstDate)),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = content.copy(alpha = LEAD_SECONDARY_ALPHA),
-            )
-            Text(
-                text = headline.displayTitle(),
-                style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 30.sp),
-                fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
-                color = content,
-            )
-            story.quote?.let { quote ->
-                Text(
-                    text = stringResource(R.string.stories_quote, quote.text, quote.channelName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = content.copy(alpha = LEAD_QUOTE_ALPHA),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+            if (picture != null) {
+                TdMediaImage(
+                    media = picture.media,
+                    contentDescription = stringResource(R.string.stories_photo_description),
+                    showProgress = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(LEAD_PHOTO_ASPECT)
+                        .clip(LEAD_PHOTO_SHAPE),
                 )
             }
-            story.update?.let { update -> LeadUpdateChip(update) }
-            Spacer(Modifier.height(HortaySpacing.xs))
-            LeadSourcesButton(story = story, container = container, content = content, onClick = onClick)
+            Column(
+                modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = if (picture != null) 12.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
+            ) {
+                TrendingMetaText(
+                    text = stringResource(R.string.stories_lead_label) + SEPARATOR +
+                        stringResource(R.string.stories_since, storyClock(story.firstDate)),
+                    trending = storyReadFasterThanUsual(story),
+                    iconTint = content.copy(alpha = LEAD_SECONDARY_ALPHA),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = content.copy(alpha = LEAD_SECONDARY_ALPHA),
+                )
+                Text(
+                    text = headline.displayTitle(),
+                    style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 30.sp),
+                    fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
+                    color = content,
+                )
+                story.quote?.let { quote ->
+                    Text(
+                        text = stringResource(R.string.stories_quote, quote.text, quote.channelName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = content.copy(alpha = LEAD_QUOTE_ALPHA),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                story.update?.let { update -> LeadUpdateChip(update) }
+                Spacer(Modifier.height(HortaySpacing.xs))
+                LeadSourcesButton(story = story, container = container, content = content, onClick = onClick)
+            }
         }
     }
 }
@@ -534,10 +570,13 @@ private fun StoryRow(
     first: Boolean,
     last: Boolean,
     onClick: () -> Unit,
+    onMarkRead: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val unread = rememberStoryUnread(story)
+    val unreadCount = rememberStoryUnreadCount(story)
+    val unread = unreadCount > 0
+    val markReadActions = storyMarkReadActions(unreadCount, onMarkRead)
     val alpha by animateFloatAsState(
         targetValue = if (unread) 1f else READ_ALPHA,
         animationSpec = HortayMotion.quietEffects(),
@@ -559,50 +598,60 @@ private fun StoryRow(
     } else {
         storyChannelCount(story.channels.size) + SEPARATOR + formatRelative(story.lastDate)
     }
-    Row(
+    StorySwipe(
+        unread = unread,
+        onMarkRead = onMarkRead,
         modifier = modifier
             .padding(start = LIST_EDGE, end = LIST_EDGE, top = if (first) 4.dp else ROW_GAP)
             .graphicsLayer { this.alpha = alpha }
-            .clip(shape)
-            .background(storyRowColor())
-            .clickable(
-                onClickLabel = stringResource(if (story.trending) R.string.stories_open_post else R.string.stories_open_story),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics { stateDescription = readState }
-            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(shape),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (storyReadFasterThanUsual(story)) TrendingLabel(color = colors.primary)
-            Text(
-                text = headline.displayTitle(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
-                color = colors.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = meta,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (picture != null) {
-            Spacer(Modifier.width(HortaySpacing.md))
-            TdMediaImage(
-                media = picture.media,
-                contentDescription = null,
-                showProgress = false,
-                modifier = Modifier
-                    .size(THUMB_SIZE)
-                    .clip(THUMB_SHAPE)
-                    .mediaFrame(THUMB_SHAPE),
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(storyRowColor())
+                .clickable(
+                    onClickLabel = stringResource(if (story.trending) R.string.stories_open_post else R.string.stories_open_story),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics {
+                    stateDescription = readState
+                    if (markReadActions != null) customActions = markReadActions
+                }
+                .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = headline.displayTitle(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
+                    color = colors.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                TrendingMetaText(
+                    text = meta,
+                    trending = storyReadFasterThanUsual(story),
+                    iconTint = colors.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+            if (picture != null) {
+                Spacer(Modifier.width(HortaySpacing.md))
+                TdMediaImage(
+                    media = picture.media,
+                    contentDescription = null,
+                    showProgress = false,
+                    modifier = Modifier
+                        .size(THUMB_SIZE)
+                        .clip(THUMB_SHAPE)
+                        .mediaFrame(THUMB_SHAPE),
+                )
+            }
         }
     }
 }
@@ -620,25 +669,103 @@ private fun storyRowColor(): Color =
 private fun storyReadFasterThanUsual(story: Story): Boolean =
     story.trending || story.velocityRatio >= TRENDING_RATIO
 
-/** "↗ Read far more than usual" — a trending-up glyph and the plain sentence. */
+/**
+ * A meta line ("Channel · 54 min") that, for a post or story read far faster than usual,
+ * starts with a small trending-up glyph drawn inside the text (an inline placeholder sized
+ * in `em`, so it follows the font scale, wraps with the words and mirrors in RTL). The glyph
+ * replaced a "Read far more than usual" label above the title, which wrapped to two lines
+ * on a phone; the sentence now goes to screen readers only, ahead of the meta text — set as
+ * the line's semantic TEXT, not a content description, which in the row's merged node would
+ * hide the title.
+ */
 @Composable
-private fun TrendingLabel(color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(imageVector = TrendingUpIcon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(R.string.stories_chip_trending),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = color,
-        )
+private fun TrendingMetaText(
+    text: String,
+    trending: Boolean,
+    iconTint: Color,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = Int.MAX_VALUE,
+) {
+    val spoken = stringResource(R.string.stories_chip_trending)
+    val annotated = remember(text, trending) {
+        buildAnnotatedString {
+            if (trending) {
+                appendInlineContent(TRENDING_INLINE_ID, "↗")
+                append(' ')
+            }
+            append(text)
+        }
     }
+    val inline = remember(trending, iconTint) {
+        if (!trending) {
+            emptyMap()
+        } else {
+            mapOf(
+                TRENDING_INLINE_ID to InlineTextContent(
+                    Placeholder(width = 1.1.em, height = 1.em, placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter),
+                ) {
+                    Icon(imageVector = TrendingUpIcon, contentDescription = null, tint = iconTint, modifier = Modifier.fillMaxSize())
+                },
+            )
+        }
+    }
+    Text(
+        text = annotated,
+        inlineContent = inline,
+        style = style,
+        fontWeight = fontWeight,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = if (trending) {
+            modifier.clearAndSetSemantics { this.text = AnnotatedString("$spoken. $text") }
+        } else {
+            modifier
+        },
+    )
 }
 
+private const val TRENDING_INLINE_ID = "trending"
+
 @Composable
-private fun rememberStoryUnread(story: Story): Boolean {
+private fun rememberStoryUnreadCount(story: Story): Int {
     val cursors = LocalReadCursors.current
-    return story.unreadCount { cursors[it] } > 0
+    return story.unreadCount { cursors[it] }
+}
+
+/**
+ * A story tile's swipe: toward the END edge marks the story read ([onMarkRead]), nothing toward
+ * the start. Off while nothing is unread or no action is wired. The caller's [modifier] carries
+ * the tile's margins and clip, so the revealed "read" side takes the tile's shape.
+ */
+@Composable
+private fun StorySwipe(
+    unread: Boolean,
+    onMarkRead: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    FeedRowSwipe(
+        saved = false,
+        onMarkRead = onMarkRead ?: {},
+        onToggleSaved = null,
+        enabled = unread && onMarkRead != null,
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/** The swipe's twin for screen readers: "Mark 7 posts as read"; null when there is nothing to do. */
+@Composable
+private fun storyMarkReadActions(unreadCount: Int, onMarkRead: (() -> Unit)?): List<CustomAccessibilityAction>? {
+    if (onMarkRead == null || unreadCount <= 0) return null
+    val label = pluralStringResource(R.plurals.stories_mark_posts_read, unreadCount, unreadCount)
+    return remember(label, onMarkRead) {
+        listOf(CustomAccessibilityAction(label) { onMarkRead(); true })
+    }
 }
 
 /** Material's trending_up, drawn here — the bundled symbol set has no such glyph. Mirrors in RTL. */

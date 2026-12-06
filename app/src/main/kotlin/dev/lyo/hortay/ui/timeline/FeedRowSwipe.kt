@@ -66,13 +66,18 @@ import kotlin.math.sign
  *
  * Accessibility: the swipe is invisible to screen readers, so callers expose both actions as
  * custom actions on the row's focusable node ([FeedRowA11y]).
+ *
+ * [onToggleSaved] null = end direction only: the row doesn't move toward the start (the
+ * "Головне" story rows, whose one swipe marks the story read). [enabled] false = no swipe at
+ * all (nothing left to mark).
  */
 @Composable
 internal fun FeedRowSwipe(
     saved: Boolean,
     onMarkRead: () -> Unit,
-    onToggleSaved: () -> Unit,
+    onToggleSaved: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -97,6 +102,7 @@ internal fun FeedRowSwipe(
 
     val dragState = rememberDraggableState { delta ->
         fingerTravel[0] += if (rtl) -delta else delta
+        if (currentToggleSaved == null) fingerTravel[0] = maxOf(0f, fingerTravel[0])
         val next = dampedSwipeOffset(fingerTravel[0], threshold, widthPx * MAX_TRAVEL_FRACTION)
         offset.floatValue = next
         val nowArmed = threshold > 0f && abs(next) >= threshold
@@ -121,6 +127,7 @@ internal fun FeedRowSwipe(
                 }
                 .draggable(
                     state = dragState,
+                    enabled = enabled,
                     orientation = Orientation.Horizontal,
                     onDragStarted = {
                         settleJob?.cancel()
@@ -131,7 +138,7 @@ internal fun FeedRowSwipe(
                     onDragStopped = {
                         val released = offset.floatValue
                         if (armed) {
-                            if (released > 0f) currentMarkRead() else currentToggleSaved()
+                            if (released > 0f) currentMarkRead() else currentToggleSaved?.invoke()
                         }
                         armed = false
                         settleJob = scope.launch {

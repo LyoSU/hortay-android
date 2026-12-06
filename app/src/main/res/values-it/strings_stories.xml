@@ -20,8 +20,11 @@
     <string name="stories_story_gone">Questa notizia non è più nell’app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Apri il post</string>
-    <string name="stories_open_in_feed">Apri nel feed</string>
-    <string name="stories_mark_read">Segna come letto (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Segna %d post come letto</item>
+        <item quantity="other">Segna %d post come letti</item>
+    </plurals>
+    <string name="stories_mark_read_hint">Nel feed non appariranno più come nuovi</string>
     <string name="stories_all_read">Tutto letto</string>
     <string name="stories_settings_title">In primo piano</string>
     <string name="stories_settings_row_subtitle">Notizie di cui hanno scritto più dei tuoi canali</string>

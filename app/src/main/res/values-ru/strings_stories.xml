@@ -20,8 +20,13 @@
     <string name="stories_story_gone">Этого сюжета уже нет в приложении.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Открыть пост</string>
-    <string name="stories_open_in_feed">Открыть в ленте</string>
-    <string name="stories_mark_read">Прочитано (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Отметить %d пост прочитанным</item>
+        <item quantity="few">Отметить %d поста прочитанными</item>
+        <item quantity="many">Отметить %d постов прочитанными</item>
+        <item quantity="other">Отметить %d поста прочитанными</item>
+    </plurals>
+    <string name="stories_mark_read_hint">В ленте они больше не будут новыми</string>
     <string name="stories_all_read">Всё прочитано</string>
     <string name="stories_settings_title">Главное</string>
     <string name="stories_settings_row_subtitle">Сюжеты, о которых писали несколько ваших каналов</string>

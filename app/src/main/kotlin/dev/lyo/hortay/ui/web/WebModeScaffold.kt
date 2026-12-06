@@ -679,6 +679,14 @@ fun WebModeScaffold(graph: AppGraph) {
                                                             .collectAsStateWithLifecycle().value,
                                                         stories = graph.guestStoriesRepository,
                                                         onOpenStory = onGuestOpenStory,
+                                                        onMarkStoryRead = remember(graph) {
+                                                            { story: dev.lyo.hortay.data.stories.Story ->
+                                                                graph.session.scope.launch {
+                                                                    graph.guestStoriesRepository.markRead(story)
+                                                                }
+                                                                Unit
+                                                            }
+                                                        },
                                                         // No extra bottom inset for the "↓ N" unread button:
                                                         // the add-channel button only shows on this tab
                                                         // while there are no channels, i.e. no feed to
@@ -823,7 +831,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                 digest = digest,
                                 onBack = { popNav() },
                                 // A followed channel opens at the post; any other goes to t.me.
-                                onOpenInFeed = { chatId, messageId -> onFeedChannelOpen(chatId, messageId) },
+                                onOpenPost = { chatId, messageId -> onFeedChannelOpen(chatId, messageId) },
                                 onMarkRead = { story ->
                                     graph.session.scope.launch { graph.guestStoriesRepository.markRead(story) }
                                 },

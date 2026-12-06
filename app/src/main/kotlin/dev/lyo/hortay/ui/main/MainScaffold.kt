@@ -718,7 +718,7 @@ fun MainScaffold(graph: AppGraph) {
                                     storyId = key.storyId,
                                     digest = digest,
                                     onBack = popNav,
-                                    onOpenInFeed = { chatId, messageId -> safelyOpenChannel(chatId, messageId) },
+                                    onOpenPost = { chatId, messageId -> safelyOpenChannel(chatId, messageId) },
                                     onMarkRead = { story ->
                                         graph.session.scope.launch { graph.storiesRepository.markRead(story) }
                                     },

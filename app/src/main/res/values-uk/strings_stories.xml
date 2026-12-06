@@ -20,8 +20,13 @@
     <string name="stories_story_gone">Цього сюжету вже немає в застосунку.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Відкрити пост</string>
-    <string name="stories_open_in_feed">Відкрити в стрічці</string>
-    <string name="stories_mark_read">Прочитано (%1$d)</string>
+    <plurals name="stories_mark_posts_read">
+        <item quantity="one">Позначити %d допис прочитаним</item>
+        <item quantity="few">Позначити %d дописи прочитаними</item>
+        <item quantity="many">Позначити %d дописів прочитаними</item>
+        <item quantity="other">Позначити %d допису прочитаними</item>
+    </plurals>
+    <string name="stories_mark_read_hint">У стрічці вони не будуть новими</string>
     <string name="stories_all_read">Усе прочитано</string>
     <string name="stories_settings_title">Головне</string>
     <string name="stories_settings_row_subtitle">Сюжети, про які писали кілька твоїх каналів</string>

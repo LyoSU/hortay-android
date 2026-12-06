@@ -196,6 +196,12 @@ fun TimelineScreen(
     /** Opens one story's screen; used with [stories]. */
     onOpenStory: (String) -> Unit = {},
     /**
+     * Marks every post of a story read (a story row's swipe or accessibility action) — the
+     * same path as the story screen's button; the host runs `StoriesRepository.markRead` in
+     * the session scope. Null hides the swipe.
+     */
+    onMarkStoryRead: ((dev.lyo.hortay.data.stories.Story) -> Unit)? = null,
+    /**
      * Optional trailing badge rendered in the default top bar (the brand-row
      * variant). Currently used by guest mode to surface a persistent "Guest
      * mode" chip so the user doesn't forget they're unauthenticated. TDLib
@@ -2026,6 +2032,7 @@ fun TimelineScreen(
                             digest = storiesDigest,
                             updating = storiesUpdating,
                             onOpenStory = onOpenStory,
+                            onMarkRead = onMarkStoryRead,
                             onOpenPost = remember {
                                 { post: TimelinePost ->
                                     markPostReadState.value(post)
