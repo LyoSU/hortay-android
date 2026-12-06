@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.web
 
+import dev.lyo.hortay.data.MuteRules
 import dev.lyo.hortay.data.MutedWordsFilter
 import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.ReplyMediaKind
@@ -37,20 +38,21 @@ object WebNotifySelection {
      * The posts above the baseline that would reach the guest feed: none for a channel the
      * reader hid from the feed, and none containing a muted word — the feed's own
      * predicates ([dev.lyo.hortay.data.IgnoredChannelsStore] by synthetic chat id,
-     * [MutedWordsFilter.isMuted] on the caption).
+     * [MutedWordsFilter.isMuted] on the caption, and ads when the reader hides them).
      */
     fun select(
         candidates: List<TimelinePost>,
         notifiedSeq: Long,
         channelHidden: Boolean,
         mutedWords: Set<String>,
+        hideAds: Boolean = false,
     ): Selection {
         val fresh = candidates.filter { it.id > notifiedSeq }
         val maxSeq = fresh.maxOfOrNull { it.id }
         if (channelHidden) return Selection(maxSeq, emptyList())
         val previews = fresh
             .asSequence()
-            .filterNot { MutedWordsFilter.isMuted(it.content.captionPlain, mutedWords) }
+            .filterNot { MuteRules(mutedWords, hideAds).mutes(it) }
             .sortedByDescending { it.id }
             .map(::previewOf)
             .toList()

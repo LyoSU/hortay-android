@@ -37,7 +37,10 @@ CREATE TABLE channel (
     -- accounted for (notified, seen in the foreground, or the newest stored post when the
     -- bell was turned on). NULL notified_seq = no baseline yet. See WebNotifyStore.
     notify INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
-    notified_seq INTEGER
+    notified_seq INTEGER,
+    -- The page's media counters (photos / videos / files / links) as one JSON object,
+    -- Telegram's formatting kept as text; NULL when the page showed none. Added by 8.sqm.
+    counters_json TEXT
 );
 
 CREATE INDEX channel_subscribed_idx ON channel(is_subscribed);
@@ -93,11 +96,11 @@ upsertFromFetchInsert:
 INSERT OR IGNORE INTO channel(
     username, title, description, avatar_url, subscribers, is_verified,
     is_subscribed, last_fetched_at_ms, last_etag, last_modified, older_cursor,
-    fetch_status, fetch_error, fetch_retry_after_ms, channel_id
+    fetch_status, fetch_error, fetch_retry_after_ms, channel_id, counters_json
 ) VALUES (
     :username, :title, :description, :avatarUrl, :subscribers, :isVerified,
     0, :lastFetchedAtMs, :lastEtag, :lastModified, :olderCursor,
-    'ok', NULL, NULL, :channelId
+    'ok', NULL, NULL, :channelId, :countersJson
 );
 
 upsertFromFetchUpdate:
@@ -115,7 +118,9 @@ UPDATE channel SET
     fetch_error = NULL,
     fetch_retry_after_ms = NULL,
     -- A page without a token must not erase an id an earlier page supplied.
-    channel_id = COALESCE(:channelId, channel_id)
+    channel_id = COALESCE(:channelId, channel_id),
+    -- Same for the header counters: a page that shows none keeps the last known ones.
+    counters_json = COALESCE(:countersJson, counters_json)
 WHERE username = :username;
 
 -- Status update for fetch outcomes that don't carry a parsed page (errors, 304,
@@ -194,7 +199,8 @@ UPDATE channel SET
     fetch_status = 'idle',
     fetch_error = NULL,
     fetch_retry_after_ms = NULL,
-    history_start_seq = NULL
+    history_start_seq = NULL,
+    counters_json = NULL
 WHERE is_subscribed = 1;
 
 -- Username case normalisation (WebRepository.normalizeUsernameCase). Builds before

@@ -387,6 +387,44 @@ class TmePageParserTest {
     }
 
     @Test
+    fun `a looping muted video is a GIF with its stream, poster and proportions`() {
+        // Markup as the live t.me/s/ serves a GIF (December 2026): the same player as a
+        // video, but the <video> is `autoplay loop muted` and there is no play button or
+        // duration. The blurred backdrop copy a portrait video carries sits outside the wrap.
+        val html = pageWith(
+            """
+            <div class="tgme_widget_message_wrap">
+              <div class="tgme_widget_message" data-post="test/11">
+                <a class="tgme_widget_message_video_player js-message_video_player" href="https://t.me/test/11"><i class="tgme_widget_message_video_thumb" style="background-image:url('https://cdn.example/g.jpg')"></i>
+                  <div class="tgme_widget_message_video_wrap" style="width:720px;padding-top:116.66666666667%">
+                    <video src="https://cdn.example/g.mp4?token=x" class="tgme_widget_message_video js-message_video" width="100%" height="100%" preload muted autoplay loop playsinline></video>
+                  </div>
+                  <div class="message_media_not_supported_wrap"><span class="message_media_view_in_telegram">VIEW IN TELEGRAM</span></div>
+                </a>
+                <a class="tgme_widget_message_video_player blured js-message_video_player" href="https://t.me/test/11"><i class="tgme_widget_message_video_thumb" style="background-image:url('https://cdn.example/v.jpg')"></i>
+                  <video src="https://cdn.example/v.mp4?token=y" class="tgme_widget_message_video blured js-message_video_blured" width="100%" height="100%" muted></video>
+                  <div class="tgme_widget_message_video_wrap" style="width:720px;padding-top:133.33333333333%">
+                    <video src="https://cdn.example/v.mp4?token=y" class="tgme_widget_message_video js-message_video" width="100%" height="100%"></video>
+                  </div>
+                  <div class="message_video_play js-message_video_play"></div>
+                  <time class="message_video_duration js-message_video_duration">0:24</time>
+                </a>
+                <a class="tgme_widget_message_date" href=""><time datetime="2025-01-01T00:00:00+00:00"></time></a>
+              </div>
+            </div>
+            """,
+        )
+        val (gif, video) = TmePageParser.parse(html, "test")!!.posts.single().media
+        assertEquals(WebMedia.Kind.Gif, gif.kind)
+        assertEquals("https://cdn.example/g.mp4?token=x", gif.url)
+        assertEquals("https://cdn.example/g.jpg", gif.thumbnailUrl)
+        assertEquals(720f / 840f, gif.aspectRatio!!, 0.01f)
+        assertNull(gif.durationSec)
+        assertEquals(WebMedia.Kind.Video, video.kind)
+        assertEquals(24, video.durationSec)
+    }
+
+    @Test
     fun `forward source handle is the channel, not the message id`() {
         assertEquals("meduza_news", WebPostAdapter.forwardSourceHandle("https://t.me/meduza_news/89905"))
         assertEquals("meduza_news", WebPostAdapter.forwardSourceHandle("https://t.me/s/meduza_news/89905"))

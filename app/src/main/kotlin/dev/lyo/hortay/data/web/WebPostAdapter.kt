@@ -290,6 +290,17 @@ object WebPostAdapter {
                 remoteUrl = single.url,
             )
         }
+        // A lone GIF is the same [PostContent.Animation] TDLib mode maps `messageAnimation`
+        // to, so it gets the always-on muted loop, the "GIF" chip and the looping viewer
+        // instead of a one-item album with a static poster.
+        if (single != null && single.kind == WebMedia.Kind.Gif && single.url.isNotBlank()) {
+            return PostContent.Animation(
+                media = single.toTdMedia(thumbnailFallback = true),
+                playbackFileId = 0,
+                caption = text,
+                remoteVideoUrl = single.url,
+            )
+        }
         val photoVideoItems = media.mapNotNull { it.toAlbumItem() }
         if (photoVideoItems.isNotEmpty()) {
             return PostContent.PhotoAlbum(items = photoVideoItems, caption = text)

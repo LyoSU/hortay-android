@@ -36,6 +36,25 @@ internal fun WebChannelNotifyButton(
     notifyOn: Boolean,
     graph: AppGraph,
 ) {
+    val setNotify = rememberWebNotifyToggle(username, graph)
+    IconToggleButton(checked = notifyOn, onCheckedChange = setNotify) {
+        Symbol(
+            name = "notifications_active",
+            filled = notifyOn,
+            contentDescription = stringResource(
+                if (notifyOn) R.string.web_notify_turn_off else R.string.web_notify_turn_on,
+            ),
+        )
+    }
+}
+
+/**
+ * The bell's toggle, shared by the header button and the guest channel's info sheet: `false`
+ * turns the channel's notifications off; `true` turns them on, asking for POST_NOTIFICATIONS
+ * first where needed and offering the app's notification settings when they are blocked.
+ */
+@Composable
+internal fun rememberWebNotifyToggle(username: String, graph: AppGraph): (Boolean) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val enabledText = stringResource(R.string.web_notify_enabled)
@@ -61,24 +80,15 @@ internal fun WebChannelNotifyButton(
             explainBlocked()
         }
     }
-    IconToggleButton(
-        checked = notifyOn,
-        onCheckedChange = { on ->
+    return remember(username, context, scope, explainBlocked, permissionLauncher) {
+        { on ->
             when {
                 !on -> scope.launch { graph.webNotifyCoordinator.setNotify(username, on = false) }
                 needsPermissionRequest(context) -> permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 !NotificationManagerCompat.from(context).areNotificationsEnabled() -> explainBlocked()
                 else -> turnOn.value()
             }
-        },
-    ) {
-        Symbol(
-            name = "notifications_active",
-            filled = notifyOn,
-            contentDescription = stringResource(
-                if (notifyOn) R.string.web_notify_turn_off else R.string.web_notify_turn_on,
-            ),
-        )
+        }
     }
 }
 

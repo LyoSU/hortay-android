@@ -2,6 +2,7 @@
 
 package dev.lyo.hortay.ui.web
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -11,18 +12,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.data.web.OlderPageResult
-import dev.lyo.hortay.ui.text.LocalInlineExpansion
-import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.timeline.shouldLoadOlder
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,12 +73,36 @@ import dev.lyo.hortay.ui.timeline.PostInteractions
 import dev.lyo.hortay.ui.timeline.FeedItem
 import dev.lyo.hortay.ui.timeline.openForwardSource
 import dev.lyo.hortay.ui.timeline.rememberReadAckDwell
-import dev.lyo.hortay.ui.timeline.PostChain
-import dev.lyo.hortay.ui.timeline.FeedExpansion
+import dev.lyo.hortay.ui.timeline.FeedPostItem
+import dev.lyo.hortay.ui.timeline.FeedViewOverlays
+import dev.lyo.hortay.ui.timeline.feedPinchToSwitch
+import dev.lyo.hortay.ui.timeline.rememberFeedRowActions
+import dev.lyo.hortay.ui.timeline.rememberFeedRowContext
+import dev.lyo.hortay.ui.timeline.rememberFeedViewController
+import dev.lyo.hortay.data.FeedViewScope
 import dev.lyo.hortay.ui.timeline.rememberFeedExpansion
-import dev.lyo.hortay.ui.timeline.withPostChains
+import dev.lyo.hortay.ui.timeline.ReplyPeekSheet
+import dev.lyo.hortay.ui.timeline.ReplyStyle
+import dev.lyo.hortay.ui.timeline.openFor
+import dev.lyo.hortay.ui.timeline.rememberReplyPeekState
+import dev.lyo.hortay.ui.timeline.CHANNEL_HIGHLIGHT_DURATION_MS
+import dev.lyo.hortay.ui.timeline.ChannelJumpButton
+import dev.lyo.hortay.ui.timeline.JUMP_BUTTON_MIN_INDEX
+import dev.lyo.hortay.ui.timeline.ReturnPoint
+import dev.lyo.hortay.ui.timeline.currentReturnPoint
+import dev.lyo.hortay.ui.timeline.feedKey
+import dev.lyo.hortay.ui.timeline.rememberPendingScrollToMessage
+import dev.lyo.hortay.ui.timeline.quoteMarksLanding
+import dev.lyo.hortay.ui.timeline.scrollToTopAligned
+import dev.lyo.hortay.data.web.AroundResult
+import dev.lyo.hortay.data.UserMessageBus
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.data.isUnplayableVideo
+import dev.lyo.hortay.ui.report.GuestReportDelegator
+import dev.lyo.hortay.ui.report.ReportInstructionDialog
 
 /**
  * Guest-mode single-channel view. Mirrors the TDLib-mode
@@ -99,11 +119,10 @@ import dev.lyo.hortay.data.isUnplayableVideo
  *     already serves that role and works equally well over a single-channel
  *     subset (the user types the channel's distinctive vocabulary anyway). It
  *     reads the same `post` table, so paged-in older history is searchable too.
- *   - No info sheet for v1 — the one per-channel setting, new-post
- *     notifications, is the bell in the header ([WebChannelNotifyButton]); the
- *     unsubscribe action lives on [WebChannelsScreen]. Title-tap opens the public t.me page so the
- *     channel handle reads as a regular external link, mirroring every
- *     other channel-handle target across the app.
+ *   - A title tap opens the channel's info card ([WebChannelInfoSheet]), as in the
+ *     signed-in channel: what the t.me/s/ page told us about the channel, plus its
+ *     actions (bell, link, share, hide, unsubscribe, report, the stored-media grid).
+ *     The bell also stays in the header ([WebChannelNotifyButton]).
  *
  * Header chrome and avatar rendering are shared with the TDLib mode via
  * [ChannelHeaderBar] + [ChannelHeaderAvatar.WebUrl] — visual identity stays
@@ -140,6 +159,12 @@ fun WebChannelScreen(
      */
     feedOrder: FeedOrder = FeedOrder.OldestUnreadFirst,
     /**
+     * Post to land on (from [dev.lyo.hortay.data.nav.WebChannelKey.targetMessageId]): the
+     * screen opens top-aligned on it with the highlight, loading the one t.me/s/ page that
+     * ends at it when it isn't stored, instead of at the read boundary. Null = usual landing.
+     */
+    targetMessageId: Long? = null,
+    /**
      * Opens another channel (forward source, cross-channel reply quote). Same contract as
      * the guest feed's `onChannelOpen`: [WebModeScaffold] drills into a followed channel
      * and falls back to the public t.me page for one the user doesn't follow.
@@ -157,6 +182,11 @@ fun WebChannelScreen(
      * more" expands the body in place either way.
      */
     onShowFullPost: ((dev.lyo.hortay.data.TimelinePost, Int) -> Unit)? = null,
+    /**
+     * Opens the channel's media grid ([WebChannelMediaScreen]) from the info card. Null
+     * hides the card's Media tile.
+     */
+    onOpenMedia: (() -> Unit)? = null,
 ) {
     val bookmarks = graph.bookmarkStore
     val perChannelPosts by remember(username) {
@@ -196,6 +226,8 @@ fun WebChannelScreen(
     val orderedPostsState = rememberUpdatedState(orderedPosts)
     LaunchedEffect(chatId, feedOrder) {
         if (feedOrder != FeedOrder.OldestUnreadFirst) return@LaunchedEffect
+        // A target post owns the landing (see the jump block below).
+        if (targetMessageId != null) return@LaunchedEffect
         if (listState.firstVisibleItemIndex != 0 ||
             listState.firstVisibleItemScrollOffset != 0
         ) {
@@ -245,11 +277,7 @@ fun WebChannelScreen(
     // LazyColumn keys against them — the LazyColumn below keys on [FeedItem.key] too.
     // Guest posts never carry a media-album id ([WebPostAdapter] sets 0), so the key
     // is the per-post `post_<chatId>_<id>` form and stays unique.
-    // Reply chains ([withPostChains]) as in the signed-in channel screen.
-    val feedItems = remember(orderedPosts, feedOrder) {
-        withPostChains(orderedPosts.map { FeedItem.Post(it) }, feedOrder.reverseLayout)
-            .filterIsInstance<FeedItem.Post>()
-    }
+    val feedItems = remember(orderedPosts) { orderedPosts.map { FeedItem.Post(it) } }
 
     // Read-ack dwell, shared with the guest feed and the TDLib channel screen: same
     // visibility gates (60 % on screen, list idle, lifecycle RESUMED) and dwell. A
@@ -279,7 +307,80 @@ fun WebChannelScreen(
     })
 
     val guestReactionNudge = rememberGuestReactionNudge()
-    val interactions = remember(viewer, bookmarks, chatId, uriHandler, guestReactionNudge, context) {
+    // A reply quote peeks at its parent first ([ReplyPeekSheet]): stored, or read (not stored)
+    // from the one t.me/s/ page that ends at it ([dev.lyo.hortay.data.web.WebFeedSource.peekPost]).
+    val replyPeek = rememberReplyPeekState(
+        loader = { cid, mid -> graph.webFeedSource.peekPost(cid, mid) },
+    )
+
+    // In-channel jumps, the guest side of ChannelScreen's: the nav key's target and a
+    // same-channel reply's "Go to post" both go through [jumpWithinChannel]. It first makes
+    // sure the post is stored — at once when it is, otherwise from the one t.me/s/ page that
+    // ends at it ([dev.lyo.hortay.data.web.WebFeedSource.loadAround]) — and learns the ROW
+    // that shows it (an album member's row is the album's first id). Only then does
+    // [pendingScrollToMessage] hand that row to the shared resolver, which top-aligns and
+    // highlights it. A landed reply jump records the post it was tapped on ([returnStack])
+    // so the corner button steps back one jump per tap; a target that doesn't resolve
+    // leaves no entry and says why.
+    var highlightedPostKey by remember(chatId) { mutableStateOf<Pair<Long, Long>?>(null) }
+    LaunchedEffect(highlightedPostKey) {
+        if (highlightedPostKey == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(CHANNEL_HIGHLIGHT_DURATION_MS)
+        highlightedPostKey = null
+    }
+    var pendingScrollToMessage by remember(chatId) { mutableStateOf<Pair<Long, Long>?>(null) }
+    // A jump that can't land says why: gone, rate limit or offline.
+    val postJumpMiss: (AroundResult) -> Unit = { result ->
+        val text = when (result) {
+            AroundResult.RateLimited -> R.string.web_status_rate_limited
+            AroundResult.Failed -> R.string.err_no_connection
+            is AroundResult.Found, AroundResult.NotFound -> R.string.link_not_found
+        }
+        graph.userMessages.post(context.resources.getString(text), UserMessageBus.Severity.Info)
+    }
+    val returnStack = remember(chatId) { mutableStateListOf<ReturnPoint>() }
+    var pendingJumpFrom by remember(chatId) { mutableStateOf<ReturnPoint?>(null) }
+    val jumpJob = remember(chatId) { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    val jumpWithinChannel: (messageId: Long, from: ReturnPoint?) -> Unit = { messageId, from ->
+        jumpJob[0]?.cancel()
+        jumpJob[0] = scope.launch {
+            when (val found = graph.webFeedSource.loadAround(username, messageId)) {
+                is AroundResult.Found -> {
+                    pendingJumpFrom = from
+                    pendingScrollToMessage = chatId to found.seq
+                }
+                else -> postJumpMiss(found)
+            }
+        }
+    }
+    // The key's target lands once per screen — not again after a configuration change.
+    var targetHandled by rememberSaveable(chatId) { mutableStateOf(false) }
+    LaunchedEffect(chatId, targetMessageId) {
+        if (targetMessageId != null && !targetHandled) {
+            targetHandled = true
+            jumpWithinChannel(targetMessageId, null)
+        }
+    }
+    rememberPendingScrollToMessage(
+        displayedItems = feedItems,
+        pendingTarget = pendingScrollToMessage,
+        // [jumpWithinChannel] stored the row already; this only waits for the list to show it.
+        loadHistoryAround = { _, _ -> true },
+        onLanded = { cid, mid, idx ->
+            listState.scrollToTopAligned(idx)
+            // After the scroll, so the fade plays on screen.
+            if (!quoteMarksLanding(feedItems.getOrNull(idx), cid)) highlightedPostKey = cid to mid
+            pendingJumpFrom?.let { returnStack += it }
+            pendingJumpFrom = null
+            pendingScrollToMessage = null
+        },
+        onMissed = {
+            pendingJumpFrom = null
+            pendingScrollToMessage = null
+            postJumpMiss(AroundResult.NotFound)
+        },
+    )
+    val interactions = remember(viewer, bookmarks, chatId, uriHandler, guestReactionNudge, context, replyPeek) {
         PostInteractions(
             onReactionToggle = { _, _ -> guestReactionNudge() },
             onMediaClick = { post, idx ->
@@ -314,19 +415,19 @@ fun WebChannelScreen(
             },
             onQuotedSourceClick = { post ->
                 post.reply?.let { r ->
-                    if (r.replyToChatId == chatId) {
-                        // Same channel: scroll to the replied-to post when it is in the
-                        // local slice; otherwise open it on t.me, since the guest slice
-                        // only holds what the web preview has served.
-                        val target = orderedPostsState.value.indexOfFirst { it.id == r.replyToMessageId }
-                        if (target >= 0) {
-                            scope.launch { listState.animateScrollToItem(target) }
+                    val jump: () -> Unit = {
+                        if (r.replyToChatId == chatId) {
+                            // Same channel: land on the replied-to post (stored, or from the
+                            // page ending at it) and remember this post as the way back.
+                            jumpWithinChannel(
+                                r.replyToMessageId,
+                                ReturnPoint(key = post.feedKey(), offset = null, messageId = post.id),
+                            )
                         } else {
-                            uriHandler.openUri("https://t.me/$username/${r.replyToMessageId}")
+                            onChannelOpenState.value(r.replyToChatId, r.replyToMessageId)
                         }
-                    } else {
-                        onChannelOpenState.value(r.replyToChatId, r.replyToMessageId)
                     }
+                    if (!replyPeek.openFor(post, orderedPostsState.value, jump)) jump()
                 }
             },
             onBookmarkClick = { post -> scope.launch { bookmarks.toggle(post) } },
@@ -355,10 +456,26 @@ fun WebChannelScreen(
                     onShowFullState.value?.invoke(post, topY)
                 }
             },
+            // A row's mark-read swipe reads the whole channel: the local cursor moves to the
+            // newest post loaded here (markChannelRead MAX-clamps), as Telegram's chat swipe.
+            onMarkRead = { post ->
+                markPostReadState.value(orderedPostsState.value.maxByOrNull { it.id } ?: post)
+            },
         )
     }
 
+    // The channel screens' shared feed view (same scope as the signed-in channel screen).
+    val feedView = rememberFeedViewController(graph.settingsStore, FeedViewScope.CHANNEL, listState)
+    val rowActions = rememberFeedRowActions(
+        interactions = interactions,
+        swipeEnabled = true,
+        onSwipeUsed = feedView.markSwipeHintSeen,
+    )
+
     val olderHistory = rememberOlderHistory(username = username, graph = graph, listState = listState)
+
+    var infoSheetVisible by remember(username) { mutableStateOf(false) }
+    var reportInstructionVisible by remember { mutableStateOf(false) }
 
     val title = channelInfo?.title?.takeIf { it.isNotBlank() } ?: "@$username"
     val subtitle = channelInfo?.subscribers
@@ -385,7 +502,7 @@ fun WebChannelScreen(
                         name = title,
                     ),
                     onBack = onBack,
-                    onTitleTap = { uriHandler.openUri("https://t.me/$username") },
+                    onTitleTap = { infoSheetVisible = true },
                     scrollBehavior = scrollBehavior,
                     actions = {
                         // Only for a followed channel: unsubscribing clears the bell.
@@ -408,71 +525,133 @@ fun WebChannelScreen(
         )
         // In-place "Show more" state per row, above the lazy rows (see [FeedExpansion]).
         val feedExpansion = rememberFeedExpansion(listState)
-        LazyColumn(
-            state = listState,
-            reverseLayout = feedOrder.reverseLayout,
-            contentPadding = mergedPadding,
-            // Same horizontal inset as the signed-in ChannelScreen body: the scaffolds above
-            // pass zero content insets, so in landscape with 3-button navigation or a
-            // short-edge cutout the posts would run under them. windowInsetsPadding skips
-            // whatever an ancestor already consumed, so nothing is padded twice.
+        val rowContext = rememberFeedRowContext(
+            view = feedView.view,
+            actions = rowActions,
+            interactions = interactions,
+            expansion = feedExpansion,
+            centeredItemKey = null,
+            showChannel = false,
+        )
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                .feedPinchToSwitch(feedView.pinchEnabled, feedView.view, feedView.switchTo),
         ) {
-            // Keyed on [FeedItem.key] so the read-ack dwell above can match visible rows.
-            items(items = feedItems, key = { it.key }) { item ->
-                WebChannelPostItem(
-                    post = item.post,
-                    itemKey = item.key,
-                    chain = item.chain,
-                    interactions = interactions,
-                    expansion = feedExpansion,
-                )
-            }
-            // Data is newest-first, so the last item is the older edge in both feed orders
-            // (reverseLayout draws it at the top). Older pages land above this row's index,
-            // away from the first visible item LazyColumn anchors on, so nothing jumps.
-            if (olderHistory.state == OlderHistoryState.Loading || olderHistory.state == OlderHistoryState.Failed) {
-                item(key = OLDER_EDGE_KEY, contentType = OLDER_EDGE_KEY) {
-                    OlderHistoryEdge(state = olderHistory.state, onRetry = olderHistory::load)
+            LazyColumn(
+                state = listState,
+                reverseLayout = feedOrder.reverseLayout,
+                contentPadding = mergedPadding,
+                // Same horizontal inset as the signed-in ChannelScreen body: the scaffolds above
+                // pass zero content insets, so in landscape with 3-button navigation or a
+                // short-edge cutout the posts would run under them. windowInsetsPadding skips
+                // whatever an ancestor already consumed, so nothing is padded twice.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            ) {
+                // Keyed on [FeedItem.key] so the read-ack dwell above can match visible rows.
+                itemsIndexed(
+                    items = feedItems,
+                    key = { _, item -> item.key },
+                    contentType = { _, item -> rowContext.contentTypeOf(item) },
+                ) { index, item ->
+                    val post = item.post
+                    // Same row path as the signed-in feed and channel ([FeedPostItem]): a tap
+                    // opens the post as a hero from the card's top, or keeps onPostClick when
+                    // there's no hero handler; "Show more" expands in place either way.
+                    FeedPostItem(
+                        post = post,
+                        rowKey = item.key,
+                        context = rowContext,
+                        highlighted = highlightedPostKey?.let { (cid, mid) -> post.chatId == cid && post.id == mid } == true,
+                        dividerBelow = rowContext.dividerBelow(feedItems, index, reverseLayout = false),
+                    ) { rowInteractions ->
+                        PostCard(post = post, interactions = rowInteractions, replyStyle = ReplyStyle.Line)
+                    }
+                }
+                // Data is newest-first, so the last item is the older edge in both feed orders
+                // (reverseLayout draws it at the top). Older pages land above this row's index,
+                // away from the first visible item LazyColumn anchors on, so nothing jumps.
+                if (olderHistory.state == OlderHistoryState.Loading || olderHistory.state == OlderHistoryState.Failed) {
+                    item(key = OLDER_EDGE_KEY, contentType = OLDER_EDGE_KEY) {
+                        OlderHistoryEdge(state = olderHistory.state, onRetry = olderHistory::load)
+                    }
                 }
             }
+            FeedViewOverlays(
+                controller = feedView,
+                swipesEnabled = true,
+                topInset = mergedPadding.calculateTopPadding() + 8.dp,
+            )
+            // Way back after a reply jump, or to the newest posts once a few posts away
+            // from them — the signed-in channel's corner button.
+            val farFromNewest by remember(listState) {
+                derivedStateOf { listState.firstVisibleItemIndex > JUMP_BUTTON_MIN_INDEX }
+            }
+            val towardOlder by remember(listState, feedItems) {
+                derivedStateOf {
+                    val top = returnStack.lastOrNull() ?: return@derivedStateOf false
+                    feedItems.indexOfFirst { it.key == top.key }.coerceAtLeast(0) > listState.firstVisibleItemIndex
+                }
+            }
+            ChannelJumpButton(
+                visible = returnStack.isNotEmpty() || farFromNewest,
+                backCount = returnStack.size,
+                pointsDown = feedOrder.reverseLayout != towardOlder,
+                onClick = {
+                    val target = returnStack.removeLastOrNull()
+                    scope.launch {
+                        val idx = target?.let { t -> feedItems.indexOfFirst { it.key == t.key } } ?: -1
+                        when {
+                            idx < 0 -> listState.scrollToItem(0)
+                            target?.offset != null -> listState.scrollToItem(idx, target.offset)
+                            else -> {
+                                listState.scrollToTopAligned(idx)
+                                target?.messageId?.let { highlightedPostKey = chatId to it }
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = mergedPadding.calculateBottomPadding() + 16.dp),
+            )
         }
     }
-}
+    ReplyPeekSheet(state = replyPeek)
 
-/**
- * One post row: captures the card's on-screen top Y so a tap opens the post screen as a hero
- * from where the card sits — the same wiring as the TDLib ChannelScreen / TimelineFeedColumn
- * rows. With no hero handler the row keeps [PostInteractions.onPostClick]. "Show more"
- * expands the body in place either way, its state held by the screen's [expansion].
- */
-@Composable
-private fun WebChannelPostItem(
-    post: dev.lyo.hortay.data.TimelinePost,
-    itemKey: String,
-    chain: PostChain,
-    interactions: PostInteractions,
-    expansion: FeedExpansion,
-) {
-    // FloatArray, not State: per-frame position writes must not recompose the card.
-    val topY = remember(itemKey) { floatArrayOf(0f) }
-    val showFull = remember(post, interactions, topY) {
-        interactions.onShowFull?.let { hero -> { hero(post, topY[0].toInt()) } }
-    }
-    val itemInteractions = remember(post, interactions, topY) {
-        val hero = interactions.onShowFull
-        if (hero != null) interactions.copy(onPostClick = { hero(post, topY[0].toInt()) }) else interactions
-    }
-    val rowExpansion = remember(itemKey, expansion) { expansion.row(itemKey) }
-    CompositionLocalProvider(
-        LocalShowFullPost provides showFull,
-        LocalInlineExpansion provides rowExpansion,
-    ) {
-        Box(modifier = Modifier.onGloballyPositioned { topY[0] = it.positionInWindow().y }) {
-            PostCard(post = post, interactions = itemInteractions, chain = chain)
+    if (infoSheetVisible) {
+        // "Mark as read" only while a stored post sits above the channel's local cursor.
+        val hasUnread = remember(orderedPosts) {
+            val cursors = cursorHolder.snapshot()
+            orderedPosts.any { it.isUnreadIn(cursors) }
         }
+        val hasMedia = remember(orderedPosts) { hasGuestMedia(orderedPosts) }
+        WebChannelInfoSheet(
+            username = username,
+            entry = channelEntry,
+            graph = graph,
+            onDismiss = { infoSheetVisible = false },
+            onOpenMedia = onOpenMedia?.takeIf { hasMedia },
+            // Same move as a row's mark-read swipe: the cursor goes to the newest stored post.
+            onMarkRead = if (hasUnread) {
+                { orderedPosts.maxByOrNull { it.id }?.let { markPostReadState.value(it) } }
+            } else {
+                null
+            },
+            onReport = {
+                val outcome = graph.guestReportDelegator.report(channelUsername = username, postId = null)
+                if (outcome == GuestReportDelegator.Outcome.OpenedTelegram ||
+                    outcome == GuestReportDelegator.Outcome.OpenedWeb
+                ) {
+                    reportInstructionVisible = true
+                }
+            },
+        )
+    }
+    if (reportInstructionVisible) {
+        ReportInstructionDialog(onDismiss = { reportInstructionVisible = false })
     }
 }
 

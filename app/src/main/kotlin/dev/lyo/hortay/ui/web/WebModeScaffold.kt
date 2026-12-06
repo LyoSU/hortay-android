@@ -1,5 +1,7 @@
 package dev.lyo.hortay.ui.web
 
+import dev.lyo.hortay.ui.speech.SpeakingStrip
+import androidx.compose.foundation.layout.Column
 import dev.lyo.hortay.ui.components.HortaySnackbarHost
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -66,7 +68,9 @@ import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.web.WebCommentsThread
 import dev.lyo.hortay.data.toStringResolver
 import dev.lyo.hortay.data.nav.HomeKey
+import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
+import dev.lyo.hortay.data.nav.WebChannelMediaKey
 import dev.lyo.hortay.data.web.WebPostAdapter
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.AudioMiniPlayer
@@ -167,8 +171,9 @@ fun WebModeScaffold(graph: AppGraph) {
     // The active tab is NOT touched on push — under the nav-overlay the
     // user's originating tab keeps rendering, so a predictive-back swipe
     // reveals the right content underneath. Pop just removes the overlay.
-    fun pushWebChannel(name: String) {
-        backStack.add(WebChannelKey(username = name.lowercase()))
+    fun pushWebChannel(name: String, targetMessageId: Long? = null) {
+        backStack.add(WebChannelKey(username = name.lowercase(), targetMessageId = targetMessageId))
+        graph.channelShortcuts.onWebChannelOpened(name)
     }
 
     // Pop a detail entry. Guarded so the [HomeKey] root is never removed (NavDisplay always
@@ -234,8 +239,15 @@ fun WebModeScaffold(graph: AppGraph) {
                         val followed = graph.webRepository.observeAllChannels().first()
                             .any { it.isSubscribed && it.info.username.equals(link.handle, ignoreCase = true) }
                         if (followed) {
-                            val key = WebChannelKey(username = link.handle.lowercase())
-                            if (backStack.lastOrNull() != key) pushOverSearch(key)
+                            // A post link (t.me/<handle>/<n>, a widget row) lands on that post.
+                            val key = WebChannelKey(
+                                username = link.handle.lowercase(),
+                                targetMessageId = link.serverPostId?.takeIf { it > 0L },
+                            )
+                            if (backStack.lastOrNull() != key) {
+                                pushOverSearch(key)
+                                graph.channelShortcuts.onWebChannelOpened(link.handle)
+                            }
                         } else {
                             deepLinkPrefill = link.handle
                             addSheetOpen = true
@@ -358,6 +370,9 @@ fun WebModeScaffold(graph: AppGraph) {
     val onGuestSignIn: () -> Unit = remember(graph, scope) {
         { scope.launch { graph.guestMode.setGuest(false) } }
     }
+    val onGuestOpenStory: (String) -> Unit = remember(graph) {
+        { id -> backStack.add(StoryKey(id)) }
+    }
     val onGuestPostClick: (TimelinePost) -> Unit = remember(graph) {
         { post -> backStack.add(CommentsKey(anchor = post)) }
     }
@@ -376,7 +391,9 @@ fun WebModeScaffold(graph: AppGraph) {
         { chatId, messageId ->
             val u = resolveUsername(chatId)
             if (u != null) {
-                pushWebChannel(u)
+                // Lands on the post (reply quote's "Go to post", forward source, header tap)
+                // with a highlight, as the signed-in ChannelKey does.
+                pushWebChannel(u, messageId?.takeIf { it > 0L })
             } else {
                 // Not followed: the id is a one-way hash, but the adapter remembers the
                 // handle of every forward source / reply target it mapped, so the link
@@ -528,6 +545,15 @@ fun WebModeScaffold(graph: AppGraph) {
                                         // Guest tracks have no source post to open.
                                         onOpenSource = null,
                                         modifier = Modifier.onSizeChanged { navBarHeightPx.intValue = it.height },
+                                        speechStrip = { stripHost, stripGutters ->
+                                            if (!hasOverlay) {
+                                                SpeakingStrip(
+                                                    speaker = graph.postSpeaker,
+                                                    modifier = stripHost,
+                                                    stripModifier = stripGutters,
+                                                )
+                                            }
+                                        },
                                     ) { navBarModifier ->
                                         FloatingNavBar(
                                             modifier = navBarModifier,
@@ -630,6 +656,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                     TimelineScreen(
                                                         feed = graph.webFeedSource,
                                                         bookmarks = graph.bookmarkStore,
+                                                        settings = graph.settingsStore,
                                                         contentPadding = homePadding,
                                                         showOnlyBookmarked = false,
                                                         feedExcludedKeys = graph.webFeedSource.savedOnlyKeys
@@ -646,6 +673,12 @@ fun WebModeScaffold(graph: AppGraph) {
                                                         ignoredChannels = graph.ignoredChannels,
                                                         feedOrder = feedOrder,
                                                         snapScroll = snapScroll,
+                                                        // Same declutter switches and "Головне" digest as the
+                                                        // signed-in feed, over the guest pool.
+                                                        feedGrouping = graph.feedGroupingState
+                                                            .collectAsStateWithLifecycle().value,
+                                                        stories = graph.guestStoriesRepository,
+                                                        onOpenStory = onGuestOpenStory,
                                                         // No extra bottom inset for the "↓ N" unread button:
                                                         // the add-channel button only shows on this tab
                                                         // while there are no channels, i.e. no feed to
@@ -686,6 +719,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                 contentPadding = homePadding,
                                                 onLogout = null,
                                                 onSignIn = { scope.launch { graph.guestMode.setGuest(false) } },
+                                                voiceTranscription = graph.voiceTranscription,
                                                 // TDLib runs (unauthorised) in guest mode too, so the
                                                 // same proxy pool routes guest HTTPS — see WebProxyRouting.
                                                 proxy = graph.proxyRepository,
@@ -724,6 +758,9 @@ fun WebModeScaffold(graph: AppGraph) {
                                                 },
                                                 userMessages = graph.userMessages,
                                                 webNotifyChannelCount = webNotifyChannelCount,
+                                                feedGroupingState = graph.feedGroupingState,
+                                                embeddingModelStore = graph.embeddingModelStore,
+                                                embedderHolder = graph.embedderHolder,
                                             )
                                         }
                                     }
@@ -740,9 +777,20 @@ fun WebModeScaffold(graph: AppGraph) {
                                 onBack = { popNav() },
                                 onPostClick = onGuestPostClick,
                                 feedOrder = feedOrder,
+                                targetMessageId = key.targetMessageId,
                                 onChannelOpen = onFeedChannelOpen,
                                 onReportClick = onGuestReport,
                                 onShowFullPost = onGuestShowFull,
+                                onOpenMedia = { backStack.add(WebChannelMediaKey(username = key.username)) },
+                            )
+                        }
+
+                        entry<WebChannelMediaKey> { key ->
+                            WebChannelMediaScreen(
+                                username = key.username,
+                                graph = graph,
+                                contentPadding = detailContentPadding,
+                                onBack = { popNav() },
                             )
                         }
 
@@ -753,6 +801,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                 graph = graph,
                                 onDismiss = { popNav() },
                                 onSignIn = onGuestSignIn,
+                                onChannelOpen = onFeedChannelOpen,
                             )
                         }
 
@@ -767,21 +816,46 @@ fun WebModeScaffold(graph: AppGraph) {
                         entry<ChannelMediaKey> { LaunchedEffect(Unit) { popNav() } }
                         entry<ArchiveKey> { LaunchedEffect(Unit) { popNav() } }
                         entry<ArchiveSettingsKey> { LaunchedEffect(Unit) { popNav() } }
+                        entry<StoryKey> { key ->
+                            val digest by graph.guestStoriesRepository.digest.collectAsStateWithLifecycle()
+                            dev.lyo.hortay.ui.stories.StoryScreen(
+                                storyId = key.storyId,
+                                digest = digest,
+                                onBack = { popNav() },
+                                // A followed channel opens at the post; any other goes to t.me.
+                                onOpenInFeed = { chatId, messageId -> onFeedChannelOpen(chatId, messageId) },
+                                onMarkRead = { story ->
+                                    graph.session.scope.launch { graph.guestStoriesRepository.markRead(story) }
+                                },
+                                contentPadding = detailContentPadding,
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
 
                 // Detail screens: mini-player above the system bar inset; [detailContentPadding]
                 // already reserves its height.
-                AudioMiniPlayer(
-                    visible = audioMiniWanted && hasOverlay,
-                    state = audioMini,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    stripModifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = HortaySpacing.lg)
-                        .padding(bottom = HortaySpacing.sm),
-                )
+                // The read-aloud strip stacks above it on detail screens.
+                Column(modifier = Modifier.align(Alignment.BottomCenter)) {
+                    if (hasOverlay) {
+                        SpeakingStrip(
+                            speaker = graph.postSpeaker,
+                            stripModifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(horizontal = HortaySpacing.lg)
+                                .padding(bottom = HortaySpacing.sm),
+                        )
+                    }
+                    AudioMiniPlayer(
+                        visible = audioMiniWanted && hasOverlay,
+                        state = audioMini,
+                        stripModifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = HortaySpacing.lg)
+                            .padding(bottom = HortaySpacing.sm),
+                    )
+                }
 
                 // A round video playing with its bubble off screen floats here, over every
                 // scene; on Home it rests above the floating tab bar. Guest tracks have no
@@ -863,6 +937,7 @@ private fun GuestCommentsEntry(
     graph: dev.lyo.hortay.AppGraph,
     onDismiss: () -> Unit,
     onSignIn: () -> Unit,
+    onChannelOpen: (chatId: Long, messageId: Long?) -> Unit,
 ) {
     val threadScope = rememberCoroutineScope()
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
@@ -890,5 +965,11 @@ private fun GuestCommentsEntry(
         guestThread = thread,
         onSignIn = onSignIn,
         heroAnchorY = heroAnchorY,
+        // The anchor's reply quote: peek at the parent, then "Go to post" opens its channel
+        // on it (a followed one in-app, any other on t.me).
+        onQuotedSourceClick = { anchor ->
+            anchor.reply?.let { onChannelOpen(it.replyToChatId, it.replyToMessageId) }
+        },
+        replyPeekLoader = graph.webFeedSource::peekPost,
     )
 }

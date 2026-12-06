@@ -80,7 +80,31 @@ data class WebChannelInfo(
      */
     val subscribers: String?,
     val isVerified: Boolean,
+    /** The page's media counters (photos, videos, files, links); see [WebChannelCounters]. */
+    val counters: WebChannelCounters = WebChannelCounters.None,
 )
+
+/**
+ * The counters a `t.me/s/` page shows under the channel's subscriber count, each as
+ * Telegram formats it ("18.1K", "93") — kept as text for the same reason as
+ * [WebChannelInfo.subscribers]. Null = the page showed no such counter: Telegram omits a
+ * zero one (no files → no "files" counter), so position never identifies a counter, only
+ * its type label does.
+ */
+@Immutable
+@Serializable
+data class WebChannelCounters(
+    val photos: String? = null,
+    val videos: String? = null,
+    val files: String? = null,
+    val links: String? = null,
+) {
+    val isEmpty: Boolean get() = photos == null && videos == null && files == null && links == null
+
+    companion object {
+        val None = WebChannelCounters()
+    }
+}
 
 /**
  * One channel post. [id] is unique within a channel; pair with [WebChannelInfo.username]

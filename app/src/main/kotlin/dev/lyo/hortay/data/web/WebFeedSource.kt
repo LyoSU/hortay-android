@@ -167,9 +167,9 @@ class WebFeedSource(
             // unchanged across TDLib + guest modes (see [IgnoredChannelsStore]
             // for the cross-mode chatId design).
             ignoredChannels?.ignored ?: flowOf(persistentSetOf()),
-            mutedWords?.words ?: flowOf(persistentSetOf()),
+            mutedWords?.rules ?: flowOf(dev.lyo.hortay.data.MuteRules.NONE),
         ) { feed, saved, ignored, muted ->
-            // Muted words leave the feed only; a saved post stays in Saved whatever it says.
+            // Muted words and ads leave the feed only; a saved post stays in Saved whatever it says.
             composeFeed(mutedWordsFilter.apply(feed, muted).toPersistentList(), saved, ignored)
         }
             // WhileSubscribed(5s) instead of Eagerly so authenticated users
@@ -793,6 +793,41 @@ class WebFeedSource(
      * never waits on the rate-limit gate — see [WebChannelHistoryLoader].
      */
     suspend fun loadOlder(username: String): OlderPageResult = olderHistory.loadOlder(username)
+
+    /** One post of a guest channel by id, for a tapped reply quote; see [WebPostLocator]. */
+    private val postLocator = WebPostLocator(
+        repository = repository,
+        isGated = { client.isGateActive },
+        lockFor = ::channelLock,
+        fetchBefore = { username, beforeSeq ->
+            fetchSemaphore.withPermit {
+                client.fetchChannelPage(username, before = beforeSeq.toString(), useCache = false)
+            }
+        },
+        onPage = { page -> viewReporter?.recordPage(page) },
+    )
+
+    /**
+     * The parent of a tapped reply quote for the peek sheet: stored, or read (not stored)
+     * from the one t.me/s/ page ending at it. [chatId] is a guest id
+     * ([WebPostAdapter.stableChatId]) of a followed channel or of any channel a mapped post
+     * named; null when it can't be resolved or loaded.
+     */
+    suspend fun peekPost(chatId: Long, messageId: Long): TimelinePost? {
+        val username = usernameForChatId(chatId) ?: return null
+        return postLocator.peek(username, messageId)
+    }
+
+    /**
+     * "Go to post" in a followed guest channel: makes sure post [seq] of [username] is
+     * stored, fetching at most the one page that ends at it. See [WebPostLocator.loadAround].
+     */
+    suspend fun loadAround(username: String, seq: Long): AroundResult = postLocator.loadAround(username, seq)
+
+    /** The handle behind a guest [chatId]: a followed channel first, then any mapped source. */
+    fun usernameForChatId(chatId: Long): String? =
+        channels.value.firstOrNull { WebPostAdapter.stableChatId(it.info.username) == chatId }?.info?.username
+            ?: WebPostAdapter.handleForChatId(chatId)
 
     /**
      * Tier-3 background check of one channel for new-post notifications ([WebNotifyCheck]).

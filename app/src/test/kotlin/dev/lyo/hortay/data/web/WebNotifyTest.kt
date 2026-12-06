@@ -78,7 +78,8 @@ class WebNotifyTest {
 
         WebDatabase.Schema.migrate(driver, 7L, WebDatabase.Schema.version)
 
-        assertEquals(8L, WebDatabase.Schema.version)
+        // Later migrations (8.sqm: media counters) run on top; this test owns only 7.sqm.
+        assertTrue(WebDatabase.Schema.version >= 8L)
         val row = WebDatabase(driver).channelQueries.selectByUsername("old").executeAsOne()
         assertFalse(row.notify)
         assertNull(row.notified_seq)

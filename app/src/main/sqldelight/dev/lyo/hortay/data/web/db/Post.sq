@@ -126,6 +126,15 @@ WHERE post.channel_username = :username AND post.seq > :afterSeq
 ORDER BY post.seq DESC
 LIMIT :limit;
 
+-- One stored post of a channel by its seq, mapped like the feed — the guest reply peek and
+-- reply jump (WebPostLocator). Served by the (channel_username, seq) primary key.
+selectPostBySeq:
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
+FROM post
+JOIN channel ON channel.username = post.channel_username
+WHERE post.channel_username = :username AND post.seq = :seq;
+
 -- LIKE-based fallback while FTS5 is unavailable (see header). The :pattern
 -- parameter expects a glob-style pattern with leading/trailing %; caller
 -- assembles it (escape any user-supplied %  / _ as needed). Sort by recency

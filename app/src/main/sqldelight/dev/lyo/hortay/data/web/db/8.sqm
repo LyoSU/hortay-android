@@ -1,0 +1,12 @@
+-- Schema migration: version 8 → 9.
+--
+-- The media counters a t.me/s/ page shows under the subscriber count (photos, videos,
+-- files, links), for the guest channel's info card. One JSON object
+-- ([dev.lyo.hortay.data.web.WebChannelCounters]), Telegram's own formatting kept as text
+-- ("18.1K"), like `subscribers`. NULL until the next full fetch of the channel.
+--
+-- Additive only, plain ALTER TABLE ADD COLUMN (Android 8 SQLite 3.18).
+
+ALTER TABLE channel ADD COLUMN counters_json TEXT;
+
+PRAGMA user_version = 9;

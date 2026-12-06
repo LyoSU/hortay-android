@@ -82,7 +82,7 @@ class WebChannelIdTest {
         db.channelQueries.upsertFromFetchUpdate(
             title = "Old", description = "", avatarUrl = null, subscribers = null,
             isVerified = false, lastFetchedAtMs = 1L, lastEtag = null, lastModified = null,
-            olderCursor = null, channelId = 9L, username = "old",
+            olderCursor = null, channelId = 9L, countersJson = null, username = "old",
         )
         assertEquals(9L, db.channelQueries.selectChannelId("old").executeAsOne().channel_id)
         driver.close()

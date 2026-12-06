@@ -1,5 +1,11 @@
 package dev.lyo.hortay.ui.web
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import dev.lyo.hortay.ui.channels.topicTally
+import dev.lyo.hortay.ui.channels.TopicFilterChips
+import dev.lyo.hortay.ui.channels.ChannelTopicPicker
+import dev.lyo.hortay.data.topics.ChannelTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -31,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -109,8 +113,28 @@ fun WebChannelsScreen(
     // Followed channels first; "Other" holds the rest of web.db's channel table (left after
     // unsubscribing, or only seen through a forward or a link), collapsed by default.
     val sections = remember(channels) { partitionGuestChannels(channels) }
-    val subscribed = sections.following
-    val others = sections.other
+    // Topics: classified offline from web.db while this tab is on screen (ChannelTopicsHolder).
+    LaunchedEffect(graph) { graph.channelTopics.watchGuest() }
+    val topicStore = graph.channelTopics.guest
+    val topicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Topics sort the followed channels only, so a chip's count is the rows its list shows;
+    // the "Other" section (not followed) is hidden while a topic is picked.
+    val topicTally = remember(sections, topicAssignments) {
+        topicTally(sections.following.map { WebPostAdapter.stableChatId(it.info.username) }, topicAssignments)
+    }
+    val activeTopic = topicTally.active(topicFilterId?.let(ChannelTopic::fromId))
+    var topicPickFor by remember { mutableStateOf<ChannelEntry?>(null) }
+    val subscribed = remember(sections, activeTopic, topicAssignments) {
+        if (activeTopic == null) {
+            sections.following
+        } else {
+            sections.following.filter {
+                topicAssignments[WebPostAdapter.stableChatId(it.info.username)]?.topics?.contains(activeTopic) == true
+            }
+        }
+    }
+    val others = if (activeTopic == null) sections.other else emptyList()
     var otherExpanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     // Re-tapping the active Channels tab scrolls back to the top and re-expands the large
@@ -176,6 +200,16 @@ fun WebChannelsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
+            if (topicTally.ready) {
+                item(key = "topics", contentType = "topics") {
+                    TopicFilterChips(
+                        tally = topicTally,
+                        selected = activeTopic,
+                        onSelect = { topicFilterId = it?.id },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
             // Headers only when there is an "Other" section to tell apart.
             if (others.isNotEmpty() && subscribed.isNotEmpty()) {
                 item(key = "section_following", contentType = "section_header") {
@@ -199,6 +233,7 @@ fun WebChannelsScreen(
                     onRetryClick = { graph.webFeedSource.retry(entry.info.username) },
                     onHideToggle = { scope.launch { graph.ignoredChannels.toggle(chatId) } },
                     onUnsubscribeClick = { pendingUnsubscribe = entry },
+                    onLongClick = { topicPickFor = entry },
                 )
             }
             if (others.isNotEmpty()) {
@@ -232,27 +267,27 @@ fun WebChannelsScreen(
         }
     }
 
-    pendingUnsubscribe?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { pendingUnsubscribe = null },
-            title = { Text(stringResource(R.string.web_unsubscribe_title)) },
-            text = { Text(stringResource(R.string.web_unsubscribe_body, entry.info.username)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val u = entry.info.username
-                    pendingUnsubscribe = null
-                    scope.launch { graph.webFeedSource.unsubscribe(u) }
-                }) {
-                    Text(
-                        stringResource(R.string.web_unsubscribe_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+    topicPickFor?.let { entry ->
+        val chatId = WebPostAdapter.stableChatId(entry.info.username)
+        ChannelTopicPicker(
+            channelName = entry.info.title,
+            assignment = topicAssignments[chatId],
+            onPick = { picked ->
+                topicPickFor = null
+                scope.launch { withContext(NonCancellable) { topicStore.setManual(chatId, picked) } }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingUnsubscribe = null }) {
-                    Text(stringResource(R.string.web_cancel))
-                }
+            onDismiss = { topicPickFor = null },
+        )
+    }
+
+    pendingUnsubscribe?.let { entry ->
+        WebUnsubscribeDialog(
+            username = entry.info.username,
+            onDismiss = { pendingUnsubscribe = null },
+            onConfirm = {
+                val u = entry.info.username
+                pendingUnsubscribe = null
+                scope.launch { graph.webFeedSource.unsubscribe(u) }
             },
         )
     }
@@ -327,6 +362,8 @@ private fun ChannelRow(
     onRetryClick: () -> Unit,
     onHideToggle: () -> Unit,
     onUnsubscribeClick: () -> Unit,
+    /** Long-press: pick the channel's topic. */
+    onLongClick: () -> Unit = {},
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
@@ -335,6 +372,8 @@ private fun ChannelRow(
     )
     SegmentedListItem(
         onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = stringResource(R.string.topic_pick_action),
         shapes = shapes,
         leadingContent = {
             ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)

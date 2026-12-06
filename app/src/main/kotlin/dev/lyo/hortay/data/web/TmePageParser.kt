@@ -183,6 +183,7 @@ object TmePageParser {
         val subscribers = doc.selectFirst(".tgme_channel_info_counter .counter_value")
             ?.text()
             ?.ifBlank { null }
+        val counters = parseCounters(doc)
 
         // Verified mark: `<i class="verified-icon">`. Telegram occasionally adds a
         // separate Premium/Fragment-username variant under different classes — match
@@ -201,6 +202,28 @@ object TmePageParser {
             avatarUrl = avatarUrl,
             subscribers = subscribers,
             isVerified = isVerified,
+            counters = counters,
+        )
+    }
+
+    /**
+     * The media counters after the subscriber count. Unlike the subscriber count they can't
+     * be read by position: Telegram leaves out a zero counter (a channel without files has no
+     * "files" one), so the trailing counters shift. They are matched by their type label,
+     * which every snapshot serves in English; a page that ever comes back with localised
+     * labels simply yields no counters rather than mislabelled ones.
+     */
+    private fun parseCounters(doc: Document): WebChannelCounters {
+        val byType = doc.select(".tgme_channel_info_counter").mapNotNull { counter ->
+            val value = counter.selectFirst(".counter_value")?.text()?.trim()?.ifEmpty { null }
+            val type = counter.selectFirst(".counter_type")?.text()?.trim()?.lowercase()
+            if (value == null || type == null) null else type.removeSuffix("s") to value
+        }.toMap()
+        return WebChannelCounters(
+            photos = byType["photo"],
+            videos = byType["video"],
+            files = byType["file"],
+            links = byType["link"],
         )
     }
 
@@ -496,7 +519,12 @@ object TmePageParser {
             )
         }
         val isRound = player?.classNames()?.any { it.contains("round", ignoreCase = true) } == true
-        val isGif = player?.classNames()?.any { it.equals("gif", ignoreCase = true) } == true
+        // A GIF (Telegram's silent MP4 animation) carries no marker class on the player:
+        // t.me/s/ gives its `<video>` `autoplay loop muted` and leaves out the play button
+        // and the duration, where a real video has neither attribute. Checked against the
+        // live site (December 2026). The `gif` class is kept for older pages.
+        val isGif = wrap?.selectFirst("video")?.hasAttr("loop") == true ||
+            player?.classNames()?.any { it.equals("gif", ignoreCase = true) } == true
         return WebMedia(
             kind = when {
                 isRound -> WebMedia.Kind.RoundVideo

@@ -62,6 +62,7 @@ class WebNotifyCheck(
     /** Whether the reader hid the channel from the feed. */
     private val isHidden: suspend (username: String) -> Boolean,
     private val mutedWords: suspend () -> Set<String>,
+    private val hideAds: suspend () -> Boolean = { false },
     private val notifications: WebPostNotifications,
 ) {
     enum class Outcome {
@@ -90,6 +91,7 @@ class WebNotifyCheck(
         if (!notifications.enabled()) return Outcome.Blocked
         if (isForeground()) return Outcome.Foreground
         val muted = mutedWords()
+        val adsHidden = hideAds()
         for (channel in channels) {
             if (isGated()) return Outcome.Gated
             when (fetchNewest(channel.username)) {
@@ -99,14 +101,18 @@ class WebNotifyCheck(
                 // first page that actually carries a new post (which it would swallow).
                 WebFeedSource.BackgroundFetch.Fresh,
                 WebFeedSource.BackgroundFetch.NoChange,
-                -> notifyChannel(channel, muted)
+                -> notifyChannel(channel, muted, adsHidden)
                 WebFeedSource.BackgroundFetch.Failed -> Unit
             }
         }
         return Outcome.Done
     }
 
-    private suspend fun notifyChannel(channel: WebNotifyStore.NotifyChannel, muted: Set<String>) {
+    private suspend fun notifyChannel(
+        channel: WebNotifyStore.NotifyChannel,
+        muted: Set<String>,
+        adsHidden: Boolean,
+    ) {
         // Re-read: the bell may have gone off, or the baseline moved, while the page loaded.
         val baseline = store.notifiedSeqIfOn(channel.username)
         if (baseline == null) {
@@ -119,6 +125,7 @@ class WebNotifyCheck(
             notifiedSeq = baseline,
             channelHidden = isHidden(channel.username),
             mutedWords = muted,
+            hideAds = adsHidden,
         )
         val maxSeq = selection.maxSeq ?: return
         if (selection.previews.isNotEmpty()) {

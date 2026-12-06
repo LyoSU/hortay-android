@@ -47,7 +47,8 @@ import kotlinx.serialization.json.Json
  */
 class WebRepository(
     private val db: WebDatabase,
-    private val strings: StringResolver,
+    /** Also maps fetched-but-unstored posts the same way ([WebPostLocator.peek]). */
+    internal val strings: StringResolver,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : WebEmojiCache {
 
@@ -110,6 +111,11 @@ class WebRepository(
             .map { it.toPersistentList() }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+
+    /** The stored post [seq] of [username], mapped like the feed; null when not stored. */
+    suspend fun postBySeq(username: String, seq: Long): TimelinePost? = withContext(ioDispatcher) {
+        postQueries.selectPostBySeq(username, seq, mapper = ::rowToTimelinePost).executeAsOneOrNull()
+    }
 
     /**
      * [username]'s posts above [afterSeq], newest first, mapped like the feed — the
@@ -239,6 +245,7 @@ class WebRepository(
         fetchedAtMs: Long,
         forceMediaRefresh: Boolean = false,
     ) = withContext(ioDispatcher) {
+        val countersJson = encodeCounters(page.channel.counters)
         db.transaction {
             val ch = page.channel
             channelQueries.upsertFromFetchInsert(
@@ -253,6 +260,7 @@ class WebRepository(
                 lastModified = lastModified,
                 olderCursor = page.olderCursor,
                 channelId = page.channelId,
+                countersJson = countersJson,
             )
             channelQueries.upsertFromFetchUpdate(
                 username = ch.username,
@@ -266,6 +274,7 @@ class WebRepository(
                 lastModified = lastModified,
                 olderCursor = page.olderCursor,
                 channelId = page.channelId,
+                countersJson = countersJson,
             )
             for (post in page.posts) {
                 ingestPost(post, ch.username, fetchedAtMs, forceMediaRefresh)
@@ -962,6 +971,7 @@ class WebRepository(
             avatarUrl = row.avatar_url,
             subscribers = row.subscribers,
             isVerified = row.is_verified,
+            counters = row.counters_json?.let(::decodeCounters) ?: WebChannelCounters.None,
         ),
         isSubscribed = row.is_subscribed,
         lastFetchedAtMs = row.last_fetched_at_ms,
@@ -971,6 +981,13 @@ class WebRepository(
         notify = row.notify,
         channelId = row.channel_id,
     )
+
+    private fun encodeCounters(counters: WebChannelCounters): String? =
+        if (counters.isEmpty) null else json.encodeToString(WebChannelCounters.serializer(), counters)
+
+    private fun decodeCounters(jsonStr: String): WebChannelCounters? = runCatching {
+        json.decodeFromString(WebChannelCounters.serializer(), jsonStr)
+    }.getOrNull()
 
     private fun decodeMedia(jsonStr: String): PersistentList<WebMedia> = runCatching {
         json.decodeFromString(mediaListSerializer, jsonStr).toPersistentList()
