@@ -42,6 +42,7 @@
 - Merging reposts, folding series, smart grouping and Top stories share one Grouping page under Settings → Feed.
 - Top stories leads with the biggest story in a large card with its photo and sources, lists the rest below with a thumbnail each, and says at the top how long you were away and how many stories it found.
 - In Top stories, a single post read far more than usual stays in the list below the stories several channels wrote and opens straight to the post.
+- A channel you haven't joined has one Join button that asks whether to join in Telegram or read the channel in Hortay only, instead of two buttons side by side.
 - In Top stories, a post or story read far more than usual is marked with a small ↗ before its channel and time instead of a line of text above the title.
 - A story's screen has one button that marks all its posts read, saying they won't show as new in your feed, and swiping a story in Top stories does the same — “Open in feed” is gone, a tap on a source already opens its post.
 - Leaving a channel asks for confirmation first, and warns when the channel is private and can only be rejoined with a new invite.

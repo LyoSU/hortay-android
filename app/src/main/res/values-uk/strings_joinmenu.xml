@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channel screen join bar: the "how to join" menu behind the single Join button. -->
+<resources>
+    <string name="join_menu_open">вибрати, як підписатися</string>
+    <string name="join_menu_join_note">Канал з\'явиться у Telegram і в стрічці</string>
+    <string name="join_menu_follow_note">Лише в Hortay — у Telegram тебе не буде серед підписників</string>
+</resources>

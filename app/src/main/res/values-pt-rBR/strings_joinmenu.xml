@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channel screen join bar: the "how to join" menu behind the single Join button. -->
+<resources>
+    <string name="join_menu_open">escolher como se inscrever</string>
+    <string name="join_menu_join_note">O canal aparece no Telegram e no seu feed</string>
+    <string name="join_menu_follow_note">Só no Hortay — no Telegram você não aparece entre os inscritos</string>
+</resources>

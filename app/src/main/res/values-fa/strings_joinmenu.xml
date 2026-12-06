@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channel screen join bar: the "how to join" menu behind the single Join button. -->
+<resources>
+    <string name="join_menu_open">انتخاب نحوهٔ عضویت</string>
+    <string name="join_menu_join_note">کانال در تلگرام و در فید شما نمایش داده می‌شود</string>
+    <string name="join_menu_follow_note">فقط در Hortay — در تلگرام جزو اعضا نخواهید بود</string>
+</resources>

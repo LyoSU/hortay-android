@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channel screen join bar: the "how to join" menu behind the single Join button. -->
+<resources>
+    <string name="join_menu_open">اختيار طريقة الاشتراك</string>
+    <string name="join_menu_join_note">تظهر القناة في تيليجرام وفي خلاصتك</string>
+    <string name="join_menu_follow_note">في Hortay فقط — لن تظهر بين المشتركين في تيليجرام</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channel screen join bar: the "how to join" menu behind the single Join button. -->
+<resources>
+    <string name="join_menu_open">nasıl abone olacağını seç</string>
+    <string name="join_menu_join_note">Kanal Telegram\'da ve akışında görünür</string>
+    <string name="join_menu_follow_note">Yalnızca Hortay\'da — Telegram\'da aboneler arasında görünmezsin</string>
+</resources>
