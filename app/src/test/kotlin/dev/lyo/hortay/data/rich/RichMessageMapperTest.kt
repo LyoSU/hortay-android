@@ -102,6 +102,7 @@ class RichMessageMapperTest {
             arrayOf(row),
             true,
             false,
+            false,
         )
         val document = richMessage(table).toRichDocument()
         val mapped = assertInstanceOf(RichBlock.Table::class.java, document.blocks.single())
