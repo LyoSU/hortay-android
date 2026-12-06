@@ -79,8 +79,10 @@ internal fun TabContentSwitcher(
     channelsHiddenFilterRequest: Long = 0L,
     /** Feed tab's "every channel is hidden" empty state → Channels tab, Hidden filter. */
     onShowHiddenChannels: (() -> Unit)? = null,
+    /** Profile hero's "N channels" link → Channels tab. */
+    onOpenChannels: (() -> Unit)? = null,
 ) {
-    val groupFeed by graph.groupFeedState.collectAsStateWithLifecycle()
+    val feedGrouping by graph.feedGroupingState.collectAsStateWithLifecycle()
     val followedUi = remember(graph) { graph.followedChannelsUi() }
     val tabEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val res = androidx.compose.ui.platform.LocalContext.current.resources
@@ -122,6 +124,7 @@ internal fun TabContentSwitcher(
                         TimelineScreen(
                             feed = graph.postsRepository,
                             tdlibRepo = graph.postsRepository,
+                            settings = graph.settingsStore,
                             channels = graph.channelDirectory,
                             commentsRepo = graph.commentsRepository,
                             folders = graph.chatFoldersRepository,
@@ -131,6 +134,10 @@ internal fun TabContentSwitcher(
                             contentPadding = padding,
                             showOnlyBookmarked = false,
                             onShowHiddenChannels = onShowHiddenChannels,
+                            stories = graph.storiesRepository,
+                            onOpenStory = remember(graph) {
+                                { id: String -> graph.backStack.add(dev.lyo.hortay.data.nav.StoryKey(id)); Unit }
+                            },
                             feedExcludedKeys = mutedSavedKeys,
                             onChannelOpen = { id, scrollTo -> onSafelyOpenChannel(id, scrollTo) },
                             onOpenComments = { post -> onPushComments(post) },
@@ -157,7 +164,7 @@ internal fun TabContentSwitcher(
                             feedOrder = feedOrder,
                             snapScroll = snapScroll,
                             archiveInAllFeed = archiveInAllFeed,
-                            groupFeed = groupFeed,
+                            feedGrouping = feedGrouping,
                             coveredByOverlay = coveredByOverlay,
                             archiveRepository = graph.archiveRepository,
                             archiveMediaResolver = graph.archivedMediaResolver,
@@ -259,7 +266,12 @@ internal fun TabContentSwitcher(
                         archiveLossOnLogout = archiveSettings.enabled,
                         proxy = graph.proxyRepository,
                         archiveInAllFeedState = graph.archiveInAllFeedState,
-                        groupFeedState = graph.groupFeedState,
+                        feedGroupingState = graph.feedGroupingState,
+                        voiceTranscription = graph.voiceTranscription,
+                        embeddingModelStore = graph.embeddingModelStore,
+                        embedderHolder = graph.embedderHolder,
+                        channelCount = dev.lyo.hortay.ui.settings.rememberAccountChannelCount(graph),
+                        onOpenChannels = onOpenChannels,
                     )
                 }
             }

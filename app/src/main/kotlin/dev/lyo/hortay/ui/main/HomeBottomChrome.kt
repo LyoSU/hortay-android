@@ -56,6 +56,7 @@ internal fun HomeBottomChrome(
     pinned: MutableFloatState,
     onOpenSource: ((AudioPlaybackSession.MessageRef) -> Unit)?,
     modifier: Modifier = Modifier,
+    speechStrip: @Composable (modifier: Modifier, stripModifier: Modifier) -> Unit = { _, _ -> },
     navBar: @Composable (Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -66,20 +67,24 @@ internal fun HomeBottomChrome(
     // it down to the screen edge (the system bar inset plus the same gap).
     val pinnedPx = if (miniPlayerVisible) with(density) { miniPlayer.clearance.toPx() } + systemBarPx + gapPx else 0f
     SideEffect { pinned.floatValue = pinnedPx }
+    val ridesCollapse = Modifier.graphicsLayer {
+        // The bar's height minus what it leaves under the strip once gone.
+        val travel = (navBarHeightPx - systemBarPx - gapPx).coerceAtLeast(0f)
+        translationY = navBarCollapse.floatValue * travel
+    }
+    val stripGutters = Modifier
+        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+        .padding(horizontal = HortaySpacing.lg)
+        .padding(top = HortaySpacing.sm)
     Column(modifier = modifier) {
+        // The read-aloud strip rides with the mini-player, stacked above it.
+        speechStrip(ridesCollapse, stripGutters)
         AudioMiniPlayer(
             visible = miniPlayerVisible,
             state = miniPlayer,
             onOpenSource = onOpenSource,
-            modifier = Modifier.graphicsLayer {
-                // The bar's height minus what it leaves under the strip once gone.
-                val travel = (navBarHeightPx - systemBarPx - gapPx).coerceAtLeast(0f)
-                translationY = navBarCollapse.floatValue * travel
-            },
-            stripModifier = Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = HortaySpacing.lg)
-                .padding(top = HortaySpacing.sm),
+            modifier = ridesCollapse,
+            stripModifier = stripGutters,
         )
         navBar(
             Modifier

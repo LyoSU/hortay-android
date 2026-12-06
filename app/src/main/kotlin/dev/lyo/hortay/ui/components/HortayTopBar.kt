@@ -13,6 +13,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
@@ -94,10 +96,17 @@ fun HortayTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    /**
+     * Resting / scrolled bar colours. Unspecified keeps the family default (`background` →
+     * `surfaceContainer`); a screen on a tinted canvas (the Profile hub) passes its canvas so
+     * the bar doesn't read as a separate strip.
+     */
+    containerColor: Color = Color.Unspecified,
+    scrolledContainerColor: Color = Color.Unspecified,
 ) {
     val colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.background,
-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.background },
+        scrolledContainerColor = scrolledContainerColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainer },
     )
     when (size) {
         HortayTopBarSize.Large -> LargeFlexibleTopAppBar(

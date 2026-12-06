@@ -244,37 +244,37 @@ internal fun QuickReactionRow(
     )
 }
 
-/** Settings → Feed toggle for [dev.lyo.hortay.data.SettingsStore.groupFeed]. */
+/**
+ * Settings → Feed: the three declutter switches of [dev.lyo.hortay.data.SettingsStore.feedGrouping],
+ * one per feature, so a reader can keep the ones they like and drop the rest.
+ */
 @Composable
-internal fun GroupFeedRow(
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
+internal fun FeedGroupingRows(
+    grouping: dev.lyo.hortay.data.FeedGrouping,
+    onForwards: (Boolean) -> Unit,
+    onSeries: (Boolean) -> Unit,
+    onCoverage: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "forward", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_group_feed_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_group_feed_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "forward",
+        title = stringResource(R.string.settings_group_forwards_title),
+        subtitle = stringResource(R.string.settings_group_forwards_subtitle),
+        checked = grouping.forwards,
+        onToggle = onForwards,
+    )
+    SettingsSwitchRow(
+        symbol = "dynamic_feed",
+        title = stringResource(R.string.settings_group_series_title),
+        subtitle = stringResource(R.string.settings_group_series_subtitle),
+        checked = grouping.series,
+        onToggle = onSeries,
+    )
+    SettingsSwitchRow(
+        symbol = "campaign",
+        title = stringResource(R.string.settings_group_coverage_title),
+        subtitle = stringResource(R.string.settings_group_coverage_subtitle),
+        checked = grouping.coverage,
+        onToggle = onCoverage,
     )
 }
 
@@ -500,6 +500,54 @@ internal fun EmojiStyleRows(
 }
 
 /**
+ * Collapsed post length ([PostLength]) in the [EmojiStyleRows] card idiom: a title, a
+ * Short / Medium / Full choice, and a line saying what the selected option does.
+ */
+@Composable
+internal fun PostLengthRows(
+    current: dev.lyo.hortay.data.PostLength,
+    onSelect: (dev.lyo.hortay.data.PostLength) -> Unit,
+) {
+    val shortLabel = stringResource(R.string.settings_post_length_short)
+    val mediumLabel = stringResource(R.string.settings_post_length_medium)
+    val fullLabel = stringResource(R.string.settings_post_length_full)
+    val options = remember(shortLabel, mediumLabel, fullLabel) {
+        persistentListOf(
+            SettingsChoice(dev.lyo.hortay.data.PostLength.Short, shortLabel),
+            SettingsChoice(dev.lyo.hortay.data.PostLength.Medium, mediumLabel),
+            SettingsChoice(dev.lyo.hortay.data.PostLength.Full, fullLabel),
+        )
+    }
+    Surface(
+        shape = SettingsGroupInnerShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(HortaySpacing.md)) {
+            Text(
+                text = stringResource(R.string.settings_post_length_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = HortaySpacing.xs, end = HortaySpacing.xs, bottom = 10.dp),
+            )
+            SettingsSingleChoice(options = options, selected = current, onSelect = onSelect)
+            Text(
+                text = stringResource(
+                    when (current) {
+                        dev.lyo.hortay.data.PostLength.Short -> R.string.settings_post_length_short_subtitle
+                        dev.lyo.hortay.data.PostLength.Medium -> R.string.settings_post_length_medium_subtitle
+                        dev.lyo.hortay.data.PostLength.Full -> R.string.settings_post_length_full_subtitle
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = HortaySpacing.xs, end = HortaySpacing.xs, top = 10.dp),
+            )
+        }
+    }
+}
+
+/**
  * Pure-black dark theme ([dev.lyo.hortay.data.SettingsStore.setPureBlack]). The caller shows it
  * only while the app is rendering dark — in a light theme it would be a dead control. Same single-row card shape as the other toggles.
  */
@@ -693,6 +741,46 @@ internal fun LockScreenTrackDetailsRow(
         content = {
             Text(
                 text = stringResource(R.string.settings_lock_screen_details_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+    )
+}
+
+/**
+ * A Settings switch row: icon tile lit while on, title, one supporting line and a trailing
+ * [Switch]; tapping anywhere on the row toggles it. The generic form of the single-purpose rows
+ * above, for new switches that need nothing beyond these four slots.
+ */
+@Composable
+internal fun SettingsSwitchRow(
+    symbol: String,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    SegmentedListItem(
+        onClick = { onToggle(!checked) },
+        shapes = settingsGroupedShapes(),
+        colors = settingsRowColors(),
+        leadingContent = {
+            SettingsIconTile(symbol = symbol, active = checked)
+        },
+        supportingContent = {
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = onToggle)
+        },
+        content = {
+            Text(
+                text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )

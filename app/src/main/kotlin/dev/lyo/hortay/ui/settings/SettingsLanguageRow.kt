@@ -85,7 +85,10 @@ private val LANGUAGES: ImmutableList<LanguageEntry> = persistentListOf(
 )
 
 @Composable
-internal fun LanguageRow() {
+internal fun LanguageRow(
+    hue: SettingsHue? = null,
+    containerColor: androidx.compose.ui.graphics.Color? = null,
+) {
     val context = LocalContext.current
     var showDialog by remember { mutableStateOf(false) }
     // Re-read on every dialog open so the row reflects an out-of-band change (e.g. the
@@ -108,6 +111,8 @@ internal fun LanguageRow() {
         subtitle = summary,
         chevron = true,
         grouped = true,
+        hue = hue,
+        containerColor = containerColor,
         onClick = { showDialog = true },
     )
     if (showDialog) {

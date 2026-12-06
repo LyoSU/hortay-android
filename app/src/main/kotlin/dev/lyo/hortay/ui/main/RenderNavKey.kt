@@ -20,7 +20,9 @@ import dev.lyo.hortay.data.nav.ChannelMediaKey
 import dev.lyo.hortay.data.nav.ChannelKey
 import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.nav.HomeKey
+import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
+import dev.lyo.hortay.data.nav.WebChannelMediaKey
 import dev.lyo.hortay.ui.archive.ArchiveScreen
 import dev.lyo.hortay.ui.archive.ArchiveSettingsScreen
 import dev.lyo.hortay.ui.archive.ArchiveSettingsViewModel
@@ -72,10 +74,12 @@ internal fun RenderNavKey(
             repo = graph.postsRepository,
             channels = graph.channelDirectory,
             commentsRepo = graph.commentsRepository,
+            settings = graph.settingsStore,
             bookmarks = graph.bookmarkStore,
             translations = graph.translations,
             channelActions = graph.channelActions,
             ignoredChannels = graph.ignoredChannels,
+            channelTopics = graph.channelTopics.account,
             discovery = graph.channelDiscovery,
             contentPadding = padding,
             onBack = onPopNav,
@@ -210,6 +214,6 @@ internal fun RenderNavKey(
 
         // Tab host (rendered inline in MainScaffold beneath the NavDisplay) and guest-mode
         // web channel (handled by the guest scaffold) never reach this provider.
-        HomeKey, is WebChannelKey -> Unit
+        HomeKey, is WebChannelKey, is WebChannelMediaKey, is StoryKey -> Unit
     }
 }

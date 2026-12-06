@@ -2,8 +2,6 @@
 
 package dev.lyo.hortay.ui.settings
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
@@ -11,14 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.SettingsStore
-import dev.lyo.hortay.ui.theme.HortaySpacing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -35,8 +31,6 @@ internal fun WebNotifySection(
     val scope = rememberCoroutineScope()
     val count by notifyChannelCount.collectAsStateWithLifecycle(initialValue = 0)
     val wifiOnly by settings.webNotifyWifiOnly.collectAsStateWithLifecycle(initialValue = false)
-    Spacer(Modifier.height(HortaySpacing.xs))
-    SectionLabel(stringResource(R.string.settings_section_notifications))
     SettingsGroup {
         SettingsRow(
             symbol = "notifications_active",

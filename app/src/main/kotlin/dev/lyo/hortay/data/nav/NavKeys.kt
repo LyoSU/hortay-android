@@ -77,9 +77,33 @@ data object ArchiveSettingsKey : AppNavKey
 
 /**
  * Guest-mode single-channel drill, identified by `t.me/s/` handle (guest mode mints no TDLib
- * chatIds). Only consumed by the guest scaffold's `NavDisplay`.
+ * chatIds). Only consumed by the guest scaffold's `NavDisplay`. [targetMessageId] lands the
+ * screen on that post with a highlight (a reply quote's "Go to post", a header tap), loading
+ * the page around it when it isn't stored; null opens it as usual.
  */
 @Immutable
 data class WebChannelKey(
     val username: String,
+    val targetMessageId: Long? = null,
+) : AppNavKey
+
+/**
+ * Guest-mode media grid of a channel (photos and videos of its stored posts), pushed from the
+ * guest channel's info card. Only consumed by the guest scaffold; the signed-in one carries a
+ * self-healing no-op entry for it.
+ */
+@Immutable
+data class WebChannelMediaKey(
+    val username: String,
+) : AppNavKey
+
+/**
+ * One story of the "Головне" digest ([dev.lyo.hortay.data.stories.Story.id], stable across
+ * recomputes). The screen reads the live digest and shows a "no longer here" state when the
+ * story has dropped out of it. Both scaffolds render it, each over its own digest
+ * (`AppGraph.storiesRepository` / `guestStoriesRepository`).
+ */
+@Immutable
+data class StoryKey(
+    val storyId: String,
 ) : AppNavKey

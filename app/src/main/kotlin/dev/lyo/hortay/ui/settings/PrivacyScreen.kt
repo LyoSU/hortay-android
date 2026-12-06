@@ -140,6 +140,8 @@ internal fun PrivacyScreen(
                     title = stringResource(R.string.proxy_title),
                     subtitle = stringResource(R.string.proxy_row_subtitle),
                     chevron = true,
+                    // Same destination as the Profile hub's proxy row, so the same tile.
+                    hue = SettingsHue.Violet,
                     onClick = open,
                 )
                 Spacer(Modifier.height(8.dp))

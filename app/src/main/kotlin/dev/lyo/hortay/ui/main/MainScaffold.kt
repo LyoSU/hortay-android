@@ -2,6 +2,8 @@
 
 package dev.lyo.hortay.ui.main
 
+import androidx.compose.foundation.layout.Column
+import dev.lyo.hortay.ui.speech.SpeakingStrip
 import dev.lyo.hortay.ui.components.HortaySnackbarHost
 import dev.lyo.hortay.ui.timeline.PostSummarizer
 import dev.lyo.hortay.ui.timeline.LocalPostSummarizer
@@ -42,7 +44,9 @@ import dev.lyo.hortay.data.nav.ChannelKey
 import dev.lyo.hortay.data.nav.ChannelMediaKey
 import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.nav.HomeKey
+import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
+import dev.lyo.hortay.data.nav.WebChannelMediaKey
 import dev.lyo.hortay.data.PublicHandleResult
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.UserMessageBus
@@ -190,6 +194,7 @@ fun MainScaffold(graph: AppGraph) {
                     // tap also opened comments); a late channel must not land on top of that.
                     if (graph.backStack.lastOrNull() == topAtTap) {
                         graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = scrollTo))
+                        graph.channelShortcuts.onChannelOpened(chatId)
                         onPushed?.invoke()
                     }
                 } finally {
@@ -591,6 +596,15 @@ fun MainScaffold(graph: AppGraph) {
                                             miniPlayer = audioMini,
                                             pinned = pinnedBottomChrome,
                                             onOpenSource = openAudioSource,
+                                            speechStrip = { stripHost, stripGutters ->
+                                                if (!hasOverlay) {
+                                                    SpeakingStrip(
+                                                        speaker = graph.postSpeaker,
+                                                        modifier = stripHost,
+                                                        stripModifier = stripGutters,
+                                                    )
+                                                }
+                                            },
                                         ) { navBarModifier ->
                                             FloatingNavBar(
                                                 modifier = navBarModifier,
@@ -642,6 +656,7 @@ fun MainScaffold(graph: AppGraph) {
                                             selectedTab = NavTab.Channels
                                             channelsHiddenFilterRequest = System.nanoTime()
                                         },
+                                        onOpenChannels = { selectedTab = NavTab.Channels },
                                     )
                                     }
                                 }
@@ -691,22 +706,47 @@ fun MainScaffold(graph: AppGraph) {
                             // nothing and pops itself, self-healing the stack back to a valid auth state
                             // (the Nav3 equivalent of the old guest renderer's defensive `is`-skip).
                             entry<WebChannelKey> { LaunchedEffect(Unit) { popNav() } }
+                            entry<WebChannelMediaKey> { LaunchedEffect(Unit) { popNav() } }
+                            entry<StoryKey> { key ->
+                                val digest by graph.storiesRepository.digest.collectAsStateWithLifecycle()
+                                dev.lyo.hortay.ui.stories.StoryScreen(
+                                    storyId = key.storyId,
+                                    digest = digest,
+                                    onBack = popNav,
+                                    onOpenInFeed = { chatId, messageId -> safelyOpenChannel(chatId, messageId) },
+                                    onMarkRead = { story ->
+                                        graph.session.scope.launch { graph.storiesRepository.markRead(story) }
+                                    },
+                                    contentPadding = detailContentPadding,
+                                )
+                            }
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
 
                     // Detail screens: the mini-player floats above the system bar inset;
                     // [detailContentPadding] already reserves its height.
-                    AudioMiniPlayer(
-                        visible = audioMiniWanted && hasOverlay,
-                        state = audioMini,
-                        onOpenSource = openAudioSource,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        stripModifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(horizontal = HortaySpacing.lg)
-                            .padding(bottom = HortaySpacing.sm),
-                    )
+                    // The read-aloud strip stacks above it on detail screens.
+                    Column(modifier = Modifier.align(Alignment.BottomCenter)) {
+                        if (hasOverlay) {
+                            SpeakingStrip(
+                                speaker = graph.postSpeaker,
+                                stripModifier = Modifier
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = HortaySpacing.lg)
+                                    .padding(bottom = HortaySpacing.sm),
+                            )
+                        }
+                        AudioMiniPlayer(
+                            visible = audioMiniWanted && hasOverlay,
+                            state = audioMini,
+                            onOpenSource = openAudioSource,
+                            stripModifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(horizontal = HortaySpacing.lg)
+                                .padding(bottom = HortaySpacing.sm),
+                        )
+                    }
 
                     // A round video playing with its bubble off screen floats here, over every
                     // scene; on Home it rests above the floating tab bar.

@@ -2,6 +2,7 @@
 
 package dev.lyo.hortay.ui.settings
 
+import dev.lyo.hortay.ui.transcribe.TranscriptionSettingsRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +38,7 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.NetworkUsage
 import dev.lyo.hortay.data.StatsRepository
 import dev.lyo.hortay.data.StorageUsage
+import dev.lyo.hortay.data.downloadedModelsBytes
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
@@ -56,6 +58,8 @@ internal fun DataStorageScreen(
     autoDownloadAvailable: Boolean,
     onOpenAutoDownload: () -> Unit,
     onBack: () -> Unit,
+    /** Opens Settings → Voice transcription; null hides the row. */
+    onOpenTranscription: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -69,7 +73,7 @@ internal fun DataStorageScreen(
     suspend fun refreshStats() {
         val s = stats ?: return
         network = s.networkUsage()
-        storage = s.storageUsage()
+        storage = s.storageUsage().copy(modelsBytes = downloadedModelsBytes(context))
     }
     LaunchedEffect(stats) { refreshStats() }
 
@@ -152,6 +156,10 @@ internal fun DataStorageScreen(
                     title = stringResource(R.string.web_settings_privacy_title),
                     subtitle = stringResource(R.string.web_settings_privacy_body),
                 )
+            }
+            if (onOpenTranscription != null) {
+                SectionLabel(stringResource(R.string.transcribe_settings_title))
+                TranscriptionSettingsRow(onClick = onOpenTranscription, grouped = false)
             }
         }
     }

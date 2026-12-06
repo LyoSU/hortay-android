@@ -55,6 +55,10 @@ internal fun SettingsRow(
     index: Int = 0,
     count: Int = 1,
     grouped: Boolean = false,
+    /** Colours the icon tile by category (see [SettingsHue]); null keeps the neutral tile. */
+    hue: SettingsHue? = null,
+    /** Row surface; null is [settingsRowColors]' default. The Profile hub passes its own. */
+    containerColor: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val shapes = if (grouped) {
@@ -69,9 +73,13 @@ internal fun SettingsRow(
     SegmentedListItem(
         onClick = onClick ?: {},
         shapes = shapes,
-        colors = settingsRowColors(),
+        colors = if (containerColor != null) {
+            ListItemDefaults.colors(containerColor = containerColor)
+        } else {
+            settingsRowColors()
+        },
         leadingContent = {
-            SettingsIconTile(symbol = symbol, danger = tint == MaterialTheme.colorScheme.error)
+            SettingsIconTile(symbol = symbol, danger = tint == MaterialTheme.colorScheme.error, hue = hue)
         },
         supportingContent = subtitle?.let {
             {
@@ -146,23 +154,29 @@ internal fun settingsRowColors() = ListItemDefaults.colors(
 
 /**
  * Leading glyph of a Settings row in a round tonal tile. [active] lights the tile for a switch
- * that is on, so the state reads at a glance down the icon column; [danger] is the sign-out row.
+ * that is on, so the state reads at a glance down the icon column; [danger] is the sign-out row;
+ * [hue] gives a category row its own soft colour (the Profile hub's drill-in rows, see
+ * [SettingsHue]). A switch tile keeps the neutral / primary pair so on and off stay the signal.
  */
 @Composable
 internal fun SettingsIconTile(
     symbol: String,
     active: Boolean = false,
     danger: Boolean = false,
+    hue: SettingsHue? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val hued = if (!danger && !active) hue?.tileColors() else null
     val container = when {
         danger -> scheme.errorContainer
         active -> scheme.primaryContainer
+        hued != null -> hued.container
         else -> scheme.surfaceContainerHighest
     }
     val content = when {
         danger -> scheme.onErrorContainer
         active -> scheme.onPrimaryContainer
+        hued != null -> hued.content
         else -> scheme.onSurfaceVariant
     }
     Box(
@@ -182,12 +196,19 @@ internal fun SettingsIconTile(
  * reads as its own block.
  */
 @Composable
-internal fun SectionLabel(text: String) {
+internal fun SectionLabel(
+    text: String,
+    /**
+     * Primary tint, for the Profile hub only: there the three labels name groups of drill-in
+     * rows on a tinted canvas, with no text links around them to be confused with.
+     */
+    accent: Boolean = false,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         // A heading for TalkBack's heading navigation, so a long settings page can be
         // skimmed section by section.
         modifier = Modifier

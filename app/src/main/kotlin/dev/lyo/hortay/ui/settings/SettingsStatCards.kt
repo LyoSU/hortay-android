@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,10 +82,10 @@ internal fun StorageCard(
     clearing: Boolean,
     onClearCache: () -> Unit,
 ) {
-    val totalBytes = (storage?.totalFilesBytes ?: 0L) + (storage?.databaseSizeBytes ?: 0L)
+    val totalBytes = storage?.totalBytes ?: 0L
     val filesBytes = storage?.totalFilesBytes ?: 0L
     val dbBytes = storage?.databaseSizeBytes ?: 0L
-    val fillFraction = if (totalBytes <= 0L) 0f else (filesBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+    val modelsBytes = storage?.modelsBytes ?: 0L
     val res = LocalContext.current.resources
 
     StatsCard {
@@ -109,14 +110,16 @@ internal fun StorageCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        // Files vs database visual split. Files are the chunky bit; database is small but
-        // can't be cleared without a logout, so we show it for honesty.
-        StorageBar(filesFraction = fillFraction)
+        // Media vs database vs downloaded models. Media is what "Clear cache" frees; the
+        // database can't be cleared without a logout and the models are removed in their own
+        // settings, but both count in what the app takes, so they show too.
+        StorageBar(filesBytes = filesBytes, dbBytes = dbBytes, modelsBytes = modelsBytes)
 
         Spacer(Modifier.height(10.dp))
         StorageLegend(
             filesBytes = filesBytes,
             dbBytes = dbBytes,
+            modelsBytes = modelsBytes,
         )
 
         Spacer(Modifier.height(12.dp))
@@ -213,7 +216,8 @@ private fun StatColumn(value: StatHeroValue, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StorageBar(filesFraction: Float) {
+private fun StorageBar(filesBytes: Long, dbBytes: Long, modelsBytes: Long) {
+    val total = (filesBytes + dbBytes + modelsBytes).coerceAtLeast(1L).toFloat()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -221,26 +225,27 @@ private fun StorageBar(filesFraction: Float) {
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .weight(filesFraction.coerceAtLeast(0.001f))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .weight((1f - filesFraction).coerceAtLeast(0.001f))
-                .background(MaterialTheme.colorScheme.tertiary),
-        )
+        StorageSegment(filesBytes / total, MaterialTheme.colorScheme.primary)
+        StorageSegment(dbBytes / total, MaterialTheme.colorScheme.tertiary)
+        if (modelsBytes > 0L) StorageSegment(modelsBytes / total, MaterialTheme.colorScheme.secondary)
     }
 }
 
 @Composable
-private fun StorageLegend(filesBytes: Long, dbBytes: Long) {
+private fun RowScope.StorageSegment(fraction: Float, color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .weight(fraction.coerceAtLeast(0.001f))
+            .background(color),
+    )
+}
+
+@Composable
+private fun StorageLegend(filesBytes: Long, dbBytes: Long, modelsBytes: Long) {
     val res = LocalContext.current.resources
-    // Each entry is capped at half the row (weight without fill), so at large font scale a long
-    // label wraps inside its half instead of pushing the other entry off the card. Entries that
+    // Each entry is capped at an equal share of the row (weight without fill), so at large font scale a long
+    // label wraps inside its share instead of pushing the other entries off the card. Entries that
     // fit keep their natural width and the SpaceBetween placement.
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -258,6 +263,14 @@ private fun StorageLegend(filesBytes: Long, dbBytes: Long) {
             value = formatByteSize(dbBytes, res.getStringArray(R.array.size_units)),
             modifier = Modifier.weight(1f, fill = false),
         )
+        if (modelsBytes > 0L) {
+            LegendDot(
+                color = MaterialTheme.colorScheme.secondary,
+                label = stringResource(R.string.settings_storage_models),
+                value = formatByteSize(modelsBytes, res.getStringArray(R.array.size_units)),
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
     }
 }
 

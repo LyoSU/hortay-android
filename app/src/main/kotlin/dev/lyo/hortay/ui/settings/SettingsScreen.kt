@@ -2,32 +2,34 @@
 
 package dev.lyo.hortay.ui.settings
 
-import android.os.Build
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,12 +41,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,20 +72,19 @@ import dev.lyo.hortay.data.StatsRepository
 import dev.lyo.hortay.data.UserMessageBus
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
+import dev.lyo.hortay.ui.components.labelRes
 import dev.lyo.hortay.data.resolveEmojiStatusId
 import dev.lyo.hortay.ui.components.PremiumStatusBadge
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.HortaySpacing
-import dev.lyo.hortay.ui.theme.profileCoverBrush
-import dev.lyo.hortay.ui.theme.profileOnCoverColor
+import dev.lyo.hortay.ui.theme.LocalHortayDarkTheme
+import dev.lyo.hortay.ui.icons.Symbol
 import org.drinkless.tdlib.TdApi
-import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import androidx.compose.runtime.LaunchedEffect
 import dev.lyo.hortay.ui.main.LocalTabReselect
 import dev.lyo.hortay.ui.main.NavTab
-import kotlinx.coroutines.launch
 
 /**
  * Single Settings screen used by both TDLib and guest (anonymous) modes.
@@ -166,13 +171,25 @@ fun SettingsScreen(
      * only; when null (guest mode — no Telegram chat lists, so no archive) the row is hidden.
      */
     archiveInAllFeedState: StateFlow<Boolean>? = null,
-    /** Pre-warmed [SettingsStore.groupFeed]; null hides the row (guest mode). */
-    groupFeedState: StateFlow<Boolean>? = null,
+    /** Pre-warmed [SettingsStore.feedGrouping]; null hides the rows. Both modes pass it. */
+    feedGroupingState: StateFlow<dev.lyo.hortay.data.FeedGrouping>? = null,
     /**
      * Guest mode only: how many channels have new-post notifications on. Non-null shows the
      * Notifications section ([WebNotifySection]).
      */
     webNotifyChannelCount: kotlinx.coroutines.flow.Flow<Int>? = null,
+    /** Voice / round-video transcription; non-null shows its row under Data & storage. */
+    voiceTranscription: dev.lyo.hortay.data.transcribe.VoiceTranscription? = null,
+    /** Smart grouping's model store and embedder; shown with the feed grouping rows (both modes). */
+    embeddingModelStore: dev.lyo.hortay.data.embed.EmbeddingModelStore? = null,
+    embedderHolder: dev.lyo.hortay.data.embed.EmbedderHolder? = null,
+    /**
+     * Channels the account reads (joined + followed without joining), shown on the hero card as
+     * an "N channels ›" link; 0 hides the link. Signed-in only, like the hero itself.
+     */
+    channelCount: Int = 0,
+    /** Switches the host scaffold to the Channels tab; null hides the hero's channels link. */
+    onOpenChannels: (() -> Unit)? = null,
 ) {
     // Settings sub-screens run on a NESTED Navigation 3 NavDisplay over a LOCAL back stack (not
     // the app-wide [dev.lyo.hortay.AppGraph.backStack]): the Settings master/detail is
@@ -223,23 +240,83 @@ fun SettingsScreen(
                     scrollState = rememberScrollState(),
                     onLogout = onLogout,
                     onSignIn = onSignIn,
-                    ignoredChannels = ignoredChannels,
-                    onOpenHiddenChannels = { settingsBackStack.add(SettingsNavKey.HiddenChannels) },
-                    mutedWords = mutedWords,
-                    onOpenMutedWords = { settingsBackStack.add(SettingsNavKey.MutedWords) },
+                    onOpenAppearance = { settingsBackStack.add(SettingsNavKey.Appearance) },
+                    onOpenReading = { settingsBackStack.add(SettingsNavKey.Reading) },
+                    onOpenFeed = { settingsBackStack.add(SettingsNavKey.Feed) },
+                    onOpenNotifications = webNotifyChannelCount?.let {
+                        { settingsBackStack.add(SettingsNavKey.Notifications) }
+                    },
                     onOpenDataStorage = { settingsBackStack.add(SettingsNavKey.DataStorage) },
                     onOpenPrivacy = { settingsBackStack.add(SettingsNavKey.Privacy) },
                     onOpenProxy = proxy?.let { { settingsBackStack.add(SettingsNavKey.Proxy) } },
                     onOpenAbout = { settingsBackStack.add(SettingsNavKey.About) },
                     me = me,
-                    userMessages = userMessages,
                     onNavigateToArchiveSettings = onNavigateToArchiveSettings,
                     archiveLossOnLogout = archiveLossOnLogout,
+                    webNotifyChannelCount = webNotifyChannelCount,
+                    channelCount = channelCount,
+                    onOpenChannels = onOpenChannels,
+                )
+            }
+            entry<SettingsNavKey.Appearance> {
+                AppearanceScreen(
+                    settings = settings,
+                    contentPadding = contentPadding,
+                    emojiStyleAvailable = stats != null,
+                    onOpenFeedView = { settingsBackStack.add(SettingsNavKey.FeedView) },
+                    onBack = pop,
+                )
+            }
+            entry<SettingsNavKey.Reading> {
+                ReadingScreen(settings = settings, contentPadding = contentPadding, onBack = pop)
+            }
+            entry<SettingsNavKey.Feed> {
+                FeedSettingsScreen(
+                    settings = settings,
+                    contentPadding = contentPadding,
+                    onBack = pop,
+                    userMessages = userMessages,
                     // [channelActions] is the TDLib-mode marker (null in guest mode).
                     archiveInAllFeedState = archiveInAllFeedState.takeIf { channelActions != null },
-                    groupFeedState = groupFeedState.takeIf { channelActions != null },
-                    emojiStyleAvailable = stats != null,
-                    webNotifyChannelCount = webNotifyChannelCount,
+                    // Grouping, smart grouping and "Головне" run on the guest feed too.
+                    feedGroupingState = feedGroupingState,
+                    quickReactionAvailable = channelActions != null,
+                    embeddingModelStore = embeddingModelStore,
+                    onOpenGrouping = { settingsBackStack.add(SettingsNavKey.Grouping) },
+                    ignoredChannels = ignoredChannels,
+                    onOpenHiddenChannels = { settingsBackStack.add(SettingsNavKey.HiddenChannels) },
+                    mutedWords = mutedWords,
+                    onOpenMutedWords = { settingsBackStack.add(SettingsNavKey.MutedWords) },
+                )
+            }
+            entry<SettingsNavKey.Grouping> {
+                feedGroupingState?.let { state ->
+                    GroupingSettingsScreen(
+                        settings = settings,
+                        feedGroupingState = state,
+                        embeddingModelStore = embeddingModelStore,
+                        embedderHolder = embedderHolder,
+                        contentPadding = contentPadding,
+                        onOpenStories = { settingsBackStack.add(SettingsNavKey.Stories) },
+                        onBack = pop,
+                    )
+                }
+            }
+            entry<SettingsNavKey.Notifications> {
+                webNotifyChannelCount?.let { count ->
+                    NotificationsScreen(
+                        settings = settings,
+                        notifyChannelCount = count,
+                        contentPadding = contentPadding,
+                        onBack = pop,
+                    )
+                }
+            }
+            entry<SettingsNavKey.Stories> {
+                dev.lyo.hortay.ui.stories.StoriesSettingsScreen(
+                    settings = settings,
+                    contentPadding = contentPadding,
+                    onBack = pop,
                 )
             }
             entry<SettingsNavKey.AutoDownload> {
@@ -271,7 +348,19 @@ fun SettingsScreen(
                     autoDownloadAvailable = autoDownload != null,
                     onOpenAutoDownload = { settingsBackStack.add(SettingsNavKey.AutoDownload) },
                     onBack = pop,
+                    onOpenTranscription = voiceTranscription?.let {
+                        { settingsBackStack.add(SettingsNavKey.Transcription) }
+                    },
                 )
+            }
+            entry<SettingsNavKey.Transcription> {
+                voiceTranscription?.let { transcription ->
+                    dev.lyo.hortay.ui.transcribe.TranscriptionSettingsScreen(
+                        transcription = transcription,
+                        contentPadding = contentPadding,
+                        onBack = pop,
+                    )
+                }
             }
             entry<SettingsNavKey.Privacy> {
                 PrivacyScreen(
@@ -298,25 +387,38 @@ fun SettingsScreen(
             entry<SettingsNavKey.About> {
                 AboutScreen(contentPadding = contentPadding, onBack = pop)
             }
+            entry<SettingsNavKey.FeedView> {
+                FeedViewScreen(settings = settings, contentPadding = contentPadding, onBack = pop)
+            }
         },
     )
 }
 
 /**
  * In-tab settings sub-screen key for the nested NavDisplay's entryProvider. [Main] is the
- * always-present root; the rest push on top as opaque full-screen scenes. Data&storage →
- * AutoDownload is a two-deep path — the saveable-state decorator preserves both so a
- * predictive-back drag peeks the real parent beneath, not a blank.
+ * always-present root — the profile header and one row per category, as in Telegram's settings;
+ * the rest push on top as opaque full-screen scenes. Category → detail paths (Appearance →
+ * FeedView, Feed → HiddenChannels, Data&storage → AutoDownload, …) are two deep — the
+ * saveable-state decorator preserves every level so a predictive-back drag peeks the real
+ * parent beneath, not a blank.
  */
 private sealed interface SettingsNavKey : NavKey {
     data object Main : SettingsNavKey
+    data object Appearance : SettingsNavKey
+    data object Reading : SettingsNavKey
+    data object Feed : SettingsNavKey
+    data object Grouping : SettingsNavKey
+    data object Notifications : SettingsNavKey
     data object DataStorage : SettingsNavKey
     data object Privacy : SettingsNavKey
     data object Proxy : SettingsNavKey
     data object About : SettingsNavKey
+    data object FeedView : SettingsNavKey
     data object HiddenChannels : SettingsNavKey
     data object MutedWords : SettingsNavKey
     data object AutoDownload : SettingsNavKey
+    data object Transcription : SettingsNavKey
+    data object Stories : SettingsNavKey
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -328,29 +430,25 @@ private fun SettingsMain(
     scrollState: ScrollState,
     onLogout: (() -> Unit)?,
     onSignIn: (() -> Unit)?,
-    ignoredChannels: IgnoredChannelsStore?,
-    onOpenHiddenChannels: () -> Unit,
-    mutedWords: dev.lyo.hortay.data.MutedWordsStore?,
-    onOpenMutedWords: () -> Unit,
+    onOpenAppearance: () -> Unit,
+    onOpenReading: () -> Unit,
+    onOpenFeed: () -> Unit,
+    /** Guest mode only; null hides the Notifications row. */
+    onOpenNotifications: (() -> Unit)?,
     onOpenDataStorage: () -> Unit,
     onOpenPrivacy: () -> Unit,
     /** Opens the proxy page; null (no proxy support) hides the top-level row. */
     onOpenProxy: (() -> Unit)?,
     onOpenAbout: () -> Unit,
     me: TdApi.User?,
-    userMessages: UserMessageBus?,
     onNavigateToArchiveSettings: (() -> Unit)? = null,
     archiveLossOnLogout: Boolean = false,
-    /** TDLib mode only — guest mode has no Telegram chat lists, so no archive. Null hides the row. */
-    archiveInAllFeedState: StateFlow<Boolean>? = null,
-    /** Pre-warmed [SettingsStore.groupFeed]; null hides the row (guest mode). */
-    groupFeedState: StateFlow<Boolean>? = null,
-    /** TDLib mode only — shows the reaction emoji style choice. */
-    emojiStyleAvailable: Boolean = false,
-    /** Guest mode only; see [SettingsScreen]. */
+    /** Guest mode only; see [SettingsScreen]. Feeds the Notifications row's summary. */
     webNotifyChannelCount: kotlinx.coroutines.flow.Flow<Int>? = null,
+    /** See [SettingsScreen]: the hero card's "N channels" link. */
+    channelCount: Int = 0,
+    onOpenChannels: (() -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     var confirmLogout by remember { mutableStateOf(false) }
     // Re-tapping the active Profile tab scrolls back to the top and re-expands the large title
@@ -363,19 +461,28 @@ private fun SettingsMain(
         }
     }
 
+    // The hub is a tinted canvas with lighter row blocks on it (light), or the dark canvas with
+    // raised blocks (dark) — the M3 Expressive segmented list. The top bar rests on the same
+    // canvas so it doesn't read as a separate strip.
+    val dark = LocalHortayDarkTheme.current
+    val scheme = MaterialTheme.colorScheme
+    val canvas = if (dark) scheme.background else scheme.surfaceContainer
+    val rowColor = if (dark) scheme.surfaceContainer else scheme.surfaceContainerLowest
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             HortayTopBar(
-                title = { SettingsTopBarTitle(stringResource(R.string.settings_profile_title)) },
-                subtitleSlot = { SettingsTopBarSubtitle(stringResource(R.string.settings_subtitle_profile)) },
+                title = { ProfileTopBarTitle(stringResource(R.string.settings_profile_title)) },
                 size = HortayTopBarSize.Large,
                 scrollBehavior = scrollBehavior,
+                containerColor = canvas,
+                scrolledContainerColor = if (dark) scheme.surfaceContainer else canvas,
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = canvas,
     ) { padding ->
         // Outer column scrolls across the FULL width (so a drag in a tablet's side margin still
         // scrolls); the inner column carries the content, capped at [SETTINGS_WIDTH_CAP] and
@@ -383,9 +490,9 @@ private fun SettingsMain(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // verticalScroll is essential here: the content overflows shorter phones, and
-                // a non-scrollable Column would silently clip the "Вийти" / "Версія" rows below
-                // the fold. The state is hoisted (param) so it isn't reset on a sub-screen return.
+                // verticalScroll: with the hero card and the update banner the list still
+                // overflows shorter phones and large font scales. The state is hoisted (param)
+                // so it isn't reset on a sub-screen return.
                 .verticalScroll(scrollState)
                 .padding(
                     start = HortaySpacing.lg,
@@ -399,190 +506,114 @@ private fun SettingsMain(
                 modifier = Modifier
                     .widthIn(max = SETTINGS_WIDTH_CAP)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(HortaySpacing.md),
+                verticalArrangement = Arrangement.spacedBy(HUB_SECTION_GAP),
             ) {
-                // ---- Hero block: TG-style profile card -----------------------------------
-                // Anchors the screen the same way Telegram's own Settings → Profile does:
-                // the user sees who they're signed in as before any settings rows. Skipped
-                // in guest mode (no [TdApi.User] to render) and during the cold-start
-                // window between AuthStage.Ready and the first GetMe — both surface as
-                // [me] == null, which collapses to "no hero, start directly with the
-                // section grouping" instead of stubbing fake data.
-                if (me != null) {
-                    ProfileHero(me)
-                    Spacer(Modifier.height(HortaySpacing.xs))
-                }
-
-                // Pre-warmed by SettingsStore (same StateFlow MainActivity themes the window from),
-                // so the segmented controls open on the persisted choice instead of flicking.
-                val appearance by settings.appearanceState.collectAsStateWithLifecycle()
+                // ---- Hero block: "this is you" ------------------------------------------
+                // Anchors the screen the same way Telegram's own Settings does: the user sees
+                // who they're signed in as before any settings rows. Skipped in guest mode (no
+                // [TdApi.User] to render) and during the cold-start window between
+                // AuthStage.Ready and the first GetMe — both surface as [me] == null, which
+                // collapses to "no hero, start directly with the categories" instead of
+                // stubbing fake data.
+                if (me != null) ProfileHero(me, channelCount, onOpenChannels)
 
                 // ---- Update offer (GitHub builds only; hides itself otherwise) ----------
                 dev.lyo.hortay.ui.update.UpdateBanner()
 
-                // ---- Appearance -------------------------------------------------------
-                SectionLabel(stringResource(R.string.settings_section_appearance))
-                SettingsGroup {
-                    ThemeModeRows(
-                        current = appearance.themeMode,
-                        onSelect = { mode -> if (mode != appearance.themeMode) scope.launch { settings.setThemeMode(mode) } },
+                // ---- How the app looks and reads ------------------------------------------
+                // Each row carries a one-line summary of its page's current state, so the
+                // common choices read without opening anything. Every category has its own
+                // tile hue (see [SettingsHue]).
+                val appearance by settings.appearanceState.collectAsStateWithLifecycle()
+                val feedViewPrefs by settings.feedViewPrefs.collectAsStateWithLifecycle()
+                val reading by settings.readingPrefsState.collectAsStateWithLifecycle()
+                val feedOrder by settings.feedOrder.collectAsStateWithLifecycle(FeedOrder.OldestUnreadFirst)
+                HubSection(stringResource(R.string.settings_hub_group_look)) {
+                    SettingsRow(
+                        symbol = "palette",
+                        title = stringResource(R.string.settings_section_appearance),
+                        subtitle = stringResource(appearance.themeMode.labelRes()) + " · " +
+                            stringResource(feedViewPrefs.defaultView.labelRes()),
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Rose,
+                        containerColor = rowColor,
+                        onClick = onOpenAppearance,
                     )
-                    // Shown only while the app is actually dark: under "System" on a light phone the
-                    // switch changed nothing visible and read as a broken control.
-                    if (appearance.themeMode.isDark(systemDark = isSystemInDarkTheme())) {
-                        PureBlackRow(
-                            enabled = appearance.pureBlack,
-                            onToggle = { next -> if (next != appearance.pureBlack) scope.launch { settings.setPureBlack(next) } },
-                        )
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val currentDynamicColor by settings.dynamicColor.collectAsStateWithLifecycle(false)
-                        DynamicColorRow(
-                            enabled = currentDynamicColor,
-                            onToggle = { next -> if (next != currentDynamicColor) scope.launch { settings.setDynamicColor(next) } },
-                        )
-                    }
-                    // TDLib mode only: guest mode has no session to resolve Telegram's reaction
-                    // artwork from and always draws the system emoji font.
-                    if (emojiStyleAvailable) {
-                        val emojiStyle by settings.emojiStyleState.collectAsStateWithLifecycle()
-                        EmojiStyleRows(
-                            current = emojiStyle,
-                            onSelect = { style -> if (style != emojiStyle) scope.launch { settings.setEmojiStyle(style) } },
-                        )
-                    }
-                    LanguageRow()
+                    SettingsRow(
+                        symbol = "description",
+                        title = stringResource(R.string.settings_section_reading),
+                        subtitle = stringResource(
+                            R.string.settings_reading_summary,
+                            stringResource(reading.postLength.labelRes()),
+                        ),
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Amber,
+                        containerColor = rowColor,
+                        onClick = onOpenReading,
+                    )
+                    SettingsRow(
+                        symbol = "dynamic_feed",
+                        title = stringResource(R.string.settings_section_feed),
+                        subtitle = stringResource(
+                            when (feedOrder) {
+                                FeedOrder.Newest -> R.string.settings_feed_order_newest_title
+                                FeedOrder.OldestUnreadFirst -> R.string.settings_feed_order_oldest_title
+                            },
+                        ),
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Indigo,
+                        containerColor = rowColor,
+                        onClick = onOpenFeed,
+                    )
+                    LanguageRow(hue = SettingsHue.Teal, containerColor = rowColor)
                 }
 
-                // ---- Reading ----------------------------------------------------------
-                val currentSnapScroll by settings.snapScroll.collectAsStateWithLifecycle(false)
-                val currentInlineAutoplay by settings.inlineVideoAutoplay.collectAsStateWithLifecycle(true)
-                Spacer(Modifier.height(HortaySpacing.xs))
-                SectionLabel(stringResource(R.string.settings_section_reading))
-                SettingsGroup {
-                    TextSizeRows(
-                        current = appearance.textSize,
-                        onSelect = { size -> if (size != appearance.textSize) scope.launch { settings.setTextSize(size) } },
-                    )
-                    SnapScrollRow(
-                        enabled = currentSnapScroll,
-                        onToggle = { next -> if (next != currentSnapScroll) scope.launch { settings.setSnapScroll(next) } },
-                    )
-                    InlineAutoplayRow(
-                        enabled = currentInlineAutoplay,
-                        onToggle = { next -> if (next != currentInlineAutoplay) scope.launch { settings.setInlineVideoAutoplay(next) } },
-                    )
-                }
-
-                // ---- Feed -------------------------------------------------------------
-                val currentFeedOrder by settings.feedOrder.collectAsStateWithLifecycle(FeedOrder.OldestUnreadFirst)
-                Spacer(Modifier.height(HortaySpacing.xs))
-                SectionLabel(stringResource(R.string.settings_section_feed))
-                val feedOrderToNewestSnackbar = stringResource(R.string.settings_feed_order_snackbar_to_newest)
-                val feedOrderToOldestSnackbar = stringResource(R.string.settings_feed_order_snackbar_to_oldest)
-                SettingsGroup {
-                    FeedOrderRows(
-                        current = currentFeedOrder,
-                        onSelect = { order ->
-                            if (order != currentFeedOrder) {
-                                scope.launch { settings.setFeedOrder(order) }
-                                userMessages?.post(
-                                    text = when (order) {
-                                        FeedOrder.Newest -> feedOrderToNewestSnackbar
-                                        FeedOrder.OldestUnreadFirst -> feedOrderToOldestSnackbar
-                                    },
-                                    severity = UserMessageBus.Severity.Info,
-                                )
-                            }
-                        },
-                    )
-                    if (groupFeedState != null) {
-                        val currentGroupFeed by groupFeedState.collectAsStateWithLifecycle()
-                        GroupFeedRow(
-                            enabled = currentGroupFeed,
-                            onToggle = { next -> if (next != currentGroupFeed) scope.launch { settings.setGroupFeed(next) } },
-                        )
-                    }
-                    // Reactions need an account, so the gesture is offered where the other
-                    // signed-in feed rows are (groupFeedState is null in guest mode).
-                    if (groupFeedState != null) {
-                        val quickReaction by settings.quickReactionState.collectAsStateWithLifecycle()
-                        QuickReactionRow(
-                            current = quickReaction,
-                            onEnabledChange = { on -> scope.launch { settings.setQuickReactionEnabled(on) } },
-                            onPick = { emoji -> if (emoji != quickReaction) scope.launch { settings.setQuickReaction(emoji) } },
-                        )
-                    }
-                    if (archiveInAllFeedState != null) {
-                        val currentArchiveInAll by archiveInAllFeedState.collectAsStateWithLifecycle()
-                        ArchiveInAllFeedRow(
-                            enabled = currentArchiveInAll,
-                            onToggle = { next -> if (next != currentArchiveInAll) scope.launch { settings.setArchiveInAllFeed(next) } },
-                        )
-                    }
-                    if (ignoredChannels != null) {
-                        val hidden by ignoredChannels.ignored.collectAsStateWithLifecycle(initialValue = persistentSetOf())
+                // ---- Data, privacy, connection ---------------------------------------------
+                HubSection(stringResource(R.string.settings_hub_group_data)) {
+                    if (onOpenNotifications != null && webNotifyChannelCount != null) {
+                        val count by webNotifyChannelCount.collectAsStateWithLifecycle(initialValue = 0)
+                        // Guest mode only, where the archive row (also orange) never shows.
                         SettingsRow(
-                            symbol = "visibility_off",
-                            title = stringResource(R.string.settings_hidden_channels_title),
-                            subtitle = if (hidden.isEmpty()) {
-                                stringResource(R.string.settings_hidden_channels_subtitle_empty)
+                            symbol = "notifications_active",
+                            title = stringResource(R.string.settings_section_notifications),
+                            subtitle = if (count == 0) {
+                                stringResource(R.string.settings_web_notify_subtitle_empty)
                             } else {
-                                pluralStringResource(R.plurals.settings_hidden_channels_count, hidden.size, hidden.size)
+                                pluralStringResource(R.plurals.settings_web_notify_count, count, count)
                             },
                             chevron = true,
                             grouped = true,
-                            onClick = onOpenHiddenChannels,
+                            hue = SettingsHue.Orange,
+                            containerColor = rowColor,
+                            onClick = onOpenNotifications,
                         )
                     }
-                    if (mutedWords != null) {
-                        val muted by mutedWords.words.collectAsStateWithLifecycle(initialValue = persistentSetOf())
-                        SettingsRow(
-                            symbol = "block",
-                            title = stringResource(R.string.settings_muted_words_title),
-                            subtitle = if (muted.isEmpty()) {
-                                stringResource(R.string.settings_muted_words_subtitle_empty)
-                            } else {
-                                pluralStringResource(R.plurals.settings_muted_words_count, muted.size, muted.size)
-                            },
-                            chevron = true,
-                            grouped = true,
-                            onClick = onOpenMutedWords,
-                        )
-                    }
-                }
-
-                // ---- Notifications (guest mode) ----------------------------------------
-                if (webNotifyChannelCount != null) {
-                    WebNotifySection(settings = settings, notifyChannelCount = webNotifyChannelCount)
-                }
-
-                // ---- Categories (drill into sub-screens) ------------------------------
-                // Data & storage → (post archive) → Privacy → Connection & proxy → About.
-                Spacer(Modifier.height(HortaySpacing.sm))
-                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    // Index/count computed so the grouped card rounds correctly across the
-                    // mode-conditional rows. Data&storage is always present (TDLib stats OR
-                    // guest clear-cache); Archive only in TDLib mode.
-                    val total = 3 + (if (onNavigateToArchiveSettings != null) 1 else 0) +
-                        (if (onOpenProxy != null) 1 else 0)
-                    var i = 0
                     SettingsRow(
                         symbol = "storage",
                         title = stringResource(R.string.settings_category_data_title),
                         subtitle = stringResource(R.string.settings_category_data_subtitle),
-                        chevron = true, index = i++, count = total,
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Green,
+                        containerColor = rowColor,
                         onClick = onOpenDataStorage,
                     )
                     if (onNavigateToArchiveSettings != null) {
                         // "history", not "delete_sweep": the archive row is about keeping
                         // edit/delete history, and a trash glyph read as "wipe my data" —
-                        // the opposite of what the tap does.
+                        // the opposite of what the tap does. That signing out erases it is
+                        // said where it matters: the sign-out dialog (archiveLossOnLogout).
                         SettingsRow(
                             symbol = "history",
                             title = stringResource(R.string.settings_archive_title),
                             subtitle = stringResource(R.string.archive_master_subtitle),
-                            chevron = true, index = i++, count = total,
+                            chevron = true,
+                            grouped = true,
+                            hue = SettingsHue.Orange,
+                            containerColor = rowColor,
                             onClick = onNavigateToArchiveSettings,
                         )
                     }
@@ -598,7 +629,10 @@ private fun SettingsMain(
                                 R.string.settings_category_privacy_subtitle
                             },
                         ),
-                        chevron = true, index = i++, count = total,
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Blue,
+                        containerColor = rowColor,
                         onClick = onOpenPrivacy,
                     )
                     // Top-level as well as under Privacy → Connection: a reader on a network
@@ -609,38 +643,55 @@ private fun SettingsMain(
                             symbol = "vpn_key",
                             title = stringResource(R.string.chrome_settings_connection_title),
                             subtitle = stringResource(R.string.proxy_row_subtitle),
-                            chevron = true, index = i++, count = total,
+                            chevron = true,
+                            grouped = true,
+                            hue = SettingsHue.Violet,
+                            containerColor = rowColor,
                             onClick = onOpenProxy,
                         )
                     }
+                }
+
+                // ---- About ------------------------------------------------------------
+                HubSection(stringResource(R.string.settings_hub_group_app)) {
                     SettingsRow(
                         symbol = "info",
                         title = stringResource(R.string.settings_section_about),
                         subtitle = stringResource(R.string.settings_category_about_summary),
-                        chevron = true, index = i++, count = total,
+                        chevron = true,
+                        grouped = true,
+                        hue = SettingsHue.Slate,
+                        containerColor = rowColor,
                         onClick = onOpenAbout,
                     )
                 }
 
                 // ---- Account ----------------------------------------------------------
-                Spacer(Modifier.height(HortaySpacing.sm))
-                SectionLabel(stringResource(R.string.settings_section_account))
                 if (onLogout != null) {
-                    SettingsRow(
-                        symbol = "logout",
-                        title = stringResource(R.string.settings_logout_title),
-                        subtitle = stringResource(R.string.settings_logout_subtitle),
-                        tint = MaterialTheme.colorScheme.error,
-                        onClick = { confirmLogout = true },
-                    )
+                    SettingsGroup {
+                        SettingsRow(
+                            symbol = "logout",
+                            title = stringResource(R.string.settings_logout_title),
+                            subtitle = stringResource(R.string.settings_logout_subtitle),
+                            tint = MaterialTheme.colorScheme.error,
+                            grouped = true,
+                            containerColor = rowColor,
+                            onClick = { confirmLogout = true },
+                        )
+                    }
                 }
                 if (onSignIn != null) {
-                    SettingsRow(
-                        symbol = "login",
-                        title = stringResource(R.string.web_settings_signin),
-                        subtitle = stringResource(R.string.web_settings_signin_helper),
-                        onClick = onSignIn,
-                    )
+                    SettingsGroup {
+                        SettingsRow(
+                            symbol = "login",
+                            title = stringResource(R.string.web_settings_signin),
+                            subtitle = stringResource(R.string.web_settings_signin_helper),
+                            grouped = true,
+                            hue = SettingsHue.Indigo,
+                            containerColor = rowColor,
+                            onClick = onSignIn,
+                        )
+                    }
                 }
             }
         }
@@ -674,6 +725,32 @@ private fun SettingsMain(
     }
 }
 
+/** A labelled block of the Profile hub: a small primary label over one [SettingsGroup]. */
+@Composable
+private fun HubSection(label: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        SectionLabel(label, accent = true)
+        SettingsGroup(content = content)
+    }
+}
+
+/**
+ * The hub's large title, a step below the bar's own expanded size ([HUB_TITLE_SIZE]): the hero
+ * card under it carries the page's identity now, so the title only names the tab. The bar draws
+ * this slot for both its expanded and collapsed title; only the expanded (display-size) style is
+ * scaled, so the collapsed one stays the bar's default.
+ */
+@Composable
+private fun ProfileTopBarTitle(text: String) {
+    val base = LocalTextStyle.current
+    val style = if (base.fontSize.isSp && base.fontSize > HUB_TITLE_SIZE) {
+        base.copy(fontSize = HUB_TITLE_SIZE, lineHeight = HUB_TITLE_LINE_HEIGHT)
+    } else {
+        base
+    }
+    Text(text = text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
 /**
  * Max width of the Settings content column on tablets / desktop windows — the same 640 dp
  * reading-width cap the feed uses (`READING_WIDTH_CAP` in `ui/timeline/TimelineFeedColumn.kt`),
@@ -681,24 +758,33 @@ private fun SettingsMain(
  */
 private val SETTINGS_WIDTH_CAP = 640.dp
 
+/** Space between the hub's blocks (hero, labelled sections, sign-out). */
+private val HUB_SECTION_GAP = 20.dp
+
+private val HUB_TITLE_SIZE = 28.sp
+private val HUB_TITLE_LINE_HEIGHT = 34.sp
+
 // ---- Profile hero ------------------------------------------------------------
 
 /**
- * TG-style "this is you" header card. Mirrors the layout of Telegram's own
- * Settings → Profile entry: a circular avatar pyramid (initial letter → minithumb →
- * small file) on the left, display name + secondary handle/phone on the right.
+ * "This is you" header card: the account's photo in a soft cookie silhouette at the start, the
+ * name (bold) and @handle beside it, and under them an "N channels ›" link that opens the
+ * Channels tab. A tonal `primaryContainer` card — the former peer-accent gradient cover fought
+ * the category tiles' colours under it.
  *
- * Display name composition follows Telegram's own resolution: `firstName lastName`
- * trimmed; falls back to `@activeUsername` when both name fields are empty (an
- * uncommon but legitimate state for accounts that signed up with a username
- * only). The premium star sits next to the name as a tiny tint indicator, same
- * affordance the official client uses.
+ * Display name composition follows Telegram's own resolution: `firstName lastName` trimmed;
+ * falls back to `@activeUsername` when both name fields are empty (an uncommon but legitimate
+ * state for accounts that signed up with a username only). The premium star / emoji status sits
+ * next to the name, same affordance the official client uses.
  *
- * No tap action — Hortay is a reader, not a profile editor. The card reads as
- * an identity badge, not a settings row.
+ * Side by side normally; stacked (photo above the text, the name free to wrap) when the font
+ * scale is ≥ [HERO_STACK_FONT_SCALE] or the name doesn't fit one line beside the photo — a name
+ * ellipsised to three letters at font scale 2.0 says less than a taller card.
+ *
+ * No tap action on the card itself — Hortay is a reader, not a profile editor.
  */
 @Composable
-private fun ProfileHero(me: TdApi.User) {
+private fun ProfileHero(me: TdApi.User, channelCount: Int, onOpenChannels: (() -> Unit)?) {
     val displayName = remember(me.firstName, me.lastName, me.usernames) {
         val joined = listOf(me.firstName, me.lastName)
             .map { it.orEmpty().trim() }
@@ -716,51 +802,90 @@ private fun ProfileHero(me: TdApi.User) {
             else -> ""
         }
     }
-    val coverBrush = profileCoverBrush(me.profileAccentColorId)
-    val onCover = profileOnCoverColor(me.profileAccentColorId)
-    // The card is the peer accent, softened ~27% toward `surface` (see profileCoverBrush) so it
-    // harmonises with the clean canvas; the name + handle ride on top in an adaptive black/white
-    // colour for contrast. extraLarge corners read as a hero, not a list row.
-    Column(
+    val emojiStatusId = remember(me.emojiStatus) { resolveEmojiStatusId(me.emojiStatus) }
+    val hasBadge = me.isPremium || emojiStatusId != null
+    val nameStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(coverBrush)
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .clip(HERO_SHAPE)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(HERO_PADDING),
     ) {
-        // 3 dp `surface`-coloured ring separates any avatar colour from any cover colour, so a
-        // dark avatar on a dark-ish blended cover (or vice versa) never melts into it.
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(3.dp),
-        ) {
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val nameWidthPx = remember(displayName, nameStyle, density) {
+            measurer.measure(displayName, nameStyle, maxLines = 1, softWrap = false).size.width
+        }
+        val besideRoom = maxWidth - HERO_AVATAR_SIZE - HERO_GAP - if (hasBadge) HERO_BADGE_ROOM else 0.dp
+        val stacked = density.fontScale >= HERO_STACK_FONT_SCALE ||
+            nameWidthPx > with(density) { besideRoom.toPx() }
+        val avatar = @Composable {
             TdAvatar(
                 name = displayName,
                 thumb = me.profilePhoto?.minithumbnail?.data,
                 fileId = me.profilePhoto?.small?.id,
-                size = 80.dp,
+                size = HERO_AVATAR_SIZE,
+                // A soft wavy silhouette instead of the circle every other avatar wears: the
+                // one expressive moment on this page (doctrine: one per screen).
+                modifier = Modifier.clip(MaterialShapes.Cookie9Sided.toShape()),
                 textStyle = MaterialTheme.typography.headlineSmall,
                 nameColor = remember(me.accentColorId, me.upgradedGiftColors) { PeerNameColor.of(me) },
             )
         }
-        Spacer(Modifier.height(12.dp))
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(HortaySpacing.md)) {
+                avatar()
+                HeroIdentity(
+                    displayName, subtitle, nameStyle, stacked = true,
+                    isPremium = me.isPremium, emojiStatusId = emojiStatusId,
+                    channelCount = channelCount, onOpenChannels = onOpenChannels,
+                )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(HERO_GAP),
+            ) {
+                avatar()
+                HeroIdentity(
+                    displayName, subtitle, nameStyle, stacked = false,
+                    isPremium = me.isPremium, emojiStatusId = emojiStatusId,
+                    channelCount = channelCount, onOpenChannels = onOpenChannels,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroIdentity(
+    displayName: String,
+    subtitle: String,
+    nameStyle: TextStyle,
+    stacked: Boolean,
+    isPremium: Boolean,
+    emojiStatusId: Long?,
+    channelCount: Int,
+    onOpenChannels: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val onCard = MaterialTheme.colorScheme.onPrimaryContainer
+    Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = displayName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = onCover,
-                maxLines = 1,
+                style = nameStyle,
+                color = onCard,
+                maxLines = if (stacked) HERO_STACKED_NAME_LINES else 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
-            val emojiStatusId = remember(me.emojiStatus) { resolveEmojiStatusId(me.emojiStatus) }
-            if (me.isPremium || emojiStatusId != null) {
+            if (isPremium || emojiStatusId != null) {
                 Spacer(Modifier.width(6.dp))
                 PremiumStatusBadge(
-                    isPremium = me.isPremium,
+                    isPremium = isPremium,
                     emojiStatusId = emojiStatusId,
                     size = 18.dp,
                 )
@@ -770,8 +895,49 @@ private fun ProfileHero(me: TdApi.User) {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = onCover.copy(alpha = 0.75f),
+                color = onCard.copy(alpha = HERO_HANDLE_ALPHA),
             )
+        }
+        // Hidden while the count is still 0 (cold start, before the chat lists arrive), so the
+        // link doesn't flash "0 channels" and then jump.
+        if (onOpenChannels != null && channelCount > 0) {
+            val label = pluralStringResource(R.plurals.settings_profile_channels_count, channelCount, channelCount)
+            val openLabel = stringResource(R.string.nav_channels)
+            Row(
+                modifier = Modifier
+                    // Pulled out by its own padding, so the text lines up with the name above
+                    // while the touch target stays 48 dp tall.
+                    .offset(x = -HERO_LINK_PADDING)
+                    .heightIn(min = 48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpenChannels)
+                    .padding(horizontal = HERO_LINK_PADDING),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Symbol(
+                    name = "chevron_right",
+                    tint = MaterialTheme.colorScheme.primary,
+                    size = 18.dp,
+                )
+            }
         }
     }
 }
+
+private val HERO_SHAPE = RoundedCornerShape(28.dp)
+private val HERO_PADDING = 18.dp
+private val HERO_AVATAR_SIZE = 76.dp
+private val HERO_GAP = 16.dp
+
+/** Room the premium star / emoji status (18 dp + 6 dp gap) takes beside the name. */
+private val HERO_BADGE_ROOM = 24.dp
+private val HERO_LINK_PADDING = 4.dp
+private const val HERO_STACK_FONT_SCALE = 1.5f
+private const val HERO_STACKED_NAME_LINES = 3
+private const val HERO_HANDLE_ALPHA = 0.8f
