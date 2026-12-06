@@ -102,8 +102,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container:
-      # buildserver-trixie, the image fdroiddata's CI builds apps in.
-      image: registry.gitlab.com/fdroid/fdroidserver@sha256:1ea8bef1820bff06c2974e31b4fc4c79c364cd24231b86e71fa4b926797e0dac
+      # buildserver-trixie, the image fdroiddata's CI builds apps in. GitLab prunes
+      # superseded digests, so a pull that fails with "not found" means: re-pin to
+      # the tag's current digest.
+      image: registry.gitlab.com/fdroid/fdroidserver@sha256:dee12d536b891127ee984a699ce6542486f652b740f9f8ed56a9fa5b9c8a2bf2
     steps:
       - name: Install build tools
         run: |

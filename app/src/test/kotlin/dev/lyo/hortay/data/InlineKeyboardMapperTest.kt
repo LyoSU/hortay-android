@@ -28,6 +28,7 @@ class InlineKeyboardMapperTest {
                     button("Login", TdApi.InlineKeyboardButtonTypeLoginUrl("https://l.example", 1L, "")),
                 ),
             ),
+            false,
         )
 
         val keyboard = InlineKeyboardMapper.map(markup, messageId = 9L)!!
@@ -53,12 +54,12 @@ class InlineKeyboardMapperTest {
     fun `non-inline, absent and empty markup map to null`() {
         assertNull(InlineKeyboardMapper.map(null, 1L))
         assertNull(InlineKeyboardMapper.map(TdApi.ReplyMarkupRemoveKeyboard(false), 1L))
-        assertNull(InlineKeyboardMapper.map(TdApi.ReplyMarkupInlineKeyboard(arrayOf(emptyArray<TdApi.InlineKeyboardButton>())), 1L))
+        assertNull(InlineKeyboardMapper.map(TdApi.ReplyMarkupInlineKeyboard(arrayOf(emptyArray<TdApi.InlineKeyboardButton>()), false), 1L))
     }
 
     @Test
     fun `a URL button without a URL falls back to opening the post in Telegram`() {
-        val markup = TdApi.ReplyMarkupInlineKeyboard(arrayOf(arrayOf(button("x", TdApi.InlineKeyboardButtonTypeUrl("")))))
+        val markup = TdApi.ReplyMarkupInlineKeyboard(arrayOf(arrayOf(button("x", TdApi.InlineKeyboardButtonTypeUrl("")))), false)
         assertEquals(InlineButtonAction.OpenInTelegram, InlineKeyboardMapper.map(markup, 1L)!!.rows[0][0].action)
     }
 
@@ -68,6 +69,7 @@ class InlineKeyboardMapperTest {
         // would read as a change and re-emit the feed.
         fun markup(data: ByteArray) = TdApi.ReplyMarkupInlineKeyboard(
             arrayOf(arrayOf(button("b", TdApi.InlineKeyboardButtonTypeCallback(data)))),
+            false,
         )
         assertEquals(InlineKeyboardMapper.map(markup(byteArrayOf(3)), 1L), InlineKeyboardMapper.map(markup(byteArrayOf(3)), 1L))
         assertNotEquals(InlineKeyboardMapper.map(markup(byteArrayOf(3)), 1L), InlineKeyboardMapper.map(markup(byteArrayOf(4)), 1L))

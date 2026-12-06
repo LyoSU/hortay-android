@@ -39,7 +39,7 @@ class FollowedChannelsTest {
         id = 4004L
         isChannel = true
         status = if (member) TdApi.ChatMemberStatusMember(0) else TdApi.ChatMemberStatusLeft()
-        usernames = username?.let { TdApi.Usernames(arrayOf(it), emptyArray(), it, emptyArray()) }
+        usernames = username?.let { TdApi.Usernames(arrayOf(it), emptyArray(), it, emptyArray(), "") }
     }
 
     private suspend fun Rig.knownChannel(member: Boolean = false, username: String? = "fchan") {
