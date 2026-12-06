@@ -379,7 +379,6 @@ private fun TimelineEntryRow(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant,
                 )
-                if (entry.first) EntryTag(stringResource(R.string.stories_chip_tag_first), colors.secondaryContainer, colors.onSecondaryContainer)
                 if (entry.newFact) EntryTag(stringResource(R.string.stories_chip_tag_new), colors.tertiaryContainer, colors.onTertiaryContainer)
             }
             Text(

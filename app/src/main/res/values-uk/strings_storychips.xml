@@ -4,7 +4,6 @@
     <string name="stories_chip_update">Нові подробиці · %1$s</string>
     <string name="stories_chip_trending">Читають набагато більше, ніж зазвичай</string>
     <string name="stories_chip_who_wrote">Хто й коли про це писав</string>
-    <string name="stories_chip_tag_first">Написали першими</string>
     <string name="stories_chip_tag_new">Нові деталі</string>
     <string name="stories_chip_updated_short">Оновлено %1$s</string>
     <string name="stories_chip_trending_short">Популярне</string>

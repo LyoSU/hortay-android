@@ -4,7 +4,6 @@
     <string name="stories_chip_update">Neue Details · %1$s</string>
     <string name="stories_chip_trending">Wird viel mehr gelesen als sonst</string>
     <string name="stories_chip_who_wrote">Wer wann darüber schrieb</string>
-    <string name="stories_chip_tag_first">Zuerst berichtet</string>
     <string name="stories_chip_tag_new">Neue Details</string>
     <string name="stories_chip_updated_short">Aktualisiert %1$s</string>
     <string name="stories_chip_trending_short">Beliebt</string>

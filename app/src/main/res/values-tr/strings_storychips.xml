@@ -4,7 +4,6 @@
     <string name="stories_chip_update">Yeni ayrıntılar · %1$s</string>
     <string name="stories_chip_trending">Her zamankinden çok daha fazla okunuyor</string>
     <string name="stories_chip_who_wrote">Kim, ne zaman yazdı</string>
-    <string name="stories_chip_tag_first">İlk yazan</string>
     <string name="stories_chip_tag_new">Yeni ayrıntılar</string>
     <string name="stories_chip_updated_short">Güncellendi %1$s</string>
     <string name="stories_chip_trending_short">Popüler</string>
