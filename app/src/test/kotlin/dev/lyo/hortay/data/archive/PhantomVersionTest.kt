@@ -67,7 +67,7 @@ class PhantomVersionTest {
     @Test
     fun animatedEmojiAndTextFormsOfOneEmojiHashTheSame() {
         val regularText = TdApi.MessageText(TdApi.FormattedText("👍", emptyArray()), null, null)
-        val regularAnimated = TdApi.MessageAnimatedEmoji(TdApi.AnimatedEmoji(sticker(null), 512, 512, 0, null), "👍")
+        val regularAnimated = TdApi.MessageAnimatedEmoji(TdApi.AnimatedEmoji(sticker(null), 512, 512, 0, null, true), "👍")
         assertEquals(hashOf(regularText), hashOf(regularAnimated))
 
         val customText = TdApi.MessageText(
@@ -75,9 +75,9 @@ class PhantomVersionTest {
             null, null,
         )
         val customAnimated = TdApi.MessageAnimatedEmoji(
-            TdApi.AnimatedEmoji(sticker(TdApi.StickerFullTypeCustomEmoji(77L, false)), 512, 512, 0, null), "🔥",
+            TdApi.AnimatedEmoji(sticker(TdApi.StickerFullTypeCustomEmoji(77L, false)), 512, 512, 0, null, false), "🔥",
         )
-        val customNotLoaded = TdApi.MessageAnimatedEmoji(TdApi.AnimatedEmoji(null, 512, 512, 0, null), "🔥")
+        val customNotLoaded = TdApi.MessageAnimatedEmoji(TdApi.AnimatedEmoji(null, 512, 512, 0, null, false), "🔥")
         assertEquals(hashOf(customText), hashOf(customAnimated))
         assertEquals(hashOf(customText), hashOf(customNotLoaded))
         assertNotEquals(hashOf(regularText), hashOf(customText))
