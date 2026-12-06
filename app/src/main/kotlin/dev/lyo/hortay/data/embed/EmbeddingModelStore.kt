@@ -1,0 +1,398 @@
+package dev.lyo.hortay.data.embed
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.util.Log
+import androidx.compose.runtime.Immutable
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+/** Where one curated model stands on this device. */
+@Immutable
+sealed interface ModelFileState {
+    data object NotDownloaded : ModelFileState
+
+    /** [downloadedBytes] of [totalBytes]; resumable after a cancel or a dropped connection. */
+    data class Downloading(val downloadedBytes: Long, val totalBytes: Long) : ModelFileState {
+        val fraction: Float get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
+    }
+
+    /** Checking the SHA-256 of a complete download (a few seconds for 330 MB). */
+    data object Verifying : ModelFileState
+
+    data object Installed : ModelFileState
+
+    /** The last attempt stopped; a partial file may be kept for the next attempt to resume. */
+    data class Failed(val reason: ModelDownloadError, val downloadedBytes: Long) : ModelFileState
+}
+
+enum class ModelDownloadError {
+    /** "Wi-Fi only" is on and the active network is metered. Nothing was requested. */
+    WifiRequired,
+
+    /** Connection dropped or the server answered with an error; the partial file is kept. */
+    Network,
+
+    /** Not enough free space for the rest of the file. */
+    Storage,
+
+    /** Wrong size or SHA-256: the file was deleted. */
+    Integrity,
+}
+
+/**
+ * The optional on-device embedding model: which of [EmbeddingModels.all] the reader picked,
+ * its file under `filesDir/models/`, and the download that puts it there.
+ *
+ * Network contract (see README → Privacy): huggingface.co (and the CDN it redirects to) is
+ * contacted ONLY when the reader taps Download for a model — never automatically, never in
+ * the background, never to check for updates. The request carries no user data. It goes
+ * through [httpClient], which must be derived from `AppGraph.webHttpClient` so it follows the
+ * reader's proxy (ARCHITECTURE.md → "Web proxy routing").
+ *
+ * Integrity: the URL pins a Hugging Face revision commit, and the file is installed only when
+ * its size and SHA-256 match [EmbeddingModel]; a mismatch deletes it. A download resumes
+ * where it stopped (HTTP Range) from `<file>.part`; the hash is computed over the whole file
+ * either way. The native engine validates the GGUF header again before loading.
+ *
+ * Device-level, like the updater's store: a model is not account data, so logout keeps it.
+ */
+class EmbeddingModelStore(
+    context: Context,
+    private val scope: CoroutineScope,
+    httpClient: () -> OkHttpClient,
+) {
+    private val appContext = context.applicationContext
+    private val dataStore = appContext.embedDataStore
+    // Lazy: `Context.filesDir` checks the directory on disk, and the store is built on the main thread.
+    private val modelsDir by lazy { File(appContext.filesDir, MODELS_DIR) }
+
+    // Read lazily: AppGraph may define its HTTP clients after this store.
+    private val http by lazy {
+        httpClient().newBuilder()
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .cache(null)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val _states = MutableStateFlow<Map<String, ModelFileState>>(emptyMap())
+
+    /**
+     * Per model id, its file state. Empty for the first moment of the process: the files are
+     * looked at on [Dispatchers.IO] (the store is built on the main thread, in `AppGraph`), and
+     * a state a download set meanwhile wins over that first look.
+     */
+    val states: StateFlow<Map<String, ModelFileState>> = _states.asStateFlow()
+
+    init {
+        scope.launch(Dispatchers.IO) {
+            val initial = EmbeddingModels.all.associate { it.id to initialState(it) }
+            _states.update { current -> initial + current }
+        }
+    }
+
+    /** The model the reader picked, installed or not. */
+    val selectedModel: Flow<EmbeddingModel> =
+        dataStore.data.map { EmbeddingModels.byId(it[KEY_SELECTED]) ?: EmbeddingModels.default }
+
+    /** Download only on an unmetered network (on by default: these files are 130–330 MB). */
+    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[KEY_WIFI_ONLY] ?: true }
+
+    private var downloadJob: Job? = null
+    private var downloadingId: String? = null
+
+    suspend fun select(model: EmbeddingModel) = dataStore.edit { it[KEY_SELECTED] = model.id }
+
+    /**
+     * For a download the reader started: picks [model] only when the current pick has no
+     * installed file (nothing usable yet). Downloading a second model never replaces the one
+     * in use — the reader picks it with the row's own selection.
+     */
+    suspend fun selectIfNoneInstalled(model: EmbeddingModel) {
+        val current = selectedModel.first()
+        val usable = withContext(Dispatchers.IO) { installedFile(current) != null }
+        if (!usable) select(model)
+    }
+
+    suspend fun setWifiOnly(enabled: Boolean) = dataStore.edit { it[KEY_WIFI_ONLY] = enabled }
+
+    /**
+     * The installed file of [model], or null. Size-checked (the hash was checked at install).
+     * Touches the disk: not on the main thread.
+     */
+    fun installedFile(model: EmbeddingModel): File? =
+        modelFile(model).takeIf { it.isFile && it.length() == model.sizeBytes }
+
+    /**
+     * Starts (or resumes) downloading [model]. One download at a time: starting another
+     * cancels the running one, which keeps its partial file. Main-thread safe; returns at once.
+     */
+    fun download(model: EmbeddingModel) {
+        synchronized(this) {
+            downloadJob?.cancel()
+            downloadingId = model.id
+            downloadJob = scope.launch { runDownload(model) }
+        }
+    }
+
+    /**
+     * Stops the running download of [model]; the partial file stays for a later resume.
+     * Main-thread safe: the kept size is read on [Dispatchers.IO].
+     */
+    fun cancel(model: EmbeddingModel) {
+        val job = synchronized(this) {
+            if (downloadingId != model.id) return
+            downloadJob.also { downloadJob = null; downloadingId = null }
+        }
+        job?.cancel()
+        scope.launch(Dispatchers.IO) {
+            job?.join()
+            settleCancelled(model)
+        }
+    }
+
+    /** After a cancel: paused with its kept bytes, unless a new download of it started since. */
+    private fun settleCancelled(model: EmbeddingModel) {
+        val kept = partBytes(model)
+        synchronized(this) {
+            if (downloadingId == model.id) return
+            setState(model, if (kept > 0) paused(kept) else ModelFileState.NotDownloaded)
+        }
+    }
+
+    /** Deletes [model]'s file and any partial download. The caller closes a loaded embedder first. */
+    suspend fun delete(model: EmbeddingModel) {
+        val job = synchronized(this) {
+            if (downloadingId != model.id) {
+                null
+            } else {
+                downloadJob.also { downloadJob = null; downloadingId = null }
+            }
+        }
+        job?.cancel()
+        job?.join()
+        withContext(Dispatchers.IO) {
+            modelFile(model).delete()
+            partFile(model).delete()
+        }
+        setState(model, ModelFileState.NotDownloaded)
+    }
+
+    private suspend fun runDownload(model: EmbeddingModel) {
+        try {
+            val wifiOnly = dataStore.data.first()[KEY_WIFI_ONLY] ?: true
+            if (wifiOnly && isMetered()) {
+                setState(model, ModelFileState.Failed(ModelDownloadError.WifiRequired, partBytes(model)))
+                return
+            }
+            val error = downloadAndVerify(model)
+            setState(model, if (error == null) ModelFileState.Installed else ModelFileState.Failed(error, partBytes(model)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            // A cancel aborts the call, which surfaces here as an IOException: not a failure.
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "model download stopped: ${e.javaClass.simpleName}")
+            setState(model, ModelFileState.Failed(ModelDownloadError.Network, partBytes(model)))
+        } finally {
+            val selfJob = currentCoroutineContext().job
+            synchronized(this) {
+                if (downloadingId == model.id && downloadJob == selfJob) {
+                    downloadJob = null
+                    downloadingId = null
+                }
+            }
+        }
+    }
+
+    @OptIn(InternalCoroutinesApi::class)
+    private suspend fun downloadAndVerify(model: EmbeddingModel): ModelDownloadError? = withContext(Dispatchers.IO) {
+        modelsDir.mkdirs()
+        val target = modelFile(model)
+        if (target.isFile && target.length() == model.sizeBytes) {
+            setState(model, ModelFileState.Verifying)
+            if (sha256(target).equals(model.sha256, ignoreCase = true)) return@withContext null
+            target.delete()
+        }
+        val part = partFile(model)
+        var have = if (part.isFile) part.length() else 0L
+        if (have > model.sizeBytes) {
+            part.delete()
+            have = 0
+        }
+        // Cut off after the last byte arrived (app closed between the read and the rename): a
+        // Range request from the end would get 416 and throw the whole file away. Check it as
+        // it is; a bad one starts over.
+        if (have == model.sizeBytes) {
+            setState(model, ModelFileState.Verifying)
+            if (sha256(part).equals(model.sha256, ignoreCase = true)) {
+                target.delete()
+                if (part.renameTo(target)) return@withContext null
+                part.delete()
+                return@withContext ModelDownloadError.Storage
+            }
+            part.delete()
+            have = 0
+        }
+        if (modelsDir.usableSpace < model.sizeBytes - have + FREE_SPACE_MARGIN_BYTES) {
+            return@withContext ModelDownloadError.Storage
+        }
+        setState(model, ModelFileState.Downloading(have, model.sizeBytes))
+
+        val request = Request.Builder().url(model.downloadUrl)
+            // Byte ranges must refer to the file itself, never to a compressed transfer of it.
+            .header("Accept-Encoding", "identity")
+            .apply { if (have > 0) header("Range", "bytes=$have-") }
+            .build()
+        val call = http.newCall(request)
+        // onCancelling: a cancel must abort the blocking read at once, not after the next chunk.
+        val cancelHook = currentCoroutineContext().job.invokeOnCompletion(onCancelling = true) { call.cancel() }
+        val digest = MessageDigest.getInstance("SHA-256")
+        try {
+            call.execute().use { response ->
+                if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
+                    part.delete()
+                    throw IOException("range not satisfiable")
+                }
+                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+                val resumed = have > 0 && response.code == HTTP_PARTIAL_CONTENT
+                if (resumed) {
+                    hashInto(digest, part)
+                } else {
+                    have = 0
+                }
+                var read = have
+                var lastEmit = read
+                response.body.byteStream().use { input ->
+                    FileOutputStream(part, resumed).use { output ->
+                        val buffer = ByteArray(BUFFER_BYTES)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            read += n
+                            // Longer than the pinned size is wrong; stop before it fills the disk.
+                            if (read > model.sizeBytes) {
+                                output.close()
+                                part.delete()
+                                return@withContext ModelDownloadError.Integrity
+                            }
+                            output.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            if (read - lastEmit >= PROGRESS_STEP_BYTES) {
+                                lastEmit = read
+                                setState(model, ModelFileState.Downloading(read, model.sizeBytes))
+                            }
+                        }
+                    }
+                }
+                if (read != model.sizeBytes) throw IOException("short read")
+            }
+        } finally {
+            cancelHook.dispose()
+        }
+        setState(model, ModelFileState.Verifying)
+        val hash = digest.digest().joinToString("") { "%02x".format(it) }
+        if (!hash.equals(model.sha256, ignoreCase = true)) {
+            part.delete()
+            return@withContext ModelDownloadError.Integrity
+        }
+        target.delete()
+        if (!part.renameTo(target)) {
+            part.delete()
+            return@withContext ModelDownloadError.Storage
+        }
+        null
+    }
+
+    private fun isMetered(): Boolean {
+        val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return true
+        return connectivity.isActiveNetworkMetered
+    }
+
+    private fun initialState(model: EmbeddingModel): ModelFileState = when {
+        installedFile(model) != null -> ModelFileState.Installed
+        partBytes(model) > 0 -> paused(partBytes(model))
+        else -> ModelFileState.NotDownloaded
+    }
+
+    // A paused or interrupted download is Failed(Network) with its bytes: the UI offers "Resume".
+    private fun paused(bytes: Long): ModelFileState = ModelFileState.Failed(ModelDownloadError.Network, bytes)
+
+    private fun partBytes(model: EmbeddingModel): Long = partFile(model).takeIf { it.isFile }?.length() ?: 0L
+
+    private fun setState(model: EmbeddingModel, state: ModelFileState) {
+        _states.update { it + (model.id to state) }
+    }
+
+    private fun modelFile(model: EmbeddingModel) = File(modelsDir, model.fileName)
+
+    private fun partFile(model: EmbeddingModel) = File(modelsDir, "${model.fileName}.part")
+
+    private companion object {
+        const val TAG = "EmbeddingModelStore"
+        const val MODELS_DIR = "models"
+        const val HTTP_PARTIAL_CONTENT = 206
+        const val HTTP_RANGE_NOT_SATISFIABLE = 416
+        const val BUFFER_BYTES = 64 * 1024
+        const val PROGRESS_STEP_BYTES = 512L * 1024
+        const val FREE_SPACE_MARGIN_BYTES = 64L * 1024 * 1024
+        const val READ_TIMEOUT_S = 60L
+
+        val KEY_SELECTED = stringPreferencesKey("selected_model")
+        val KEY_WIFI_ONLY = booleanPreferencesKey("wifi_only")
+
+        fun sha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            hashInto(digest, file)
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+
+        fun hashInto(digest: MessageDigest, file: File) {
+            file.inputStream().use { input ->
+                val buffer = ByteArray(BUFFER_BYTES)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                }
+            }
+        }
+    }
+}
+
+private val Context.embedDataStore by preferencesDataStore(
+    name = "smart_grouping",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
