@@ -82,6 +82,9 @@ import dev.lyo.hortay.data.stories.StoryTimelineEntry
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.media.TdAvatar
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import dev.lyo.hortay.ui.timeline.ChannelBadge
 import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.media.viewerSource
 import dev.lyo.hortay.ui.media.rememberViewerSourceAnchor
@@ -244,6 +247,8 @@ private fun StoryBody(
     // Share and Copy for the whole strip rather than guessing which post each copy came from.
     val picturesProtected = remember(story.posts) { story.posts.any { it.protectedContent } }
     val albumItems = remember(pictures) { pictures.map { AlbumItem.Photo(media = it) } }
+    // The story's channel badges already carry each channel's photo; the source rows reuse them.
+    val badges = remember(story.channels) { story.channels.associateBy { it.chatId } }
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
@@ -316,59 +321,84 @@ private fun StoryBody(
             val open = remember(entry.post.chatId, entry.post.id, onOpenPost) {
                 { onOpenPost(entry.post.chatId, entry.post.id) }
             }
-            TimelineEntryRow(entry = entry, onClick = open, modifier = Modifier.readingWidth())
+            TimelineEntryRow(
+                entry = entry,
+                badge = badges[entry.post.chatId],
+                onClick = open,
+                modifier = Modifier.readingWidth(),
+            )
         }
     }
 }
 
 @Composable
-private fun TimelineEntryRow(entry: StoryTimelineEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TimelineEntryRow(
+    entry: StoryTimelineEntry,
+    badge: ChannelBadge?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val post = entry.post
     val name = post.channelContext?.name ?: post.senderName
-    Column(
+    Row(
         modifier = modifier
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(ENTRY_SHAPE)
             .background(if (entry.newFact) colors.surfaceContainerHigh else colors.background)
             .clickable(onClickLabel = stringResource(R.string.stories_open_post), role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(HortaySpacing.md),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text(
-                text = storyClock(post.date),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
-            )
-            if (entry.first) EntryTag(stringResource(R.string.stories_chip_tag_first), colors.secondaryContainer, colors.onSecondaryContainer)
-            if (entry.newFact) EntryTag(stringResource(R.string.stories_chip_tag_new), colors.tertiaryContainer, colors.onTertiaryContainer)
-        }
-        Text(
-            text = post.content.captionPlain.trim(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurface,
-            maxLines = ENTRY_LINES,
-            overflow = TextOverflow.Ellipsis,
+        // Decorative: the channel's name is the next thing a screen reader hears.
+        TdAvatar(
+            name = name,
+            thumb = badge?.thumb,
+            fileId = badge?.fileId,
+            remoteUrl = badge?.avatarUrl,
+            size = ENTRY_AVATAR_SIZE,
+            peerId = post.chatId,
+            modifier = Modifier.clearAndSetSemantics {},
         )
-        if (entry.repeats.isNotEmpty()) {
-            val n = entry.repeats.size
-            val m = entry.repeatReprints
-            val repeats = pluralStringResource(R.plurals.stories_repeats, n, n)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(
+                    text = storyClock(post.date),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                if (entry.first) EntryTag(stringResource(R.string.stories_chip_tag_first), colors.secondaryContainer, colors.onSecondaryContainer)
+                if (entry.newFact) EntryTag(stringResource(R.string.stories_chip_tag_new), colors.tertiaryContainer, colors.onTertiaryContainer)
+            }
             Text(
-                text = if (m > 0) repeats + SEPARATOR + pluralStringResource(R.plurals.stories_repeats_reprints, m, m) else repeats,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
+                text = post.content.captionPlain.trim(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+                maxLines = ENTRY_LINES,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (entry.repeats.isNotEmpty()) {
+                val n = entry.repeats.size
+                val m = entry.repeatReprints
+                val repeats = pluralStringResource(R.plurals.stories_repeats, n, n)
+                Text(
+                    text = if (m > 0) repeats + SEPARATOR + pluralStringResource(R.plurals.stories_repeats_reprints, m, m) else repeats,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -538,3 +568,6 @@ private val STRIP_HEIGHT = 112.dp
 private val STRIP_SHAPE = RoundedCornerShape(12.dp)
 private val ENTRY_SHAPE = RoundedCornerShape(16.dp)
 private val TAG_SHAPE = RoundedCornerShape(6.dp)
+
+/** Channel photo at the start of a source row. */
+private val ENTRY_AVATAR_SIZE = 36.dp
