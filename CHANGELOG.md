@@ -71,6 +71,7 @@
 - The share arrow under a post shows only when the post has been forwarded, with the count — Share stays in the long-press menu — and the Profile header drops its subtitle.
 - Replies show the date of the post they answer instead of its author, replies to another channel keep that channel's colour, and a run of replies no longer folds into a thread with a connecting line.
 - “Also covered by” links Ukrainian and Russian posts about the same story even when they spell names and words differently.
+- Top stories gathers a short report and a long one about the same news into one story, takes its title from the post that best sums it up rather than a roundup of the day, and “Also covered by” no longer pulls in posts from many hours apart.
 
 ### Fixed
 - In guest mode, GIFs play on their own in a silent loop with a “GIF” label, as when signed in, and photos and videos whose links expired load again instead of staying blank.

@@ -549,4 +549,32 @@ class StoryEngineTest {
         assertTrue(containment(tokens[1], tokens[0]) >= STORY_ATTRIBUTED_CONTAINMENT)
         assertEquals(listOf(-1, -1), storyReprints(posts, tokens).toList())
     }
+
+    // --- Representative: the post that best sums the story up ---
+
+    private fun tokensOf(vararg posts: TimelinePost) = posts.map { dev.lyo.hortay.ui.timeline.storyTokens(it.publishedContent.captionPlain) }
+
+    @Test
+    fun `the headline covering the story's shared words beats a better-connected weak one`() {
+        val clear = post(1, 1, "Сьогодні День Збройних Сил України\nДякуємо захисникам", date = now - 3 * hour)
+        val hub = post(2, 2, "Ті, ким ми пишаємося\nДень Збройних Сил України, дякуємо захисникам", date = now - 4 * hour)
+        val third = post(3, 3, "Свято сьогодні\nДень Збройних Сил України, дякуємо захисникам", date = now - 2 * hour)
+        val posts = listOf(hub, clear, third)
+        val degree = mapOf(hub.feedKey() to 4, clear.feedKey() to 1, third.feedKey() to 1)
+        assertEquals(clear, storyRepresentative(posts, tokensOf(*posts.toTypedArray()), degree))
+    }
+
+    @Test
+    fun `a roundup of several events never heads a story another post can head`() {
+        val bullets = (1..STORY_ROUNDUP_MIN_BULLETS).joinToString("\n") { "• Танкер дрейфує біля Готланда, подія $it" }
+        val roundup = post(1, 1, "Танкер дрейфує біля Готланда\n$bullets", date = now - 3 * hour)
+        val report = post(2, 2, "Інші новини дня\nТанкер дрейфує біля Готланда, евакуйовано моряків", date = now - 2 * hour)
+        val posts = listOf(roundup, report)
+        val degree = mapOf(roundup.feedKey() to 5, report.feedKey() to 1)
+        assertTrue(storyIsRoundup(roundup.publishedContent.captionPlain))
+        assertFalse(storyIsRoundup(report.publishedContent.captionPlain))
+        assertEquals(report, storyRepresentative(posts, tokensOf(*posts.toTypedArray()), degree))
+        assertEquals(roundup, storyRepresentative(listOf(roundup), tokensOf(roundup), degree), "the only member still heads it")
+    }
 }
+

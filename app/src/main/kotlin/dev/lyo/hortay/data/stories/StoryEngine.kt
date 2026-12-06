@@ -13,6 +13,7 @@ import dev.lyo.hortay.ui.timeline.feedKey
 import dev.lyo.hortay.ui.timeline.feedRowMedia
 import dev.lyo.hortay.ui.timeline.normalizeStorySpelling
 import dev.lyo.hortay.ui.timeline.postHeadline
+import dev.lyo.hortay.ui.timeline.storyTokens
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -62,6 +63,20 @@ internal const val STORY_ATTRIBUTED_CONTAINMENT = 0.5
 
 /** Token Jaccard at which a post "says the same" and folds under an earlier one on the story screen. */
 internal const val STORY_REPEAT_JACCARD = 0.5
+
+/**
+ * Bulleted lines ([ROUNDUP_BULLET]) that make a post a roundup — several events in one post,
+ * like "Коротко про головне" — which never heads a story while another member can
+ * ([storyRepresentative]): its headline would list them all ("У Запоріжжі зросли втрати…; з 15
+ * грудня переглянуть бронювання; Росія обійшла санкції…"). On the Dec 2026 device pool
+ * (964 posts) the roundup had 11 such lines; single-story posts had at most 6 (a 5-line list
+ * heads the Anthropic / OpenAI story, a 6-line one is a report of the "бронювання" story), so 5
+ * would have demoted them too.
+ */
+internal const val STORY_ROUNDUP_MIN_BULLETS = 8
+
+/** A line that starts with a list marker: a bullet, a middle dot, an asterisk or a dash. */
+private val ROUNDUP_BULLET = Regex("""^\s*[•▪◦·*\-–—]\s""")
 
 /** A post gathering views this many times faster than its channel's usual is "trending". */
 internal const val TRENDING_RATIO = 3.0
@@ -835,15 +850,7 @@ internal class StoryEngine(
         degree: Map<String, Int>,
         velocity: ChannelVelocity,
     ): Story {
-        // Headline post: the best-connected own (not forwarded) post with a real headline.
-        val representative = posts
-            .sortedWith(
-                compareByDescending<TimelinePost> { it.forwardOrigin == null && !postHeadline(it.publishedContent).titleIsFallback }
-                    .thenByDescending { degree[it.feedKey()] ?: 0 }
-                    .thenBy { it.date }
-                    .thenBy { it.id },
-            )
-            .first()
+        val representative = storyRepresentative(posts, tokens, degree)
         val photoPost = representative.takeIf { storyPictureOf(it) != null }
             ?: posts.firstOrNull { storyPictureOf(it) != null }
 
@@ -974,3 +981,64 @@ internal fun storyTimeline(
         )
     }.toImmutableList()
 }
+
+/**
+ * The post that heads a story — its title, its card. In order:
+ *  1. not a roundup ([STORY_ROUNDUP_MIN_BULLETS]) while another member is;
+ *  2. an own (not forwarded) post with a real headline;
+ *  3. among those, the headline that covers most of the story's core words
+ *     ([storyCoreWords], [storyHeadlineCoverage]) — the post that best sums the story up;
+ *  4. then the most links inside the story, the earliest, the lowest id.
+ *
+ * Degree alone (until Dec 2026) crowned the best-connected post, which is often the
+ * longest, not the clearest: "Захисники й Захисниці України…" over "Сьогодні – День Збройних
+ * Сил України", a one-line comment ("Вот это настоящее замедление") over the report about
+ * Turkmenistan's internet, an English sub-head ("Feed Controls, SIM Verification and More")
+ * over the release note. Replayed on the 964-post device pool and its copy 21 min later (36 h,
+ * two sources, 28 stories each): 14 titles changed on each — 9 better, 3 as good, 2 worse
+ * ("Зізнавайтеся, що сьогодні знайшли під подушкою…" over "День Святого Миколая відзначаємо
+ * сьогодні!", and one CIA story now headed by the claim its reports repeat rather than the
+ * speech).
+ */
+internal fun storyRepresentative(posts: List<TimelinePost>, tokens: List<Set<String>>, degree: Map<String, Int>): TimelinePost {
+    val core = storyCoreWords(tokens)
+    val roundup = posts.associateWith { storyIsRoundup(it.publishedContent.captionPlain) }
+    val titled = posts.associateWith { it.forwardOrigin == null && !postHeadline(it.publishedContent).titleIsFallback }
+    return posts
+        .sortedWith(
+            compareBy<TimelinePost> { roundup.getValue(it) }
+                .thenByDescending { titled.getValue(it) }
+                .thenByDescending { if (titled.getValue(it)) storyHeadlineCoverage(postHeadline(it.publishedContent).title, core) else 0.0 }
+                .thenByDescending { degree[it.feedKey()] ?: 0 }
+                .thenBy { it.date }
+                .thenBy { it.id },
+        )
+        .first()
+}
+
+/**
+ * A story's core words: tokens more than half of its posts carry (forwards count as posts
+ * without tokens); when none do, every token at least two posts carry.
+ */
+internal fun storyCoreWords(tokens: List<Set<String>>): Set<String> {
+    val counts = HashMap<String, Int>()
+    for (set in tokens) for (w in set) counts[w] = (counts[w] ?: 0) + 1
+    val majority = counts.filterValues { tokens.size >= 2 && it * 2 > tokens.size }.keys
+    return majority.ifEmpty { counts.filterValues { it >= 2 }.keys }
+}
+
+/**
+ * How well a [title] sums up a story: the number of its tokens among the story's [core]
+ * words, plus the share they make of the title (a tie-break toward the tighter title).
+ * -1 for a title without tokens.
+ */
+internal fun storyHeadlineCoverage(title: String, core: Set<String>): Double {
+    val words = storyTokens(title)
+    if (words.isEmpty()) return -1.0
+    val hits = words.count { it in core }
+    return hits + hits.toDouble() / words.size
+}
+
+/** A roundup of several events: at least [STORY_ROUNDUP_MIN_BULLETS] bulleted lines. */
+internal fun storyIsRoundup(text: String): Boolean =
+    text.lineSequence().count { ROUNDUP_BULLET.containsMatchIn(it) } >= STORY_ROUNDUP_MIN_BULLETS

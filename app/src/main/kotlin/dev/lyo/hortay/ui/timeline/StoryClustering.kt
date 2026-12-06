@@ -9,6 +9,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * One post as [StoryClusterer] sees it: identity, channel, time and plain text. No TDLib or
@@ -68,6 +69,35 @@ internal const val STORY_MIN_SHARED_WEIGHT = 6.0
  * posts words alone found; 2.5 lost one.
  */
 internal const val STORY_MIN_EVIDENCE_WEIGHT = 2.0
+
+/**
+ * Containment a pair needs to link when [STORY_SIMILARITY_THRESHOLD] fails: the shared rare
+ * weight over the SMALLER post's weight (divided by the digest's time penalty, like the
+ * similarity), i.e. how much of the short post the long one repeats.
+ *
+ * Weighted Jaccard divides by both posts' weight, so a short report against a long one that
+ * contains it cannot reach 0.08: on the Dec 2026 device pool (964 posts) the "бронювання з 15
+ * грудня" reports weighed 41 against 371–419, shared 13.4–13.8, and scored 0.031–0.033; the
+ * story stayed split into two 2-channel halves. With this path (and [STORY_BURST_WINDOW_MS] at
+ * 12 h) it is one 4-channel story on both replayed pools. Words only — the model still only
+ * proposes ([StoryClusterer] `modelLinks`).
+ */
+internal const val STORY_CONTAINMENT_THRESHOLD = 0.30
+
+/**
+ * Shared rare weight a containment link needs ([STORY_CONTAINMENT_THRESHOLD]) — twice the
+ * Jaccard path's [STORY_MIN_SHARED_WEIGHT]. Measured on the same pool: every wrong pair the
+ * containment ratio let through shared at most 9.6 (an unrelated meme and a store post 8.8,
+ * two air-alert posts 8.0, two St Nicholas greetings 9.5), every right one at least 13.4.
+ */
+internal const val STORY_CONTAINMENT_MIN_SHARED_WEIGHT = 12.0
+
+/**
+ * Distinct evidence words (not routine, `isGeneric`) a containment link needs on top of
+ * [STORY_MIN_EVIDENCE_WEIGHT]: a long post contains many words, so one rare word it happens to
+ * repeat from a short post is no proof of one event.
+ */
+internal const val STORY_CONTAINMENT_MIN_EVIDENCE_WORDS = 2
 
 /**
  * Posts with fewer distinct tokens than this (after footer stripping) take no part at all.
@@ -131,10 +161,16 @@ private val STOP_STEMS: Set<String> = listOf(
 /**
  * Half-width of the window a shared word's use is compared in ([StoryClusterer] `isGeneric`):
  * posts within this of the pair's midpoint are "now", the rest of the pass and the
- * [StoryBackground] history are "usual". Six hours, the digest's time-penalty midpoint: a
- * story's reports land within it, a day's routine vocabulary spreads far beyond it.
+ * [StoryBackground] history are "usual". A story's reports land within it, a day's routine
+ * vocabulary spreads far beyond it.
+ *
+ * Was 6 h (the digest's time-penalty midpoint). 12 h since Dec 2026: with 6 h the name of a
+ * person in the news all day (the prime minister, "корецк", 6 of 289 posts near the pair vs 3
+ * of 276 elsewhere, ratio 1.91) counted as routine, so a new decision he announced had no
+ * evidence beyond the date. Measured together with [STORY_CONTAINMENT_THRESHOLD] on the 964-post
+ * device pool: no wrong link added.
  */
-internal const val STORY_BURST_WINDOW_MS = 6L * 60 * 60 * 1000
+internal const val STORY_BURST_WINDOW_MS = 12L * 60 * 60 * 1000
 
 /**
  * A shared word is evidence only when it is used at least this many times more often now
@@ -496,6 +532,31 @@ internal class StoryClusterer(
     private fun wordEvidence(prep: Prepared, shared: Shared, a: Int, b: Int): Boolean =
         shared.evidenceOf(a.toLong() * prep.posts.size + b) >= STORY_MIN_EVIDENCE_WEIGHT
 
+    /**
+     * Strength of the word link between posts [a] < [b] sharing [s] of rare weight, or null
+     * when words don't link them. [penalty] divides both ratios: [storyTimePenalty] of the
+     * pair's gap — the digest and "Also covered by" judge time alike.
+     *
+     * Either path needs [STORY_MIN_SHARED_WEIGHT] and [STORY_MIN_EVIDENCE_WEIGHT]:
+     *  - **similarity** (weighted Jaccard) ≥ [STORY_SIMILARITY_THRESHOLD] — two re-wordings of
+     *    similar length; the link is that similarity;
+     *  - **containment** (shared ÷ the smaller post's weight) ≥ [STORY_CONTAINMENT_THRESHOLD]
+     *    with [STORY_CONTAINMENT_MIN_SHARED_WEIGHT] and [STORY_CONTAINMENT_MIN_EVIDENCE_WORDS]
+     *    — a short report inside a long one, which Jaccard can't see; the link enters at the
+     *    threshold strength, so it never outranks a real similarity link in grouping.
+     */
+    private fun wordLink(prep: Prepared, shared: Shared, a: Int, b: Int, s: Double, penalty: Double): Double? {
+        if (s < STORY_MIN_SHARED_WEIGHT || !wordEvidence(prep, shared, a, b)) return null
+        val weight = prep.weight
+        val similarity = s / (weight[a] + weight[b] - s) / penalty
+        if (similarity >= STORY_SIMILARITY_THRESHOLD) return similarity
+        val containment = s / min(weight[a], weight[b]) / penalty
+        val contained = containment >= STORY_CONTAINMENT_THRESHOLD &&
+            s >= STORY_CONTAINMENT_MIN_SHARED_WEIGHT &&
+            shared.evidenceWordsOf(a.toLong() * prep.posts.size + b) >= STORY_CONTAINMENT_MIN_EVIDENCE_WORDS
+        return if (contained) STORY_SIMILARITY_THRESHOLD else null
+    }
+
     private fun sharedWeights(prep: Prepared, maxGapMs: Long): Shared {
         val posts = prep.posts
         val shared = HashMap<Long, Double>()
@@ -546,6 +607,13 @@ internal class StoryClusterer(
      * right ones. With model links corroborated by words: e5 (≥ 0.97) 66 right / 0 wrong,
      * EmbeddingGemma (≥ 0.86) 83 / 1, words alone 64 / 0; grouped into events, 70 / 0, 88 / 6
      * and 62 / 0 (the "wrong" ones are a same-event post the hand labels missed).
+     *
+     * Word links are judged under the digest's [storyTimePenalty] ([wordLink]), inside the
+     * [STORY_WINDOW_MS] cut. Without it (until Dec 2026) two trailers 11 h apart sharing only
+     * "trailer", "March" and "video" (0.109 raw, 0.027 penalised) put DTF's «Дом у дороги 2»
+     * into the «Пацаны» prequel's "Also covered by". The cost, measured on the 964-post device
+     * pool: same-story peers more than ~10 h apart (a 13 h-apart second report) are no longer
+     * listed.
      */
     fun coverage(input: List<StoryPost>, vectors: StoryVectors?): Map<String, List<StoryPeer>> {
         val prep = prepare(input, STORY_MIN_CHATS) ?: return emptyMap()
@@ -560,11 +628,9 @@ internal class StoryClusterer(
         for ((pair, s) in shared.total) {
             val a = (pair / posts.size).toInt()
             val b = (pair % posts.size).toInt()
-            val sim = s / (weight[a] + weight[b] - s)
-            similarity[pair] = sim
-            if (sim >= STORY_SIMILARITY_THRESHOLD && s >= STORY_MIN_SHARED_WEIGHT && wordEvidence(prep, shared, a, b)) {
-                links += StoryLink(a, b, sim, s, byPicture = false)
-            }
+            similarity[pair] = s / (weight[a] + weight[b] - s)
+            val strength = wordLink(prep, shared, a, b, s, storyTimePenalty(posts[a].date - posts[b].date))
+            if (strength != null) links += StoryLink(a, b, strength, s, byPicture = false)
         }
         if (vectors != null && vectors.vectors.isNotEmpty()) {
             val taken = HashSet<Long>()
@@ -615,11 +681,11 @@ internal class StoryClusterer(
 
     /**
      * The link graph the "Головне" digest groups into stories (see
-     * `dev.lyo.hortay.data.stories.StoryEngine`). Same tokens, IDF, rare-token index and
-     * thresholds as [cluster], with three differences, all taken from the production
-     * aggregator the clusterer was measured against:
-     *  - **Soft time penalty** instead of the 24 h cut: the similarity is divided by
-     *    [storyTimePenalty] (×1 for posts close together, up to ×[STORY_TIME_PENALTY_MAX]
+     * `dev.lyo.hortay.data.stories.StoryEngine`). Same tokens, IDF, rare-token index,
+     * thresholds and word links ([wordLink]) as [cluster], with three differences, all taken
+     * from the production aggregator the clusterer was measured against:
+     *  - **Soft time penalty** with a longer reach than the 24 h cut: the similarity is divided
+     *    by [storyTimePenalty] (×1 for posts close together, up to ×[STORY_TIME_PENALTY_MAX]
      *    after ~8 h), and only pairs further apart than [STORY_DIGEST_HARD_CAP_MS] never link.
      *    A story that develops over a morning keeps its later reports; two unrelated stories
      *    a day apart that happen to share a place name need four times the similarity.
@@ -652,17 +718,17 @@ internal class StoryClusterer(
         for ((pair, s) in shared.total) {
             val a = (pair / posts.size).toInt()
             val b = (pair % posts.size).toInt()
-            val raw = s / (weight[a] + weight[b] - s)
-            val similarity = raw / storyTimePenalty(posts[a].date - posts[b].date)
+            val penalty = storyTimePenalty(posts[a].date - posts[b].date)
+            val similarity = s / (weight[a] + weight[b] - s) / penalty
             val evidence = shared.evidenceOf(pair)
-            val byText = similarity >= STORY_SIMILARITY_THRESHOLD && s >= STORY_MIN_SHARED_WEIGHT &&
-                wordEvidence(prep, shared, a, b)
+            val textLink = wordLink(prep, shared, a, b, s, penalty)
+            val byText = textLink != null
             val byPicture = !byText && evidence >= STORY_PICTURE_MIN_SHARED_WEIGHT && samePicture(
                 pictureHashes[posts[a].key],
                 pictureHashes[posts[b].key],
             )
             if (byText || byPicture) {
-                links += StoryLink(a, b, max(similarity, if (byPicture) STORY_SIMILARITY_THRESHOLD else 0.0), s, byPicture)
+                links += StoryLink(a, b, textLink ?: max(similarity, STORY_SIMILARITY_THRESHOLD), s, byPicture)
             }
         }
         if (vectors != null && vectors.vectors.isNotEmpty()) {

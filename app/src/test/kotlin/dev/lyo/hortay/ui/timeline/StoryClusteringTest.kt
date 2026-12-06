@@ -578,22 +578,23 @@ class StoryClusteringTest {
 
     @Test
     fun `Spanish words used all day are no evidence, a burst of a place and a figure is`() {
-        // The same official phrasing in reports of five other events through the day...
-        val routine = (0 until 5).map { i ->
+        // The same official phrasing in reports of seven other events over two days — spread
+        // wider than the 24 h the burst window spans, so "usual" has posts to judge by...
+        val routine = (0 until 7).map { i ->
             StoryPost("r$i", 400L + i, (2 + i * 6) * hour, "$spanishRoutine ${word(30_000 + i * 3)} ${word(30_001 + i * 3)}")
         }
         // ...and in three reports of three different events within one hour.
         val events = listOf("Zaragoza", "Bilbao", "Sevilla").mapIndexed { i, city ->
-            StoryPost("e$i", 1L + i, 32 * hour + i * 10 * 60_000L, "$spanishRoutine en $city ${word(31_000 + i * 3)} ${word(31_001 + i * 3)}")
+            StoryPost("e$i", 1L + i, 44 * hour + i * 10 * 60_000L, "$spanishRoutine en $city ${word(31_000 + i * 3)} ${word(31_001 + i * 3)}")
         }
-        val pool = allDay(36) + routine + events
+        val pool = allDay(48) + routine + events
         assertTrue(cluster(pool).isEmpty(), "three events sharing only routine words are no story")
 
         // One event told by three channels: the place and the figures are new today.
         val flood = listOf(
-            StoryPost("v1", 4, 33 * hour, "Inundación en Valencia: caen 120 litros por metro cuadrado y cortan la autovía A-7"),
-            StoryPost("v2", 5, 33 * hour + 20 * 60_000L, "Valencia, bajo el agua: 120 litros en dos horas, la autovía A-7 sigue cortada"),
-            StoryPost("v3", 6, 34 * hour, "La DANA deja 120 litros en Valencia; tráfico cortado en la autovía A-7 y colegios cerrados"),
+            StoryPost("v1", 4, 45 * hour, "Inundación en Valencia: caen 120 litros por metro cuadrado y cortan la autovía A-7"),
+            StoryPost("v2", 5, 45 * hour + 20 * 60_000L, "Valencia, bajo el agua: 120 litros en dos horas, la autovía A-7 sigue cortada"),
+            StoryPost("v3", 6, 46 * hour, "La DANA deja 120 litros en Valencia; tráfico cortado en la autovía A-7 y colegios cerrados"),
         )
         assertEquals(setOf("v1", "v2", "v3"), cluster(pool + flood).keys)
     }
@@ -632,5 +633,44 @@ class StoryClusteringTest {
         assertFalse(isNameListLine("Суспільне · LB.ua · NV"))
         assertFalse(isNameListLine("Зеленський · заявив сьогодні на пресконференції у Києві, що переговори тривають · Умєров · Сибіга"))
         assertFalse(isNameListLine("З 15 грудня почнуть масово скасовувати бронювання"))
+    }
+
+    /** [count] words unique to [from]: filler-proof vocabulary for one post or one story. */
+    private fun words(from: Int, count: Int) = (0 until count).joinToString(" ") { word(from + it) }
+
+    @Test
+    fun `coverage drops a moderately similar report from many hours later`() {
+        // Every pair shares 8 of its 24 words: weighted Jaccard ~0.2 — a link for posts an hour
+        // apart, under 0.08 once divided by the time penalty of an 11 h gap (~×4).
+        val core = words(90_000, 8)
+        fun post(key: String, chat: Long, date: Long, own: Int) = StoryPost(key, chat, date, "$core ${words(own, 16)}")
+        val a = post("a", 1, 0L, 91_000)
+        val b = post("b", 2, 0L, 92_000)
+        assertEquals(setOf("a", "b", "c"), cluster(filler() + a + b + post("c", 3, hour, 93_000)).keys)
+        assertTrue(cluster(filler() + a + b + post("c", 3, 11 * hour, 93_000)).isEmpty())
+    }
+
+    @Test
+    fun `a short report contained in a long one links by containment`() {
+        // Six shared rare words (~16 of weight) are most of the short post, a sliver of the long
+        // one: weighted Jaccard ~0.06 stays under 0.08, containment ~0.7 does not.
+        val shared = words(94_000, 6)
+        val long = StoryPost("long", 1, 0L, "$shared ${words(95_000, 80)}")
+        val short = StoryPost("short", 2, hour, "$shared ${words(96_000, 2)}")
+        val g = StoryClusterer().storyGraph(filler() + long + short)
+        val link = g.links.single { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("long", "short") }
+        assertEquals(STORY_SIMILARITY_THRESHOLD, link.similarity, 1e-9, "a containment link enters at the threshold")
+        assertTrue(link.shared >= STORY_CONTAINMENT_MIN_SHARED_WEIGHT)
+    }
+
+    @Test
+    fun `containment under the shared-weight floor does not link`() {
+        // Four shared rare words (~11 of weight): over the Jaccard path's floor of 6 and over
+        // the containment ratio, under the containment path's own floor of 12.
+        val shared = words(97_000, 4)
+        val long = StoryPost("long", 1, 0L, "$shared ${words(98_000, 80)}")
+        val short = StoryPost("short", 2, hour, "$shared ${words(99_000, 4)}")
+        val g = StoryClusterer().storyGraph(filler() + long + short)
+        assertTrue(g.links.none { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("long", "short") })
     }
 }

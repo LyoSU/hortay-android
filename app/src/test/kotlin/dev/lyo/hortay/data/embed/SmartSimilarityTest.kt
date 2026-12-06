@@ -91,19 +91,20 @@ class SmartSimilarityTest {
             StoryPost("kyiv", 4, day - hour, "Вночі росіяни атакували Київ дронами та ракетами, загинула людина, ще двоє поранені, пошкоджено будинки"),
             StoryPost("wave", 5, day - 2 * hour, "Масована атака ракетами та дронами вночі: Повітряні сили збили більшість цілей над областями"),
         )
-        // A day of a real war-news feed: strikes on other places reported in the same words
-        // all day long, so "атака, дрон, загинула людина, поранені, будинки" are routine.
-        val routine = (0 until 12).map { i ->
+        // Two days of a real war-news feed: strikes on other places reported in the same words
+        // all day long, so "атака, дрон, загинула людина, поранені, будинки" are routine. Two
+        // days, not one: "usual" is judged outside the 24 h the burst window spans.
+        val routine = (0 until 24).map { i ->
             val text = if (i % 2 == 0) {
                 "Внаслідок атаки дрона на громаду ${word(7_000 + i)} загинула людина, ще двоє поранені, пошкоджено будинки"
             } else {
                 "Вночі росіяни атакували ракетами та дронами громаду ${word(7_000 + i)}, Повітряні сили збили більшість цілей"
             }
-            StoryPost("r$i", 300L + i, day - 22 * hour + i * 2 * hour, text)
+            StoryPost("r$i", 300L + i, day - 46 * hour + i * 2 * hour, text)
         }
         val v = unit(1f, 0f)
         // The rest of the feed posts all day too, not in one instant.
-        val spread = filler.mapIndexed { i, p -> p.copy(date = day - 24 * hour + i * hour) }
+        val spread = filler.mapIndexed { i, p -> p.copy(date = day - 48 * hour + i * 8 * hour / 5) }
         val alone = spread + routine + kvasyliv + lookalikes
         assertTrue(SmartSimilarity.coveragePeers(alone, alone.associate { it.key to v }, threshold = 0.87f).isEmpty())
 
