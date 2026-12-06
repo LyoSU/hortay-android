@@ -83,6 +83,11 @@ import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdMediaImage
+import dev.lyo.hortay.ui.media.viewerSource
+import dev.lyo.hortay.ui.media.rememberViewerSourceAnchor
+import dev.lyo.hortay.ui.media.LocalMediaViewer
+import dev.lyo.hortay.data.AlbumItem
+import androidx.compose.foundation.lazy.itemsIndexed
 import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
 import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
 import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
@@ -234,6 +239,11 @@ private fun StoryBody(
     val headline = remember(story.representative.content) { postHeadline(story.representative.content) }
     // Each picture once: copies other channels re-posted are folded by the digest pass.
     val pictures = story.pictures
+    val viewer = LocalMediaViewer.current
+    // A picture may come from a channel that forbids saving; the viewer then hides Save,
+    // Share and Copy for the whole strip rather than guessing which post each copy came from.
+    val picturesProtected = remember(story.posts) { story.posts.any { it.protectedContent } }
+    val albumItems = remember(pictures) { pictures.map { AlbumItem.Photo(media = it) } }
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
@@ -271,15 +281,20 @@ private fun StoryBody(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
                 ) {
-                    items(pictures, key = { it.fileId ?: it.remoteUrl ?: it.hashCode() }) { media ->
+                    itemsIndexed(pictures, key = { _, media -> media.fileId ?: media.remoteUrl ?: media.hashCode() }) { index, media ->
+                        val anchor = rememberViewerSourceAnchor(media, STRIP_SHAPE)
                         TdMediaImage(
                             media = media,
                             contentDescription = stringResource(R.string.stories_photo_description),
                             showProgress = false,
                             modifier = Modifier
                                 .size(width = STRIP_WIDTH, height = STRIP_HEIGHT)
+                                .viewerSource(anchor)
                                 .clip(STRIP_SHAPE)
-                                .mediaFrame(STRIP_SHAPE),
+                                .mediaFrame(STRIP_SHAPE)
+                                .clickable(role = Role.Button) {
+                                    viewer.open(albumItems, index, protectedContent = picturesProtected)
+                                },
                         )
                     }
                 }
