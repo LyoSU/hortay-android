@@ -67,6 +67,17 @@ jobs:
       - name: Set up ffmpeg (:libwebm)
         uses: ./.github/actions/setup-ffmpeg
 
+      # Required — :libembed compiles llama.cpp from this submodule (CMake add_subdirectory), so
+      # the build fails at CMake configure without it. Shallow: only the pinned commit.
+      - name: Fetch the llama.cpp submodule (:libembed)
+        run: git submodule update --init --depth 1 third_party/llama.cpp
+
+      # Required — :libasr links this archive into libhortayasr.so. Without it the build still
+      # succeeds, Kotlin-only, with on-device speech recognition off; the native-library check
+      # below fails the run instead.
+      - name: Set up tinyasr (:libasr)
+        uses: ./.github/actions/setup-tinyasr
+
       - name: Set up release signing
         uses: ./.github/actions/setup-signing
         with:
@@ -100,6 +111,13 @@ jobs:
           echo "dir=$out" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           ls -la "$out"
+
+      # The APK must carry all four native libraries — a missing tinyasr archive or an excluded
+      # CMake task drops a .so without failing the build.
+      - name: Check native libraries
+        uses: ./.github/actions/verify-native-libs
+        with:
+          artifacts: ${{ steps.apk.outputs.dir }}/hortay-beta-*.apk
 
       - name: Verify 16 KB page-size alignment
         uses: ./.github/actions/verify-16kb

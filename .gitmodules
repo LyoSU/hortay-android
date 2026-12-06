@@ -2,3 +2,11 @@
 	path = third_party/td
 	url = https://github.com/tdlib/td.git
 	shallow = true
+[submodule "third_party/llama.cpp"]
+	path = third_party/llama.cpp
+	url = https://github.com/ggml-org/llama.cpp.git
+	shallow = true
+[submodule "third_party/tinyasr"]
+	path = third_party/tinyasr
+	url = https://github.com/dkaraush/tinyasr.git
+	shallow = true

@@ -491,6 +491,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime)
+    // Home-screen widget (ui/widget): unread count + newest headlines, pushed by the app.
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.splashscreen)
 
     implementation(platform(libs.compose.bom))
@@ -571,6 +573,8 @@ dependencies {
 
     implementation(project(":libtdlib"))
     implementation(project(":libwebm"))
+    implementation(project(":libembed"))
+    implementation(project(":libasr"))
 
     // Runtime installer for the AOT baseline profile bundled by AGP's
     // baselineProfile {} block above. Without it, the profile sits in the APK but

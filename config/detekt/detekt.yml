@@ -112,6 +112,9 @@ Compose:
     # LocalReactionEmojiIcons: Telegram reaction artwork resolver; null in guest mode / System emoji style.
     # LocalUpdateUi: updater + "What's new" sheets state for Settings/About; null outside the post-auth scaffolds.
     # LocalPostAccent: the message's own peer accent for its block quotes / link preview; null = theme accent.
+    # LocalReadingPrefs: collapsed post length + quiet cards for PostBody / PostCard, from Settings → Reading.
+    # LocalVoiceTranscription: voice / round-video transcription engine for the audio rows; provided around both modes.
+    # LocalOpenTranscriptionSettings: opens Settings → Voice transcription from a transcript; null where not wired.
     active: true
     allowedCompositionLocals:
       - LocalMediaCache
@@ -124,6 +127,7 @@ Compose:
       - LocalProfileAccent
       - LocalPeerNamePalette
       - LocalPostAccent
+      - LocalReadingPrefs
       - LocalNavBarCollapse
       - LocalShowFullPost
       - LocalInlineExpansion
@@ -146,6 +150,8 @@ Compose:
       - LocalPostSummarizer
       - LocalQuoteHighlight
       - LocalReactionEmojiIcons
+      - LocalVoiceTranscription
+      - LocalOpenTranscriptionSettings
   CompositionLocalNaming:
     active: true
   ContentEmitterReturningValues:

@@ -15,10 +15,27 @@
 # Notes for reviewers:
 #  * The build passes hortayDistribution=fdroid, which leaves out the GitHub self-updater
 #    (no update manifest URL, no REQUEST_INSTALL_PACKAGES) — see app/build.gradle.kts.
-#  * TDLib (BSL-1.0), OpenSSL (Apache-2.0), libvpx (BSD-3-Clause) and FFmpeg (LGPL-2.1+) are
-#    built from source by scripts/build-tdlib-host.sh and scripts/build-ffmpeg.sh; no prebuilt
-#    native code is committed (the .so/.a outputs are gitignored).
-#  * TDLib is the third_party/td git submodule, so its commit moves with every release.
+#  * TDLib (BSL-1.0), OpenSSL (Apache-2.0), libvpx (BSD-3-Clause), FFmpeg (LGPL-2.1+),
+#    llama.cpp / ggml (MIT) and tinyasr (GPL-3.0-or-later) are built from source; no prebuilt
+#    native code is committed (the .so/.a outputs are gitignored). scripts/build-tdlib-host.sh,
+#    scripts/build-ffmpeg.sh and scripts/build-tinyasr.sh run in `build`; llama.cpp is compiled
+#    by :libembed's CMake (add_subdirectory) during the Gradle build.
+#  * TDLib, llama.cpp and tinyasr are git submodules (third_party/td, third_party/llama.cpp,
+#    third_party/tinyasr), so their commits move with every release. The llama.cpp and tinyasr
+#    pins are also recorded in scripts/llama-version.txt and scripts/tinyasr-version.txt, and the
+#    builds refuse a checkout at another commit.
+#  * tinyasr is Rust with zero crates (cargo build --offline). The toolchain is pinned in
+#    scripts/tinyasr-version.txt (RUST_TOOLCHAIN) — the archive's bytes depend on it, so the
+#    reproducible build needs exactly that rustc; `build` installs it with rustup into $HOME.
+#    tinyasr picks its CPU kernels at run time, so no -C target-cpu is passed.
+#  * scandelete removes the binaries the submodules carry and the build never reads:
+#    llama.cpp's vocab test models (models/*.gguf), its Android example (with a
+#    gradle-wrapper.jar), docs / media / UI assets and the tools tree (test audio, video,
+#    images); tinyasr's speech packs (models/*.tzf.gz, *.onnx.gz, *.bin.gz — downloaded by the
+#    app on demand, from the same pinned commit, only after a tap) and its prebuilt web demo
+#    (web/*.wasm). LLAMA_BUILD_EXAMPLES / TOOLS / UI are off, so none of it is referenced.
+#  * The F-Droid build offers only OSI-licensed embedding models for smart grouping, downloaded
+#    after a tap from a pinned Hugging Face revision; none is bundled.
 #    OpenSSL, FFmpeg and libvpx come from fdroiddata's existing srclibs; the scripts check
 #    each against the pin in scripts/ and download nothing. A new OpenSSL in
 #    scripts/tdlib-version.txt (OPENSSL_VERSION) needs the OpenSSL srclib ref moved with it.
@@ -57,7 +74,7 @@ Builds:
     sudo:
       - apt-get update
       - apt-get install -y --no-install-recommends build-essential gperf php-cli ninja-build
-        cmake perl unzip
+        cmake perl unzip curl
     gradle:
       - yes
     srclibs:
@@ -68,11 +85,25 @@ Builds:
       - mkdir -p ../build/ffmpeg-src
       - cp -a $$FFmpeg$$ ../build/ffmpeg-src/ffmpeg
       - cp -a $$libvpx$$ ../build/ffmpeg-src/libvpx
+    scandelete:
+      - third_party/llama.cpp/models
+      - third_party/llama.cpp/examples
+      - third_party/llama.cpp/docs
+      - third_party/llama.cpp/media
+      - third_party/llama.cpp/tools
+      - third_party/llama.cpp/ui
+      - third_party/tinyasr/models
+      - third_party/tinyasr/web
     build:
       - export ANDROID_NDK_HOME=$$NDK$$
       - export OPENSSL_SRC=$$OpenSSL$$
+      - RUST=$(sed -n 's/^RUST_TOOLCHAIN=//p' ../scripts/tinyasr-version.txt)
+      - curl -sSfL https://sh.rustup.rs -o $HOME/rustup-init.sh
+      - sh $HOME/rustup-init.sh -y --profile minimal --default-toolchain $RUST --target aarch64-linux-android
+      - export PATH=$HOME/.cargo/bin:$PATH
       - ../scripts/build-tdlib-host.sh
       - ../scripts/build-ffmpeg.sh
+      - ../scripts/build-tinyasr.sh
     ndk: 27.2.12479018
     gradleprops:
       - hortayDistribution=fdroid

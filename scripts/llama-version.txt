@@ -1,0 +1,8 @@
+# The llama.cpp commit itself is the third_party/llama.cpp submodule; this file records the pin
+# and the build that goes with it (libembed/src/main/cpp/CMakeLists.txt, add_subdirectory:
+# CPU backend only, static, GGML_NATIVE=OFF = armv8-a baseline, no OpenMP, no curl/OpenSSL,
+# no common/tools/examples/server, git build-info neutralised).
+LLAMA_CPP_TAG=b13012
+LLAMA_CPP_COMMIT=4066b9d406ec1dd4f82809cd735f515adca607ce
+ANDROID_NDK_VERSION=27.2.12479018
+ABIS=arm64-v8a

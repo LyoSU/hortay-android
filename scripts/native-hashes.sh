@@ -7,6 +7,7 @@ cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 {
   find libtdlib/src/main/jniLibs libwebm/src/main/jniLibs -type f \( -name '*.so' -o -name '*.a' \)
   find libwebm/src/main/cpp -path '*/include-*' -type f
+  find libasr/src/main/cpp/lib-arm64-v8a libasr/src/main/cpp/include -type f 2>/dev/null || true
   echo libtdlib/src/main/java/org/drinkless/tdlib/TdApi.java
   echo libtdlib/src/main/java/org/drinkless/tdlib/Client.java
 } | LC_ALL=C sort | while IFS= read -r f; do

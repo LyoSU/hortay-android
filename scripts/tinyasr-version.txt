@@ -1,0 +1,10 @@
+# The tinyasr commit itself is the third_party/tinyasr submodule; this file records the pin and
+# the toolchain that goes with it (scripts/build-tinyasr.sh, .github/actions/setup-tinyasr and the
+# F-Droid recipe read it). Move all of it together: a new commit also moves AsrPacks.COMMIT
+# (the speech packs are downloaded from the same commit), a new Rust toolchain changes the
+# archive's bytes and so the release's libhortayasr.so.
+TINYASR_COMMIT=fd5849b95a9bc7512f0c834158451aae219191fe
+RUST_TOOLCHAIN=1.100.1
+RUST_TARGET=aarch64-linux-android
+ANDROID_API=26
+ANDROID_NDK_VERSION=27.2.12479018

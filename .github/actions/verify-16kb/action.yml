@@ -2,7 +2,8 @@ name: Verify 16 KB page-size alignment
 description: >
   Google Play requires native code to support 16 KB memory pages. Fails the job if the
   built APK is not 16 KB zip-aligned (zipalign -c -P 16) or if any arm64-v8a .so has a
-  LOAD segment aligned below 0x4000. Needs the Android SDK build-tools (setup-android)
+  LOAD segment aligned below 0x4000 — every packaged library, so libtdjni, libhortaywebm,
+  libhortayembed and libhortayasr alike. Needs the Android SDK build-tools (setup-android)
   and binutils/llvm readelf (present on ubuntu-latest).
 
 inputs:
@@ -67,6 +68,7 @@ runs:
             fi
           done <<< "$aligns"
           checked=$((checked + 1))
+          echo "  $name"
         done
         [ "$checked" -gt 0 ] || { echo "::error::no arm64-v8a .so was checked in $apk"; exit 1; }
         [ "$bad" -eq 0 ] || exit 1

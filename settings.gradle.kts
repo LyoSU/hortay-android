@@ -34,4 +34,6 @@ rootProject.name = "Hortay"
 include(":app")
 include(":libtdlib")
 include(":libwebm")
+include(":libembed")
+include(":libasr")
 include(":baselineprofile")

@@ -2,8 +2,8 @@
 # if its build matches the release byte for byte. Everything Gradle produces already matches;
 # the native libraries are the fragile part (embedded paths, build dates, toolchain drift).
 #
-# This builds TDLib (scripts/build-tdlib-host.sh) and the libvpx/ffmpeg static libs
-# (scripts/build-ffmpeg.sh) twice: on the GitHub runner, as release.yml does, and in F-Droid's
+# This builds TDLib (scripts/build-tdlib-host.sh), the libvpx/ffmpeg static libs
+# (scripts/build-ffmpeg.sh) and the tinyasr archive (scripts/build-tinyasr.sh) twice: on the GitHub runner, as release.yml does, and in F-Droid's
 # buildserver image from a different checkout path, as F-Droid does. Then it compares the
 # outputs. Runs when a native build input changes, and on demand.
 name: Native reproducibility
@@ -19,6 +19,9 @@ on:
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
       - scripts/build-tdlib-parallel.sh
+      - third_party/tinyasr
+      - scripts/build-tinyasr.sh
+      - scripts/tinyasr-version.txt
       - scripts/native-hashes.sh
       - .github/workflows/native-repro.yml
   pull_request:
@@ -29,6 +32,9 @@ on:
       - scripts/build-ffmpeg.sh
       - scripts/tdlib-version.txt
       - scripts/build-tdlib-parallel.sh
+      - third_party/tinyasr
+      - scripts/build-tinyasr.sh
+      - scripts/tinyasr-version.txt
       - scripts/native-hashes.sh
       - .github/workflows/native-repro.yml
 
@@ -66,8 +72,11 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends gperf php-cli ninja-build cmake >/dev/null
           { yes || :; } | sdkmanager --install "ndk;$ndk" >/dev/null
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ndk"
+          rust=$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)
+          rustup toolchain install "$rust" --profile minimal --target aarch64-linux-android --no-self-update
           ./scripts/build-tdlib-host.sh
           ./scripts/build-ffmpeg.sh
+          ./scripts/build-tinyasr.sh
 
       - name: Hash outputs
         run: ./scripts/native-hashes.sh > native-runner.sha256
@@ -101,23 +110,34 @@ jobs:
           set -eu
           apt-get update -q >/dev/null
           apt-get install -y -q --no-install-recommends build-essential gperf php-cli ninja-build \
-            cmake perl unzip git ca-certificates openjdk-21-jdk-headless >/dev/null
+            cmake perl unzip git ca-certificates curl openjdk-21-jdk-headless >/dev/null
 
-      # A different checkout path than the runner job, and the submodule checked out by git
-      # rather than by the build script, as on F-Droid's server.
+      # A different checkout path than the runner job, and the submodules checked out by git
+      # rather than by the build scripts, as on F-Droid's server (which fetches all of them; only
+      # the two these builds read are fetched here — llama.cpp is built by Gradle, not here).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: elsewhere/dev.lyo.hortay
-          submodules: true
+
+      - name: Fetch submodules
+        working-directory: elsewhere/dev.lyo.hortay
+        run: |
+          set -eu
+          git config --global --add safe.directory "$PWD"
+          git submodule update --init --depth 1 third_party/td third_party/tinyasr
 
       - name: Build native libraries
         working-directory: elsewhere/dev.lyo.hortay
         run: |
           set -eu
-          git config --global --add safe.directory "$PWD"
           ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
           sdkmanager "ndk;$ndk" >/dev/null
+          # Rust as the F-Droid recipe installs it: rustup in $HOME, the pinned toolchain.
+          rust=$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)
+          curl -sSfL https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"
+          sh "$RUNNER_TEMP/rustup-init.sh" -y -q --profile minimal --default-toolchain "$rust" --target aarch64-linux-android
+          export PATH="$HOME/.cargo/bin:$PATH"
           export ANDROID_NDK_HOME="/opt/android-sdk/ndk/$ndk"
           # OpenSSL from a full clone at the tag, like F-Droid's OpenSSL srclib.
           openssl=$(grep '^OPENSSL_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
@@ -125,6 +145,7 @@ jobs:
           export OPENSSL_SRC="$PWD/../srclibs/OpenSSL"
           ./scripts/build-tdlib-host.sh
           ./scripts/build-ffmpeg.sh
+          ./scripts/build-tinyasr.sh
 
       - name: Hash outputs
         working-directory: elsewhere/dev.lyo.hortay

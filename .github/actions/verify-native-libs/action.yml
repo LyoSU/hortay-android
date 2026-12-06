@@ -1,0 +1,55 @@
+name: Verify native libraries
+description: >
+  Fails the job if a built APK or AAB lacks any of the arm64-v8a native libraries a release must
+  carry. Two of them are easy to lose without a build error: :libasr builds Kotlin-only when the
+  tinyasr archive is missing (setup-tinyasr), and an excluded CMake task drops a .so silently.
+  APKs are checked under lib/arm64-v8a/, AABs under base/lib/arm64-v8a/.
+
+inputs:
+  artifacts:
+    description: Newline-separated APK / AAB paths (globs allowed) to check.
+    required: true
+  libs:
+    description: Space-separated .so names every artifact must contain.
+    required: false
+    default: libtdjni.so libhortaywebm.so libhortayembed.so libhortayasr.so
+
+runs:
+  using: composite
+  steps:
+    - name: Check native libraries
+      shell: bash
+      env:
+        ARTIFACTS: ${{ inputs.artifacts }}
+        LIBS: ${{ inputs.libs }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        checked=0
+        bad=0
+        while IFS= read -r pattern; do
+          [ -n "$pattern" ] || continue
+          # Unquoted on purpose: the pattern is a glob.
+          # shellcheck disable=SC2206
+          files=($pattern)
+          [ "${#files[@]}" -gt 0 ] || { echo "::error::no artifact matches $pattern"; bad=1; continue; }
+          for f in "${files[@]}"; do
+            case "$f" in
+              *.aab) dir=base/lib/arm64-v8a ;;
+              *.apk) dir=lib/arm64-v8a ;;
+              *) echo "::error::$f is neither an APK nor an AAB"; bad=1; continue ;;
+            esac
+            listing=$(unzip -Z1 "$f")
+            for lib in $LIBS; do
+              if ! grep -qxF "$dir/$lib" <<<"$listing"; then
+                echo "::error::$(basename "$f") lacks $dir/$lib"
+                bad=1
+              fi
+            done
+            echo "$(basename "$f"): $(grep -c "^$dir/.*\.so$" <<<"$listing" || true) arm64-v8a libs"
+            checked=$((checked + 1))
+          done
+        done <<< "$ARTIFACTS"
+        [ "$checked" -gt 0 ] || { echo "::error::no artifact was checked"; exit 1; }
+        [ "$bad" -eq 0 ] || exit 1
+        echo "Native libraries present ($LIBS) in $checked artifact(s)."

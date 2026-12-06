@@ -78,7 +78,9 @@ jobs:
       # RelWithDebInfo CMake build, which needs the gitignored ffmpeg static libs
       # (built by scripts/build-ffmpeg.sh, not in CI). lint analyses code/resources,
       # not the .so, so we exclude that native task — it has no bearing on the
-      # MissingTranslation/lint-vital findings this gate exists to enforce.
+      # MissingTranslation/lint-vital findings this gate exists to enforce. :libembed is
+      # excluded for the same reason: its CMake build compiles the third_party/llama.cpp
+      # submodule, which this checkout doesn't fetch.
       #
       # Unit tests stay on debug: AGP 9 creates host tests only for the test build
       # type, so there is no release unit-test variant to share lintRelease's compile.
@@ -86,6 +88,7 @@ jobs:
         run: >
           ./gradlew :app:detekt :app:testDebugUnitTest :app:lintRelease
           -x ':libwebm:buildCMakeRelWithDebInfo[arm64-v8a]'
+          -x ':libembed:buildCMakeRelWithDebInfo[arm64-v8a]'
           --stacktrace
 
       - name: Upload reports

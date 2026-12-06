@@ -1,0 +1,93 @@
+name: Set up tinyasr for :libasr
+description: >
+  Provide the tinyasr static archive (libtinyasr.a + tinyasr.h) that :libasr links into
+  libhortayasr.so (on-device speech recognition). Both outputs are gitignored and built by
+  scripts/build-tinyasr.sh from the third_party/tinyasr submodule with the Rust toolchain pinned
+  in scripts/tinyasr-version.txt. :libasr builds WITHOUT the archive (Kotlin only, no .so), so a
+  release/beta that skips this silently ships with on-device speech recognition off — the
+  workflows' native-library check fails the run instead. The archive is cached; a miss (new
+  tinyasr pin, toolchain or build recipe) installs Rust and rebuilds it (~1 min). The submodule
+  is fetched on a miss only, sparse (sources, no speech packs).
+
+inputs:
+  ndk-version:
+    description: NDK version build-tinyasr.sh links with (same as :libasr's ndkVersion).
+    required: false
+    default: "27.2.12479018"
+
+runs:
+  using: composite
+  steps:
+    # hashFiles can't see a submodule's commit: it is the gitlink in the superproject's tree.
+    - name: Read the tinyasr pin
+      id: pin
+      shell: bash
+      run: |
+        set -euo pipefail
+        rust=$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)
+        target=$(sed -n 's/^RUST_TARGET=//p' scripts/tinyasr-version.txt)
+        # Allowlist: these values reach rustup's command line and the cache key.
+        [[ "$rust" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad RUST_TOOLCHAIN '$rust'"; exit 1; }
+        [[ "$target" =~ ^[a-z0-9_-]+$ ]] || { echo "::error::bad RUST_TARGET '$target'"; exit 1; }
+        {
+          echo "sha=$(git rev-parse HEAD:third_party/tinyasr)"
+          echo "rust=$rust"
+          echo "target=$target"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore tinyasr archive
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          libasr/src/main/cpp/lib-arm64-v8a
+          libasr/src/main/cpp/include
+        # The submodule commit, the toolchain AND the recipe: any of them changes the bytes.
+        key: tinyasr-v1-${{ steps.pin.outputs.sha }}-rust${{ steps.pin.outputs.rust }}-${{ hashFiles('scripts/build-tinyasr.sh', 'scripts/tinyasr-version.txt') }}
+
+    - name: Install NDK + Rust (cache miss only)
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        NDK_VERSION: ${{ inputs.ndk-version }}
+        RUST_TOOLCHAIN: ${{ steps.pin.outputs.rust }}
+        RUST_TARGET: ${{ steps.pin.outputs.target }}
+      run: |
+        set -euo pipefail
+        if [ ! -d "$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" ]; then
+          # `{ yes || :; }`: see setup-ffmpeg.
+          { yes || :; } | sdkmanager --install "ndk;$NDK_VERSION" >/dev/null
+        fi
+        # ubuntu-latest ships rustup; the pinned toolchain is installed next to its stable.
+        rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target "$RUST_TARGET" --no-self-update
+        rustup run "$RUST_TOOLCHAIN" rustc -V
+
+    - name: Build tinyasr (cache miss only)
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/${{ inputs.ndk-version }}
+      run: |
+        echo "::group::build-tinyasr.sh (Rust cross-compile → aarch64-linux-android)"
+        ./scripts/build-tinyasr.sh
+        echo "::endgroup::"
+
+    - name: Save tinyasr archive
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          libasr/src/main/cpp/lib-arm64-v8a
+          libasr/src/main/cpp/include
+        key: ${{ steps.restore.outputs.cache-primary-key }}
+
+    # :libasr enables its CMake build only when this file exists; never let a release proceed
+    # without it.
+    - name: Check the archive
+      shell: bash
+      run: |
+        set -euo pipefail
+        for f in libasr/src/main/cpp/lib-arm64-v8a/libtinyasr.a libasr/src/main/cpp/include/tinyasr.h; do
+          [ -s "$f" ] || { echo "::error::$f missing after setup-tinyasr"; exit 1; }
+        done
+        ls -la libasr/src/main/cpp/lib-arm64-v8a
