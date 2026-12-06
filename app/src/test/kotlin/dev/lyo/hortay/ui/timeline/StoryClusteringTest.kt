@@ -53,15 +53,34 @@ class StoryClusteringTest {
     @Test
     fun `tokeniser stems words, keeps numbers, drops years, urls and stop words`() {
         val tokens = storyLineTokens("Обстріли Харкова: 42 поранених у 2025 році https://t.me/chan/7 Kyiv")
-        assertTrue("обстрі" in tokens)
+        // Stems are spelling-normalised: "обстріли" → "обстрили" → "обстри".
+        assertTrue("обстри" in tokens)
         assertTrue("харков" in tokens)
         assertTrue("поране" in tokens)
         assertTrue("#42" in tokens)
         assertTrue("kyiv" in tokens)
         assertFalse("#2025" in tokens, "years are dropped")
-        assertFalse("році" in tokens, "stop word")
+        assertFalse("році" in tokens || "роци" in tokens, "stop word, matched after normalisation")
         assertFalse(tokens.any { it.startsWith("http") || it == "chan" || it == "#7" }, "urls are removed")
         assertFalse("у" in tokens, "short words are dropped")
+    }
+
+    @Test
+    fun `spelling normalisation folds Ukrainian and Russian letters and drops signs`() {
+        assertEquals("иииие", normalizeStorySpelling("іїыйе"))
+        assertEquals("еее", normalizeStorySpelling("єэё"))
+        assertEquals("г", normalizeStorySpelling("ґ"))
+        assertEquals("обект", normalizeStorySpelling("об'єкт"))
+        assertEquals("обект", normalizeStorySpelling("обʼєкт"))
+        assertEquals("обект", normalizeStorySpelling("об’єкт"))
+        assertEquals("обект", normalizeStorySpelling("объект"))
+        assertEquals("израил", normalizeStorySpelling("ізраїль"))
+        assertEquals("израил", normalizeStorySpelling("израиль"))
+        assertEquals("kyiv 42", normalizeStorySpelling("kyiv 42"), "Latin and digits pass through")
+        // The same name in both languages ends up as one token.
+        assertEquals(storyLineTokens("Укренерго, Сирський"), storyLineTokens("Укрэнерго, Сырский"))
+        // An apostrophe no longer splits a word into fragments.
+        assertEquals(setOf("обекти"), storyLineTokens("об'єкти"))
     }
 
     @Test
@@ -84,6 +103,28 @@ class StoryClusteringTest {
         assertEquals(setOf("a", "b", "c"), result.keys)
         assertEquals(listOf(2L, 3L), result.getValue("a").map { it.chatId }.sorted())
         assertEquals(listOf(1L, 3L), result.getValue("b").map { it.chatId }.sorted())
+    }
+
+    @Test
+    fun `every post of one story names the same channels`() {
+        // A, B and C tell one story; D shares other words with C only, E with D only. Two hops
+        // used to give A, B and C three channels, D four and E two for one story.
+        fun words(from: Int) = (0 until 8).joinToString(" ") { word(70_000 + from + it) }
+        val core = words(0)
+        val cd = words(100)
+        val de = words(200)
+        val posts = filler() + listOf(
+            StoryPost("a", 1, 0L, "$core ${word(80_001)} ${word(80_002)}"),
+            StoryPost("b", 2, 0L, "$core ${word(80_003)} ${word(80_004)}"),
+            StoryPost("c", 3, 0L, "$core $cd"),
+            StoryPost("d", 4, 0L, "$cd $de"),
+            StoryPost("e", 5, 0L, "$de ${word(80_005)} ${word(80_006)}"),
+        )
+        val result = cluster(posts)
+        assertTrue(result.isNotEmpty())
+        assertEquals(1, result.values.map { peers -> peers.size }.toSet().size, result.toString())
+        val chats = result.mapValues { (key, peers) -> (peers.map { it.chatId } + posts.first { it.key == key }.chatId).toSet() }
+        assertEquals(1, chats.values.toSet().size, "one channel set per story: $chats")
     }
 
     @Test
@@ -123,6 +164,61 @@ class StoryClusteringTest {
         val result = cluster(withThird)
         assertEquals(setOf("c", "d", "e"), result.keys)
         assertTrue(result.values.flatten().none { it.chatId == 1L || it.chatId == 2L })
+    }
+
+    /**
+     * Background of a real Ukrainian news feed: many attack reports from different places
+     * share the generic words ("росіяни вдарили", "загинула людина", "поранені"), so those
+     * words are common, not rare, and cannot link two different events.
+     */
+    private fun attackReports(count: Int = 12): List<StoryPost> = (0 until count).map { i ->
+        StoryPost(
+            key = "n$i",
+            chatId = 200L + i,
+            date = 0L,
+            text = "Росіяни вдарили по громаді ${word(9_000 + i * 3)}, загинула людина, є поранені, " +
+                "пошкоджено будинки ${word(9_001 + i * 3)} ${word(9_002 + i * 3)}",
+        )
+    }
+
+    private val rivneUkrainian =
+        "У Рівному росіяни вдарили по сервісному центру Укренерго, загинула людина, ще 3 поранені. " +
+            "Енергетики відновлюють живлення, Свириденко доручила перевірити захист підстанцій"
+    private val rivneRussian =
+        "В Ровно россияне ударили по сервисному центру Укрэнерго, погиб человек, еще 3 раненых. " +
+            "Энергетики восстанавливают питание, Свириденко поручила проверить защиту подстанций"
+    private val rivneSecondUkrainian =
+        "Ракетний удар по Рівному: пошкоджено сервісний центр Укренерго, одна людина загинула, " +
+            "3 поранені. Енергетики вже відновлюють живлення підстанцій"
+
+    @Test
+    fun `a Ukrainian and a Russian report of one event cluster with a third channel`() {
+        val posts = filler() + attackReports() + listOf(
+            StoryPost("ua", 1, 0L, rivneUkrainian),
+            StoryPost("ru", 2, hour, rivneRussian),
+            StoryPost("ua2", 3, 2 * hour, rivneSecondUkrainian),
+        )
+        val result = cluster(posts)
+        assertEquals(setOf("ua", "ru", "ua2"), result.keys)
+        assertEquals(listOf(1L, 3L), result.getValue("ru").map { it.chatId }.sorted())
+        assertEquals(listOf(2L, 3L), result.getValue("ua").map { it.chatId }.sorted())
+    }
+
+    @Test
+    fun `two attacks in different cities with the same generic words do not cluster`() {
+        val zaporizhzhia =
+            "Росіяни вдарили по Запоріжжю керованими авіабомбами, загинули 4 людини, ще 11 поранені. " +
+                "Пошкоджено житлові будинки та автомобілі"
+        val zaporizhzhiaOther =
+            "Ворог атакував Запоріжжя авіабомбами: 4 загиблі, 11 поранених, зруйновано житлові будинки"
+        val posts = filler() + attackReports() + listOf(
+            StoryPost("z1", 1, 0L, zaporizhzhia),
+            StoryPost("z2", 2, hour, zaporizhzhiaOther),
+            StoryPost("r", 3, 2 * hour, rivneUkrainian),
+        )
+        // Two channels on Zaporizhzhia link to each other, but the Rivne post joins neither,
+        // so no story reaches three channels.
+        assertTrue(cluster(posts).isEmpty())
     }
 
     @Test
@@ -394,5 +490,138 @@ class StoryClusteringTest {
         assertEquals(1, rowUnreadCount(a, covered) { cursors[it] })
         val read = mapOf(1L to 10L)
         assertFalse(rowHasUnread(a, covered) { read[it] })
+    }
+
+    // --- Digest graph (storyGraph) ---
+
+    @Test
+    fun `digest time penalty is about one for close posts and saturates below four`() {
+        assertEquals(1.0, storyTimePenalty(0L), 0.01)
+        assertEquals(2.5, storyTimePenalty(6 * hour), 1e-9)
+        assertEquals(2.5, storyTimePenalty(-6 * hour), 1e-9, "symmetric in the gap")
+        assertTrue(storyTimePenalty(3 * hour) < storyTimePenalty(8 * hour))
+        assertTrue(storyTimePenalty(30 * hour) < STORY_TIME_PENALTY_MAX)
+    }
+
+    @Test
+    fun `digest graph links a story up to the hard cap and never past it`() {
+        val base = filler()
+        val near = StoryClusterer().storyGraph(base + story("a", 1, 0L) + story("b", 2, 30 * hour))
+        assertTrue(near.links.any { near.posts[it.a].key in setOf("a", "b") && near.posts[it.b].key in setOf("a", "b") })
+        val far = StoryClusterer().storyGraph(base + story("a", 1, 0L) + story("b", 2, 37 * hour))
+        assertTrue(far.links.none { far.posts[it.a].key in setOf("a", "b") && far.posts[it.b].key in setOf("a", "b") })
+    }
+
+    @Test
+    fun `a time gap lowers the link similarity`() {
+        val base = filler()
+        fun similarity(gap: Long): Double {
+            val g = StoryClusterer().storyGraph(base + story("a", 1, 0L) + story("b", 2, gap))
+            return g.links.single { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("a", "b") }.similarity
+        }
+        assertTrue(similarity(10 * hour) < similarity(hour))
+    }
+
+    @Test
+    fun `the same picture links two posts whose words alone are too few`() {
+        // Two rare words in common (~5.5 of shared weight): under the text bar of 6, over the
+        // picture bar of 3.
+        val shared = "${word(9001)} ${word(9002)}"
+        val a = StoryPost("a", 1, 0L, "$shared " + (0 until 8).joinToString(" ") { word(9100 + it) })
+        val b = StoryPost("b", 2, hour, "$shared " + (0 until 8).joinToString(" ") { word(9200 + it) })
+        val input = filler() + a + b
+        fun linked(g: StoryGraph) = g.links.any { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("a", "b") }
+        assertFalse(linked(StoryClusterer().storyGraph(input)))
+        val hash = 0x0F0F_3C3C_5A5A_A5A5L
+        val withPicture = StoryClusterer().storyGraph(input, mapOf("a" to hash, "b" to (hash xor 0b101L)))
+        assertTrue(linked(withPicture))
+        assertTrue(withPicture.links.single { setOf(withPicture.posts[it.a].key, withPicture.posts[it.b].key) == setOf("a", "b") }.byPicture)
+        // A different picture is no evidence.
+        assertFalse(linked(StoryClusterer().storyGraph(input, mapOf("a" to hash, "b" to hash.inv()))))
+    }
+
+    @Test
+    fun `same picture allows a few bits of difference and needs both hashes`() {
+        assertTrue(samePicture(0L, 0b111111L))
+        assertFalse(samePicture(0L, 0b1111111L))
+        assertFalse(samePicture(null, 0L))
+    }
+
+    @Test
+    fun `the digest graph leaves the coverage pass untouched`() {
+        val posts = filler() + story("a", 1) + story("b", 2) + story("c", 3)
+        val peers = cluster(posts)
+        assertEquals(setOf("b", "c"), peers.getValue("a").map { it.key }.toSet())
+    }
+
+    @Test
+    fun `Latin names meet their Cyrillic spelling after transliteration`() {
+        fun tokens(latin: String) = storyTokens(transliterateLatin(latin)!!)
+        assertTrue("киив" in tokens("Kyiv") && "киив" in storyTokens("Київ"))
+        assertEquals(storyTokens("Харків"), tokens("Kharkiv"))
+        assertEquals(storyTokens("Запоріжжя"), tokens("Zaporizhzhia"))
+        assertTrue(storyTokens("Зеленський").containsAll(tokens("Zelensky")))
+        assertEquals(storyTokens("НАТО"), tokens("NATO"))
+        assertEquals(null, transliterateLatin("Лише кирилиця 155"))
+        assertFalse(tokens("see https://example.com/kyiv").any { it.startsWith("кии") || it.startsWith("гттп") })
+    }
+
+    // --- Routine vocabulary by statistics, in any language (no word list) ---
+
+    /** A feed that posts all day: one unrelated post an hour for [hours] hours. */
+    private fun allDay(hours: Int, firstChat: Long = 100): List<StoryPost> = (0 until hours).map { i ->
+        StoryPost("d$i", firstChat + i, i * hour, (0 until 10).joinToString(" ") { j -> word(20_000 + i * 10 + j) })
+    }
+
+    private val spanishRoutine =
+        "El Gobierno anunció nuevas medidas, según fuentes oficiales, y la policía investiga lo ocurrido"
+
+    @Test
+    fun `Spanish words used all day are no evidence, a burst of a place and a figure is`() {
+        // The same official phrasing in reports of five other events through the day...
+        val routine = (0 until 5).map { i ->
+            StoryPost("r$i", 400L + i, (2 + i * 6) * hour, "$spanishRoutine ${word(30_000 + i * 3)} ${word(30_001 + i * 3)}")
+        }
+        // ...and in three reports of three different events within one hour.
+        val events = listOf("Zaragoza", "Bilbao", "Sevilla").mapIndexed { i, city ->
+            StoryPost("e$i", 1L + i, 32 * hour + i * 10 * 60_000L, "$spanishRoutine en $city ${word(31_000 + i * 3)} ${word(31_001 + i * 3)}")
+        }
+        val pool = allDay(36) + routine + events
+        assertTrue(cluster(pool).isEmpty(), "three events sharing only routine words are no story")
+
+        // One event told by three channels: the place and the figures are new today.
+        val flood = listOf(
+            StoryPost("v1", 4, 33 * hour, "Inundación en Valencia: caen 120 litros por metro cuadrado y cortan la autovía A-7"),
+            StoryPost("v2", 5, 33 * hour + 20 * 60_000L, "Valencia, bajo el agua: 120 litros en dos horas, la autovía A-7 sigue cortada"),
+            StoryPost("v3", 6, 34 * hour, "La DANA deja 120 litros en Valencia; tráfico cortado en la autovía A-7 y colegios cerrados"),
+        )
+        assertEquals(setOf("v1", "v2", "v3"), cluster(pool + flood).keys)
+    }
+
+    private val germanRoutine =
+        "Die Polizei ermittelt, laut Angaben der Behörden kündigte die Bundesregierung weitere Maßnahmen an"
+
+    @Test
+    fun `history of earlier days makes German routine phrasing no evidence on a cold start`() {
+        val day = 24 * hour
+        val today = 10 * day
+        // Three different events reported in the same official phrasing, within an hour and
+        // with no earlier posts in the pass: the pass alone can't tell routine words.
+        val events = listOf("Hamburg", "Köln", "Dresden").mapIndexed { i, city ->
+            StoryPost("e$i", 1L + i, today + 2 * hour + i * 15 * 60_000L, "$germanRoutine, in $city ${word(40_000 + i * 3)} ${word(40_001 + i * 3)}")
+        }
+        val pool = filler().map { it.copy(date = today + hour) } + events
+        assertEquals(setOf("e0", "e1", "e2"), StoryClusterer(history = { null }).cluster(pool).keys)
+
+        // Earlier days: the same phrasing in half of each day's posts.
+        val history = dev.lyo.hortay.data.stories.StoryTermHistory(file = null)
+        for (d in 1..3) {
+            val posts = (0 until 20).map { i ->
+                val own = "${word(50_000 + d * 100 + i * 3)} ${word(50_001 + d * 100 + i * 3)} ${word(50_002 + d * 100 + i * 3)}"
+                (today - d * day + i * hour) to storyTokens(if (i % 2 == 0) "$germanRoutine $own" else own)
+            }
+            history.observe(posts.map { it.first }, posts.map { it.second }, nowMs = today)
+        }
+        assertTrue(StoryClusterer(history = { history }).cluster(pool).isEmpty())
     }
 }
