@@ -2026,6 +2026,12 @@ fun TimelineScreen(
                             digest = storiesDigest,
                             updating = storiesUpdating,
                             onOpenStory = onOpenStory,
+                            onOpenPost = remember {
+                                { post: TimelinePost ->
+                                    markPostReadState.value(post)
+                                    onOpenCommentsState.value(post)
+                                }
+                            },
                             contentPadding = PaddingValues(
                                 top = headerOverlayHeightDp + 8.dp,
                                 bottom = contentPadding.calculateBottomPadding(),

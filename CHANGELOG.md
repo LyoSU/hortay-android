@@ -39,6 +39,7 @@
 - Profile opens with a card of your photo, name and channel count, and its sections sit in three labelled groups with coloured icons.
 - Merging reposts, folding series, smart grouping and Top stories share one Grouping page under Settings → Feed.
 - Top stories leads with the biggest story in a large card with its photo and sources, lists the rest below with a thumbnail each, and says at the top how long you were away and how many stories it found.
+- In Top stories, a single post read far more than usual stays in the list below the stories several channels wrote and opens straight to the post.
 - Leaving a channel asks for confirmation first, and warns when the channel is private and can only be rejoined with a new invite.
 - Removing a post from the archive can be undone for a few seconds before it is deleted.
 - Removing a proxy and clearing the media cache ask for confirmation first.

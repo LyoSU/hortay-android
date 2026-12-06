@@ -789,13 +789,24 @@ internal class StoryEngine(
             StoryOrder.Time -> all.sortedWith(compareByDescending<Story> { it.lastDate }.thenBy { it.id })
         }
         return StoriesDigest(
-            stories = ordered.take(STORY_MAX_STORIES).toImmutableList(),
+            stories = leadFirst(ordered).take(STORY_MAX_STORIES).toImmutableList(),
             windowStartMs = windowStart,
             windowPostCount = feed.count { it.date >= windowStart },
             storyBreak = freshBreak(nowMs, storyBreak),
             computedAtMs = nowMs,
             minSources = prefs.minSources,
         )
+    }
+
+    /**
+     * The tab draws the first story as its hero card, and a lone popular post there read as
+     * "View 1 source": the best-ranked story with several sources moves to the front, the
+     * rest keep their order. Only popular posts → unchanged (the tab then shows no hero).
+     */
+    private fun leadFirst(ordered: List<Story>): List<Story> {
+        val i = ordered.indexOfFirst { !it.trending }
+        if (i <= 0) return ordered
+        return listOf(ordered[i]) + ordered.subList(0, i) + ordered.subList(i + 1, ordered.size)
     }
 
     private fun pictureHashes(posts: List<TimelinePost>): Map<String, Long> {

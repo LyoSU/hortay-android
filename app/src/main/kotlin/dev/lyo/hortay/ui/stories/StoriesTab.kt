@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.stories.StoriesDigest
 import dev.lyo.hortay.data.stories.Story
 import dev.lyo.hortay.data.stories.storyPictureOf
@@ -97,6 +98,7 @@ fun StoriesTab(
     digest: StoriesDigest?,
     onOpenStory: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenPost: ((TimelinePost) -> Unit)? = null,
     updating: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
     listState: LazyListState = rememberLazyListState(),
@@ -132,22 +134,33 @@ fun StoriesTab(
             item(key = "stories_header", contentType = "header") {
                 StoriesAwayStrip(digest, now, updating, Modifier.readingWidth())
             }
-            val lead = digest.stories.first()
-            item(key = lead.id, contentType = "story_lead") {
-                val open = remember(lead.id, onOpenStory) { { onOpenStory(lead.id) } }
-                LeadStoryCard(story = lead, onClick = open, modifier = Modifier.readingWidth())
+            // Only a story several channels wrote earns the hero card: a lone popular post
+            // there read as "View 1 source". With none, the list starts straight away.
+            val lead = digest.stories.first().takeIf { !it.trending }
+            if (lead != null) {
+                item(key = lead.id, contentType = "story_lead") {
+                    val open = remember(lead.id, onOpenStory) { { onOpenStory(lead.id) } }
+                    LeadStoryCard(story = lead, onClick = open, modifier = Modifier.readingWidth())
+                }
             }
-            val rest = digest.stories.size - 1
+            val rows = if (lead != null) digest.stories.subList(1, digest.stories.size) else digest.stories
             itemsIndexed(
-                items = digest.stories.subList(1, digest.stories.size),
+                items = rows,
                 key = { _, story -> story.id },
                 contentType = { _, _ -> "story" },
             ) { index, story ->
-                val open = remember(story.id, onOpenStory) { { onOpenStory(story.id) } }
+                // A popular single post has nothing a story screen adds: open the post itself.
+                val open = remember(story.id, story.trending, onOpenStory, onOpenPost) {
+                    if (story.trending && onOpenPost != null) {
+                        { onOpenPost(story.representative) }
+                    } else {
+                        { onOpenStory(story.id) }
+                    }
+                }
                 StoryRow(
                     story = story,
                     first = index == 0,
-                    last = index == rest - 1,
+                    last = index == rows.size - 1,
                     onClick = open,
                     modifier = Modifier.readingWidth(),
                 )
@@ -552,7 +565,11 @@ private fun StoryRow(
             .graphicsLayer { this.alpha = alpha }
             .clip(shape)
             .background(storyRowColor())
-            .clickable(onClickLabel = stringResource(R.string.stories_open_story), role = Role.Button, onClick = onClick)
+            .clickable(
+                onClickLabel = stringResource(if (story.trending) R.string.stories_open_post else R.string.stories_open_story),
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { stateDescription = readState }
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
