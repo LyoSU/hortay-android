@@ -70,7 +70,7 @@ class FeedItemKeyTest {
         //
         // With one post = one row, the reply's key is always `post_<chat>_<reply.id>`,
         // regardless of what else lives in the surrounding list. The inline
-        // [ReplyBlock] on the reply's card still conveys the conversational link to
+        // [ReplyQuote] on the reply's card still conveys the conversational link to
         // the parent.
         val reply = testPost(
             chatId = 1L,

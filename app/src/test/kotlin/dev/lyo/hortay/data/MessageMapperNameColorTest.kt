@@ -105,7 +105,8 @@ class MessageMapperNameColorTest {
         val post = MessageMapper(td, FakeStrings).toChannelPost(reply, chat, networkReplies = false)
 
         assertEquals(PeerNameColor(6), post.reply?.nameColor)
-        assertEquals(0, td.rpcCount("GetMessage") + td.rpcCount("GetMessageLocally"))
+        // Only the offline read for the reply's date ([ReplyPreview.date]); the colour needs none.
+        assertEquals(0, td.rpcCount("GetMessage"))
     }
 
     @Test

@@ -891,8 +891,8 @@ data class ReplyPreview(
     val isQuote: Boolean,
     /**
      * Chat id of the message being replied to. When equal to the host post's chatId, the
-     * reply is a "self-reply" inside the same channel — such replies drawn next to their
-     * parent or a sibling chain into one thread (see `withPostChains` in ui/timeline).
+     * reply is a "self-reply" inside the same channel: its quote shows the parent's date instead
+     * of the author, and only a reply to another chat wears the peer colour (see `ReplyQuote`).
      */
     val replyToChatId: Long,
     /** Message id of the message being replied to. Companion to [replyToChatId]. */
@@ -919,6 +919,13 @@ data class ReplyPreview(
      * Null in guest mode and when neither was resolved.
      */
     val nameColor: PeerNameColor? = null,
+    /**
+     * Send date of the replied-to message, unix seconds; 0 = unknown. A same-channel reply
+     * shows it in place of [authorName] (the author is the channel itself). Filled only from
+     * data the mapper reads offline (`origin_send_date`, an already-read parent, or
+     * `GetMessageLocally`); guest mode leaves it 0 — t.me does not show the parent's time.
+     */
+    val date: Int = 0,
 )
 
 /** Avatar ladder of a channel (minithumbnail → small photo file) for compact surfaces. */

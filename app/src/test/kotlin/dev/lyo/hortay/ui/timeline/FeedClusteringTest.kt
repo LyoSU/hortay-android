@@ -50,10 +50,11 @@ class FeedClusteringTest {
         albumMessageIds = emptyList(),
     )
 
+    private fun badge(p: TimelinePost) =
+        ChannelBadge(chatId = p.chatId, title = p.senderName, thumb = null, fileId = null, latestPostDate = p.date)
+
     private fun cluster(posts: List<TimelinePost>, expanded: Set<String> = emptySet()) =
-        clusterFeed(posts, expanded) { p ->
-            ChannelBadge(chatId = p.chatId, title = p.senderName, thumb = null, fileId = null, latestPostDate = p.date)
-        }
+        clusterFeed(posts, expanded, ::badge)
 
     @Test
     fun `forwards of one original collapse into the original and list the forwarders`() {
@@ -108,6 +109,20 @@ class FeedClusteringTest {
         val spread = (0 until 5).map { i -> post(chatId = 1, id = 200L + i, date = i * 20 * minute) }.reversed()
         assertEquals(spread, cluster(spread).posts)
         assertNull(cluster(spread).annotations[spread.last().feedKey()])
+    }
+
+    @Test
+    fun `each fold has its own switch`() {
+        val original = post(chatId = 1, id = 10, date = 0)
+        val fwd = post(chatId = 2, id = 20, date = 5 * minute, forwardOf = 1L to 10L)
+        val burst = (0 until 5).map { i -> post(chatId = 3, id = 300L + i, date = 30 * minute + i * minute) }.reversed()
+        val feed = burst + listOf(fwd, original)
+
+        val noForwards = clusterFeed(feed, emptySet(), ::badge, foldForwards = false)
+        assertEquals(listOf(burst.last(), fwd, original), noForwards.posts)
+
+        val noSeries = clusterFeed(feed, emptySet(), ::badge, foldSeries = false)
+        assertEquals(burst + original, noSeries.posts)
     }
 
     // ── Series identity under history growth ───────────────────────────────────

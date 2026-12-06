@@ -163,11 +163,18 @@ fun FeedPullToRefreshIndicator(
 }
 
 /** Number of legs in the [HortayExpressive.LoadingPolygons] cycle (wrap back to start). */
-private val MORPH_STEPS = HortayExpressive.LoadingPolygons.size
+private val MORPH_STEPS: Int get() = LOADING_MORPHS.size
 
-/** Pre-built consecutive morphs around the loading-polygon cycle (last → first wraps). */
-private val LOADING_MORPHS: List<Morph> = HortayExpressive.LoadingPolygons.let { polys ->
-    List(polys.size) { i -> Morph(polys[i], polys[(i + 1) % polys.size]) }
+/**
+ * Pre-built consecutive morphs around the loading-polygon cycle (last → first wraps). Lazy:
+ * only a running refresh draws them, and building them in this file's static initialiser put
+ * the polygon-morph maths on the first frame of every cold start (the indicator is composed
+ * with the feed).
+ */
+private val LOADING_MORPHS: List<Morph> by lazy {
+    HortayExpressive.LoadingPolygons.let { polys ->
+        List(polys.size) { i -> Morph(polys[i], polys[(i + 1) % polys.size]) }
+    }
 }
 
 private val INDICATOR_SIZE = 48.dp

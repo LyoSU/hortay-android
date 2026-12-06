@@ -102,8 +102,10 @@ fun PostBody(
      */
     contentProtected: Boolean = false,
 ) {
-    val textLimit = if (expanded) Int.MAX_VALUE else 18
-    val captionLimit = if (expanded) Int.MAX_VALUE else 12
+    // The reader picks the collapsed length in Settings → Reading ([dev.lyo.hortay.data.PostLength]).
+    val postLength = LocalReadingPrefs.current.postLength
+    val textLimit = if (expanded) Int.MAX_VALUE else postLength.textLines
+    val captionLimit = if (expanded) Int.MAX_VALUE else postLength.captionLines
     // Text selection is gated on [selectable], NOT [expanded]. Every inline surface
     // (feed, comment rows, comments anchor) owns a long-press → action-sheet gesture;
     // wrapping the body in a SelectionContainer there would race the long-press detector

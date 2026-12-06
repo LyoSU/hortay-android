@@ -5,6 +5,7 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.foundation.layout.Column
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.FlingBehavior
@@ -18,9 +19,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -43,12 +42,8 @@ import dev.lyo.hortay.data.TimelinePost
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.ui.media.DissolveController
-import dev.lyo.hortay.ui.media.LocalIsCenteredItem
 import dev.lyo.hortay.ui.media.dissolveOverlay
 import dev.lyo.hortay.ui.media.dissolveSource
-import dev.lyo.hortay.ui.media.LocalIsHighlightedItem
-import dev.lyo.hortay.ui.text.LocalInlineExpansion
-import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.delay
@@ -71,14 +66,19 @@ internal fun TimelineFeedColumn(
     topPadding: Dp = 8.dp,
     bottomPadding: Dp,
     feedItems: PersistentList<FeedItem>,
-    centeredItemKeyState: State<Any?>,
     highlightedPostKey: Pair<Long, Long>?,
-    interactions: PostInteractions,
+    // Per-list row wiring (view, open rows, swipe actions, interactions, in-place expansion,
+    // viewport-centre key); see [FeedRowContext].
+    rowContext: FeedRowContext,
     onTapRevisions: (dev.lyo.hortay.data.TimelinePost) -> Unit = {},
     // Live-deleted rows on screen dissolve into particles (see [DissolveController]); null
     // where nothing is ever deleted live.
     dissolve: DissolveController? = null,
     modifier: Modifier = Modifier,
+    // Drawn with the row at the feed's newest end (index 0: the top, or the bottom under
+    // reverseLayout) — the "While you were away" card. Part of that row, not an item of its
+    // own, so every row index the cold-start anchor and the scroll helpers use stays put.
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     // J1 first-paint stagger: run ONCE per process, on the first cold feed mount —
     // NOT on tab returns (returning must paint in place, per the 0.9.0 "no skeleton
@@ -107,10 +107,6 @@ internal fun TimelineFeedColumn(
     // when the user scrolls to it — replaying a delayed fade there left rows invisible
     // while still taking up their height, read as an empty gap in the feed.
     val staggerMountedAt = remember { SystemClock.uptimeMillis() }
-    // In-place "Show more" state, hoisted above the rows (a row is disposed when it scrolls
-    // away) and keyed by row key; see [FeedExpansion].
-    val expansion = rememberFeedExpansion(state)
-
     // Reading-width cap (tablets / desktop windowing): the LazyColumn is capped
     // to [READING_WIDTH_CAP] and centred inside the caller's box instead of
     // stretching edge to edge on wide windows. Below the cap (phones) this is
@@ -143,7 +139,7 @@ internal fun TimelineFeedColumn(
             itemsIndexed(
                 items = feedItems,
                 key = { _, item -> item.key },
-                contentType = { _, item -> feedRowContentType(item) },
+                contentType = { _, item -> rowContext.contentTypeOf(item) },
             ) { index, item ->
                 // M4 animateItem is fully RETIRED after two retreats — do not reintroduce.
                 // (1) fade specs: a disappearing row faded out IN PLACE over the re-laid-out
@@ -155,88 +151,75 @@ internal fun TimelineFeedColumn(
                 // and on arrivals-pill accept the springs fought smartScrollTo's viewport
                 // jump. Rows reflow instantly; keyed-scroll preservation still pins the
                 // user's anchor item.
-                when (item) {
-                    is FeedItem.Boundary -> UnreadBoundaryRow()
-                    is FeedItem.Post -> {
-                        // Per-item [derivedStateOf] reads [centeredItemKeyState]
-                        // INSIDE its lambda, not at the items() body level — so the
-                        // centre-flip stream invalidates only the two items whose
-                        // boolean output actually changed (old centre → false, new
-                        // centre → true). The previous `mutableStateOf` + write-
-                        // during-composition pattern was an antipattern (state
-                        // mutation in composition phase) and didn't even achieve
-                        // the localised-recomposition it claimed: every items()
-                        // lambda read centeredItemKey directly, so all visible item
-                        // lambdas re-ran on every centre flip during scroll.
-                        val isCenteredState = remember(item.key) {
-                            derivedStateOf { centeredItemKeyState.value == item.key }
-                        }
-                        val post = item.post
-                        val highlighted = highlightedPostKey?.let { (cid, mid) ->
-                            post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
-                        } == true
-                        // ABSOLUTE screen-Y of this card's top, resolved at tap time (see
-                        // [CardWindowTop]). Tapping the post opens the full post (comments) hero
-                        // pinned to this exact Y, so the post stays where it sits and the feed
-                        // behind it dims — works the same in both feed orders because it's a real
-                        // on-screen coordinate, not the reverseLayout-flipped
-                        // LazyListItemInfo.offset. "Показати більше" no longer opens it: it
-                        // expands the body in place ([rowExpansion]).
-                        val cardTop = remember(item.key) { CardWindowTop() }
-                        // Hero-open wiring only when a handler exists (auth feed). In guest mode
-                        // onShowFull is null, so a tap keeps the screen's own onPostClick (guest
-                        // sign-in snackbar).
-                        val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
-                        val rowExpansion = remember(item.key, expansion) { expansion.row(item.key) }
-                        // J1: first-paint stagger — the first STAGGER_COUNT cards fade in
-                        // and rise 12 dp, each delayed index × STAGGER_STEP_MS, ONCE per
-                        // process. Membership is by first-mount KEY (see [staggerKeys]),
-                        // so later arrivals occupying the same top indices never replay it.
-                        val staggerThisItem = remember(item.key) {
-                            staggerEnabled && item.key in staggerKeys &&
-                                SystemClock.uptimeMillis() - staggerMountedAt < STAGGER_WINDOW_MS
-                        }
-                        val staggerModifier = if (staggerThisItem) {
-                            rememberStaggerEntrance(itemKey = item.key, index = index.coerceAtMost(STAGGER_COUNT))
-                        } else {
-                            Modifier
-                        }
-                        CompositionLocalProvider(
-                            LocalIsCenteredItem provides isCenteredState,
-                            LocalIsHighlightedItem provides highlighted,
-                            LocalShowFullPost provides rowHandlers.showFull,
-                            LocalInlineExpansion provides rowExpansion,
-                        ) {
-                            Box(
-                                modifier = staggerModifier
-                                    .then(cardTop.modifier)
-                                    .then(
-                                        if (dissolve != null) {
-                                            Modifier.dissolveSource(dissolve, post.chatId, post.id)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                            ) {
-                                val annotations = LocalFeedAnnotations.current
-                                val itemKey = item.key
-                                val onExpandSeries = remember(annotations, itemKey) {
-                                    { annotations?.onExpandSeries?.invoke(itemKey); Unit }
-                                }
-                                val onOpenCoverage = remember(annotations, itemKey) {
-                                    annotations?.onOpenCoverage?.let { open -> { open(itemKey) } }
-                                }
+                val lead = if (index == 0) leadingContent else null
+                val row: @Composable () -> Unit = {
+                    when (item) {
+                        is FeedItem.Boundary -> UnreadBoundaryRow()
+                        is FeedItem.Post -> {
+                            val post = item.post
+                            val itemKey = item.key
+                            val highlighted = highlightedPostKey?.let { (cid, mid) ->
+                                post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
+                            } == true
+                            // J1: first-paint stagger — the first STAGGER_COUNT rows fade in
+                            // and rise 12 dp, each delayed index × STAGGER_STEP_MS, ONCE per
+                            // process. Membership is by first-mount KEY (see [staggerKeys]),
+                            // so later arrivals occupying the same top indices never replay it.
+                            val staggerThisItem = remember(itemKey) {
+                                staggerEnabled && itemKey in staggerKeys &&
+                                    SystemClock.uptimeMillis() - staggerMountedAt < STAGGER_WINDOW_MS
+                            }
+                            val staggerModifier = if (staggerThisItem) {
+                                rememberStaggerEntrance(itemKey = itemKey, index = index.coerceAtMost(STAGGER_COUNT))
+                            } else {
+                                Modifier
+                            }
+                            val annotations = LocalFeedAnnotations.current
+                            val annotation = annotations?.byKey?.get(itemKey)
+                            val onExpandSeries = remember(annotations, itemKey) {
+                                { annotations?.onExpandSeries?.invoke(itemKey); Unit }
+                            }
+                            val onOpenCoverage = remember(annotations, itemKey) {
+                                annotations?.onOpenCoverage?.let { open -> { open(itemKey) } }
+                            }
+                            // Tapping the card opens the full post (comments) as a hero pinned to
+                            // the card's on-screen top ([FeedPostItem] → [CardWindowTop]); "Показати
+                            // більше" expands the body in place instead.
+                            FeedPostItem(
+                                post = post,
+                                rowKey = itemKey,
+                                context = rowContext,
+                                highlighted = highlighted,
+                                annotation = annotation,
+                                dividerBelow = rowContext.dividerBelow(feedItems, index, reverseLayout),
+                                onTapRevisions = onTapRevisions,
+                                modifier = staggerModifier.then(
+                                    if (dissolve != null) {
+                                        Modifier.dissolveSource(dissolve, post.chatId, post.id)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                            ) { rowInteractions ->
                                 PostCard(
                                     post = post,
-                                    interactions = rowHandlers.interactions,
+                                    interactions = rowInteractions,
                                     onTapRevisions = onTapRevisions,
-                                    annotation = annotations?.byKey?.get(itemKey),
+                                    annotation = annotation,
                                     onExpandSeries = onExpandSeries,
                                     onOpenCoverage = onOpenCoverage,
-                                    chain = item.chain,
                                 )
                             }
                         }
+                    }
+                }
+                if (lead == null) {
+                    row()
+                } else {
+                    Column {
+                        if (!reverseLayout) lead()
+                        row()
+                        if (reverseLayout) lead()
                     }
                 }
             }

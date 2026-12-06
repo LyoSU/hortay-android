@@ -2,6 +2,7 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import dev.lyo.hortay.data.discover.ChannelDiscoveryRepository
 import dev.lyo.hortay.ui.theme.tabularFigures
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,8 @@ import dev.lyo.hortay.data.ChannelDirectory
 import dev.lyo.hortay.data.CommentsRepository
 import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.FeedOrder
+import dev.lyo.hortay.data.FeedViewScope
+import dev.lyo.hortay.data.SettingsStore
 import dev.lyo.hortay.data.ForwardOrigin
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.posts.PostsRepository
@@ -90,15 +93,11 @@ import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
-import dev.lyo.hortay.ui.media.LocalIsCenteredItem
-import dev.lyo.hortay.ui.media.LocalIsHighlightedItem
 import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
-import dev.lyo.hortay.ui.text.LocalInlineExpansion
-import dev.lyo.hortay.ui.text.LocalShowFullPost
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
 import kotlinx.collections.immutable.toPersistentList
@@ -180,8 +179,10 @@ fun ChannelScreen(
      * still composes from call sites that haven't been wired yet.
      */
     ignoredChannels: IgnoredChannelsStore? = null,
+    /** Channel topics (signed in); passed to [ChannelInfoSheet]'s "Topic" row. */
+    channelTopics: dev.lyo.hortay.data.topics.ChannelTopics? = null,
     /**
-     * Per-user feed ordering, from [dev.lyo.hortay.data.SettingsStore.feedOrder]. Mirrors
+     * Per-user feed ordering, from [SettingsStore.feedOrder]. Mirrors
      * the same setting [TimelineScreen] respects on the all-feed: [FeedOrder.Newest]
      * is the canonical newest-at-top arrangement; [FeedOrder.OldestUnreadFirst]
      * (the default) sorts ascending by date (oldest read posts on top, unread
@@ -212,6 +213,12 @@ fun ChannelScreen(
      * sheet offers the same choice. Null hides all of it.
      */
     followedUi: FollowedChannelsUi? = null,
+    /**
+     * Source of the channel screens' shared [dev.lyo.hortay.data.FeedView]
+     * ([FeedViewScope.CHANNEL]), the pinch switch and the swipe hint.
+     * Null keeps the full cards with no pinch.
+     */
+    settings: SettingsStore? = null,
 ) {
     // Per-channel VM. viewModel() keys the instance by (class, key), so each chatId
     // gets its own VM rather than sharing the all-feed TimelineViewModel. The factory is
@@ -365,7 +372,7 @@ fun ChannelScreen(
     ) {
         val source = if (searchActive) searchResults else posts
         val postItems = source.map { FeedItem.Post(it) }
-        val withDivider = if (!searchActive && feedOrder == FeedOrder.OldestUnreadFirst) {
+        val rows = if (!searchActive && feedOrder == FeedOrder.OldestUnreadFirst) {
             withBoundary(
                 items = postItems,
                 cursors = boundaryCursors,
@@ -375,9 +382,6 @@ fun ChannelScreen(
         } else {
             postItems
         }
-        // Search results are matches, not a run of the channel's history: neighbours there
-        // are not consecutive posts, so they never chain.
-        val rows = if (searchActive) withDivider else withPostChains(withDivider, feedOrder.reverseLayout)
         rows.toPersistentList()
     }
 
@@ -435,7 +439,9 @@ fun ChannelScreen(
     var highlightedPostKey by remember(chatId) { mutableStateOf<Pair<Long, Long>?>(null) }
     LaunchedEffect(channelUiState, chatId) {
         val mid = (channelUiState as? ChannelUiState.Ready)?.highlightedMessageId ?: return@LaunchedEffect
-        highlightedPostKey = chatId to mid
+        // A hand-picked quote (reply jump from another channel) marks its words instead.
+        val landed = displayedItems.firstOrNull { item -> item.posts().any { it.id == mid || mid in it.albumMessageIds } }
+        if (!quoteMarksLanding(landed, chatId)) highlightedPostKey = chatId to mid
     }
     LaunchedEffect(highlightedPostKey) {
         if (highlightedPostKey == null) return@LaunchedEffect
@@ -533,11 +539,13 @@ fun ChannelScreen(
         pendingTarget = pendingScrollToMessage,
         loadHistoryAround = { cid, mid -> repo.loadHistoryAround(cid, mid) },
         onLanded = { cid, mid, idx ->
-            highlightedPostKey = cid to mid
             // Top-aligned landing — tall posts must show the header. Plain
             // scrollToItem(idx, 0) bottom-anchors in reverseLayout and clips the
             // header above the viewport. See [scrollToTopAligned] KDoc.
             listState.scrollToTopAligned(idx)
+            // After the scroll, so the fade plays on screen; a hand-picked quote marks
+            // its words instead of the whole card.
+            if (!quoteMarksLanding(displayedItems.getOrNull(idx), cid)) highlightedPostKey = cid to mid
             pendingJumpFrom?.let { returnStack += it }
             pendingJumpFrom = null
             pendingScrollToMessage = null
@@ -633,6 +641,11 @@ fun ChannelScreen(
     val onOpenCommentsState = rememberUpdatedState(onOpenComments)
     val onShowFullState = rememberUpdatedState(onShowFullPost)
     val searchActiveState = rememberUpdatedState(searchActive)
+    // A reply quote peeks at its parent first ([ReplyPeekSheet]); the sheet's "Go to post" runs
+    // the jump the quote used to fire straight away. Parents already on screen open without
+    // a request, and the continuation count reads only the posts loaded here.
+    val replyPeek = rememberReplyPeekState(loader = repo::peekPost)
+    val loadedPostsState = rememberUpdatedState(posts)
     val markPostReadState = rememberUpdatedState({ post: TimelinePost ->
         // Same watermark leak as the dwell above: opening a search hit (comments, media,
         // full post) must not ack it, or every older unread post in the channel goes read.
@@ -657,7 +670,7 @@ fun ChannelScreen(
 
     // PostInteractions — keyed on the long-lived dependencies to avoid stale captures
     // across logout/login, mirrors TimelineScreen's keying rationale.
-    val interactions = remember(vm, viewer, translations, channelActions, repo, channels, bookmarks, onReportClick, canReport) {
+    val interactions = remember(vm, viewer, translations, channelActions, repo, channels, bookmarks, onReportClick, canReport, replyPeek) {
         PostInteractions(
             onMediaClick = { post, idx ->
                 markPostReadState.value(post)
@@ -683,25 +696,28 @@ fun ChannelScreen(
             },
             onQuotedSourceClick = { post ->
                 post.reply?.let { r ->
-                    // `replyToChatId` is normalised at the mapping boundary
-                    // ([MessageMapper.mapReply]): TDLib's "unknown chat"
-                    // sentinel `chat_id = 0` for same-chat replies is rewritten
-                    // to the host post's own chatId before it reaches the UI.
-                    if (r.replyToChatId == chatId) {
-                        // Same channel: queue an in-place scroll to the target message.
-                        jumpWithinChannel(
-                            r.replyToMessageId,
-                            ReturnPoint(key = post.feedKey(), offset = null, messageId = post.id),
-                        )
-                    } else {
-                        // Different channel: drill in WITH the replied-to messageId
-                        // baked into the new ChannelKey — the freshly mounted
-                        // ChannelScreen lands at the target and pulses the highlight
-                        // there. Without the messageId the new screen would open cold
-                        // (newest-first) and the user would have to scroll-hunt for
-                        // the thing they tapped on.
-                        onChannelOpenState.value(r.replyToChatId, r.replyToMessageId)
+                    val jump = {
+                        // `replyToChatId` is normalised at the mapping boundary
+                        // ([MessageMapper.mapReply]): TDLib's "unknown chat"
+                        // sentinel `chat_id = 0` for same-chat replies is rewritten
+                        // to the host post's own chatId before it reaches the UI.
+                        if (r.replyToChatId == chatId) {
+                            // Same channel: queue an in-place scroll to the target message.
+                            jumpWithinChannel(
+                                r.replyToMessageId,
+                                ReturnPoint(key = post.feedKey(), offset = null, messageId = post.id),
+                            )
+                        } else {
+                            // Different channel: drill in WITH the replied-to messageId
+                            // baked into the new ChannelKey — the freshly mounted
+                            // ChannelScreen lands at the target and pulses the highlight
+                            // there. Without the messageId the new screen would open cold
+                            // (newest-first) and the user would have to scroll-hunt for
+                            // the thing they tapped on.
+                            onChannelOpenState.value(r.replyToChatId, r.replyToMessageId)
+                        }
                     }
+                    if (!replyPeek.openFor(post, loadedPostsState.value, jump)) jump()
                 }
             },
             onBookmarkClick = { post -> vm.toggleBookmark(post) },
@@ -780,8 +796,21 @@ fun ChannelScreen(
             isBookmarked = { post -> post.bookmarkKey() in bookmarkedState.value },
             onReportClick = onReportClick,
             canReport = canReport,
+            // The whole channel, as the info card's "Mark as read" and Telegram's chat swipe
+            // do; see the merged feed's onMarkRead.
+            onMarkRead = { _ ->
+                scope.launch { withContext(NonCancellable) { repo.markChannelRead(chatId) } }
+            },
         )
     }
+
+    // One view for every channel screen; rows swipe to mark read / save.
+    val feedView = rememberFeedViewController(settings, FeedViewScope.CHANNEL, listState)
+    val rowActions = rememberFeedRowActions(
+        interactions = interactions,
+        swipeEnabled = true,
+        onSwipeUsed = feedView.markSwipeHintSeen,
+    )
 
     Scaffold(
         modifier = Modifier
@@ -1003,9 +1032,22 @@ fun ChannelScreen(
                             }
                         }
 
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .feedPinchToSwitch(feedView.pinchEnabled, feedView.view, feedView.switchTo),
+                        ) {
                         // In-place "Show more" state per row, above the lazy rows; see [FeedExpansion].
                         val feedExpansion = rememberFeedExpansion(listState)
+                        val rowContext = rememberFeedRowContext(
+                            view = feedView.view,
+                            actions = rowActions,
+                            interactions = interactions,
+                            expansion = feedExpansion,
+                            centeredItemKey = centeredItemKeyState,
+                            // Every post here has the same host, already named in the header.
+                            showChannel = false,
+                        )
                         CompositionLocalProvider(LocalScrollGate provides scrollGate) {
                             // Reading-width cap (tablets / desktop windowing) — same
                             // [READING_WIDTH_CAP] as [TimelineFeedColumn], so a channel
@@ -1033,56 +1075,41 @@ fun ChannelScreen(
                                     .fillMaxHeight()
                                     .dissolveOverlay(dissolve),
                             ) {
-                                items(
+                                itemsIndexed(
                                     items = displayedList,
-                                    key = { it.key },
-                                    contentType = { item -> feedRowContentType(item) },
-                                ) { item ->
+                                    key = { _, item -> item.key },
+                                    contentType = { _, item -> rowContext.contentTypeOf(item) },
+                                ) { index, item ->
                                     when (item) {
                                         is FeedItem.Boundary -> UnreadBoundaryRow()
                                         is FeedItem.Post -> {
-                                            val isCenteredState = remember(item.key) {
-                                                derivedStateOf { centeredItemKeyState.value == item.key }
-                                            }
                                             val post = item.post
                                             val highlighted = highlightedPostKey?.let { (cid, mid) ->
                                                 post.chatId == cid && (post.id == mid || mid in post.albumMessageIds)
                                             } == true
-                                            // ABSOLUTE screen-Y of this card's top, resolved at tap
-                                            // time (see [CardWindowTop]) — a tap pins the full-post
-                                            // hero to this exact Y ("Показати більше" expands in
-                                            // place instead). Handlers keyed on the row, not the post
-                                            // instance (see [rememberRowHandlers]).
-                                            val cardTop = remember(item.key) { CardWindowTop() }
-                                            val rowHandlers = rememberRowHandlers(item.key, post, interactions, cardTop)
-                                            val rowExpansion = remember(item.key, feedExpansion) {
-                                                feedExpansion.row(item.key)
-                                            }
-                                            CompositionLocalProvider(
-                                                LocalIsCenteredItem provides isCenteredState,
-                                                LocalIsHighlightedItem provides highlighted,
-                                                LocalShowFullPost provides rowHandlers.showFull,
-                                                LocalInlineExpansion provides rowExpansion,
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .then(cardTop.modifier)
-                                                        .dissolveSource(dissolve, post.chatId, post.id),
-                                                ) {
-                                                    PostCard(
-                                                        post = post,
-                                                        interactions = rowHandlers.interactions,
-                                                        onTapRevisions = onTapRevisions,
-                                                        showHostChannel = false,
-                                                        chain = item.chain,
-                                                    )
-                                                }
+                                            FeedPostItem(
+                                                post = post,
+                                                rowKey = item.key,
+                                                context = rowContext,
+                                                highlighted = highlighted,
+                                                dividerBelow = rowContext.dividerBelow(displayedList, index, feedOrder.reverseLayout),
+                                                onTapRevisions = onTapRevisions,
+                                                modifier = Modifier.dissolveSource(dissolve, post.chatId, post.id),
+                                            ) { rowInteractions ->
+                                                PostCard(
+                                                    post = post,
+                                                    interactions = rowInteractions,
+                                                    onTapRevisions = onTapRevisions,
+                                                    showHostChannel = false,
+                                                    replyStyle = ReplyStyle.Line,
+                                                )
                                             }
                                         }
                                     }
                                 }
                             }
                         }
+                        FeedViewOverlays(controller = feedView, swipesEnabled = true, topInset = 8.dp)
                         // Way back after a jump, or to the newest posts once the reader is
                         // a few posts away from them.
                         val farFromNewest by remember(listState) {
@@ -1181,6 +1208,7 @@ fun ChannelScreen(
             onDismiss = { infoSheetVisible = false },
             onReport = onReportChannel,
             ignoredChannels = ignoredChannels,
+            topics = channelTopics,
             discovery = discovery,
             onOpenChannel = { id -> onChannelOpen(id, null) },
             onOpenMedia = onOpenMedia,
@@ -1189,7 +1217,7 @@ fun ChannelScreen(
             // NonCancellable: one local read plus one ack, which must not be dropped when the
             // reader leaves the channel right after tapping.
             onMarkRead = if (hasUnread) {
-                { scope.launch { withContext(NonCancellable) { repo.markChannelsRead(listOf(chatId)) } } }
+                { scope.launch { withContext(NonCancellable) { repo.markChannelRead(chatId) } } }
             } else {
                 null
             },
@@ -1197,6 +1225,8 @@ fun ChannelScreen(
     }
 
     if (follow?.tipVisible == true) FollowDelayTipDialog(onDismiss = follow::dismissTip)
+
+    ReplyPeekSheet(state = replyPeek)
 
     // Revision sheet — mirrors [TimelineScreen]'s block, including the remembered Flow:
     // observeRevisions builds a fresh SQLDelight Flow per call and collectAsState keys on
@@ -1223,7 +1253,7 @@ fun ChannelScreen(
     }
 }
 
-private const val JUMP_BUTTON_MIN_INDEX = 3
+internal const val JUMP_BUTTON_MIN_INDEX = 3
 
 /**
  * One step back from an in-channel jump: the row [key] to return to, either at the exact
@@ -1231,13 +1261,13 @@ private const val JUMP_BUTTON_MIN_INDEX = 3
  * post [messageId] a reply was tapped on.
  */
 @Immutable
-private data class ReturnPoint(
+internal data class ReturnPoint(
     val key: Any,
     val offset: Int?,
     val messageId: Long? = null,
 )
 
-private fun LazyListState.currentReturnPoint(): ReturnPoint? =
+internal fun LazyListState.currentReturnPoint(): ReturnPoint? =
     layoutInfo.visibleItemsInfo.firstOrNull()?.let {
         ReturnPoint(key = it.key, offset = firstVisibleItemScrollOffset)
     }
@@ -1248,7 +1278,7 @@ private fun LazyListState.currentReturnPoint(): ReturnPoint? =
  * newest posts. Without it, a jump left the reader deep in old history with no way back.
  */
 @Composable
-private fun ChannelJumpButton(
+internal fun ChannelJumpButton(
     visible: Boolean,
     backCount: Int,
     pointsDown: Boolean,
@@ -1522,7 +1552,7 @@ private const val CHANNEL_PAGINATION_THRESHOLD = 6
 private const val CHANNEL_READ_DWELL_MS = 500L
 
 /** How long the surface-tint highlight lingers after scroll-to-message. Matches TimelineScreen. */
-private const val CHANNEL_HIGHLIGHT_DURATION_MS = 2200L
+internal const val CHANNEL_HIGHLIGHT_DURATION_MS = 2200L
 
 /** Viewport-stable debounce before triggering comments prefetch. Matches TimelineScreen. */
 private const val CHANNEL_PREFETCH_DEBOUNCE_MS = 1200L

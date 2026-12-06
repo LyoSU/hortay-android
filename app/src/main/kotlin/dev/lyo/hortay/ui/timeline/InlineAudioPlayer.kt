@@ -1,5 +1,10 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.data.transcribe.TranscriptionRequest
+import dev.lyo.hortay.ui.transcribe.TranscriptBlock
+import dev.lyo.hortay.ui.transcribe.TranscriptHandle
+import dev.lyo.hortay.ui.transcribe.TranscribeButton
+import dev.lyo.hortay.ui.transcribe.rememberTranscript
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,8 +199,9 @@ internal fun InlineAudioPlayerRow(
     // Long audio gets skip actions on the scrubber for screen readers (the mini-player shows
     // them as buttons).
     val longTrack = !isVoice && isResumable(progress.durationMs)
+    val transcript = if (isVoice) rememberTranscript(TranscriptionRequest.Kind.Voice, durationSec, fileId, url) else null
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ContentBlockShape)
@@ -203,71 +209,77 @@ internal fun InlineAudioPlayerRow(
             // 8 dp start: the 48 dp disc is its own touch target, so its visible edge sits
             // where a 40 dp badge would with 12 dp padding — file and audio rows line up.
             .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayDisc(
-            glyph = glyph,
-            cover = cover,
-            loadingProgress = downloadFractionWhile(fileId, phase == AudioPlaybackSession.Phase.Loading),
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClickLabel = buttonCd, role = Role.Button, onClick = onToggle)
-                .semantics {
-                    contentDescription = "$title, ${formatDuration(durationSec)}"
-                    if (showUnlistened) stateDescription = unlistenedState
-                    if (errorText != null) stateDescription = errorText
-                },
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            if (!isVoice) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-            }
-            val inset = with(LocalDensity.current) { if (isVoice) 0f else AUDIO_TRACK_INSET.toPx() }
-            PlaybackScrubArea(
-                progress = progress,
-                onSeekFraction = onSeekFraction,
-                onIdleTap = onToggle,
-                insetPx = inset,
-                skipBackMs = if (longTrack) SKIP_BACK_MS else null,
-                skipForwardMs = if (longTrack) SKIP_FORWARD_MS else null,
-                onSkip = if (longTrack) session::seekBy else null,
-                modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-            ) { emphasis ->
-                if (isVoice) {
-                    val bars = remember(waveform) { waveform?.let(::decodeWaveform) ?: IntArray(0) }
-                    AudioWaveform(
-                        bars = bars,
-                        progress = progress::fraction,
-                        emphasis = emphasis,
-                        modifier = Modifier.fillMaxWidth().height(24.dp),
-                    )
-                } else {
-                    AudioProgressTrack(
-                        progress = progress::fraction,
-                        showThumb = progress::isActive,
-                        emphasis = emphasis,
-                        modifier = Modifier.fillMaxWidth().height(14.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayDisc(
+                glyph = glyph,
+                cover = cover,
+                loadingProgress = downloadFractionWhile(fileId, phase == AudioPlaybackSession.Phase.Loading),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = buttonCd, role = Role.Button, onClick = onToggle)
+                    .semantics {
+                        contentDescription = "$title, ${formatDuration(durationSec)}"
+                        if (showUnlistened) stateDescription = unlistenedState
+                        if (errorText != null) stateDescription = errorText
+                    },
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                if (!isVoice) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(end = 8.dp),
                     )
                 }
+                val inset = with(LocalDensity.current) { if (isVoice) 0f else AUDIO_TRACK_INSET.toPx() }
+                PlaybackScrubArea(
+                    progress = progress,
+                    onSeekFraction = onSeekFraction,
+                    onIdleTap = onToggle,
+                    insetPx = inset,
+                    skipBackMs = if (longTrack) SKIP_BACK_MS else null,
+                    skipForwardMs = if (longTrack) SKIP_FORWARD_MS else null,
+                    onSkip = if (longTrack) session::seekBy else null,
+                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                ) { emphasis ->
+                    if (isVoice) {
+                        val bars = remember(waveform) { waveform?.let(::decodeWaveform) ?: IntArray(0) }
+                        AudioWaveform(
+                            bars = bars,
+                            progress = progress::fraction,
+                            emphasis = emphasis,
+                            modifier = Modifier.fillMaxWidth().height(24.dp),
+                        )
+                    } else {
+                        AudioProgressTrack(
+                            progress = progress::fraction,
+                            showThumb = progress::isActive,
+                            emphasis = emphasis,
+                            modifier = Modifier.fillMaxWidth().height(14.dp),
+                        )
+                    }
+                }
+                AudioMetaLine(
+                    performer = if (isVoice) null else performer,
+                    progress = progress,
+                    style = if (isVoice) TimeStyle.Voice else TimeStyle.Audio,
+                    unlistened = showUnlistened,
+                    errorText = errorText,
+                    speedKind = if (active && error == null) kind else null,
+                    transcript = transcript,
+                )
             }
-            AudioMetaLine(
-                performer = if (isVoice) null else performer,
-                progress = progress,
-                style = if (isVoice) TimeStyle.Voice else TimeStyle.Audio,
-                unlistened = showUnlistened,
-                errorText = errorText,
-                speedKind = if (active && error == null) kind else null,
-            )
         }
+        transcript?.let { TranscriptBlock(it, Modifier.padding(start = 60.dp, end = 8.dp, bottom = 4.dp)) }
     }
 }
 
@@ -285,6 +297,7 @@ private fun AudioMetaLine(
     unlistened: Boolean,
     errorText: String?,
     speedKind: AudioPlaybackSession.TrackKind?,
+    transcript: TranscriptHandle? = null,
 ) {
     val textStyle = MaterialTheme.typography.labelMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -321,6 +334,7 @@ private fun AudioMetaLine(
                 UnlistenedDot()
             }
         }
+        transcript?.let { TranscribeButton(it) }
         if (speedKind != null) {
             PlaybackSpeedChip(kind = speedKind, layoutMinHeight = META_LINE_MIN_HEIGHT)
         }

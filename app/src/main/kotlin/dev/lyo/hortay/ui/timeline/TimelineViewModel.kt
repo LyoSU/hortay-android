@@ -2,7 +2,9 @@ package dev.lyo.hortay.ui.timeline
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lyo.hortay.data.BookmarkStore
@@ -24,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Twitter-style "новi пости" semantics, anchored on a per-channel **date** high-water mark
@@ -66,6 +69,12 @@ import kotlinx.coroutines.launch
 class TimelineViewModel(
     private val repo: FeedSource,
     private val bookmarks: BookmarkStore,
+    /** Smart grouping's on-device embedder, or null when no model is installed / loadable. */
+    private val smartEmbedder: suspend () -> dev.lyo.hortay.data.embed.TextEmbedder? = { null },
+    /** Where smart grouping's passes report their progress (Settings → Feed). */
+    private val smartWorkStatus: dev.lyo.hortay.data.embed.SmartWorkStatus? = null,
+    /** Post vectors shared with the "Головне" digest ([dev.lyo.hortay.data.embed.EmbedderHolder.cache]). */
+    smartCache: dev.lyo.hortay.data.embed.EmbeddingCache = dev.lyo.hortay.data.embed.EmbeddingCache(),
 ) : ViewModel() {
 
     // Merged feed reads `subscribedPosts` so transient rows fetched into
@@ -194,6 +203,18 @@ class TimelineViewModel(
     /** Session-start sync completion from the feed source — see [FeedSource.initialSyncDone]. */
     val initialSyncDone: StateFlow<Boolean> = repo.initialSyncDone
 
+    /**
+     * True once the cold-start snapshot restore has put the previous session's posts in the
+     * feed. Each restored post went through TDLib's `UpdateNewChat` for its chat first (a
+     * chat object always precedes a message that references it), and [PostsRepository]
+     * seeds that chat's read cursor in the same handler, so the cursors the restored posts
+     * need are already in the map: [TimelineScreen] may settle the cold-start landing on
+     * the snapshot instead of waiting for the whole chat-list sync. Session-scoped like
+     * [coldStartCursorsSettled].
+     */
+    private val _snapshotPainted = MutableStateFlow(false)
+    val snapshotPainted: StateFlow<Boolean> = _snapshotPainted.asStateFlow()
+
     private val _coldStartCursorsSettled = MutableStateFlow(false)
     val coldStartCursorsSettled: StateFlow<Boolean> = _coldStartCursorsSettled.asStateFlow()
 
@@ -230,6 +251,14 @@ class TimelineViewModel(
      * setting an entry triggers exactly the recomposition that wants it.
      */
     private val pinnedScrollSeedKeys: SnapshotStateMap<Any, String> = mutableStateMapOf()
+
+    /**
+     * Whether the "Головне" (Top stories) tab is selected. Held here for the same lifetime
+     * as [pinnedScrollSeedKeys]: it survives tab swaps and deep-nav re-mounts, but never
+     * process death — a cold launch lands on All, and Головне is never the default (hard
+     * rule: no `rememberSaveable` for top-level navigation). Reset on session end.
+     */
+    val storiesTabSelected: MutableState<Boolean> = mutableStateOf(false)
 
     fun pinnedScrollSeedKey(routeKey: Any): String? = pinnedScrollSeedKeys[routeKey]
 
@@ -304,6 +333,9 @@ class TimelineViewModel(
      */
     private val storyClusterer = SessionStoryClusterer()
 
+    /** Embedding-based "same story" pass, used instead of [storyClusterer] when a model is installed. */
+    private val smartStoryClusterer = dev.lyo.hortay.data.embed.SmartStoryClusterer(smartCache)
+
     /** Mirror of [storyClusterer]'s generation, so a reset re-emits [storyPeers] at once. */
     private val storyGeneration = MutableStateFlow(storyClusterer.currentGeneration)
 
@@ -348,14 +380,31 @@ class TimelineViewModel(
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentMapOf())
 
-    private fun computeStoryPeers(
+    private suspend fun computeStoryPeers(
         input: List<StoryPost>,
         generation: Long,
     ): ImmutableMap<String, ImmutableList<StoryPeer>> {
         // A cancelled pass (the flow restarting after WhileSubscribed) can still be running
         // when the next one starts; the clusterer's monitor keeps its cache single-threaded.
         // Null: the session ended during the pass, so its peers are dropped.
-        val peers = storyClusterer.cluster(input, generation) ?: return persistentMapOf()
+        // With a downloaded model the embedding pass decides; it falls back to the lexical
+        // clusterer when the model can't be used (null).
+        // The model reads only the last day ([SmartStoryClusterer.embedCutoff]); older posts
+        // keep the word-matching annotation.
+        val smart = smartEmbedder()?.let { smartStoryClusterer.cluster(input, it, smartWorkStatus) }
+        if (generation != storyClusterer.currentGeneration) return persistentMapOf()
+        val peers = if (smart == null) {
+            storyClusterer.cluster(input, generation) ?: return persistentMapOf()
+        } else {
+            val cutoff = smartStoryClusterer.embedCutoff()
+            val older = if (input.any { it.date < cutoff }) {
+                val olderKeys = input.filter { it.date < cutoff }.mapTo(HashSet()) { it.key }
+                (storyClusterer.cluster(input, generation) ?: return persistentMapOf()).filterKeys { it in olderKeys }
+            } else {
+                emptyMap()
+            }
+            older + smart
+        }
         return peers.mapValues { it.value.toImmutableList() }.toImmutableMap()
     }
 
@@ -409,7 +458,34 @@ class TimelineViewModel(
         // so the live cold-start stub (one post per channel) and the snapshot's
         // deeper history both survive regardless of which lands first. Offline
         // path: snapshot paints the empty feed within ~100 ms of construction.
-        viewModelScope.launch { repo.restoreFromSnapshot() }
+        // Off the main thread: the restore reads DataStore, waits on a TDLib batch and maps
+        // every restored message (reply previews, album coalescing). On viewModelScope's
+        // Main dispatcher each resume queued behind the first-frame composition, and the
+        // mapping itself ran on the UI thread — measured 2.9–3.9 s for a 59-post snapshot on
+        // a 444-channel account, all of it under the skeleton. `_posts` is a CAS-updated
+        // StateFlow, so the thread it is written from doesn't matter.
+        val restoreGeneration = repo.sessionGeneration.value
+        viewModelScope.launch(Dispatchers.Default) {
+            // Only a restore that put posts in the feed counts: an empty snapshot (first
+            // sign-in, cleared cache) leaves the cold-start landing to the sync gate. The
+            // flag waits for the restored rows to reach the merged feed, so the landing
+            // never settles on an empty list.
+            //
+            // Session-guarded: a logout while this waits for the feed must not let the next
+            // account's first posts flip the flag — that account restored nothing, and its
+            // landing belongs to the sync gate. The wait ends on either signal, and the
+            // final check + write run on Main, the thread [resetSessionState] runs on, so a
+            // reset can't land between them.
+            if (!repo.restoreFromSnapshot()) return@launch
+            val painted = merge(
+                repo.subscribedPosts.filter { it.isNotEmpty() }.map { true },
+                repo.sessionGeneration.filter { it != restoreGeneration }.map { false },
+            ).first()
+            if (!painted) return@launch
+            withContext(Dispatchers.Main.immediate) {
+                if (repo.sessionGeneration.value == restoreGeneration) _snapshotPainted.value = true
+            }
+        }
         // Session end: this ViewModel outlives the signed-in account, so every
         // session-derived field above would otherwise carry account A's high-water
         // marks, latched cursor flag and scroll anchors into account B's feed (B's posts
@@ -465,11 +541,14 @@ class TimelineViewModel(
         bootstrapped.value = false
         seenHighWater.value = emptyMap()
         _coldStartCursorsSettled.value = false
+        _snapshotPainted.value = false
         pinnedScrollSeedKeys.clear()
+        storiesTabSelected.value = false
         feedScrollAnchors.clear()
         _expandedSeries.value = persistentSetOf()
         // Never the clusterer's monitor here: a running pass may hold it for a long time.
         storyGeneration.value = storyClusterer.reset()
+        smartStoryClusterer.clear()
         launchBootstrap()
     }
 

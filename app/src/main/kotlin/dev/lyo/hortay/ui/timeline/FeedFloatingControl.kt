@@ -130,6 +130,13 @@ fun FeedFloatingControl(
     val widthSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
     val showArrivals = pendingCount > 0
     val showUnread = unreadCount > 0
+    // The last non-zero counts: a segment leaving (the count dropped to 0, or the caller hid
+    // it by passing 0, as switching to Top stories does) keeps its number through the exit
+    // animation instead of flashing "↓ 0" / "+0". Plain holders, not state: a count change
+    // recomposes this anyway.
+    val counts = remember { IntArray(2) }
+    if (showArrivals) counts[0] = pendingCount
+    if (showUnread) counts[1] = unreadCount
     // Newest-on-top mounts the control under the header with an upward arrow; there it
     // stays centred. Everywhere else it is a compact split button in the trailing corner.
     val atTop = arrowGlyph == "arrow_upward"
@@ -153,7 +160,7 @@ fun FeedFloatingControl(
                 ) {
                     ArrivalsSegment(
                         channels = pendingChannels,
-                        count = pendingCount,
+                        count = counts[0],
                         joinedToUnread = showUnread,
                         onClick = onArrivalsClick,
                     )
@@ -166,7 +173,7 @@ fun FeedFloatingControl(
                         scaleOut(spatialSpec, targetScale = 0.85f) + fadeOut(effectsSpec),
                 ) {
                     UnreadSegment(
-                        count = unreadCount,
+                        count = counts[1],
                         joinedToArrivals = showArrivals,
                         onClick = onUnreadClick,
                     )

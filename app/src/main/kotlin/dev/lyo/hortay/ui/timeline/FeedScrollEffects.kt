@@ -58,6 +58,21 @@ internal fun resolveTargetIndex(
 }
 
 /**
+ * True when a hand-picked quote ([dev.lyo.hortay.ui.text.QuoteHighlights]) is about to light
+ * its words inside the post [item] shows for [chatId]: a reply-jump landing then marks the
+ * quoted text only, and the whole-card tint stays off. A plain reply, or a quote whose words
+ * can't be found in the post's text, gets the whole-card tint.
+ */
+internal fun quoteMarksLanding(item: FeedItem?, chatId: Long): Boolean {
+    val target = dev.lyo.hortay.ui.text.QuoteHighlights.target ?: return false
+    if (target.chatId != chatId) return false
+    val post = item?.posts()?.firstOrNull {
+        it.chatId == chatId && (it.id == target.messageId || target.messageId in it.albumMessageIds)
+    } ?: return false
+    return dev.lyo.hortay.ui.text.quoteRange(post.content.captionPlain, target.text) != null
+}
+
+/**
  * Resolves a deferred "scroll to (chatId, messageId)" request once the target row
  * appears in [displayedItems]. On first miss, runs [loadHistoryAround] exactly
  * once. If the target still isn't present after the next snapshot emission within

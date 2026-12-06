@@ -133,11 +133,15 @@ private const val SERIES_EXCERPT_CHARS = 90
  *
  * @param expandedSeries post keys of series the user opened; a run with any member here
  *   stays fully visible.
+ * @param foldForwards step 1 (copies of one forwarded original); its own Settings switch.
+ * @param foldSeries step 2 (a channel's posting burst); its own Settings switch.
  */
 internal fun clusterFeed(
     posts: List<TimelinePost>,
     expandedSeries: Set<String>,
     badgeFor: (TimelinePost) -> ChannelBadge,
+    foldForwards: Boolean = true,
+    foldSeries: Boolean = true,
 ): ClusteredFeed {
     if (posts.size < 2) return ClusteredFeed(posts, persistentMapOf())
     val annotations = HashMap<String, FeedAnnotation>()
@@ -145,7 +149,11 @@ internal fun clusterFeed(
     val companions = HashMap<String, ImmutableList<TimelinePost>>()
 
     // 1. One original, many forwards → keep the earliest copy, list the other channels.
-    val byOriginal = posts.filter { it.isFoldable() }.groupBy { it.originalIdentity() }
+    val byOriginal = if (foldForwards) {
+        posts.filter { it.isFoldable() }.groupBy { it.originalIdentity() }
+    } else {
+        emptyMap()
+    }
     // Keyed by row key, not the post itself: a data-class hash would walk every post's
     // whole content tree on each feed rebuild.
     val hidden = HashSet<String>()
@@ -178,7 +186,7 @@ internal fun clusterFeed(
     while (i < afterForwards.size) {
         var end = i
         val head = afterForwards[i]
-        if (head.isFoldable()) {
+        if (foldSeries && head.isFoldable()) {
             while (end + 1 < afterForwards.size) {
                 val next = afterForwards[end + 1]
                 val sameBurst = next.isFoldable() && next.chatId == head.chatId &&

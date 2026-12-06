@@ -83,16 +83,20 @@ internal fun AlbumBlock(
     if (items.size == 1) {
         SingleMedia(items.first(), onClick = { onMediaClick(items, 0) })
     } else {
-        AlbumRow(items, onItemClick = { idx -> onMediaClick(items, idx) }, bleed = albumBleed)
+        AlbumRow(
+            items,
+            onItemClick = { idx -> onMediaClick(items, idx) },
+            bleed = albumBleed,
+        )
     }
     MediaCaption(caption, maxLines, above = false, show = !content.captionAbove)
 }
 
 @Composable
-internal fun SingleMedia(item: AlbumItem, onClick: () -> Unit, isActive: Boolean = true) {
+internal fun SingleMedia(item: AlbumItem, onClick: () -> Unit, modifier: Modifier = Modifier, isActive: Boolean = true) {
     val ratio = mediaAspectRatio(item.media.width, item.media.height)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
             .clip(MaterialTheme.shapes.medium)
@@ -416,7 +420,7 @@ private fun OpenInTelegramHint(modifier: Modifier = Modifier) {
  * items rest, and the first / last items still clamp to the start / end insets.
  */
 @Composable
-internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, bleed: Dp = 0.dp) {
+internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
     val state = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(state, snapPosition = SnapPosition.Center)
     val activeIndex by remember(state) {
@@ -434,7 +438,7 @@ internal fun AlbumRow(items: List<AlbumItem>, onItemClick: (Int) -> Unit, bleed:
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         // Row height = [ALBUM_ROW_HEIGHT_RATIO] of the CONTENT width (the aspect box sits outside
         // the bleed), and each item's width is its own aspect at that height, clamped to
         // [ALBUM_ITEM_MIN_WIDTH_RATIO]..[ALBUM_ITEM_MAX_WIDTH_RATIO] of the content width — the
@@ -522,6 +526,8 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
                 playbackFileId = content.playbackFileId,
                 hasSpoiler = content.hasSpoiler,
                 isSecret = content.isSecret,
+                // Guest mode: the viewer streams the same CDN MP4 the inline loop plays.
+                remoteVideoUrl = content.remoteVideoUrl,
             ),
         )
     }
@@ -538,6 +544,10 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
     // Same on-screen gate as [MediaWithSpoiler]: a prefetched row keeps the poster until it
     // scrolls into view, instead of decoding off screen.
     var onScreen by remember { mutableStateOf(false) }
+    // Guest mode streams the GIF from the t.me CDN with no auto-download policy in front of
+    // it, so the "Autoplay videos in feed" switch is its off-switch, as for guest videos in
+    // [MediaWithSpoiler]. TDLib GIFs keep their download-policy path unchanged.
+    val remoteAutoplayAllowed = content.remoteVideoUrl == null || LocalInlineVideoAutoplay.current
 
     MediaCaption(caption, maxLines, above = true, show = content.captionAbove)
     Box(
@@ -573,7 +583,7 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
         // Passive tombstones likewise keep the static poster only — the "GIF" chip stays so
         // the reader still knows what the deleted post carried.
         if (revealed) {
-            if (!passive && onScreen) {
+            if (!passive && onScreen && remoteAutoplayAllowed) {
                 TdVideoPlayer(
                     fileId = content.playbackFileId,
                     remoteUrl = content.remoteVideoUrl,
@@ -640,9 +650,16 @@ internal fun PaidMediaBlock(
     MediaCaption(caption, maxLines, above = true, show = content.captionAbove)
     Box(modifier = Modifier.fillMaxWidth()) {
         if (content.items.size == 1) {
-            SingleMedia(content.items.first(), onClick = { onMediaClick(content.items, 0) })
+            SingleMedia(
+                content.items.first(),
+                onClick = { onMediaClick(content.items, 0) },
+            )
         } else {
-            AlbumRow(content.items, onItemClick = { idx -> onMediaClick(content.items, idx) }, bleed = albumBleed)
+            AlbumRow(
+                content.items,
+                onItemClick = { idx -> onMediaClick(content.items, idx) },
+                bleed = albumBleed,
+            )
         }
         DurationChip(
             text = starsLabel,

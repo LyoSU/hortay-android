@@ -160,8 +160,11 @@ internal fun clampHeight(collapsed: Int, full: Int, progress: Float): Int {
  * text starts collapsed, as before).
  */
 @Composable
-internal fun rememberClampExpansion(localKey: Any): ClampExpansion {
-    val host = LocalInlineExpansion.current ?: remember(localKey) { LocalOnlyExpansion() }
+internal fun rememberClampExpansion(localKey: Any): ClampExpansion =
+    rememberClampExpansion(LocalInlineExpansion.current ?: remember(localKey) { LocalOnlyExpansion() })
+
+@Composable
+private fun rememberClampExpansion(host: InlineExpansion): ClampExpansion {
     val scope = rememberCoroutineScope()
     val expansion = remember(host) { ClampExpansion(host, scope) }
     val reduced = rememberReducedMotion()

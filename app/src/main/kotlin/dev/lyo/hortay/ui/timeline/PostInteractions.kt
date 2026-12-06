@@ -117,6 +117,15 @@ data class PostInteractions(
      * reader chose to open, so those surfaces leave it null and the item is not shown.
      */
     val onHideChannelClick: ((post: TimelinePost) -> Unit)? = null,
+    /**
+     * Explicit "mark read" on [post] (a feed row's swipe): Telegram semantics — the chat's
+     * read position moves to the post's newest id (an album's highest member), so every older
+     * post of that channel reads too. Read cursors are monotonic, so a post already read is a
+     * no-op. Routes through the surface's existing read-ack path (TDLib `viewMessages`, the
+     * followed-channel local cursor, guest `markChannelRead`) and never fetches history.
+     * Default no-op for surfaces without rows that swipe.
+     */
+    val onMarkRead: (post: TimelinePost) -> Unit = {},
 ) {
     companion object {
         val Noop = PostInteractions()

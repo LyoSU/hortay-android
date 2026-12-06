@@ -40,6 +40,7 @@ class MessageMapperReplyLookupTest {
         this.id = id
         this.chatId = chatId
         senderId = TdApi.MessageSenderChat(chatId)
+        date = PARENT_DATE
         content = TdApi.MessageText(TdApi.FormattedText("parent text", emptyArray()), null, null)
     }
 
@@ -84,5 +85,68 @@ class MessageMapperReplyLookupTest {
 
         assertEquals("parent text", post.reply?.excerpt)
         assertEquals(1, td.rpcCount("GetMessage"))
+    }
+
+    @Test
+    fun `the date comes from the message the lookup already read`() = runTest {
+        val td = td(parentLocally = true)
+        val post = MessageMapper(td, FakeStrings).toChannelPost(reply, chat, networkReplies = false)
+
+        assertEquals(PARENT_DATE, post.reply?.date)
+        assertEquals(1, td.rpcCount("GetMessageLocally"), "no second read for the date")
+    }
+
+    @Test
+    fun `a failed lookup leaves the date unknown without a second read`() = runTest {
+        val td = td(parentLocally = false)
+        val post = MessageMapper(td, FakeStrings).toChannelPost(reply, chat, networkReplies = false)
+
+        assertEquals(0, post.reply?.date)
+        assertEquals(1, td.rpcCount("GetMessageLocally"))
+    }
+
+    @Test
+    fun `a reply with a content snapshot reads its date locally, never over the network`() = runTest {
+        val td = td(parentLocally = true)
+        val withSnapshot = withReplyTo {
+            content = TdApi.MessageText(TdApi.FormattedText("snapshot", emptyArray()), null, null)
+        }
+        val post = MessageMapper(td, FakeStrings).toChannelPost(withSnapshot, chat)
+
+        assertEquals(PARENT_DATE, post.reply?.date)
+        assertEquals(1, td.rpcCount("GetMessageLocally"))
+        assertEquals(0, td.rpcCount("GetMessage"))
+    }
+
+    @Test
+    fun `a cross-chat reply takes origin_send_date with no read at all`() = runTest {
+        val td = td(parentLocally = true)
+        val crossChat = withReplyTo {
+            chatId = -2002L
+            origin = TdApi.MessageOriginChannel(-2002L, parentId, "")
+            originSendDate = ORIGIN_DATE
+            content = TdApi.MessageText(TdApi.FormattedText("snapshot", emptyArray()), null, null)
+        }
+        val post = MessageMapper(td, FakeStrings).toChannelPost(crossChat, chat, networkReplies = false)
+
+        assertEquals(ORIGIN_DATE, post.reply?.date)
+        assertEquals(0, td.rpcCount("GetMessageLocally") + td.rpcCount("GetMessage"))
+    }
+
+    private fun withReplyTo(configure: TdApi.MessageReplyToMessage.() -> Unit) = TdApi.Message().apply {
+        id = 9L shl 20
+        chatId = channelId
+        senderId = TdApi.MessageSenderChat(channelId)
+        content = TdApi.MessageText(TdApi.FormattedText("reply", emptyArray()), null, null)
+        replyTo = TdApi.MessageReplyToMessage().apply {
+            chatId = channelId
+            messageId = parentId
+            configure()
+        }
+    }
+
+    private companion object {
+        const val PARENT_DATE = 1_764_000_000
+        const val ORIGIN_DATE = 1_763_000_000
     }
 }

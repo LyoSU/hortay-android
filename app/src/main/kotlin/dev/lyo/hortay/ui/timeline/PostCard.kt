@@ -18,6 +18,7 @@ import dev.lyo.hortay.ui.components.ContextMenuItem
 import dev.lyo.hortay.ui.components.ContextMenuTile
 import dev.lyo.hortay.ui.components.ContextMenuTiles
 import dev.lyo.hortay.ui.components.contextMenuAnchor
+import dev.lyo.hortay.ui.components.rememberContextMenuPress
 import dev.lyo.hortay.ui.components.rememberExpandedSheetState
 import dev.lyo.hortay.ui.text.LocalQuoteHighlight
 import dev.lyo.hortay.ui.text.QuoteHighlights
@@ -68,7 +69,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
@@ -112,7 +112,6 @@ import dev.lyo.hortay.data.ReactionItem
 import dev.lyo.hortay.data.ReactionKind
 import dev.lyo.hortay.data.showsSenderFaces
 import dev.lyo.hortay.data.ReplyMediaKind
-import dev.lyo.hortay.data.ReplyPreview
 import dev.lyo.hortay.data.SenderVerification
 import dev.lyo.hortay.data.ReplierAvatar
 import dev.lyo.hortay.data.TimelinePost
@@ -123,11 +122,12 @@ import dev.lyo.hortay.data.isUnreadAt
 import dev.lyo.hortay.data.stableKey
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.ui.icons.Symbol
+import dev.lyo.hortay.ui.speech.rememberTranslateOffered
 import dev.lyo.hortay.ui.media.CustomEmojiInlineView
 import dev.lyo.hortay.ui.media.LocalMediaPassive
 import dev.lyo.hortay.ui.media.TdAvatar
-import dev.lyo.hortay.ui.media.TdMediaImage
 import dev.lyo.hortay.ui.rich.LocalRichBleedInset
 import dev.lyo.hortay.ui.rich.RichBleedInset
 import dev.lyo.hortay.ui.text.LocalHashtagTap
@@ -143,7 +143,6 @@ import dev.lyo.hortay.ui.theme.InlineChipCorner
 import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
 import dev.lyo.hortay.ui.theme.MorphShape
 import dev.lyo.hortay.ui.theme.asComposeShape
-import dev.lyo.hortay.ui.theme.mediaFrame
 import dev.lyo.hortay.ui.theme.rememberPeerNameColor
 import dev.lyo.hortay.ui.theme.LocalPostAccent
 import dev.lyo.hortay.ui.theme.PeerAccent
@@ -164,10 +163,6 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import dev.lyo.hortay.data.AlbumItem
-import dev.lyo.hortay.ui.components.ACCENT_LINE_WIDTH
-import dev.lyo.hortay.ui.components.AccentFrame
-import dev.lyo.hortay.ui.components.AccentFrameDefaults
-import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.components.overhangVertical
 import kotlinx.coroutines.coroutineScope
 
@@ -196,33 +191,6 @@ internal object PostCardGeometry {
     val AvatarGap: Dp get() = AVATAR_GAP
 }
 
-// Reply-thread connector ([PostChain]): a thin quiet stroke that lives only in the vertical
-// padding of the two cards it links, so it never crosses content, stopping short of the
-// lower card's header by [CONNECTOR_INSET].
-private val CONNECTOR_WIDTH = 2.dp
-private val CONNECTOR_INSET = HortaySpacing.xs
-
-/**
- * Draws the [PostChain] connector of one card: up from its top edge when it [joinsAbove]
- * the row above, down to its bottom edge when the row below joins it. The two halves meet
- * across the boundary between the cards. [x] is measured from the start edge (RTL-aware).
- */
-private fun DrawScope.drawThreadConnector(
-    chain: PostChain,
-    x: Dp,
-    color: Color,
-) {
-    val stroke = CONNECTOR_WIDTH.toPx()
-    val reach = (CARD_V_PADDING - CONNECTOR_INSET).toPx()
-    val xPx = if (layoutDirection == LayoutDirection.Rtl) size.width - x.toPx() else x.toPx()
-    if (chain.joinsAbove) {
-        drawLine(color, Offset(xPx, 0f), Offset(xPx, reach), strokeWidth = stroke, cap = StrokeCap.Round)
-    }
-    if (chain.joinsBelow) {
-        drawLine(color, Offset(xPx, size.height - reach), Offset(xPx, size.height), strokeWidth = stroke, cap = StrokeCap.Round)
-    }
-}
-
 /**
  * How an archived deleted post (a tombstone) differs from a live one: the whole card loses its
  * colour — photos, avatars, link and accent tints all turn grey — while every tone keeps its
@@ -247,6 +215,30 @@ private fun Modifier.tombstoneLook(): Modifier = drawWithCache {
 }
 
 private val TombstoneColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+/**
+ * Whether the feed row for [post] is unread — the ONE rule behind the card's edge strip and
+ * the compact rows' tint / dot ([FeedPostRow]), so the three feed views never disagree on what
+ * "new" means.
+ *
+ * A tombstone is terminal, not "yet to be read": never unread. Discussion-thread replies
+ * ([TimelinePost.parentId]) are not tracked through the chat cursor. A merged-feed row that
+ * folds other posts ([annotation], see [clusterFeed]) stays unread while any of them is: a
+ * hidden forward copy, or a folded series member the reader has not opened yet.
+ *
+ * Per-key cursor reads: the holder's `get` registers a snapshot dependency on the chats this
+ * row stands for only, so an `UpdateChatReadInbox` for another chat does not invalidate it.
+ */
+@Composable
+internal fun postRowUnread(post: TimelinePost, annotation: FeedAnnotation?): Boolean {
+    if (post.isDeleted || post.parentId != null) return false
+    val cursorHolder = LocalReadCursors.current
+    return if (annotation == null) {
+        post.isUnreadAt(cursorHolder[post.chatId])
+    } else {
+        rowHasUnread(post, annotation) { cursorHolder[it] }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -280,26 +272,18 @@ fun PostCard(
      */
     showHostChannel: Boolean = true,
     /**
-     * How this row joins the reply thread of the rows drawn above and below it ([PostChain],
-     * set by [withPostChains]): a row that joins the one above drops its reply quote, and a
-     * thin connector links the two cards across the gap between them.
+     * How the reply quote sits in this surface ([ReplyQuote]): the channel screen passes
+     * [ReplyStyle.Line] — every post there shares one channel — the feed, comments and sheets
+     * keep the [ReplyStyle.Card] tile.
      */
-    chain: PostChain = PostChain.None,
+    replyStyle: ReplyStyle = ReplyStyle.Card,
 ) {
     var sheetOpen by remember { mutableStateOf(false) }
-    // The menu's "Share screenshot" outlives the menu (it closes first, then the image is
-    // drawn and encoded off the main thread), so it runs in the card's scope.
-    val screenshotScope = rememberCoroutineScope()
     val hostChannel = post.channelContext.takeIf { showHostChannel }
     val menuAnchor = remember { ContextMenuAnchor() }
     // Picker → chip hand-off for the choose animation: the sheet dismisses as it toggles,
     // so the chip in this card's action row plays it (see [ReactionEffectRequest]).
     val reactionEffect = rememberReactionEffectRequest()
-    // Hosted at the card level (not inside the action sheet) so it survives the
-    // action sheet dismissing when the user taps "Select text".
-    var selectTextOpen by remember { mutableStateOf(false) }
-    var summaryOpen by remember { mutableStateOf(false) }
-    val summarizer = LocalPostSummarizer.current
 
     // Hand each section ONLY the primitive fields it actually paints. When TDLib emits
     // an UpdateMessageInteractionInfo and the post's `views` change, Compose passes a
@@ -316,20 +300,32 @@ fun PostCard(
     val latestOnTapRevisions by rememberUpdatedState(onTapRevisions)
     val tapRevisions = remember { { latestOnTapRevisions(latestPost) } }
 
-    // Highlight tint when this card is the deep-link / quote-tap scroll target. Fades
-    // from primaryContainer to transparent so the user can spot the just-landed post
-    // after the auto-scroll, then the card returns to its normal background. Rides
-    // M3 Expressive's [MotionScheme.fastEffectsSpec] — the same spring the navbar /
-    // tab-swap / button-press chains use, so the highlight pop reads as part of the
-    // app's motion vocabulary rather than a one-off tween.
+    // Highlight tint when this card is the deep-link / reply-jump scroll target: a soft
+    // primaryContainer wash that eases in and at once fades back out over about a second
+    // ([HortayMotion.quietHighlightFade], quiet tier: no pulse, no overshoot), so the
+    // reader spots the post they landed on without it shouting. Reduced motion: a short
+    // static tint, then gone. Starts when the flag rises, which the jump paths set after
+    // their scroll lands, so the fade plays on screen.
     val isHighlighted = dev.lyo.hortay.ui.media.LocalIsHighlightedItem.current
+    val reducedMotionForHighlight = rememberReducedMotion()
     // Read only in the draw lambda below, so the fade repaints the card without recomposing
     // it on every frame.
-    val highlightAlpha by animateFloatAsState(
-        targetValue = if (isHighlighted) 0.35f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "post-highlight",
-    )
+    val highlightAnim = remember { Animatable(0f) }
+    LaunchedEffect(isHighlighted) {
+        if (!isHighlighted) {
+            if (highlightAnim.value > 0f) highlightAnim.animateTo(0f, HortayMotion.quietEffects())
+            return@LaunchedEffect
+        }
+        if (reducedMotionForHighlight) {
+            highlightAnim.snapTo(HIGHLIGHT_PEAK_ALPHA)
+            kotlinx.coroutines.delay(HIGHLIGHT_STATIC_MS)
+            highlightAnim.snapTo(0f)
+        } else {
+            highlightAnim.animateTo(HIGHLIGHT_PEAK_ALPHA, HortayMotion.quietEffects())
+            highlightAnim.animateTo(0f, HortayMotion.quietHighlightFade())
+        }
+    }
+    val highlightAlpha by highlightAnim.asState()
     val highlightBase = MaterialTheme.colorScheme.primaryContainer
 
     // Unread accent strip on the left edge. A 3 dp vertical bar in
@@ -343,18 +339,9 @@ fun PostCard(
     // Animation rides the quiet motion tier ([HortayMotion]): the strip is feed-body chrome
     // repeated on every unread card, so a dwell-driven ack ([ChatPresence.viewMessages]
     // flipping it from full alpha to zero) settles without the expressive overshoot.
-    // Per-key cursor read: the holder's `get` registers a Compose snapshot
-    // dependency on this post's chatId only, so an UpdateChatReadInbox for
-    // a different chat does not invalidate this card.
-    val cursorHolder = LocalReadCursors.current
-    // A tombstone is terminal, not "yet to be read" — never paint the unread strip on it.
-    // A merged-feed row that folds other posts ([annotation], see [clusterFeed]) stays
-    // unread while any of them is: a hidden forward copy, or a folded series member the
-    // reader has not opened yet. Same per-key reads, one per chat the row stands for.
-    val isUnread = !expanded && !post.isDeleted && post.parentId == null && (
-        if (annotation == null) post.isUnreadAt(cursorHolder[post.chatId])
-        else rowHasUnread(post, annotation) { cursorHolder[it] }
-        )
+    // The rule itself (tombstones, comments, folded rows, per-key cursor reads) is shared
+    // with the compact feed rows — see [postRowUnread].
+    val isUnread = !expanded && postRowUnread(post, annotation)
     // Twin animations on the strip transition: alpha fade (effects spec) for the
     // colour disappearing, and a spatial-spring shrink that compresses the strip
     // toward its vertical centre (quiet tier: no overshoot past full height). Together they read as "the read marker just
@@ -387,13 +374,6 @@ fun PostCard(
     // it into the accessibility tree as a state description so screen-reader users
     // get the same "this post is new" signal sighted users read from the strip.
     val unreadStateDescription = stringResource(R.string.post_unread_state)
-    // The quote a chained row drops told a screen reader what the post answers; say instead
-    // that it continues the post read just before it.
-    val threadStateDescription = stringResource(R.string.post_thread_continues)
-    val connectorColor = MaterialTheme.colorScheme.outlineVariant
-    // The connector hangs under the avatar where the header has one; the channel screen's
-    // quiet header has none, so there it runs along the content edge.
-    val connectorX = if (showHostChannel) CARD_H_PADDING + AVATAR_SIZE / 2 else CARD_H_PADDING + CONNECTOR_WIDTH / 2
 
     // C3 — card press scale. Riding ONE shared interactionSource: the inner Row's
     // combinedClickable feeds it, [collectIsPressedAsState] reads it, and the Column
@@ -402,8 +382,10 @@ fun PostCard(
     // behind "scale != 1f" ([pressLayer]) with the same `.then(if …)` idiom the deleted-dim uses
     // — a resting card installs NO compositing layer, so the common feed case stays
     // layer-free and skippable. The source is `remember`-stable so it captures no new
-    // unstable scope.
-    val cardInteractionSource = remember { MutableInteractionSource() }
+    // unstable scope. It is the long-press menu's [ContextMenuPress]: the long-press ends the
+    // press before the menu opens, so neither the ripple nor this scale outlives it.
+    val menuPress = rememberContextMenuPress()
+    val cardInteractionSource = menuPress.interactionSource
     val isPressed by cardInteractionSource.collectIsPressedAsState()
     val pressScaleState = animateFloatAsState(
         targetValue = if (isPressed && (clickable || actionsEnabled)) 0.985f else 1f,
@@ -420,11 +402,7 @@ fun PostCard(
             .fillMaxWidth()
             .contextMenuAnchor(menuAnchor)
             .semantics {
-                val states = listOfNotNull(
-                    unreadStateDescription.takeIf { isUnread },
-                    threadStateDescription.takeIf { chain.joinsAbove },
-                )
-                if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
+                if (isUnread) stateDescription = unreadStateDescription
             }
             // Only deleted posts change. `.then(...)` instead of an always-on modifier so a
             // live post never installs an offscreen compositing layer it doesn't need — the
@@ -445,7 +423,7 @@ fun PostCard(
                     }
                 } else Modifier,
             )
-            // The highlight, the unread strip and the thread connector are the feed's chrome,
+            // The highlight and the unread strip are the feed's chrome,
             // not the post: the long-press menu's snapshot frame leaves them out
             // ([ContextMenuAnchor.isCapturing], read here in the draw phase only), so the
             // lifted copy and a shared screenshot show the post alone.
@@ -472,14 +450,7 @@ fun PostCard(
                     cornerRadius = CornerRadius(cornerRadius, cornerRadius),
                     alpha = unreadAlpha,
                 )
-            }
-            .then(
-                if (chain != PostChain.None) {
-                    Modifier.drawBehind {
-                        if (!menuAnchor.isCapturing) drawThreadConnector(chain, connectorX, connectorColor)
-                    }
-                } else Modifier,
-            ),
+            },
     ) {
         // Double tap = the reader's quick reaction (Settings → Feed; null = off or guest).
         // It only ever ADDS the reaction: a second double tap on an already-reacted post
@@ -518,7 +489,8 @@ fun PostCard(
                 .combinedClickable(
                     interactionSource = cardInteractionSource,
                     // No ripple while the long-press menu is up: the finger is still down, and
-                    // a pressed ripple would be baked into the menu's snapshot of the card.
+                    // a ripple — even one fading out after [ContextMenuPress.endPress] — would be
+                    // baked into the menu's snapshot of the card.
                     indication = if (sheetOpen) null else LocalIndication.current,
                     enabled = clickable || actionsEnabled,
                     // A tombstone's message no longer exists on Telegram, so its comments
@@ -533,7 +505,12 @@ fun PostCard(
                     },
                     onDoubleClick = onQuickReact,
                     onLongClickLabel = if (actionsEnabled) stringResource(R.string.post_more_actions) else null,
-                    onLongClick = if (actionsEnabled) ({ sheetOpen = true }) else null,
+                    onLongClick = if (actionsEnabled) {
+                        {
+                            menuPress.endPress()
+                            sheetOpen = true
+                        }
+                    } else null,
                 )
                 .padding(horizontal = CARD_H_PADDING, vertical = CARD_V_PADDING),
         ) {
@@ -719,7 +696,7 @@ fun PostCard(
 
                 // Telegram's accent of the peer the header names (a forward's source when it heads
                 // the card, else the sender): the body's block quotes and link preview wear it
-                // ([LocalPostAccent] below), and a reply without its own colour falls back to it.
+                // ([LocalPostAccent] below). The reply quote picks its own colour ([ReplyQuote]).
                 // An archived deleted post stays neutral, like its header.
                 val postAccent = rememberPeerAccent(
                     when {
@@ -729,24 +706,17 @@ fun PostCard(
                     },
                 )
 
-                // A row continuing the thread above drops the quote: the post it answers (or a
-                // sibling answering the same post, which shows the quote) is right above.
-                post.reply?.takeIf { !chain.joinsAbove }?.let { reply ->
+                // Every reply shows its own quote, even right under its parent (see [ReplyQuote]).
+                post.reply?.let { reply ->
                     Spacer(Modifier.height(HortaySpacing.sm))
-                    // The replied-to sender's colour; else the post's own (a channel answering its
-                    // own post — the common case in a feed), else the theme accent.
-                    val replyAccent = rememberPeerAccent(reply.nameColor.takeUnless { post.isDeleted }) ?: postAccent
                     // The excerpt is post content, so it follows the reading size like the body;
-                    // the author line is `label*` and keeps the stock scale.
+                    // the date / author line is `label*` and keeps the stock scale.
                     ProvideReadingTypography {
-                        ReplyBlock(
-                            reply,
-                            accent = replyAccent,
-                            // A reply to the same sender's own earlier post: the header right
-                            // above already names them.
-                            showAuthor = reply.otherChannelAvatar != null ||
-                                reply.replyToChatId != post.chatId ||
-                                reply.authorName != post.senderName,
+                        ReplyQuote(
+                            reply = reply,
+                            hostChatId = post.chatId,
+                            style = replyStyle,
+                            monochrome = post.isDeleted,
                             onClick = remember(reply, interactions) {
                                 {
                                     // A hand-picked quote lights up its fragment where the tap lands.
@@ -854,23 +824,31 @@ fun PostCard(
                     Spacer(Modifier.height(10.dp))
                     SeriesMoreButton(count = seriesHidden, latest = annotation?.seriesLatest, onClick = onExpandSeries)
                 }
-                // Save / Share ride the action row whenever the card offers actions at all —
-                // the same gate as the "⋯" sheet, which keeps both as well.
+                // Save rides the action row once the post is saved; Share lives in the "⋯" and
+                // long-press menus and shows here only with a forward count (see [ActionRow]).
                 val showPostActions = actionsEnabled && !post.isDeleted
-                if (!post.isDeleted && (showPostActions || post.views > 0 || post.forwardCount > 0 || (post.commentCount ?: 0) > 0 || post.reactions.items.isNotEmpty())) {
+                // Read in composition: the screen's isBookmarked reads its bookmark
+                // snapshot state, so a save/unsave anywhere repaints this icon.
+                val isSaved = showPostActions && interactions.isBookmarked(post)
+                // Quiet cards (Settings → Reading): no view / forward counts and no one
+                // else's reactions; the reader's own reaction stays, so it can be undone.
+                val quiet = LocalReadingPrefs.current.quietCards
+                val shownReactions = remember(post.reactions, quiet) {
+                    if (quiet) post.reactions.copy(items = post.reactions.items.filter { it.isChosen }) else post.reactions
+                }
+                val hasActionLine = isSaved || (post.commentCount ?: 0) > 0 || shownReactions.items.isNotEmpty() ||
+                    (!quiet && (post.views > 0 || post.forwardCount > 0))
+                if (!post.isDeleted && hasActionLine) {
                     // xxs, not the old 10 dp: the row's 48 dp touch targets (and the reaction
                     // chips' touch boxes) carry their own invisible slack above the glyphs,
                     // which now supplies the visible gap under the body.
                     Spacer(Modifier.height(HortaySpacing.xxs))
-                    // Read in composition: the screen's isBookmarked reads its bookmark
-                    // snapshot state, so a save/unsave anywhere repaints this icon.
-                    val isSaved = showPostActions && interactions.isBookmarked(post)
                     ActionRow(
-                        views = post.views,
-                        forwardCount = post.forwardCount,
+                        views = if (quiet) 0 else post.views,
+                        forwardCount = if (quiet) 0 else post.forwardCount,
                         commentCount = post.commentCount,
                         recentRepliers = post.recentRepliers,
-                        reactions = post.reactions,
+                        reactions = shownReactions,
                         // The comments anchor (clickable = false) is already the thread, so its
                         // count stays a read-only stat there.
                         onCommentsClick = if (clickable) remember(interactions) { { interactions.onPostClick(latestPost) } } else null,
@@ -898,23 +876,54 @@ fun PostCard(
         // margins so it read as a quiet break rather than a table grid; with the full-width
         // body the inset line looked like a stray underline of the action row instead, and
         // the extra vertical padding ([CARD_V_PADDING]) now does the "not a grid" work.
-        // Between two cards of one thread the connector, not the hairline, separates them.
-        // Transparent rather than dropped, so linking two rows never changes a row's height.
-        HorizontalDivider(
-            color = if (chain.joinsBelow) Color.Transparent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
     }
 
-    if (sheetOpen) {
+    PostMenuHost(
+        post = post,
+        anchor = menuAnchor,
+        interactions = interactions,
+        open = sheetOpen,
+        onDismiss = { sheetOpen = false },
+        effectRequest = reactionEffect,
+    )
+}
+
+/**
+ * The post's long-press menu ([PostContextMenu]) and the sheets it opens past its own life
+ * (Select text, the summary). The ONE host every surface that offers the menu goes through:
+ * [PostCard], and the List / Big photos feed rows ([FeedPostRow]), which lift the row itself
+ * as the menu's anchor. [shareScreenshot] offers "Share screenshot" of the anchor's snapshot —
+ * only where that snapshot is the post (a card), not a headline row standing for it.
+ */
+@Composable
+internal fun PostMenuHost(
+    post: TimelinePost,
+    anchor: ContextMenuAnchor,
+    interactions: PostInteractions,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    effectRequest: ReactionEffectRequest,
+    shareScreenshot: Boolean = true,
+) {
+    // The menu's "Share screenshot" outlives the menu (it closes first, then the image is
+    // drawn and encoded off the main thread), so it runs in the host's scope.
+    val screenshotScope = rememberCoroutineScope()
+    // Hosted here (not inside the menu) so they survive the menu dismissing when the user
+    // taps "Select text" or "Summarize".
+    var selectTextOpen by remember { mutableStateOf(false) }
+    var summaryOpen by remember { mutableStateOf(false) }
+    val summarizer = LocalPostSummarizer.current
+    if (open) {
         PostContextMenu(
             post = post,
-            anchor = menuAnchor,
+            anchor = anchor,
             interactions = interactions,
-            effectRequest = reactionEffect,
-            screenshotScope = screenshotScope,
+            effectRequest = effectRequest,
+            screenshotScope = screenshotScope.takeIf { shareScreenshot },
             onSelectText = { selectTextOpen = true },
             onSummarize = if (post.canSummarize && summarizer != null) ({ summaryOpen = true }) else null,
-            onDismiss = { sheetOpen = false },
+            onDismiss = onDismiss,
         )
     }
     if (selectTextOpen && !post.protectedContent) {
@@ -1002,22 +1011,7 @@ private fun ForwardedByRow(
     ) {
         Symbol(name = glyph, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
         Spacer(Modifier.width(6.dp))
-        AvatarStack(
-            count = minOf(forwarders.size, 3),
-            faceSize = FORWARDER_FACE_SIZE,
-            step = FORWARDER_FACE_STEP,
-            ringColor = MaterialTheme.colorScheme.background,
-        ) { i ->
-            val ch = forwarders[i]
-            StackedAvatar(
-                name = ch.title,
-                thumb = ch.thumb,
-                fileId = ch.fileId,
-                remoteUrl = ch.avatarUrl,
-                faceSize = FORWARDER_FACE_SIZE,
-                peerId = ch.chatId,
-            )
-        }
+        ChannelFaces(channels = forwarders, ringColor = MaterialTheme.colorScheme.background)
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(label, names),
@@ -1025,6 +1019,36 @@ private fun ForwardedByRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Up to three channels' faces, overlapping, through the card's one [AvatarStack]: the
+ * "Forwarded by" / "Also covered by" line here and the compact rows' coverage pill
+ * ([FeedRowFolds]). [ringColor] is the surface the stack sits on.
+ */
+@Composable
+internal fun ChannelFaces(
+    channels: kotlinx.collections.immutable.ImmutableList<ChannelBadge>,
+    ringColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    AvatarStack(
+        count = minOf(channels.size, 3),
+        faceSize = FORWARDER_FACE_SIZE,
+        step = FORWARDER_FACE_STEP,
+        ringColor = ringColor,
+        modifier = modifier,
+    ) { i ->
+        val ch = channels[i]
+        StackedAvatar(
+            name = ch.title,
+            thumb = ch.thumb,
+            fileId = ch.fileId,
+            remoteUrl = ch.avatarUrl,
+            faceSize = FORWARDER_FACE_SIZE,
+            peerId = ch.chatId,
         )
     }
 }
@@ -1264,7 +1288,8 @@ private fun HeaderRow(
                     color = nameColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier
+                        .weight(1f, fill = false),
                 )
                 verification?.let {
                     Spacer(Modifier.width(4.dp))
@@ -1632,170 +1657,6 @@ private fun forwardLabel(origin: ForwardOrigin): String = when (origin) {
     is ForwardOrigin.Chat -> origin.chatName
 }
 
-/**
- * Twitter-style quote card surfacing the post being replied to. Visual contract:
- *   • subtle surfaceContainer fill + 12 dp rounded corners
- *   • left accent bar (4 dp) in primary tint — signals "tap to open the original"
- *   • author + (if present) excerpt OR a kind label like "Фото" / "Відео" when the parent
- *     is media-only with no caption — Telegram's own clients do exactly this so the user
- *     immediately knows whether the reply is referring to text, a photo, voice, etc.
- *   • optional 36 dp thumbnail on the right — shown when TDLib gave us a parent media
- *     snapshot (photos, videos, animations, video notes, stickers, document covers).
- *
- * The whole card is clickable (`onClick`) and dispatches to [PostInteractions.onQuotedSourceClick].
- * TimelineScreen wires that to switch the channel filter when the parent is in the loaded feed,
- * or to a `tg://openmessage` deep link otherwise.
- */
-/**
- * Telegram's reply block (`ReplyMessageLine`), drawn in the app-wide [AccentFrame] it shares with
- * block quotes and link previews.
- *
- *   • Colour: [accent] — the replied-to sender's peer colour (the caller falls back to the
- *     post's own, then null → the theme accent): the start-edge line (slanted stripes for a two-
- *     or three-colour palette), the 10 % (dark: 12 %) tint and the author's name. The excerpt
- *     stays `onSurface` — Telegram's light accents (orange, green) are fine for a name, not
- *     for body text.
- *   • The trailing-corner reply glyph ("↰" — `sym_reply`, or a chevron for another channel's
- *     post) hovers in the frame's overlay. It is suppressed when a thumbnail is present: the
- *     36 dp media tile already signals "this is a quoted media post", and an icon over the
- *     tile's leading corner would crash visually.
- *   • Compact by default: the block identifies the parent, it does not preview it. A plain
- *     reply shows one line of the parent (a hand-picked quote up to [REPLY_QUOTE_MAX_LINES]),
- *     and the author line is dropped ([showAuthor] = false) when the parent is the same
- *     sender's own earlier post — the card's header already says who that is. Two lines of
- *     parent text plus a name made every reply open with a block as tall as a short post.
- */
-@Composable
-private fun ReplyBlock(
-    reply: ReplyPreview,
-    accent: PeerAccent?,
-    showAuthor: Boolean = true,
-    onClick: () -> Unit = {},
-) {
-    val frameAccent = rememberFrameAccent(accent)
-    val hasThumb = reply.mediaThumb != null
-    AccentFrame(
-        accent = frameAccent,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            start = ACCENT_LINE_WIDTH + AccentFrameDefaults.LineGap,
-            // Reserve trailing room only when the reply glyph will sit there (no thumbnail);
-            // a thumbnail sits as far from the end edge as from the top and bottom.
-            end = if (hasThumb) AccentFrameDefaults.VerticalPadding else REPLY_GLYPH_GUTTER,
-            top = AccentFrameDefaults.VerticalPadding,
-            bottom = AccentFrameDefaults.VerticalPadding,
-        ),
-        onClick = onClick,
-        overlay = if (hasThumb) {
-            null
-        } else {
-            {
-                // Telegram-style reply glyph in the trailing corner. Auto-mirrored drawable
-                // flips the arrow direction in RTL automatically (declared in sym_reply.xml).
-                Symbol(
-                    // Another channel's post: an "opens elsewhere" chevron instead of the reply arrow.
-                    name = if (reply.otherChannelAvatar != null) "chevron_right" else "reply",
-                    tint = frameAccent.color1.copy(alpha = HortayAlpha.FAINT),
-                    size = 14.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 8.dp),
-                )
-            }
-        },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (showAuthor) Row(verticalAlignment = Alignment.CenterVertically) {
-                    // A reply to ANOTHER channel's post carries that channel's avatar, so
-                    // it reads as a cross-post (tapping it leaves this channel) rather
-                    // than as one more message of the same thread.
-                    reply.otherChannelAvatar?.let { avatar ->
-                        TdAvatar(
-                            name = reply.authorName,
-                            thumb = avatar.thumb,
-                            fileId = avatar.fileId,
-                            size = 16.dp,
-                            textStyle = MaterialTheme.typography.labelSmall,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(
-                        text = reply.authorName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = frameAccent.color1,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
-                // Resolve a body line. Priority:
-                //   1. The actual excerpt (quote text, or first line of the parent's text).
-                //   2. A localized kind label ("Фото", "Голосове" …) when the parent is media-only.
-                //   3. Skip the second line entirely — should be rare (text post with no text).
-                val bodyText = reply.excerpt.ifBlank { reply.mediaKind.label() }
-                if (bodyText.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (reply.excerpt.isBlank()) {
-                            // Show a tiny kind icon when the text is the kind label itself —
-                            // matches Telegram's "[icon] Photo / Video / Voice" layout.
-                            reply.mediaKind.symbolName()?.let { name ->
-                                Symbol(
-                                    name = name,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    size = 14.dp,
-                                )
-                                Spacer(Modifier.width(6.dp))
-                            }
-                        }
-                        Text(
-                            text = bodyText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            // A plain reply only has to identify its parent; a hand-picked
-                            // quote is content the author chose, so it gets room.
-                            maxLines = if (reply.isQuote) REPLY_QUOTE_MAX_LINES else 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            // Thumbnail (when available) — [REPLY_THUMB_SIZE] square at the trailing edge.
-            reply.mediaThumb?.let { thumb ->
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .size(REPLY_THUMB_SIZE)
-                        .clip(MaterialTheme.shapes.small)
-                        // D1 — nested reply thumbnail is rectangular photographic content,
-                        // so it carries the hairline frame on the SAME shape it clips to;
-                        // shapes.small (12 dp) is the M3E nested-tile radius (D2).
-                        .mediaFrame(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                ) {
-                    TdMediaImage(
-                        media = thumb,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Lines of a hand-picked quote shown in the reply block. */
-private const val REPLY_QUOTE_MAX_LINES = 3
-
-/** End inset of a reply block without a thumbnail: room for the trailing reply glyph. */
-private val REPLY_GLYPH_GUTTER = 28.dp
-
-/** The parent's media thumbnail in the reply block. */
-private val REPLY_THUMB_SIZE = 36.dp
 
 // Label / symbol mappings live in `ReplyKindResources.kt` so PostCard and CommentsScreen
 // share one source of truth — keeps icons and wording in lockstep across surfaces.
@@ -1903,7 +1764,7 @@ private fun ActionRow(
     // mirrors the empty-state contract on CommentsScreen (no "0 replies" subtitle).
     val safeCommentCount = commentCount ?: 0
     val hasComments = safeCommentCount > 0
-    if (!hasComments && views <= 0 && forwardCount <= 0 && !showPostActions && reactions.items.isEmpty()) return
+    if (!hasComments && views <= 0 && forwardCount <= 0 && !(showPostActions && isSaved) && reactions.items.isEmpty()) return
     // Paid (⭐) reactions can't be cast from Hortay — sending one needs the
     // star-amount confirmation flow we don't host. Tap surfaces a snackbar
     // explaining the situation, with an action button that opens *this
@@ -1956,7 +1817,10 @@ private fun ActionRow(
             // read-only "↗ 3" that looked tappable and was not, and a separate Share glyph —
             // which asked the reader to tell a stat from a button by trial. A count of how many
             // times a post was shared belongs on the control that shares it (Threads, X).
-            if (showPostActions || forwardCount > 0) {
+            // Only with a count: a bare arrow on every card was a second way to the Share the
+            // "⋯" / long-press menu already holds, and on a card with nothing else under it it
+            // read as a stray glyph. Quiet cards pass 0 here, so the arrow goes with the count.
+            if (forwardCount > 0) {
                 val forwardsLabel = if (forwardCount > 0) {
                     pluralStringResource(R.plurals.post_forwards_count, forwardCount, forwardCount)
                 } else null
@@ -2800,7 +2664,8 @@ private fun PostContextMenu(
     anchor: ContextMenuAnchor,
     interactions: PostInteractions,
     effectRequest: ReactionEffectRequest,
-    screenshotScope: CoroutineScope,
+    /** Where "Share screenshot" runs; null leaves the action out. */
+    screenshotScope: CoroutineScope?,
     onSelectText: () -> Unit,
     onSummarize: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -2891,7 +2756,7 @@ private fun PostContextMenu(
                 }
                 ContextMenuTiles(tiles)
                 val screenshot = anchorSnapshot
-                if (screenshot != null && !post.protectedContent) {
+                if (screenshot != null && screenshotScope != null && !post.protectedContent) {
                     ContextMenuItem(
                         symbol = "image",
                         label = stringResource(R.string.post_share_screenshot),
@@ -2925,8 +2790,18 @@ private fun PostContextMenu(
                             onClick = { close { onSelectText() } },
                         )
                     }
-                    if (interactions.translateEnabled) {
-                        val translated = interactions.isTranslated(post)
+                    if (PostActions.canListen(post)) {
+                        val listening = remember(post.chatId, post.id) { PostActions.isListening(context, post) }
+                        ContextMenuItem(
+                            symbol = "volume_up",
+                            label = stringResource(if (listening) R.string.speech_stop_reading else R.string.speech_listen),
+                            onClick = { close { PostActions.listen(context, post) } },
+                        )
+                    }
+                    val translated = interactions.translateEnabled && interactions.isTranslated(post)
+                    // "Show original" always; "Translate" only when the post isn't already in the UI language.
+                    val translateOffered = rememberTranslateOffered(post)
+                    if (interactions.translateEnabled && (translated || translateOffered)) {
                         ContextMenuItem(
                             symbol = "translate",
                             label = stringResource(if (translated) R.string.post_show_original else R.string.post_translate),
@@ -3185,3 +3060,9 @@ private const val ZERO_WIDTH_JOINER = '\u200D'
 private const val QUICK_REACTION_WINDOW_MS = 220L
 
 private val SCREENSHOT_PADDING = 16.dp
+
+/** Peak opacity of the jump highlight's primaryContainer wash (see PostCard). */
+private const val HIGHLIGHT_PEAK_ALPHA = 0.3f
+
+/** How long the reduced-motion jump highlight stays before it is removed. */
+private const val HIGHLIGHT_STATIC_MS = 700L

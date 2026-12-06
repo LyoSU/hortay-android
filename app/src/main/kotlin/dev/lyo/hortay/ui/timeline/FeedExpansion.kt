@@ -48,23 +48,7 @@ internal class FeedExpansion(private val listState: LazyListState) {
          * in the forward feed the list's anchor item would even shrink below its own scroll
          * offset and land the reader somewhere in the posts after it.
          */
-        override suspend fun revealTop(animate: Boolean) {
-            val info = listState.layoutInfo
-            val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return
-            val delta = revealTopScrollDelta(
-                itemOffset = item.offset,
-                itemSize = item.size,
-                visibleStart = info.viewportStartOffset + info.beforeContentPadding,
-                visibleEnd = info.viewportEndOffset - info.afterContentPadding,
-                reverseLayout = info.reverseLayout,
-            )
-            if (delta == 0) return
-            if (animate) {
-                listState.animateScrollBy(delta.toFloat(), HortayMotion.quietSpatial())
-            } else {
-                listState.scrollBy(delta.toFloat())
-            }
-        }
+        override suspend fun revealTop(animate: Boolean) = listState.revealRowTop(key, animate)
 
         /**
          * The chat-style feed lays rows out from the BOTTOM ([LazyListState] anchors the
@@ -73,12 +57,39 @@ internal class FeedExpansion(private val listState: LazyListState) {
          * header stays put and the text grows toward the reader, as in the forward feed, where
          * the row's top is already the fixed edge and nothing is needed.
          */
-        override fun onAnimatedResize(deltaPx: Int) {
-            if (deltaPx != 0 && listState.layoutInfo.reverseLayout) {
-                listState.dispatchRawDelta(deltaPx.toFloat())
-            }
-        }
+        override fun onAnimatedResize(deltaPx: Int) = listState.followAnimatedResize(deltaPx)
     }
+}
+
+/**
+ * Scrolls the row keyed [key] until its top edge sits at the visible start (below the top
+ * chrome / content padding). No-op when the row is not laid out or its top is already in view.
+ * Used by the in-place "Show more" of a list ([FeedExpansion]).
+ */
+internal suspend fun LazyListState.revealRowTop(key: Any, animate: Boolean) {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+    val delta = revealTopScrollDelta(
+        itemOffset = item.offset,
+        itemSize = item.size,
+        visibleStart = info.viewportStartOffset + info.beforeContentPadding,
+        visibleEnd = info.viewportEndOffset - info.afterContentPadding,
+        reverseLayout = info.reverseLayout,
+    )
+    if (delta == 0) return
+    if (animate) {
+        animateScrollBy(delta.toFloat(), HortayMotion.quietSpatial())
+    } else {
+        scrollBy(delta.toFloat())
+    }
+}
+
+/**
+ * Keeps a resizing row's header in place in a bottom-anchored (reverse) list: scrolls forward
+ * by the row's growth this frame. A forward list anchors the row's top already: no-op.
+ */
+internal fun LazyListState.followAnimatedResize(deltaPx: Int) {
+    if (deltaPx != 0 && layoutInfo.reverseLayout) dispatchRawDelta(deltaPx.toFloat())
 }
 
 /** The [FeedExpansion] of the list driven by [listState]. */

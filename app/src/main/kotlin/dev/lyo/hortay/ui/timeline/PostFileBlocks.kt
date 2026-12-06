@@ -1,5 +1,10 @@
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.foundation.layout.Column
+import dev.lyo.hortay.data.transcribe.TranscriptionRequest
+import dev.lyo.hortay.ui.transcribe.TranscriptBlock
+import dev.lyo.hortay.ui.transcribe.TranscribeButton
+import dev.lyo.hortay.ui.transcribe.rememberTranscript
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -124,7 +129,9 @@ internal fun VideoNoteBlock(content: PostContent.VideoNote, onOpenInSource: () -
             false
         }
         if (onDisk) {
-            VideoNoteBubble(content = content, fileId = fileId, remoteUrl = null, autoplayMuted = false)
+            WithRoundTranscript(content, fileId, remoteUrl = null) {
+                VideoNoteBubble(content = content, fileId = fileId, remoteUrl = null, autoplayMuted = false)
+            }
         } else {
             VideoNoteStaticBubble(content = content, onOpenInSource = onOpenInSource)
         }
@@ -132,12 +139,32 @@ internal fun VideoNoteBlock(content: PostContent.VideoNote, onOpenInSource: () -
     }
     val autoplay = LocalInlineVideoAutoplay.current
     val autoplayMuted = autoplay && isCachedReady(fileId = fileId, remoteUrl = remoteUrl)
-    VideoNoteBubble(
-        content = content,
-        fileId = fileId,
-        remoteUrl = if (fileId == null) remoteUrl else null,
-        autoplayMuted = autoplayMuted,
-    )
+    val url = if (fileId == null) remoteUrl else null
+    WithRoundTranscript(content, fileId, url) {
+        VideoNoteBubble(
+            content = content,
+            fileId = fileId,
+            remoteUrl = url,
+            autoplayMuted = autoplayMuted,
+        )
+    }
+}
+
+/** A round video's bubble with the "→A" button and its transcript under it. */
+@Composable
+private fun WithRoundTranscript(
+    content: PostContent.VideoNote,
+    fileId: Int?,
+    remoteUrl: String?,
+    bubble: @Composable () -> Unit,
+) {
+    Column {
+        bubble()
+        rememberTranscript(TranscriptionRequest.Kind.RoundVideo, content.durationSec, fileId, remoteUrl)?.let { h ->
+            TranscribeButton(h, Modifier.padding(top = 6.dp))
+            TranscriptBlock(h)
+        }
+    }
 }
 
 /**

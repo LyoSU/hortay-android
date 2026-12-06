@@ -447,6 +447,7 @@ class MessageMapper(
         //   2. The parent's own text or caption (resolved via GetMessage above).
         //   3. Empty — the kind label takes over in the UI.
         val excerpt = reply.quote?.text?.text.orEmpty().ifBlank { fallback }
+        val date = replyDate(reply, effectiveReplyChatId, refMsg, readAttempted = needsFetch)
 
         return ReplyPreview(
             authorName = author,
@@ -461,7 +462,32 @@ class MessageMapper(
             mediaKind = kind,
             otherChannelAvatar = otherChannelAvatar,
             nameColor = authorNameColor,
+            date = date,
         )
+    }
+
+    /**
+     * Send date (unix seconds) of the replied message for [ReplyPreview.date]; 0 when unknown.
+     *
+     * Free sources first: a cross-chat reply carries `origin_send_date` (td_api.tl: set when
+     * the message came from another chat), and the snapshot-less branch of [mapReply] has
+     * already tried to read the message. Only a reply whose content TDLib attached is left —
+     * that one is read with `GetMessageLocally`, which never leaves the device and bypasses
+     * the FLOOD_WAIT gate. Never a networked read: mapping runs on ingest and must not fan
+     * out (ARCHITECTURE.md → cold-start contract).
+     */
+    private suspend fun replyDate(
+        reply: TdApi.MessageReplyToMessage,
+        replyChatId: Long,
+        alreadyRead: TdApi.Message?,
+        readAttempted: Boolean,
+    ): Int {
+        if (reply.originSendDate > 0) return reply.originSendDate
+        if (alreadyRead != null) return alreadyRead.date
+        // The read above already failed (not cached, error): a second local read can't do better.
+        if (readAttempted || replyChatId == 0L || reply.messageId == 0L) return 0
+        return suspendRunCatching { td.send(TdApi.GetMessageLocally(replyChatId, reply.messageId)) }
+            .getOrNull()?.date ?: 0
     }
 
     /** Pinned-bar preview of [message]: its text or caption plus a media thumbnail. */

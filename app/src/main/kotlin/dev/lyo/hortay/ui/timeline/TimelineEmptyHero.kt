@@ -5,6 +5,8 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -125,38 +127,32 @@ internal fun resolveFeedEmptyKind(
  * from the unread queue below, so the user navigating up into history doesn't
  * confuse what's been seen with what hasn't.
  *
- * Style: ~28 dp tall, two `primary`-tinted divider lines flanking a
- * `labelSmall` "Нові пости" pill in `primary` color. No background fill —
- * the rule reads as a typographic boundary inside the feed, not as a heavy
- * separator card. Restrained on purpose: this is peripheral orientation
- * ("you came in here"), not a CTA — Telegram-Android's same rule is
- * similarly understated. Padding matches PostCard horizontal padding so
- * the lines extend edge-to-edge of the column.
+ * Style: a small tonal pill ("Нові пости", `labelSmall` SemiBold on `primaryContainer`)
+ * centred in a ~32 dp row. It used to be flanked by two divider lines, which stacked on the
+ * hairline every card and List row draws under itself and read as a double rule. Restrained
+ * on purpose: this is peripheral orientation ("you came in here"), not a CTA.
  */
 @Composable
 internal fun UnreadBoundaryRow() {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(vertical = 8.dp)
             // Announce as a structural boundary so screen-reader users hear the
-            // read-history / unread-queue divide the sighted divider conveys.
-            // Merge descendants so the heading carries the label text, not an
-            // empty node ahead of the divider lines.
+            // read-history / unread-queue divide the sighted pill conveys.
             .semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-        HorizontalDivider(modifier = Modifier.weight(1f), color = tint)
-        Spacer(Modifier.width(10.dp))
         Text(
             text = stringResource(R.string.timeline_unread_boundary),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         )
-        Spacer(Modifier.width(10.dp))
-        HorizontalDivider(modifier = Modifier.weight(1f), color = tint)
     }
 }
 

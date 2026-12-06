@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.SettingsStore
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.main.BrandRow
 import dev.lyo.hortay.data.UserMessageBus
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.initializer
@@ -59,6 +61,7 @@ import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.data.FeedViewScope
 import dev.lyo.hortay.data.archive.ArchiveRepository
 import dev.lyo.hortay.data.archive.ChatRef
 import dev.lyo.hortay.ui.archive.PostRevisionSheet
@@ -68,6 +71,7 @@ import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -185,6 +189,13 @@ fun TimelineScreen(
      */
     onShowHiddenChannels: (() -> Unit)? = null,
     /**
+     * "Головне" (the All feed, signed-in or guest): the stories digest behind the first folder
+     * tab and the "While you were away" card. Null (Saved) shows neither.
+     */
+    stories: dev.lyo.hortay.data.stories.StoriesRepository? = null,
+    /** Opens one story's screen; used with [stories]. */
+    onOpenStory: (String) -> Unit = {},
+    /**
      * Optional trailing badge rendered in the default top bar (the brand-row
      * variant). Currently used by guest mode to surface a persistent "Guest
      * mode" chip so the user doesn't forget they're unauthenticated. TDLib
@@ -226,7 +237,7 @@ fun TimelineScreen(
      * [dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst] — the Telegram-channel
      * chat-app idiom: oldest read posts on top, unread queue below, newest at
      * the bottom). Scaffolds collect from
-     * [dev.lyo.hortay.data.SettingsStore.feedOrder] and pass in; the sort runs in a
+     * [SettingsStore.feedOrder] and pass in; the sort runs in a
      * keyed `remember` over [visiblePosts] + [LocalReadCursors] so switching the
      * setting at runtime reshuffles the feed without any extra wiring. Per UX
      * guard: a runtime switch also auto-scrolls the LazyColumn back to the home
@@ -234,7 +245,7 @@ fun TimelineScreen(
      */
     feedOrder: dev.lyo.hortay.data.FeedOrder = dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst,
     /**
-     * Snap-fling toggle from [dev.lyo.hortay.data.SettingsStore.snapScroll].
+     * Snap-fling toggle from [SettingsStore.snapScroll].
      * When true, the LazyColumn fling settles on the nearest item boundary
      * — each post "clicks into place" at the viewport start. Drag scrolling
      * stays free; only the inertia animation snaps. Applies regardless of
@@ -242,16 +253,16 @@ fun TimelineScreen(
      */
     snapScroll: Boolean = false,
     /**
-     * [dev.lyo.hortay.data.SettingsStore.archiveInAllFeed]: when true the "All" scope
+     * [SettingsStore.archiveInAllFeed]: when true the "All" scope
      * also shows archived channels. The Archive tab and folder tabs are unaffected.
      */
     archiveInAllFeed: Boolean = false,
     /**
-     * Fold copies of one forwarded post and the tail of a channel's posting burst into the
-     * row that stands for them ([clusterFeed]). The merged feed only — the Saved view and
-     * guest mode keep every post.
+     * Which declutter features run ([clusterFeed] folding of forwards and series, "Also
+     * covered by"), one Settings → Feed switch each. The merged feed only (signed-in and
+     * guest) — the Saved view keeps every post; null = all off.
      */
-    groupFeed: Boolean = false,
+    feedGrouping: dev.lyo.hortay.data.FeedGrouping? = null,
     /**
      * True while a channel/comments nav overlay covers this feed. The feed stays
      * mounted so Back is instant and scroll state is retained, but viewport-driven
@@ -310,6 +321,12 @@ fun TimelineScreen(
      * offers "Stop reading this channel". Null in guest mode and the Saved tab.
      */
     followedUi: dev.lyo.hortay.ui.channels.FollowedChannelsUi? = null,
+    /**
+     * Source of this feed's [dev.lyo.hortay.data.FeedView] (per tab, keyed by [scopeKey]),
+     * the pinch switch and the one-time swipe hint. Null (Saved, previews) keeps the full
+     * cards with no pinch — Saved reads every post whole.
+     */
+    settings: SettingsStore? = null,
 ) {
     // Holders read by long-lived LaunchedEffects (home-tap, scope-switch) so
     // their captures stay live across recomposition without restarting the
@@ -336,13 +353,28 @@ fun TimelineScreen(
     // anon posts". Distinct-key per feed class lets both VMs coexist; the
     // routing (MainActivity) already shows only one tree at a time, so they
     // never collide visually.
+    val context = LocalContext.current
+    // Smart grouping's embedder (null until the reader downloads a model in Settings).
+    val embedders = (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.embedderHolder
+    // The model's progress, for the Головне tab's "gathering" picture (null without a model).
+    val smartWork by (embedders?.workStatus?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(dev.lyo.hortay.data.embed.SmartWorkState.NotStarted) })
+        .collectAsStateWithLifecycle()
     val vm: TimelineViewModel = viewModel(
         key = feed.javaClass.name,
-        factory = remember(feed, bookmarks) {
-            viewModelFactory { initializer { TimelineViewModel(feed, bookmarks) } }
+        factory = remember(feed, bookmarks, embedders) {
+            viewModelFactory {
+                initializer {
+                    TimelineViewModel(
+                        feed,
+                        bookmarks,
+                        smartEmbedder = { embedders?.current() },
+                        smartWorkStatus = embedders?.workStatus,
+                        smartCache = embedders?.cache ?: dev.lyo.hortay.data.embed.EmbeddingCache(),
+                    )
+                }
+            }
         },
     )
-    val context = LocalContext.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     // Posts deleted live while on screen dissolve (see [DissolveController]).
     val dissolve = dev.lyo.hortay.ui.media.rememberDissolveController(feed.liveDeletions)
@@ -432,6 +464,15 @@ fun TimelineScreen(
     // list each composition, so a folder removed in another client falls back gracefully.
     var selectedFolderId by rememberSaveable { mutableStateOf<Int?>(null) }
     var archiveSelected by rememberSaveable { mutableStateOf(false) }
+    // "Головне": a tab in the same bar, in front of All, that swaps the feed body for the
+    // stories list. Never the default — a cold launch lands on All (hard rule).
+    val storiesPrefs = settings?.storiesPrefs?.collectAsStateWithLifecycle()?.value
+    val storiesDigest = stories?.digest?.collectAsStateWithLifecycle()?.value
+    val storiesTabShown = stories != null && !showOnlyBookmarked && storiesPrefs?.tab == true
+    // Held by the ViewModel, not `rememberSaveable`: survives re-mounts, not process death.
+    var storiesSelectedRaw by vm.storiesTabSelected
+    val storiesSelected = storiesSelectedRaw && storiesTabShown
+    val storiesListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) {
         when {
             archiveSelected -> FilterScope.Archive
@@ -453,11 +494,35 @@ fun TimelineScreen(
     // emit with a translated name doesn't invalidate the scene by mistake.
     // The archive-in-All toggle changes what "all" contains, so it re-keys the scene
     // like a scope swap instead of splicing archived posts into a latched list.
+    // "While you were away" — All scope only, drawn with the newest row (see
+    // [TimelineFeedColumn]'s leadingContent), so no row index moves.
+    val awayStories = remember(storiesDigest, storiesPrefs) {
+        if (stories == null || storiesPrefs == null) kotlinx.collections.immutable.persistentListOf()
+        else dev.lyo.hortay.ui.stories.awayCardStories(storiesDigest, storiesPrefs)
+    }
+    val awayCardShown = scope_filter == FilterScope.All && !showOnlyBookmarked && storiesDigest != null && awayStories.isNotEmpty()
+    val awayCard: (@Composable () -> Unit)? = remember(awayCardShown, storiesDigest, awayStories, storiesTabShown, onOpenStory) {
+        if (awayCardShown && storiesDigest != null) {
+            {
+                dev.lyo.hortay.ui.stories.WhileAwayCard(
+                    digest = storiesDigest,
+                    stories = awayStories,
+                    onOpenStory = onOpenStory,
+                    onOpenAll = {
+                        if (storiesTabShown) storiesSelectedRaw = true
+                        else awayStories.firstOrNull()?.let { onOpenStory(it.id) }
+                    },
+                )
+            }
+        } else {
+            null
+        }
+    }
     val scopeKey = remember(scope_filter, archiveInAllFeed) {
         when (val s = scope_filter) {
-            FilterScope.All -> if (archiveInAllFeed) "all+archive" else "all"
-            FilterScope.Archive -> "archive"
-            is FilterScope.Folder -> "folder:${s.id}"
+            FilterScope.All -> if (archiveInAllFeed) FeedViewScope.ALL_WITH_ARCHIVE else FeedViewScope.ALL
+            FilterScope.Archive -> FeedViewScope.ARCHIVE
+            is FilterScope.Folder -> FeedViewScope.folder(s.id)
         }
     }
     // Membership for the active folder, resolved by TDLib via GetChats(ChatListFolder).
@@ -535,18 +600,27 @@ fun TimelineScreen(
     // Held by the VM so it survives this screen leaving composition (tab switch, detail
     // push) — see [TimelineViewModel.expandedSeries].
     val expandedSeries by vm.expandedSeries.collectAsStateWithLifecycle()
-    val clustered = remember(filteredPosts, groupFeed, showOnlyBookmarked, expandedSeries) {
-        if (groupFeed && !showOnlyBookmarked) {
-            clusterFeed(filteredPosts, expandedSeries, ::feedChannelBadge)
+    val grouping = feedGrouping.takeUnless { showOnlyBookmarked }
+    val foldForwards = grouping?.forwards == true
+    val foldSeries = grouping?.series == true
+    val clustered = remember(filteredPosts, foldForwards, foldSeries, expandedSeries) {
+        if (foldForwards || foldSeries) {
+            clusterFeed(
+                posts = filteredPosts,
+                expandedSeries = expandedSeries,
+                badgeFor = ::feedChannelBadge,
+                foldForwards = foldForwards,
+                foldSeries = foldSeries,
+            )
         } else {
             ClusteredFeed(filteredPosts, kotlinx.collections.immutable.persistentMapOf())
         }
     }
-    // "Also covered by" runs under the same Settings → Feed switch as the folding above, on
-    // the merged feed only. The Saved route shares this VM but never writes the flag.
-    val storyCoverageOn = groupFeed && !showOnlyBookmarked
+    // "Also covered by" has its own Settings → Feed switch, on the merged feed only. The
+    // Saved route shares this VM but never writes the flag.
+    val storyCoverageOn = grouping?.coverage == true
     if (!showOnlyBookmarked) {
-        LaunchedEffect(vm, groupFeed) { vm.setStoryCoverageEnabled(groupFeed) }
+        LaunchedEffect(vm, storyCoverageOn) { vm.setStoryCoverageEnabled(storyCoverageOn) }
     }
     val storyPeers = if (storyCoverageOn) {
         vm.storyPeers.collectAsStateWithLifecycle().value
@@ -619,16 +693,39 @@ fun TimelineScreen(
             vm.markColdStartCursorsSettled()
             return@LaunchedEffect
         }
-        // Wait for the real session-start sync. `refreshing` alone is not that signal:
-        // the cold-start LoadChats drain runs from AppGraph and never touches the VM's
-        // PTR flag, so a `refreshing` wait returned immediately and the gate degraded
-        // into a bare COLD_START_CURSOR_GRACE_MS timer. Capped so a stalled / offline
-        // drain can't hold the skeleton forever — the snapshot paint takes over.
-        kotlinx.coroutines.withTimeoutOrNull(COLD_START_SYNC_MAX_WAIT_MS) {
-            vm.initialSyncDone.first { it }
+        // Two ways to settle, whichever comes first:
+        //  • the snapshot restore painted the previous session's posts. Their chats' read
+        //    cursors are already seeded — the restore seeds every chat object it maps
+        //    against (the registry can answer from GetChat before that chat's
+        //    UpdateNewChat reached PostsRepository's handler) — so the landing can be
+        //    picked at once. Waiting for the whole chat-list sync here held
+        //    a restored, paintable feed behind the skeleton for seconds on a large account
+        //    (444 channels: sync + grace ≈ 2.5 s after mount, more on a slow network).
+        //    Posts arriving later keep their place by key; newer ones land below the
+        //    reader, which is where OldestUnreadFirst wants unread.
+        //  • the real session-start sync (no snapshot: first sign-in, cleared cache).
+        //    `refreshing` alone is not that signal: the cold-start LoadChats drain runs
+        //    from AppGraph and never touches the VM's PTR flag, so a `refreshing` wait
+        //    returned immediately and the gate degraded into a bare
+        //    COLD_START_CURSOR_GRACE_MS timer. Capped so a stalled / offline drain can't
+        //    hold the skeleton forever.
+        kotlinx.coroutines.coroutineScope {
+            val viaSnapshot = async { vm.snapshotPainted.first { it } }
+            val viaSync = async {
+                kotlinx.coroutines.withTimeoutOrNull(COLD_START_SYNC_MAX_WAIT_MS) {
+                    vm.initialSyncDone.first { it }
+                }
+                androidx.compose.runtime.snapshotFlow { refreshing }.first { !it }
+                kotlinx.coroutines.delay(COLD_START_CURSOR_GRACE_MS)
+            }
+            kotlinx.coroutines.selects.select {
+                viaSnapshot.onAwait {}
+                viaSync.onAwait {}
+            }
+            viaSnapshot.cancel()
+            viaSync.cancel()
         }
         androidx.compose.runtime.snapshotFlow { refreshing }.first { !it }
-        kotlinx.coroutines.delay(COLD_START_CURSOR_GRACE_MS)
         vm.markColdStartCursorsSettled()
     }
 
@@ -708,14 +805,11 @@ fun TimelineScreen(
     // preservation carries the user's anchor through any reorder. The previous
     // `groupReplies` reshape that promoted Single → Thread on the fly was deleted —
     // see [FeedItem] for the full rationale.
-    //
-    // Reply chains ([withPostChains]) run last, over the rows as drawn: the divider breaks a
-    // chain, and rows [clusterFeed] made neighbours by hiding posts between them don't link.
     val feedItems: List<FeedItem> = remember(
-        visiblePosts, filteredPosts, clustered.annotations, boundaryCursors, feedOrder, cursorEpoch, recencyCutoffMs,
+        visiblePosts, clustered.annotations, boundaryCursors, feedOrder, cursorEpoch, recencyCutoffMs,
     ) {
         val postItems = visiblePosts.map { FeedItem.Post(it) }
-        val rows = if (feedOrder == dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst) {
+        if (feedOrder == dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst) {
             withBoundary(
                 items = postItems,
                 cursors = boundaryCursors,
@@ -726,11 +820,6 @@ fun TimelineScreen(
         } else {
             postItems
         }
-        withPostChains(
-            items = rows,
-            reverseLayout = feedOrder.reverseLayout,
-            source = filteredPosts.takeIf { it !== visiblePosts },
-        )
     }
     // Keep the forward-declared holder current so the home-tap LaunchedEffect
     // can read the latest list without capturing a stale reference. Wrapped
@@ -1041,27 +1130,31 @@ fun TimelineScreen(
 
     // Folder tabs shown in the header. Hoisted above the Scaffold so the single-row header (in the
     // topBar slot) can render them inline next to the brand. A folder is hidden when its resolved
-    // rule is equivalent to "All" (would duplicate "Усі") or no visible channel falls inside it;
-    // unresolved rules keep the tab so it doesn't flicker out during cold start.
+    // rule is equivalent to "All" (would duplicate "Усі") or no visible channel falls inside it.
+    // A folder whose rule or membership hasn't resolved yet stays hidden too, so cold start only
+    // ever ADDS tabs: showing unresolved ones flashed every folder (people, groups, bots) for a
+    // couple of seconds before the channel-less ones dropped out. The selected folder is the
+    // exception — its tab stays so the selection never loses its label.
     val headerVisibleChatIds = remember(posts) {
         posts.asSequence().map { it.chatId }.toSet()
     }
-    val headerTabs = remember(foldersList, fullFoldersMap, folderChatIdsMap, headerVisibleChatIds, folders, archiveInAllFeed) {
+    val headerTabs = remember(
+        foldersList, fullFoldersMap, folderChatIdsMap, headerVisibleChatIds, folders, archiveInAllFeed, selectedFolderId,
+    ) {
         val repo = folders
         foldersList.mapNotNull { info ->
             val full = fullFoldersMap[info.id]
             val ids = folderChatIdsMap[info.id]
             val keep = when {
-                full == null || repo == null -> true
+                repo == null -> true
+                full == null || ids == null || headerVisibleChatIds.isEmpty() -> info.id == selectedFolderId
                 repo.isEquivalentToAll(full, archiveInAllFeed) -> false
-                ids == null -> true
-                headerVisibleChatIds.isEmpty() -> true
                 else -> headerVisibleChatIds.any { it in ids }
             }
             if (keep) FolderTab(info.id, info.name?.text?.text.orEmpty()) else null
         }
     }
-    val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty()
+    val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty() || storiesTabShown
     // The selected folder can drop out of [headerTabs] while selected — every channel in
     // it hidden from the feed, or the "archive in All" toggle making it equivalent to All.
     // Left as is, the feed would scope to an invisible tab (empty feed, nothing
@@ -1219,13 +1312,15 @@ fun TimelineScreen(
         pendingTarget = readyPendingTarget,
         loadHistoryAround = { cid, mid -> tdlibRepo?.loadHistoryAround(cid, mid) ?: false },
         onLanded = { cid, mid, idx ->
-            highlightedPostKey = cid to mid
             // scrollToTopAligned, not scrollToItem: in reverseLayout (OldestUnreadFirst
             // mode), scrollToItem(idx, 0) glues the target's BOTTOM to the viewport
             // bottom — for a tall post the header (top) ends up clipped above the
             // viewport. scrollToTopAligned reads the row's measured size and uses the
             // matching offset so the header is always visible.
             listState.scrollToTopAligned(idx)
+            // After the scroll, so the fade plays on screen; a hand-picked quote marks
+            // its words instead of the whole card.
+            if (!quoteMarksLanding(feedItems.getOrNull(idx), cid)) highlightedPostKey = cid to mid
             pendingScrollToMessage = null
         },
         onMissed = {
@@ -1593,7 +1688,16 @@ fun TimelineScreen(
             )
         }
     }
+    // A reply quote peeks at its parent first ([ReplyPeekSheet]); "Go to post" there opens the
+    // channel at it, the jump the quote used to fire straight away. Guest mode (no TDLib repo)
+    // reads the parent from web.db or the one t.me/s/ page ending at it.
+    val replyPeek = rememberReplyPeekState(
+        loader = tdlibRepo?.let { it::peekPost }
+            ?: (feed as? dev.lyo.hortay.data.web.WebFeedSource)?.let { it::peekPost },
+    )
+    ReplyPeekSheet(state = replyPeek)
     val interactions = remember(
+        replyPeek,
         ignoredChannels,
         guestReactionNudge,
         vm,
@@ -1660,7 +1764,8 @@ fun TimelineScreen(
                 // `replyToChatId` is already normalised at the mapping boundary —
                 // see [MessageMapper.mapReply] for the rationale.
                 post.reply?.let { r ->
-                    onChannelOpenState.value(r.replyToChatId, r.replyToMessageId)
+                    val jump = { onChannelOpenState.value(r.replyToChatId, r.replyToMessageId) }
+                    if (!replyPeek.openFor(post, postsState.value, jump)) jump()
                 }
             },
             onBookmarkClick = { post -> vm.toggleBookmark(post) },
@@ -1758,8 +1863,33 @@ fun TimelineScreen(
             onReportClick = onReportClick,
             canReport = canReport,
             onHideChannelClick = if (ignoredChannels != null) ({ post -> hideChannelTarget = post }) else null,
+            // A row's mark-read swipe reads the WHOLE channel, as a swipe on a chat does in
+            // Telegram: a List row is dwell-acked half a second after it shows, so "read up to
+            // this post" was already true by the time a finger got there. TDLib: the shared
+            // mark-channel-read path (followed channels take its local branch); guest mode:
+            // the channel's newest post the feed holds, through the same ack as a tap.
+            onMarkRead = { post ->
+                val repo = tdlibRepo
+                if (repo != null) {
+                    scope.launch { withContext(NonCancellable) { repo.markChannelRead(post.chatId) } }
+                } else {
+                    postsState.value.filter { it.chatId == post.chatId }.maxByOrNull { it.id }
+                        ?.let { markPostReadState.value(it) }
+                }
+            },
         )
     }
+
+    // Feed view of the active tab ([scopeKey] = its FeedViewScope key), the pinch switch and
+    // the swipe hint. Row swipes exist only where reads can be acked; Saved shows cards.
+    val feedView = rememberFeedViewController(settings, scopeKey, listState)
+    val rowSwipesEnabled = markAsRead != null && !showOnlyBookmarked
+    val rowActions = rememberFeedRowActions(
+        interactions = interactions,
+        swipeEnabled = rowSwipesEnabled,
+        onSwipeUsed = feedView.markSwipeHintSeen,
+        annotations = feedAnnotations,
+    )
 
     // B3 chrome separation: while the feed is scrolled past its top, content passes
     // UNDER the header chrome, so the chrome tints to `surfaceContainer` to peel
@@ -1890,7 +2020,25 @@ fun TimelineScreen(
                     //     scroll-gate / prefetch / centered-key / boundary-key
                     //     scaffolding sits inside this branch so observers don't
                     //     attach to a column that isn't mounted.
-                    when (val state = latchedUiState) {
+                    if (storiesSelected) {
+                        val storiesUpdating = stories?.updating?.collectAsStateWithLifecycle()?.value == true
+                        dev.lyo.hortay.ui.stories.StoriesTab(
+                            digest = storiesDigest,
+                            updating = storiesUpdating,
+                            onOpenStory = onOpenStory,
+                            contentPadding = PaddingValues(
+                                top = headerOverlayHeightDp + 8.dp,
+                                bottom = contentPadding.calculateBottomPadding(),
+                            ),
+                            listState = storiesListState,
+                            minSources = storiesDigest?.minSources
+                                ?: storiesPrefs?.minSources
+                                ?: dev.lyo.hortay.data.stories.DEFAULT_STORY_MIN_SOURCES,
+                            modelProgress = (smartWork as? dev.lyo.hortay.data.embed.SmartWorkState.Working)
+                                ?.takeIf { it.total > 0 }
+                                ?.let { it.done.toFloat() / it.total },
+                        )
+                    } else when (val state = latchedUiState) {
                         // Both non-list states sit in [PullableFill] so a pull reaches the
                         // pull-to-refresh container — a static column sent it nothing.
                         TimelineUiState.Loading -> {
@@ -2090,7 +2238,21 @@ fun TimelineScreen(
                             // First paint of [TimelineFeedColumn] lands at the
                             // [Ready.initialIndex] row in one frame — no
                             // animate-through, no transient wrong-order frame.
-                            Box(modifier = Modifier.fillMaxSize()) {
+                            // In-place "Show more" state, hoisted above the rows (a row is disposed
+                            // when it scrolls away) and keyed by row key; see [FeedExpansion].
+                            val expansion = rememberFeedExpansion(listState)
+                            val rowContext = rememberFeedRowContext(
+                                view = feedView.view,
+                                actions = rowActions,
+                                interactions = interactions,
+                                expansion = expansion,
+                                centeredItemKey = centeredItemKeyState,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .feedPinchToSwitch(feedView.pinchEnabled, feedView.view, feedView.switchTo),
+                            ) {
                                 CompositionLocalProvider(LocalFeedAnnotations provides feedAnnotations) {
                                 TimelineFeedColumn(
                                     state = listState,
@@ -2104,19 +2266,24 @@ fun TimelineScreen(
                                     topPadding = headerOverlayHeightDp + 8.dp,
                                     bottomPadding = contentPadding.calculateBottomPadding(),
                                     feedItems = state.items,
-                                    centeredItemKeyState = centeredItemKeyState,
                                     highlightedPostKey = highlightedPostKey,
-                                    interactions = interactions,
+                                    rowContext = rowContext,
                                     onTapRevisions = { post ->
                                         if (archiveRepository != null) revisionsForPost = post
                                     },
                                     dissolve = dissolve,
                                     modifier = Modifier.fillMaxSize(),
+                                    leadingContent = awayCard,
                                 )
                                 }
                                 if (!boundaryRevealed) {
                                     SkeletonFeed(modifier = Modifier.fillMaxSize())
                                 }
+                                FeedViewOverlays(
+                                    controller = feedView,
+                                    swipesEnabled = rowSwipesEnabled,
+                                    topInset = headerOverlayHeightDp + 8.dp,
+                                )
                             }
                         }
                         }
@@ -2168,10 +2335,13 @@ fun TimelineScreen(
                 }
             }
 
-            val arrivalsActive = !showOnlyBookmarked &&
+            // Both halves wait for the feed itself: over the cold-start skeleton a "↓ N"
+            // counted posts the reader can't see yet and its tap had nothing to land on.
+            val feedShown = latchedUiState is TimelineUiState.Ready
+            val arrivalsActive = feedShown && !showOnlyBookmarked && !storiesSelected &&
                 !refreshing && scopedPendingChannels.isNotEmpty()
             // Collapsed unread only matters in OldestUnreadFirst (Newest has no queue).
-            val unreadActive = !pillAtTop && !showOnlyBookmarked && unreadRemaining > 0
+            val unreadActive = feedShown && !pillAtTop && !showOnlyBookmarked && !storiesSelected && unreadRemaining > 0
             val controlVisible = arrivalsActive || unreadActive
             // Arrivals count fed to the control: 0 hides the arrivals pill. Hidden
             // during refresh (PTR runs vm.acceptPending() itself and would
@@ -2501,7 +2671,11 @@ fun TimelineScreen(
                             selected = scope_filter,
                             folders = headerTabs,
                             showArchive = archivedChatIds.isNotEmpty(),
+                            showStories = storiesTabShown,
+                            storiesSelected = storiesSelected,
+                            onStoriesSelected = { storiesSelectedRaw = true },
                             onSelected = { sel ->
+                                storiesSelectedRaw = false
                                 when (sel) {
                                     FilterScope.All -> {
                                         selectedFolderId = null
