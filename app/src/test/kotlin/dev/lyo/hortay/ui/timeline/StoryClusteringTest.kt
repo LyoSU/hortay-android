@@ -624,4 +624,13 @@ class StoryClusteringTest {
         }
         assertTrue(StoryClusterer(history = { history }).cluster(pool).isEmpty())
     }
+
+    @Test
+    fun `an aggregator's list of outlets is not part of the post`() {
+        assertTrue(isNameListLine("NV ⚪ · Цензор.НЕТ · Информатор · Апостроф · РБК-Україна · Судово-юридична газета · Главком"))
+        assertTrue(isNameListLine("ЗеРада · КАРТУЗ · Львів | Times · Івано-Франківськ | Times 🔍"))
+        assertFalse(isNameListLine("Суспільне · LB.ua · NV"))
+        assertFalse(isNameListLine("Зеленський · заявив сьогодні на пресконференції у Києві, що переговори тривають · Умєров · Сибіга"))
+        assertFalse(isNameListLine("З 15 грудня почнуть масово скасовувати бронювання"))
+    }
 }

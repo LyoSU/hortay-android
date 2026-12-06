@@ -513,4 +513,16 @@ class PostHeadlineTest {
         val (_, snippet) = headlineFromText("Россияне ударили дроном по сервисному центру\n\nINSIDER UA | Прислать контент")
         assertNull(snippet)
     }
+
+    @Test fun `a lead-in ending with a colon joins the next line`() = assertHeadline(
+        "Директор ЦРУ Джон Рэтклифф:\nСредняя продолжительность жизни новобранца — 20 минут.\n\nПутин хочет пережить зиму.",
+        title = "Директор ЦРУ Джон Рэтклифф: Средняя продолжительность жизни новобранца — 20 минут",
+        snippet = "Путин хочет пережить зиму.",
+    )
+
+    @Test fun `a colon line with nothing after it stays the title`() = assertHeadline(
+        "Розклад відключень:",
+        title = "Розклад відключень",
+        snippet = null,
+    )
 }

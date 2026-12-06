@@ -213,9 +213,21 @@ internal fun headlineFromText(text: String): Pair<String, String?> {
     val lines = capAtCodePoint(text, HEADLINE_SCAN_CAP).lines()
     val titleIndex = lines.indexOfFirst { isMeaningful(cleanLine(it)) }
     if (titleIndex < 0) return "" to null
-    val cut = cutTitle(cleanLine(lines[titleIndex]))
+    var titleLine = cleanLine(lines[titleIndex])
+    var lastTitleIndex = titleIndex
+    // A lead-in that ends with a colon ("Директор ЦРУ Джон Рэтклифф:") only announces what
+    // follows: as a headline it says nothing, so the next line joins it. Not when a list
+    // follows ("Що відомо:" / "— вибухи …"): the header stays the title, the first item the snippet.
+    if (lines[titleIndex].trimEnd().endsWith(':')) {
+        val next = (titleIndex + 1 until lines.size).firstOrNull { isMeaningful(cleanLine(lines[it])) }
+        if (next != null && !LIST_ITEM_START.containsMatchIn(lines[next])) {
+            titleLine = titleLine.trimEnd(':', ' ') + ": " + cleanLine(lines[next])
+            lastTitleIndex = next
+        }
+    }
+    val cut = cutTitle(titleLine)
     val snippetSource = cut.rest?.let(::cleanLine)?.takeIf(::isMeaningful)
-        ?: lines.asSequence().drop(titleIndex + 1).map(::cleanLine).firstOrNull(::isMeaningful)
+        ?: lines.asSequence().drop(lastTitleIndex + 1).map(::cleanLine).firstOrNull(::isMeaningful)
     val snippet = snippetSource
         ?.takeUnless { it.startsWith('@') || isSignatureLine(it) }
         ?.let(::snippetFrom)
@@ -233,6 +245,9 @@ private fun dropFinalPeriod(title: String): String {
     val lastWord = title.substringAfterLast(' ')
     return if (lastWord.dropLast(1).contains('.')) title else title.dropLast(1)
 }
+
+/** A line opening with a dash, bullet or "1." / "1)" is a list item. */
+private val LIST_ITEM_START = Regex("""^\s*([-–—•▪◦·*]|\d{1,2}[.)])\s""")
 
 /** Titles up to this many chars are used whole; longer ones are cut. */
 private const val TITLE_MAX = 110

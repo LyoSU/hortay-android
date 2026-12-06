@@ -207,6 +207,30 @@ internal fun storyLineTokens(line: String): Set<String> {
 }
 
 /**
+ * True for a line that only lists names: at least [NAME_LIST_MIN_ITEMS] items split by a
+ * middle dot or a bullet ("NV · Цензор.НЕТ · РБК-Україна · Главком · …"), none longer than
+ * [NAME_LIST_MAX_ITEM_WORDS] words. Aggregator channels close each post with such a list of
+ * the outlets they read; it varies from post to post, so [footerLines] can't catch it, and on
+ * the Dec 6 2026 device dump it was most of each post's ~140 words — the event's own words
+ * then weighed too little to link anything, and a story four channels covered within 25
+ * minutes lost its third source. Prose never looks like this; the list says who reported, not
+ * what happened.
+ */
+internal fun isNameListLine(line: String): Boolean {
+    val items = line.split(NAME_LIST_SEPARATOR)
+    if (items.size < NAME_LIST_MIN_ITEMS) return false
+    return items.all { item -> item.trim().split(' ').count { it.isNotBlank() } <= NAME_LIST_MAX_ITEM_WORDS }
+}
+
+private val NAME_LIST_SEPARATOR = Regex("""\s[·•]\s""")
+
+/** Fewest items a [isNameListLine] list has: three names can still be a sentence's subject. */
+internal const val NAME_LIST_MIN_ITEMS = 4
+
+/** Longest item of a [isNameListLine] list, in words ("Судово-юридична газета", "Івано-Франківськ | Times 🔍"). */
+internal const val NAME_LIST_MAX_ITEM_WORDS = 5
+
+/**
  * Per channel, the lines repeated across many of its posts — the signature, the "subscribe"
  * link, the donation footer. They are identical in every post of that channel and would
  * otherwise make all of its posts look alike. [postsLines] is each post's set of trimmed
@@ -331,7 +355,7 @@ internal class StoryClusterer(
         tokenisedCount++
         val lines = post.text.lineSequence()
             .map { it.trim() }
-            .filter { it.isNotEmpty() }
+            .filter { it.isNotEmpty() && !isNameListLine(it) }
             .distinct()
             .map { it to storyLineTokens(it) }
             // A line without tokens can neither match nor, as a footer, remove anything.
@@ -671,7 +695,8 @@ internal class StoryClusterer(
      * Links and @handles are left out: a channel's handle is its signature, not the story.
      */
     private fun latinTokens(post: StoryPost): Set<String> {
-        val plain = MENTION_REGEX.replace(URL_REGEX.replace(post.text, " "), " ")
+        val text = post.text.lineSequence().filterNot { isNameListLine(it.trim()) }.joinToString("\n")
+        val plain = MENTION_REGEX.replace(URL_REGEX.replace(text, " "), " ")
         val words = LATIN_WORD.findAll(plain).joinToString(" ") { it.value }
         return transliterateLatin(words)?.let { storyTokens(it) }.orEmpty()
     }
