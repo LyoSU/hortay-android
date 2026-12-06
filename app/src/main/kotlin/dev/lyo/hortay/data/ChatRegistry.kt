@@ -62,6 +62,14 @@ class ChatRegistry(
      */
     private val users = LruMap<Long, TdApi.User>(maxUsers)
     private val supergroups = ConcurrentHashMap<Long, TdApi.Supergroup>()
+
+    /**
+     * Supergroups TDLib answered "Supergroup not found" for (400). A chat seen only as a
+     * message's sender or forward source can be in TDLib's store without its supergroup, so
+     * every post mapped from it asked again and logged a stack trace. Not asked again until
+     * an `UpdateSupergroup` for it lands (which fills [supergroups] first) or [clear].
+     */
+    private val missingSupergroups: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     private val chats = ConcurrentHashMap<Long, TdApi.Chat>()
     private val knownChatIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     private val _memberChatIds = MutableStateFlow<PersistentSet<Long>>(persistentSetOf())
@@ -87,6 +95,7 @@ class ChatRegistry(
             is TdApi.UpdateUser -> users[update.user.id] = update.user
             is TdApi.UpdateSupergroup -> update.supergroup?.let { group ->
                 supergroups[group.id] = group
+                missingSupergroups -= group.id
                 recordMembership(group)
             }
             else -> Unit
@@ -119,13 +128,21 @@ class ChatRegistry(
             .getOrNull()
             ?.let { fetched -> users.putIfAbsent(userId, fetched) ?: fetched }
 
-    suspend fun supergroup(supergroupId: Long): TdApi.Supergroup? =
-        supergroups[supergroupId] ?: runCatching { td.send(TdApi.GetSupergroup(supergroupId)) }
-            .warnUnlessCancelled("ChatRegistry", "getSupergroup")
+    suspend fun supergroup(supergroupId: Long): TdApi.Supergroup? {
+        supergroups[supergroupId]?.let { return it }
+        if (supergroupId in missingSupergroups) return null
+        val result = runCatching { td.send(TdApi.GetSupergroup(supergroupId)) }
+        val error = result.exceptionOrNull()
+        if (error is TdClient.TdException && error.code == NOT_FOUND_CODE) {
+            missingSupergroups += supergroupId
+            return null
+        }
+        return result.warnUnlessCancelled("ChatRegistry", "getSupergroup $supergroupId")
             .getOrNull()
             ?.let { fetched ->
                 supergroups.putIfAbsent(supergroupId, fetched) ?: fetched.also(::recordMembership)
             }
+    }
 
     /** Synchronous supergroup read — no RPC; `null` until `UpdateSupergroup` lands. */
     fun cachedSupergroup(supergroupId: Long): TdApi.Supergroup? = supergroups[supergroupId]
@@ -159,12 +176,16 @@ class ChatRegistry(
     fun clear() {
         users.clear()
         supergroups.clear()
+        missingSupergroups.clear()
         chats.clear()
         knownChatIds.clear()
         _memberChatIds.value = persistentSetOf()
     }
 
     internal companion object {
+        /** TDLib's answer to `GetSupergroup` for a supergroup it holds no data for. */
+        private const val NOT_FOUND_CODE = 400
+
         /** A few screens of comment threads; a miss costs one offline `GetUser`. */
         const val MAX_USERS = 2_048
 

@@ -3,6 +3,7 @@ package dev.lyo.hortay.data
 import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -142,5 +143,43 @@ class ChatRegistryTest {
 
         assertEquals(1, td.rpcCount("GetSupergroup"))
         assertEquals(setOf(-1_000_000_000_007L), registry.memberChatIds.value)
+    }
+
+
+    @Test
+    fun `a supergroup TDLib does not hold is asked for once`() = runTest {
+        val td = FakeTdSender().apply {
+            onAny("GetSupergroup") { TdApi.Error(400, "Supergroup not found") }
+        }
+        val registry = ChatRegistry(td)
+
+        assertNull(registry.supergroup(7L))
+        assertNull(registry.supergroup(7L))
+        assertEquals(1, td.rpcCount("GetSupergroup"))
+    }
+
+    @Test
+    fun `an UpdateSupergroup clears the miss`() = runTest {
+        val td = FakeTdSender().apply {
+            onAny("GetSupergroup") { TdApi.Error(400, "Supergroup not found") }
+        }
+        val registry = ChatRegistry(td)
+        assertNull(registry.supergroup(7L))
+
+        registry.onUpdate(TdApi.UpdateSupergroup(TdApi.Supergroup().apply { id = 7L; status = TdApi.ChatMemberStatusLeft() }))
+
+        assertNotNull(registry.supergroup(7L))
+    }
+
+    @Test
+    fun `other errors are asked again`() = runTest {
+        val td = FakeTdSender().apply {
+            onAny("GetSupergroup") { TdApi.Error(500, "Internal") }
+        }
+        val registry = ChatRegistry(td)
+
+        assertNull(registry.supergroup(7L))
+        assertNull(registry.supergroup(7L))
+        assertEquals(2, td.rpcCount("GetSupergroup"))
     }
 }
