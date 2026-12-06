@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Hortay — unread" (ui/widget/UnreadWidget). 3 × 2 by default, resizable down to 2 × 2
+     (the count alone) and up to as many headline rows as fit. updatePeriodMillis = 0: the
+     widget never wakes the app; WidgetSync pushes while the app is in the foreground. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_unread_preview"
+    android:previewImage="@mipmap/ic_launcher"
+    android:description="@string/widget_unread_description" />

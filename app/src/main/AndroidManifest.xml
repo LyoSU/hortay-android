@@ -41,6 +41,10 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />
         </intent>
+        <!-- Read aloud (data/speech/PostSpeaker): TextToSpeech binds the installed engine. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -60,6 +64,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation"
             android:theme="@style/Theme.Hortay.Splash"
             android:windowSoftInputMode="adjustResize">
@@ -155,6 +160,28 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!-- "Hortay — unread" home-screen widget (ui/widget). Draws only what the app pushed
+             into its snapshot store while in the foreground; no periodic update
+             (updatePeriodMillis = 0), no work of its own. Exported because the launcher
+             host delivers APPWIDGET_UPDATE to it. -->
+        <receiver
+            android:name=".ui.widget.UnreadWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_unread_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_unread_info" />
+        </receiver>
+
+        <!-- "Copy link" action of the system share sheet (ui/actions/ShareChooser). Reached
+             only through this app's own PendingIntent, so not exported. -->
+        <receiver
+            android:name=".ui.actions.ShareActionReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>
