@@ -49,6 +49,7 @@ class SessionReplayTest {
             )
             replyMarkup = TdApi.ReplyMarkupInlineKeyboard(
                 arrayOf(arrayOf(TdApi.InlineKeyboardButton().apply { text = "a" })),
+                false,
             )
         }
         val samples = listOf(

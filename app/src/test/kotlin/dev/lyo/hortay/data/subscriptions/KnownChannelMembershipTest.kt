@@ -15,7 +15,7 @@ class KnownChannelMembershipTest {
     ) = TdApi.Supergroup().apply {
         this.status = status
         this.isChannel = isChannel
-        usernames = TdApi.Usernames(arrayOf(handle), emptyArray(), handle, emptyArray())
+        usernames = TdApi.Usernames(arrayOf(handle), emptyArray(), handle, emptyArray(), "")
     }
 
     private fun membership(id: Long?, group: TdApi.Supergroup?) = KnownChannelMembership(
