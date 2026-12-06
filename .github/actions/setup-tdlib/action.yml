@@ -20,7 +20,7 @@ runs:
     - name: Read the TDLib commit
       id: td
       shell: bash
-      run: echo "sha=$(git rev-parse HEAD:third_party/td)" >> "$GITHUB_OUTPUT"
+      run: echo "sha=$(git rev-parse :third_party/td)" >> "$GITHUB_OUTPUT"
 
     - name: Restore TDLib artifacts
       id: restore

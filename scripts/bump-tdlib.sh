@@ -35,6 +35,9 @@ OPENSSL_SHA="$(git ls-remote https://github.com/openssl/openssl.git \
 git -C "$TD_SRC" fetch --quiet --depth 1 origin "$REF"
 git -C "$TD_SRC" checkout --quiet --detach FETCH_HEAD
 SHA="$(git -C "$TD_SRC" rev-parse HEAD)"
+# Stage the new gitlink: the build reads the commit from the index, so a bump builds before
+# it is committed (the TDLib bump workflow builds first and commits after).
+git -C "$ROOT" add third_party/td
 VERSION="$(sed -n 's/.*project(TDLib VERSION \([0-9.]*\).*/\1/p' "$TD_SRC/CMakeLists.txt" | head -n1)"
 [ -n "$VERSION" ] || die "no TDLib version in CMakeLists.txt at $SHA"
 

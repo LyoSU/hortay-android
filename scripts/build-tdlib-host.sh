@@ -38,7 +38,9 @@ ABIS="${ABIS:-$(pin ABIS)}"
 [ -n "$NDK_VERSION" ] && [ -n "$OPENSSL_VERSION" ] && [ -n "$OPENSSL_SHA" ] \
   || die "incomplete pin in $PIN"
 # The commit the superproject records for the submodule, not whatever it has checked out.
-TDLIB_SHA="$(git -C "$ROOT" rev-parse HEAD:third_party/td 2>/dev/null)" \
+# Read from the index, which equals HEAD on a plain checkout and holds the new commit right
+# after scripts/bump-tdlib.sh (it stages the gitlink before anything is committed).
+TDLIB_SHA="$(git -C "$ROOT" rev-parse :third_party/td 2>/dev/null)" \
   || die "third_party/td is not a submodule of this checkout"
 
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
