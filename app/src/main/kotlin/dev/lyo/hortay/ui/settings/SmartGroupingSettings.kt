@@ -82,7 +82,12 @@ internal fun SmartGroupingSettings(
     SectionLabel(stringResource(R.string.smart_section_title))
     SettingsGroup {
         IntroRow()
-        for (model in EmbeddingModels.all) {
+        // A retired model shows only while its file is installed or it is the pick, so its
+        // reader can keep using or delete it; it is never offered as a new download.
+        val shown = EmbeddingModels.all + EmbeddingModels.legacy.filter {
+            states[it.id] == ModelFileState.Installed || selected.id == it.id
+        }
+        for (model in shown) {
             ModelRow(
                 model = model,
                 state = states[model.id] ?: ModelFileState.NotDownloaded,
@@ -184,7 +189,11 @@ private fun ModelRow(
     val uriHandler = LocalUriHandler.current
     val size = Formatter.formatShortFileSize(context, model.sizeBytes)
     val choice = stringResource(
-        if (model == EmbeddingModels.MultilingualE5Small) R.string.smart_choice_fast else R.string.smart_choice_accurate,
+        when (model) {
+            EmbeddingModels.MultilingualE5Small -> R.string.smart_choice_fast
+            in EmbeddingModels.legacy -> R.string.smart_choice_previous
+            else -> R.string.smart_choice_accurate
+        },
     )
     SegmentedListItem(
         onClick = onSelect,

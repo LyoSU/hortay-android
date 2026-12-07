@@ -5,6 +5,7 @@
     <string name="ondevice_badge">Só no celular</string>
     <string name="smart_choice_accurate">Mais preciso</string>
     <string name="smart_choice_fast">Mais rápido</string>
+    <string name="smart_choice_previous">Versão anterior</string>
     <string name="smart_model_terms">%1$s · termos</string>
     <string name="dl_cd_download">Baixar %1$s</string>
     <string name="dl_cd_cancel">Parar o download de %1$s</string>

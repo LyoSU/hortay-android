@@ -5,6 +5,7 @@
     <string name="ondevice_badge">Лише на телефоні</string>
     <string name="smart_choice_accurate">Точніший</string>
     <string name="smart_choice_fast">Швидший</string>
+    <string name="smart_choice_previous">Попередня версія</string>
     <string name="smart_model_terms">%1$s · умови</string>
     <string name="dl_cd_download">Завантажити «%1$s»</string>
     <string name="dl_cd_cancel">Зупинити завантаження «%1$s»</string>

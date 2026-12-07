@@ -11,6 +11,7 @@ enum class ModelLicense(val title: String, val url: String, val osiApproved: Boo
      */
     GemmaTerms("Gemma Terms of Use", "https://ai.google.dev/gemma/terms", osiApproved = false),
     Mit("MIT", "https://opensource.org/license/mit", osiApproved = true),
+    Apache2("Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0", osiApproved = true),
 }
 
 /**
@@ -88,10 +89,52 @@ enum class WeightRepack {
     None,
 }
 
-/** The curated list. [default] is offered first; the reader picks one, at most one is active. */
+/**
+ * The curated list. [all] is what Settings offers for download, [default] first; the reader
+ * picks one, at most one is active. [known] adds retired models ([legacy]): still resolvable
+ * by id, so a reader who installed one keeps its file, vectors and pick, but never offered as
+ * a new download.
+ */
 object EmbeddingModels {
 
     /**
+     * Google EmbeddingGemma 2, Q8_0 (text-only GGUF, converted by ggml-org; arch
+     * `gemma-embedding2`, supported by the pinned llama.cpp). 270M-parameter text backbone
+     * (130M transformer + 140M per-layer embedder), mean pooling and a 512→768 projection:
+     * 768-dim, Matryoshka-trained. The vision / audio encoders are separate mmproj files we
+     * don't use. Apache 2.0, so the F-Droid build lists it too. Prompt from the model card
+     * ("Clustering", symmetric).
+     *
+     * Threshold 0.92, measured on the Dec 2026 device dump replayed through the whole
+     * [dev.lyo.hortay.data.stories.StoryEngine]: 178 of 274 same-event pairs (EmbeddingGemma
+     * 300M at 0.86: 177), 18 of 36 cross-language (15), no wrong merge. At 0.90 and below
+     * unrelated posts start merging (a 3-post junk story, a roundup joining a story), so 0.92
+     * is the floor. Its pair AUC is 0.9943 (300M: 0.9940), but its cosines sit higher overall
+     * — unrelated news p99 0.886 against 0.810 — hence a threshold above the 300M one.
+     */
+    val EmbeddingGemma2 = EmbeddingModel(
+        id = "embeddinggemma-2-q8_0",
+        displayName = "EmbeddingGemma 2",
+        repo = "ggml-org/embeddinggemma-2-GGUF",
+        revision = "6ea3e3a309d12a4779cfda98b8c19800d2d5da71",
+        fileName = "embeddinggemma-2-Q8_0.gguf",
+        sizeBytes = 309_855_456L,
+        sha256 = "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135",
+        license = ModelLicense.Apache2,
+        dimension = 768,
+        queryPrefix = "task: clustering | query: ",
+        storyCandidateThreshold = 0.92f,
+        // The 262k-token embedding and the per-layer embedder must stay views of the mapped
+        // file. [WeightRepack.Layers] names only `blk.N.attn_*` / `ffn_*` matmuls, and the
+        // engine checks at load that every one is a Q8_0 matrix with rows % 4 == 0; a model
+        // that doesn't qualify loads plainly mapped.
+        repack = WeightRepack.Layers,
+    )
+
+    /**
+     * Retired (Dec 2026, replaced by [EmbeddingGemma2]): kept in [legacy] for readers who
+     * installed it — Settings shows it only while its file is on the device or it is the pick.
+     *
      * Google EmbeddingGemma 300M, Q8_0, converted by ggml-org (the llama.cpp maintainers).
      * 768-dim, 100+ languages, Matryoshka-trained. Prompt from the model's
      * `config_sentence_transformers.json` ("Clustering"): grouping posts by story is what
@@ -141,16 +184,28 @@ object EmbeddingModels {
     )
 
     /**
-     * The models this build offers. The F-Droid build lists only OSI-licensed weights: the
-     * Gemma Terms are not a free licence, so EmbeddingGemma stays out of that channel.
+     * The models this build offers for download. The F-Droid build lists only OSI-licensed
+     * weights ([ModelLicense.osiApproved]).
      */
-    val all: List<EmbeddingModel> = if (dev.lyo.hortay.BuildConfig.DISTRIBUTION == "fdroid") {
-        listOf(MultilingualE5Small)
-    } else {
-        listOf(EmbeddingGemma300m, MultilingualE5Small)
-    }
+    val all: List<EmbeddingModel> = offered(dev.lyo.hortay.BuildConfig.DISTRIBUTION)
+
+    /** Retired models this build still recognises (never offered as a new download). */
+    val legacy: List<EmbeddingModel> = retired(dev.lyo.hortay.BuildConfig.DISTRIBUTION)
+
+    /** Every model an id may name: [all], then [legacy]. */
+    val known: List<EmbeddingModel> = all + legacy
 
     val default: EmbeddingModel = all.first()
 
-    fun byId(id: String?): EmbeddingModel? = all.firstOrNull { it.id == id }
+    fun byId(id: String?): EmbeddingModel? = known.firstOrNull { it.id == id }
+
+    internal fun offered(distribution: String): List<EmbeddingModel> =
+        listOf(EmbeddingGemma2, MultilingualE5Small).forDistribution(distribution)
+
+    // The F-Droid build never offered EmbeddingGemma 300M (Gemma Terms), so nobody has it there.
+    internal fun retired(distribution: String): List<EmbeddingModel> =
+        listOf(EmbeddingGemma300m).forDistribution(distribution)
+
+    private fun List<EmbeddingModel>.forDistribution(distribution: String) =
+        if (distribution == "fdroid") filter { it.license.osiApproved } else this
 }

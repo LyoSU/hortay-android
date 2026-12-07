@@ -28,10 +28,10 @@ namespace hortay_embed {
 
 namespace {
 
-// Architectures the curated model list uses (EmbeddingGemma, multilingual-e5). Anything else
+// Architectures the curated model list uses (EmbeddingGemma 1 and 2, multilingual-e5). Anything else
 // is refused before load: the app never needs it, and a smaller surface is a smaller attack
 // surface for a file that came over the network.
-constexpr const char *ALLOWED_ARCHS[] = {"gemma-embedding", "bert"};
+constexpr const char *ALLOWED_ARCHS[] = {"gemma-embedding", "gemma-embedding2", "bert"};
 
 // Token budget of one batch and the sequences evaluated together in it. These embedding
 // graphs are non-causal, so the whole batch is one ubatch and attention scratch grows with

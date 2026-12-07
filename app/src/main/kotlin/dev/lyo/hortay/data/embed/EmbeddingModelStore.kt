@@ -69,7 +69,7 @@ enum class ModelDownloadError {
 }
 
 /**
- * The optional on-device embedding model: which of [EmbeddingModels.all] the reader picked,
+ * The optional on-device embedding model: which of [EmbeddingModels.known] the reader picked,
  * its file under `filesDir/models/`, and the download that puts it there.
  *
  * Network contract (see README → Privacy): huggingface.co (and the CDN it redirects to) is
@@ -117,7 +117,8 @@ class EmbeddingModelStore(
 
     init {
         scope.launch(Dispatchers.IO) {
-            val initial = EmbeddingModels.all.associate { it.id to initialState(it) }
+            // [EmbeddingModels.known]: a retired model's installed file must show as Installed.
+            val initial = EmbeddingModels.known.associate { it.id to initialState(it) }
             _states.update { current -> initial + current }
         }
     }
