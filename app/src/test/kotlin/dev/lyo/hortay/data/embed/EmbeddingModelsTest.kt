@@ -12,7 +12,7 @@ class EmbeddingModelsTest {
     fun `EmbeddingGemma 2 is offered first and is the default`() {
         assertSame(EmbeddingModels.EmbeddingGemma2, EmbeddingModels.default)
         assertEquals(
-            listOf(EmbeddingModels.EmbeddingGemma2, EmbeddingModels.MultilingualE5Small),
+            listOf(EmbeddingModels.EmbeddingGemma2, EmbeddingModels.MultilingualE5Small, EmbeddingModels.BgeM3),
             EmbeddingModels.offered("github"),
         )
     }
@@ -27,11 +27,29 @@ class EmbeddingModelsTest {
     @Test
     fun `the F-Droid build lists only OSI-licensed models`() {
         assertEquals(
-            listOf(EmbeddingModels.EmbeddingGemma2, EmbeddingModels.MultilingualE5Small),
+            listOf(EmbeddingModels.EmbeddingGemma2, EmbeddingModels.MultilingualE5Small, EmbeddingModels.BgeM3),
             EmbeddingModels.offered("fdroid"),
         )
         assertTrue(EmbeddingModels.retired("fdroid").isEmpty())
         assertEquals(listOf(EmbeddingModels.EmbeddingGemma300m), EmbeddingModels.retired("play"))
+    }
+
+    @Test
+    fun `BGE-M3 is pinned and is the only model with the cross-script rule`() {
+        val m = EmbeddingModels.BgeM3
+        assertSame(m, EmbeddingModels.byId("bge-m3-q8_0"))
+        assertEquals("ggml-org/bge-m3-Q8_0-GGUF", m.repo)
+        assertEquals("9eba04c5d75ba5a1595e45de734d36bef4e5cb98", m.revision)
+        assertEquals("bge-m3-q8_0.gguf", m.fileName)
+        assertEquals(634_553_760L, m.sizeBytes)
+        assertEquals("aa473d51f451a22f0fcf39ba3330c14bed38a385712b1113440f69df4047a173", m.sha256)
+        assertEquals(ModelLicense.Mit, m.license)
+        assertEquals(1024, m.dimension)
+        assertEquals("", m.queryPrefix)
+        assertEquals(0.64f, m.storyCandidateThreshold)
+        assertEquals(0.72f, m.crossScriptLinkThreshold)
+        assertTrue(m.crossScriptLinkThreshold!! > m.storyCandidateThreshold, "the rule only acts on nominated pairs")
+        assertTrue(EmbeddingModels.known.filter { it !== m }.all { it.crossScriptLinkThreshold == null })
     }
 
     @Test

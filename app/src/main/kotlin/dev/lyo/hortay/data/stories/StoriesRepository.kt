@@ -233,7 +233,7 @@ class StoriesRepository internal constructor(
         val posts = storyInput(storyRecent(storyFeed(input.posts, input.excluded), now))
         val cached = cachedStoryVectors(posts, model, embeddingCache)
         if (cached.missing.isEmpty()) return null
-        return runEngine(input, now, StoryVectors(cached.vectors, model.storyCandidateThreshold))
+        return runEngine(input, now, StoryVectors(cached.vectors, model.storyCandidateThreshold, model.crossScriptLinkThreshold))
     }
 
     /** One engine pass under its monitor; null when the session ended. Seeds the memory first. */
@@ -292,7 +292,7 @@ class StoriesRepository internal constructor(
         val cached = cachedStoryVectors(posts, model, embeddingCache)
         if (input.generation != generation.get()) return null
         if (cached.missing.isEmpty()) {
-            return StoryEmbeddingPass(StoryVectors(cached.vectors, model.storyCandidateThreshold), smartStatus, token = null)
+            return StoryEmbeddingPass(StoryVectors(cached.vectors, model.storyCandidateThreshold, model.crossScriptLinkThreshold), smartStatus, token = null)
         }
         val embedder = smartEmbedder() ?: return null
         if (input.generation != generation.get()) return null

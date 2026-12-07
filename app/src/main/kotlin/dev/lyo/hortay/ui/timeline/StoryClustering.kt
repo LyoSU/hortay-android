@@ -1453,6 +1453,19 @@ internal class StoryClusterer(
      * [dev.lyo.hortay.data.stories.groupStoryGraph] applies model links after every text and
      * picture link, and its density rule still decides whether two groups merge.
      *
+     * **One exception, per model** ([StoryVectors.crossScriptLinkThreshold], set only for
+     * BGE-M3): a pair written in two different scripts (`Prepared.crossScript`: an English
+     * and a Ukrainian post — never Ukrainian and Russian, one script, where the same-template
+     * lookalikes live) links on its cosine alone at or above that threshold, marked
+     * [StoryLink.crossScript]; groupStoryGraph lets such a link merge past its density and
+     * anchor checks. Two languages share only names and figures, so the word bars above and
+     * the group checks kept these pairs apart however close their vectors. Measured (Dec 07
+     * dump, 1 492 posts, 274 labelled same-event pairs, 36 cross-language) through the whole
+     * engine: BGE-M3 at 0.64 alone 184 pairs together, 18 cross-language; with the rule at
+     * 0.72, 190 and 20, no wrong merge either way. A hand review of all 57 cross-script pairs
+     * at ≥ 0.70 found none wrong at ≥ 0.72; below it, two different daily crypto price
+     * roundups.
+     *
      * Measured (Dec 2026, the 80-post dump of the word-matching measurement, 33 posts
      * hand-labelled into 6 stories, grouped as the digest groups): words alone put 21 of
      * the 33 into a story of 3+ channels with no wrong post; with EmbeddingGemma at 0.86 and
@@ -1494,7 +1507,10 @@ internal class StoryClusterer(
             val byWords = evidence >= STORY_MODEL_MIN_SHARED_WEIGHT * penalty && similarity >= STORY_MODEL_MIN_SIMILARITY &&
                 shared.evidenceWordsOf(pair) >= STORY_MODEL_MIN_EVIDENCE_WORDS
             val byPicture = !byWords && samePicture(pictureHashes[posts[a].key], pictureHashes[posts[b].key])
-            return if (byWords || byPicture) StoryLink(a, b, similarity, s, byPicture, byModel = true) else null
+            if (byWords || byPicture) return StoryLink(a, b, similarity, s, byPicture, byModel = true)
+            val crossBar = sv.crossScriptLinkThreshold
+            val byScript = crossBar != null && cosine >= crossBar && prep.crossScript(a, b)
+            return if (byScript) StoryLink(a, b, similarity, s, byPicture = false, byModel = true, crossScript = true) else null
         }
         val out = ArrayList<StoryLink>()
         for (x in order.indices) {
@@ -1531,10 +1547,20 @@ internal class StoryBackground(val df: Map<String, Double>, val total: Double) {
 
 /**
  * Post vectors from smart grouping's on-device model for [StoryClusterer.storyGraph]: post
- * key → unit vector, and the cosine at which the model nominates a pair
- * ([dev.lyo.hortay.data.embed.EmbeddingModel.storyCandidateThreshold]).
+ * key → unit vector, the cosine at which the model nominates a pair
+ * ([dev.lyo.hortay.data.embed.EmbeddingModel.storyCandidateThreshold]), and the model's
+ * cross-script rule, if it has one.
  */
-internal class StoryVectors(val vectors: Map<String, FloatArray>, val candidateThreshold: Float) {
+internal class StoryVectors(
+    val vectors: Map<String, FloatArray>,
+    val candidateThreshold: Float,
+    /**
+     * Cosine at which a pair in two different scripts links without word or picture
+     * confirmation ([dev.lyo.hortay.data.embed.EmbeddingModel.crossScriptLinkThreshold]), or
+     * null: every model link must be confirmed (`StoryClusterer.modelLinks`).
+     */
+    val crossScriptLinkThreshold: Float? = null,
+) {
     /**
      * [vectors] at unit length ([SmartSimilarity.unit]: the engine's own vectors as they are),
      * computed once, so the pair loops compare by a Float dot product.
@@ -1626,6 +1652,12 @@ internal class StoryLink(
     val byPicture: Boolean,
     /** Proposed by the embedding model and confirmed by words or picture ([StoryClusterer.storyGraph]). */
     val byModel: Boolean = false,
+    /**
+     * Linked by the model's cosine alone across two scripts ([StoryVectors.crossScriptLinkThreshold]):
+     * neither words nor picture confirmed it, [similarity] may be 0. Merges groups past the
+     * density and anchor checks ([dev.lyo.hortay.data.stories.groupStoryGraph]).
+     */
+    val crossScript: Boolean = false,
 )
 
 /**

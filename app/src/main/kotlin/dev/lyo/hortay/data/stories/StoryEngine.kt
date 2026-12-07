@@ -173,6 +173,18 @@ internal fun storyWindowStart(nowMs: Long, brk: StoryBreak?): Long {
  * Tried: keeping roundups out of every group (and out of the output). The shape test also
  * flags single-event posts with a list (a nominations list, a phone's feature list), and the
  * labelled dec07 / dec07v pairs lost 20 same-event pairs each with no wrong pair saved.
+ *
+ * A cross-script model link ([StoryLink.crossScript], BGE-M3 only: two scripts, cosine ≥ the
+ * model's [dev.lyo.hortay.data.embed.EmbeddingModel.crossScriptLinkThreshold]) merges past
+ * the density and anchor checks — the roundup rule still holds. It also joins two formed
+ * groups: a story told in two languages first forms one group per language, and joining them
+ * is the gain. Tried: bypassing only when one side is a single post — 181 labelled pairs
+ * instead of 190, below the 184 of no bypass at all. A report in another language
+ * shares too few words with a group's core to be anchored and links to too few of its
+ * members to be dense, so with the link alone nothing changed on the Dec 07 dump; with the
+ * bypass 6 more labelled pairs (2 cross-language) came together, no wrong merge. Such links
+ * carry a word similarity under the text threshold (often 0), so they are taken after every
+ * text and picture link, as other model links.
  */
 internal fun groupStoryGraph(
     nodeCount: Int,
@@ -237,7 +249,8 @@ internal fun groupStoryGraph(
     for (l in ordered) {
         val ra = find(l.a)
         val rb = find(l.b)
-        if (ra != rb && !bridges(l.a) && !bridges(l.b) && dense(ra, rb) && anchored(ra, rb)) {
+        val merges = ra != rb && !bridges(l.a) && !bridges(l.b) && (l.crossScript || (dense(ra, rb) && anchored(ra, rb)))
+        if (merges) {
             val (keepRoot, dropRoot) = if (membersOf(ra).size >= membersOf(rb).size) ra to rb else rb to ra
             root[dropRoot] = keepRoot
             val kept = membersOf(keepRoot)

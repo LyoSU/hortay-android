@@ -84,8 +84,9 @@ internal object SmartSimilarity {
     /**
      * Story peers of every post in [posts] that belongs to a story of at least
      * [STORY_MIN_CHATS] channels, from word links and from model links nominated at
-     * [threshold] over [vectors] (by [StoryPost.key]); posts without a vector link by words
-     * only. The result does not depend on input order. [clusterer] only caches tokens: pass
+     * [threshold] over [vectors] (by [StoryPost.key]), plus the model's cross-script links at
+     * [crossScriptThreshold] ([StoryVectors.crossScriptLinkThreshold]); posts without a vector
+     * link by words only. The result does not depend on input order. [clusterer] only caches tokens: pass
      * one that lives across passes (one caller at a time) to tokenise each post once.
      */
     fun coveragePeers(
@@ -93,7 +94,8 @@ internal object SmartSimilarity {
         vectors: Map<String, FloatArray>,
         threshold: Float,
         clusterer: StoryClusterer = StoryClusterer(),
-    ): Map<String, List<StoryPeer>> = clusterer.coverage(posts, StoryVectors(vectors, threshold))
+        crossScriptThreshold: Float? = null,
+    ): Map<String, List<StoryPeer>> = clusterer.coverage(posts, StoryVectors(vectors, threshold, crossScriptThreshold))
 
     /**
      * [texts] (by post key) cut to the [limit] newest posts, newest first by [byKey]'s date
@@ -200,7 +202,7 @@ internal class SmartStoryClusterer(
                     tokensStale = false
                     clusterer.clear()
                 }
-                SmartSimilarity.coveragePeers(input, vectors, model.storyCandidateThreshold, clusterer)
+                SmartSimilarity.coveragePeers(input, vectors, model.storyCandidateThreshold, clusterer, model.crossScriptLinkThreshold)
             }
             if (token != null) status?.passFinished(token, peers.size)
             finished = true
@@ -373,7 +375,7 @@ internal suspend fun embedStoryPosts(
         if (token != null && !embedded) status?.passAborted(token)
         if (cached.missing.isNotEmpty()) cache.flush()
     }
-    return StoryEmbeddingPass(StoryVectors(cached.vectors, embedder.model.storyCandidateThreshold), status, token)
+    return StoryEmbeddingPass(StoryVectors(cached.vectors, embedder.model.storyCandidateThreshold, embedder.model.crossScriptLinkThreshold), status, token)
 }
 
 /**

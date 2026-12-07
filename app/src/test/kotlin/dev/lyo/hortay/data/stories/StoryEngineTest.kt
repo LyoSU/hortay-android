@@ -6,7 +6,9 @@ import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.Reactions
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.ui.timeline.StoryClusterer
 import dev.lyo.hortay.ui.timeline.StoryLink
+import dev.lyo.hortay.ui.timeline.StoryPost
 import dev.lyo.hortay.ui.timeline.StoryVectors
 import dev.lyo.hortay.ui.timeline.feedKey
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -424,6 +426,73 @@ class StoryEngineTest {
         // Every post embedded, but every pair under the candidate bar: nothing is proposed.
         val apart = StoryVectors(pool.mapIndexed { i, p -> p.feedKey() to FloatArray(pool.size) { if (it == i) 1f else 0f } }.toMap(), 0.9f)
         assertEquals(baseline, engine().compute(pool, emptySet(), StoriesPrefs(minSources = 2), null, now, apart))
+    }
+
+    // --- Cross-script rule (BGE-M3 only): two scripts, cosine alone ---
+
+    /** A four-channel English story the words group on their own. */
+    private fun tankerFour() = (1..4).map { c -> post(c.toLong(), c.toLong(), "$tanker ${own(c)}", date = now - 3 * hour + c * 10 * minute) }
+
+    // The same event in Ukrainian, without a name, figure or word the English reports share.
+    private val tankerUk = post(5, 5, "Судно віднесло до острова, рятувальники вночі вивели весь екіпаж на берег", date = now - 2 * hour)
+
+    /** Vectors: [tankerUk] at cosine [cosine] to the story's first post; nobody else embedded. */
+    private fun crossVectors(story: List<TimelinePost>, cosine: Float, threshold: Float?) = StoryVectors(
+        mapOf(
+            story.first().feedKey() to floatArrayOf(1f, 0f),
+            tankerUk.feedKey() to floatArrayOf(cosine, kotlin.math.sqrt(1f - cosine * cosine)),
+        ),
+        candidateThreshold = 0.64f,
+        crossScriptLinkThreshold = threshold,
+    )
+
+    private fun storyKeys(d: StoriesDigest) = d.stories.filterNot { it.trending }.map { s -> s.posts.map { it.feedKey() }.toSet() }
+
+    @Test
+    fun `a report in another script joins a formed story on the cosine alone, past density and anchors`() {
+        val story = tankerFour()
+        val pool = fillerPool() + story + tankerUk
+        val d = engine().compute(pool, emptySet(), StoriesPrefs(), null, now, crossVectors(story, 0.8f, threshold = 0.72f))
+        // One link to one of four members (density 1/4) and no word in the story's core.
+        assertEquals(listOf((story + tankerUk).map { it.feedKey() }.toSet()), storyKeys(d))
+    }
+
+    @Test
+    fun `under the cross-script threshold, or for a model without the rule, the report stays out`() {
+        val story = tankerFour()
+        val pool = fillerPool() + story + tankerUk
+        val englishOnly = listOf(story.map { it.feedKey() }.toSet())
+        val below = engine().compute(pool, emptySet(), StoriesPrefs(), null, now, crossVectors(story, 0.68f, threshold = 0.72f))
+        assertEquals(englishOnly, storyKeys(below))
+        val noRule = engine().compute(pool, emptySet(), StoriesPrefs(), null, now, crossVectors(story, 0.8f, threshold = null))
+        assertEquals(englishOnly, storyKeys(noRule))
+        assertEquals(storyKeys(engine().compute(pool, emptySet(), StoriesPrefs(), null, now)), storyKeys(noRule))
+    }
+
+    @Test
+    fun `two Cyrillic posts never link on the cosine alone`() {
+        // Ukrainian and Russian are one script: the same-template lookalikes live there.
+        val uk = StoryPost("uk", 1, now - 2 * hour, "Уночі над столицею лунали вибухи, працювала протиповітряна оборона, мешканців просять лишатися в укриттях")
+        val ru = StoryPost("ru", 2, now - hour, "Ночью в городе гремели взрывы, сработала система ПВО, жителей призывают оставаться в убежищах")
+        val filler = fillerPool().map { StoryPost(it.feedKey(), it.chatId, it.date, it.content.captionPlain) }
+        val same = floatArrayOf(1f, 0f)
+        val vectors = StoryVectors(mapOf("uk" to same, "ru" to same), candidateThreshold = 0.64f, crossScriptLinkThreshold = 0.72f)
+        val graph = StoryClusterer().storyGraph(filler + uk + ru, vectors = vectors)
+        assertTrue(graph.links.none { it.crossScript }, "no cross-script link inside one script")
+        assertTrue(graph.links.none { graph.posts[it.a].key in setOf("uk", "ru") && graph.posts[it.b].key in setOf("uk", "ru") })
+    }
+
+    @Test
+    fun `a cross-script link merges groups past density and anchors, never through a roundup`() {
+        val anchors = listOf(setOf("x", "y"), setOf("x", "y"), setOf("x", "y"), setOf("x", "y"), setOf("z"))
+        val words = listOf(link(0, 1), link(0, 2), link(0, 3), link(1, 2), link(1, 3), link(2, 3))
+        val plain = StoryLink(0, 4, 0.0, 0.0, byPicture = false, byModel = true)
+        val cross = StoryLink(0, 4, 0.0, 0.0, byPicture = false, byModel = true, crossScript = true)
+        assertEquals(listOf(listOf(0, 1, 2, 3)), groupStoryGraph(5, words + plain, anchors = anchors))
+        assertEquals(listOf(listOf(0, 1, 2, 3, 4)), groupStoryGraph(5, words + cross, anchors = anchors))
+        // A roundup already in a group bridges nothing, cross-script or not.
+        val roundups = listOf(true, false, false, false, false)
+        assertEquals(listOf(listOf(0, 1, 2, 3)), groupStoryGraph(5, words + cross, anchors = anchors, roundups = roundups))
     }
 
     // --- On-device regressions (Dec 2026, guest mode, 53 channels) ---

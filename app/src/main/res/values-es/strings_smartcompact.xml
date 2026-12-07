@@ -6,6 +6,7 @@
     <string name="smart_choice_accurate">Más preciso</string>
     <string name="smart_choice_fast">Más rápido</string>
     <string name="smart_choice_previous">Versión anterior</string>
+    <string name="smart_choice_languages">El mejor entre idiomas, el más grande</string>
     <string name="smart_model_terms">%1$s · términos</string>
     <string name="dl_cd_download">Descargar %1$s</string>
     <string name="dl_cd_cancel">Detener la descarga de %1$s</string>

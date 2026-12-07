@@ -69,6 +69,7 @@
     <ID>LambdaParameterInRestartableEffect:SpoilerOverlay.kt$onReveal</ID>
     <ID>LambdaParameterInRestartableEffect:TimelineScreen.kt$onScrollHandled</ID>
     <ID>LargeClass:CommentsRepositoryTest.kt$CommentsRepositoryTest</ID>
+    <ID>LargeClass:StoryEngineTest.kt$StoryEngineTest</ID>
     <ID>LargeClass:PostsRepository.kt$PostsRepository : FeedSource</ID>
     <ID>LargeClass:WebFeedSource.kt$WebFeedSource : FeedSource</ID>
     <ID>LoopWithTooManyJumpStatements:CommentsRepository.kt$CommentsRepository$while</ID>

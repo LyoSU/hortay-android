@@ -70,6 +70,7 @@ internal object StoryPoolDump {
                 put("breakEndMs", storyBreak?.endMs)
                 put("vectors", vectors?.vectors?.size)
                 put("candidateThreshold", vectors?.candidateThreshold)
+                put("crossScriptLinkThreshold", vectors?.crossScriptLinkThreshold)
             }
             writeAtomically(File(out, "story_pool_meta.json"), meta.toString())
         } catch (e: Exception) {

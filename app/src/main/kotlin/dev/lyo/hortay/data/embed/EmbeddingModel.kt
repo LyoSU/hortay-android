@@ -19,8 +19,9 @@ enum class ModelLicense(val title: String, val url: String, val osiApproved: Boo
  * the revision COMMIT (not a branch, so the file can't change under the same URL), the byte
  * size and the SHA-256 the download must match before it is installed.
  *
- * @property queryPrefix prepended to every text before it is embedded. Both models were
- *   trained with task prefixes and give noticeably worse similarities without them.
+ * @property queryPrefix prepended to every text before it is embedded. EmbeddingGemma and e5 were
+ *   trained with task prefixes and give noticeably worse similarities without them; empty for
+ *   a model that embeds text as it is ([EmbeddingModels.BgeM3]).
  * @property storyCandidateThreshold cosine at which the model PROPOSES a pair of posts as one
  *   story, for "Головне" and "Also covered by" alike ([dev.lyo.hortay.ui.timeline.StoryVectors],
  *   [SmartSimilarity.coveragePeers]); words, picture and time then decide. (A separate
@@ -34,6 +35,14 @@ enum class ModelLicense(val title: String, val url: String, val osiApproved: Boo
  *   paragraph). Compute grows linearly with it, so it is the main speed knob per model.
  * @property repack which matmul weights ggml copies into its repacked (interleaved) heap
  *   layout for faster matmuls ([WeightRepack]).
+ * @property crossScriptLinkThreshold cosine at which two posts written in different scripts
+ *   (Latin and Cyrillic, `Prepared.crossScript`) link WITHOUT word or picture confirmation, or
+ *   null (every model but [EmbeddingModels.BgeM3]): such a pair shares too few words for the
+ *   corroboration [dev.lyo.hortay.ui.timeline.StoryClusterer] asks of every other model link.
+ *   The link also merges groups past the density and anchor checks of
+ *   [dev.lyo.hortay.data.stories.groupStoryGraph]. Never applies between two posts of one
+ *   script (Ukrainian and Russian), where same-template lookalikes live. Set per model: it is
+ *   only as safe as that model's cross-language cosines, measured for BGE-M3 alone.
  */
 @Immutable
 data class EmbeddingModel(
@@ -50,6 +59,7 @@ data class EmbeddingModel(
     val storyCandidateThreshold: Float,
     val maxTokens: Int = DEFAULT_MAX_TOKENS,
     val repack: WeightRepack = WeightRepack.All,
+    val crossScriptLinkThreshold: Float? = null,
 ) {
     /**
      * Everything that decides a vector besides the text: a kept vector computed under another
@@ -184,6 +194,44 @@ object EmbeddingModels {
     )
 
     /**
+     * BAAI BGE-M3, Q8_0, converted by ggml-org (the llama.cpp maintainers). 567M parameters,
+     * arch `bert` with CLS pooling (the GGUF's own `bert.pooling_type` = 2, which the engine
+     * uses as it is), 1024-dim, ~250k-token vocabulary. MIT, so the F-Droid build lists it too.
+     * No query prefix: the model card embeds text as it is. The largest download offered.
+     *
+     * Threshold 0.64, measured on the Dec 07 device dump (1 492 posts, 274 hand-labelled
+     * same-event pairs, 36 of them cross-language). Pair AUC 0.999, cross-language 0.999
+     * (EmbeddingGemma 2: 0.994 / 0.979); at as many nominations as EmbeddingGemma 300M at 0.86
+     * it nominates 94 % of the pairs and 33 of the 36 cross-language ones (EmbeddingGemma 2:
+     * 68 %, 6 of 36). Replayed through the whole [dev.lyo.hortay.data.stories.StoryEngine]:
+     * 184 of 274 pairs together, 18 of 36 cross-language, no wrong merge (EmbeddingGemma 2 at
+     * 0.92: 178, 18, none).
+     *
+     * Cross-script rule at 0.72 ([EmbeddingModel.crossScriptLinkThreshold]): 190 of 274, 20
+     * of 36, still no wrong merge; at 0.75, 181. A hand review of all 57 cross-script pairs at
+     * ≥ 0.70 found none wrong at ≥ 0.72; below it one wrong (two different daily crypto price
+     * roundups) and one doubtful. The link alone changed nothing: a post in another language
+     * shares too few words with a group's core (anchor rule) and links to too few of its
+     * members (density rule), so the rule's links skip both.
+     */
+    val BgeM3 = EmbeddingModel(
+        id = "bge-m3-q8_0",
+        displayName = "BGE-M3",
+        repo = "ggml-org/bge-m3-Q8_0-GGUF",
+        revision = "9eba04c5d75ba5a1595e45de734d36bef4e5cb98",
+        fileName = "bge-m3-q8_0.gguf",
+        sizeBytes = 634_553_760L,
+        sha256 = "aa473d51f451a22f0fcf39ba3330c14bed38a385712b1113440f69df4047a173",
+        license = ModelLicense.Mit,
+        dimension = 1024,
+        queryPrefix = "",
+        storyCandidateThreshold = 0.64f,
+        // As e5 (also `bert`): no tied output head, and the 250k-token embedding is only a
+        // get_rows lookup, which ggml does not repack.
+        crossScriptLinkThreshold = 0.72f,
+    )
+
+    /**
      * The models this build offers for download. The F-Droid build lists only OSI-licensed
      * weights ([ModelLicense.osiApproved]).
      */
@@ -200,7 +248,7 @@ object EmbeddingModels {
     fun byId(id: String?): EmbeddingModel? = known.firstOrNull { it.id == id }
 
     internal fun offered(distribution: String): List<EmbeddingModel> =
-        listOf(EmbeddingGemma2, MultilingualE5Small).forDistribution(distribution)
+        listOf(EmbeddingGemma2, MultilingualE5Small, BgeM3).forDistribution(distribution)
 
     // The F-Droid build never offered EmbeddingGemma 300M (Gemma Terms), so nobody has it there.
     internal fun retired(distribution: String): List<EmbeddingModel> =

@@ -6,6 +6,7 @@
     <string name="smart_choice_accurate">دقیق‌تر</string>
     <string name="smart_choice_fast">سریع‌تر</string>
     <string name="smart_choice_previous">نسخهٔ قبلی</string>
+    <string name="smart_choice_languages">بهترین بین زبان‌ها، بزرگ‌ترین</string>
     <string name="smart_model_terms">%1$s · شرایط</string>
     <string name="dl_cd_download">دانلود %1$s</string>
     <string name="dl_cd_cancel">توقف دانلود %1$s</string>

@@ -23,7 +23,7 @@
 - Long-pressing the app icon offers shortcuts to the channels you open most, also without an account.
 - A fullscreen video keeps playing in a small picture-in-picture window when you leave the app.
 - On Android 14 and newer, the share sheet for a post has “Copy link” and “Open in Telegram” buttons.
-- Smart grouping can use an on-device model (EmbeddingGemma 2), downloaded in Settings → Feed → Grouping, to find posts about the same story even when they are worded differently or written in another language — in “Also covered by” and in Top stories — also without an account, F-Droid build included.
+- Smart grouping can use an on-device model (EmbeddingGemma 2, or the larger BGE-M3, which best matches posts written in different languages), downloaded in Settings → Feed → Grouping, to find posts about the same story even when they are worded differently or written in another language — in “Also covered by” and in Top stories — also without an account, F-Droid build included.
 - Switching between Cards, Big photos and List, or opening a post in List or Big photos, smoothly morphs the post instead of swapping it.
 - Posts that three or more of your channels wrote on their own about the same news fold into one story row in the feed, with its channels, a photo and the latest new detail, and a “Top stories” button above the feed lists every story — also without an account.
 - A story's screen shows how it developed: who reported first, which posts brought something new, and how many only repeated or reprinted it.

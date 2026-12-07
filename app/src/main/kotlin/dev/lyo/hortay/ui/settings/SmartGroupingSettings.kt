@@ -191,6 +191,7 @@ private fun ModelRow(
     val choice = stringResource(
         when (model) {
             EmbeddingModels.MultilingualE5Small -> R.string.smart_choice_fast
+            EmbeddingModels.BgeM3 -> R.string.smart_choice_languages
             in EmbeddingModels.legacy -> R.string.smart_choice_previous
             else -> R.string.smart_choice_accurate
         },
