@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -420,7 +421,11 @@ private fun RichCaptionText(caption: RichCaption?) {
     // the short clamp so a long caption can't blow up a feed card.
     val captionMaxLines = if (LocalRichReading.current) Int.MAX_VALUE else 6
     Spacer(Modifier.height(6.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val inset = LocalRichCaptionInset.current
+    Column(
+        modifier = Modifier.absolutePadding(left = inset.left, right = inset.right),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         if (text != null) {
             RichInlineText(
                 inline = text,

@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,8 +129,13 @@ internal fun RichBlocks(
                 }
                 val requester = anchorController?.requesterFor(index)
                 val blockModifier = if (requester != null) bleed.bringIntoViewRequester(requester) else bleed
+                // A bled figure's caption is text: it steps back in by the same inset so it lines
+                // up with the paragraphs instead of sitting on the screen edge.
+                val captionInset = if (block.isEdgeToEdge()) bleedInset else RichBleedInset(0.dp, 0.dp)
                 Box(blockModifier) {
-                    RichBlockContent(block, path = "$path.$index", quoteDepth = quoteDepth, listDepth = listDepth)
+                    CompositionLocalProvider(LocalRichCaptionInset provides captionInset) {
+                        RichBlockContent(block, path = "$path.$index", quoteDepth = quoteDepth, listDepth = listDepth)
+                    }
                     if (anchorController != null) {
                         RichAnchorHighlight(active = anchorController.highlightedIndex == index)
                     }
@@ -197,6 +203,10 @@ private val READING_EDGE_BLEED = 16.dp
 internal data class RichBleedInset(val left: Dp, val right: Dp)
 
 internal val LocalRichBleedInset = staticCompositionLocalOf { RichBleedInset(READING_EDGE_BLEED, READING_EDGE_BLEED) }
+
+/** Physical inset a media caption pads itself by: the bleed of the figure it sits under (zero when
+ *  the figure is not bled), so the caption returns to the text column. */
+internal val LocalRichCaptionInset = staticCompositionLocalOf { RichBleedInset(0.dp, 0.dp) }
 
 /**
  * Visual-figure blocks that read as full-bleed in the reading surface — photos, video, animation,
