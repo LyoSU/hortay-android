@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Haber</string>
+    <string name="storyscreen_mark_all_read_action">Tüm haberi okundu olarak işaretle</string>
+    <string name="storyscreen_gone">Bu haber artık uygulamada yok.</string>
+    <string name="storyscreen_lead_caption">En ayrıntılı anlatım</string>
+    <string name="storyscreen_more_photos">Diğer kanallardan daha fazla fotoğraf</string>
+    <string name="storyscreen_photo">Haberden fotoğraf</string>
+    <string name="storyscreen_first_report">İlk o duyurdu</string>
+    <string name="storyscreen_unread">Okunmadı</string>
+    <string name="storyscreen_open_post">Gönderiyi aç</string>
+    <string name="storyscreen_repeats_show">Göster</string>
+    <string name="storyscreen_repeats_hide">Gizle</string>
+    <string name="storyscreen_mark_read">Haberi okundu olarak işaretle</string>
+    <string name="storyscreen_all_read">Hepsi okundu</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d kanal · %2$s itibarıyla</item>
+        <item quantity="other">%1$d kanal · %2$s itibarıyla</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">%d kanal daha aynısını yazdı</item>
+        <item quantity="other">%d kanal daha aynısını yazdı</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">Okunmamış %d gönderi akışında artık yeni görünmeyecek</item>
+        <item quantity="other">Okunmamış %d gönderi akışında artık yeni görünmeyecek</item>
+    </plurals>
+</resources>

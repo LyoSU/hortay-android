@@ -1,9 +1,12 @@
 package dev.lyo.hortay.ui.stories
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,39 +30,40 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -68,54 +72,73 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
+import androidx.compose.ui.unit.sp
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.AlbumItem
+import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.TdMedia
+import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.isUnplayableVideo
+import dev.lyo.hortay.data.isUnreadAt
 import dev.lyo.hortay.data.stories.StoriesDigest
 import dev.lyo.hortay.data.stories.Story
-import dev.lyo.hortay.data.stories.StoryTimelineEntry
+import dev.lyo.hortay.data.stories.storyChannelBadge
+import dev.lyo.hortay.data.stories.storyPicturesOf
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
-import dev.lyo.hortay.ui.media.TdAvatar
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import dev.lyo.hortay.ui.timeline.ChannelBadge
-import dev.lyo.hortay.ui.media.TdMediaImage
-import dev.lyo.hortay.ui.media.viewerSource
-import dev.lyo.hortay.ui.media.rememberViewerSourceAnchor
 import dev.lyo.hortay.ui.media.LocalMediaViewer
-import dev.lyo.hortay.data.AlbumItem
-import androidx.compose.foundation.lazy.itemsIndexed
-import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
-import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
-import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
-import dev.lyo.hortay.ui.theme.GlassPillElevation
-import dev.lyo.hortay.ui.theme.GlassPillMaxWidth
+import dev.lyo.hortay.ui.media.TdAvatar
+import dev.lyo.hortay.ui.media.TdMediaImage
+import dev.lyo.hortay.ui.media.rememberViewerSourceAnchor
+import dev.lyo.hortay.ui.media.viewerSource
 import dev.lyo.hortay.ui.theme.HortayMotion
 import dev.lyo.hortay.ui.theme.HortaySpacing
+import dev.lyo.hortay.ui.theme.rememberPeerNameColor
 import dev.lyo.hortay.ui.theme.mediaFrame
-import dev.lyo.hortay.ui.theme.rememberGlassStyle
-import dev.lyo.hortay.ui.timeline.ChannelFaces
+import dev.lyo.hortay.ui.timeline.ChannelBadge
 import dev.lyo.hortay.ui.timeline.LocalReadCursors
-import dev.lyo.hortay.ui.timeline.displayTitle
-import dev.lyo.hortay.ui.timeline.postHeadline
+import dev.lyo.hortay.ui.timeline.PostCard
+import dev.lyo.hortay.ui.timeline.PostInteractions
+import dev.lyo.hortay.ui.timeline.ProvideStandalonePostCard
+import dev.lyo.hortay.ui.timeline.feedKey
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
- * One story of the digest: the headline, its channels and time span, a strip of its photos,
- * and "How it developed" — the first report ("First"), then each source in time order with the
- * posts that brought a new figure marked "New", and near-identical copies folded under the
- * post they repeat ("N more channels wrote the same · M of them reprints").
+ * One story of the digest, read top to bottom without opening a post:
  *
- * One action in a floating glass pill ([StoryActionPill]): mark the whole story read
- * ([onMarkRead]; the caller runs `StoriesRepository.markRead` in the session scope). Tapping a
- * source opens that post ([onOpenPost], the same channel push the feed uses). [contentPadding]'s bottom (navigation bar, audio mini-player) is
- * cleared by the pill, which the list in turn clears by the pill's measured footprint.
+ *  1. The top bar names the screen ("Story"), the story's size and start ("3 channels · since
+ *     18:09") and carries the one action — mark the whole story read ([onMarkRead]; the caller
+ *     runs `StoriesRepository.markRead` in the session scope).
+ *  2. The lead post ([Story.representative], the one that sums the story up best) as a real
+ *     [PostCard], text in full, media full width, reactions and counts as the feed draws them.
+ *     There is no separate headline above it: the old screen's title was this post's first
+ *     line, printed twice.
+ *  3. The other channels' posts that brought something — the first report, a post with a new
+ *     figure, the quoted source, a post saying something the earlier ones didn't — follow the
+ *     lead post the way comments follow a post on the comments screen, with no heading: avatar,
+ *     name in the channel's colour, time, and that post's NEW sentences in full
+ *     ([storyAddedText]), not a snippet cut where the new detail began.
+ *  4. Every post that only repeated or reprinted folds into one row ("3 more channels wrote
+ *     the same"), styled like the comments screen's "Show N more replies", that expands in
+ *     place. A strip of pictures the lead post doesn't carry follows, if any.
+ *  5. At the end, a quiet "Mark story as read" with what it does ("2 unread posts will no
+ *     longer show as new in your feed"); "All read" in its place once nothing is unread.
+ *
+ * A former floating glass pill with the mark-read action covered the last post and counted
+ * posts in a sentence that read as unclear; the top-bar action and the end-of-list button
+ * replace it. The screen is `quiet`: no expressive element, no accent strips.
+ *
+ * Tapping the lead card or any row below it opens that post ([onOpenPost]).
+ * [postInteractions], when the caller passes the feed's, gives the lead card the feed's
+ * reactions, long-press menu and comments; without it the card opens the post, its media and
+ * its channel only. The screen sends no request of its own: everything comes from the digest
+ * and the read cursors, and reading the lead post here marks nothing read by itself.
  *
  * Reads the live [digest]; a story that drops out of it (the pool moved on, logout) keeps
  * showing its last state, and a story never seen shows a short "no longer here" note.
+ * [contentPadding]'s bottom (navigation bar, audio mini-player) pads the end of the list.
  */
 @Composable
 fun StoryScreen(
@@ -125,16 +148,35 @@ fun StoryScreen(
     onOpenPost: (chatId: Long, messageId: Long) -> Unit,
     onMarkRead: (Story) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    postInteractions: PostInteractions? = null,
 ) {
     var lastKnown by remember(storyId) { mutableStateOf<Story?>(null) }
     val live = digest?.story(storyId)
     SideEffect { if (live != null) lastKnown = live }
     val story = live ?: lastKnown
 
+    val cursors = LocalReadCursors.current
+    val unread = story?.unreadCount { cursors[it] } ?: 0
+    // The cursors catch up a moment after the tap; the screen says "All read" at once. A post
+    // joining the story later brings the action back.
+    var markedRead by remember(storyId, story?.posts?.size) { mutableStateOf(false) }
+    val allRead = unread == 0 || markedRead
+    val haptics = LocalHapticFeedback.current
+    val markRead: () -> Unit = {
+        if (story != null && !allRead) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            markedRead = true
+            onMarkRead(story)
+        }
+    }
+
     Scaffold(
         topBar = {
             HortayTopBar(
-                title = stringResource(R.string.stories_screen_title),
+                title = stringResource(R.string.storyscreen_title),
+                subtitle = story?.let {
+                    pluralStringResource(R.plurals.storyscreen_subtitle, it.channels.size, it.channels.size, storyClock(it.firstDate))
+                },
                 size = HortayTopBarSize.Compact,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -145,85 +187,105 @@ fun StoryScreen(
                         )
                     }
                 },
+                actions = {
+                    if (story != null) {
+                        IconButton(onClick = markRead, enabled = !allRead) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_story_done_all),
+                                contentDescription = stringResource(R.string.storyscreen_mark_all_read_action),
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                    }
+                },
             )
         },
-        // The bottom edge belongs to the floating action pill (it pads itself by
-        // [contentPadding]); the scaffold only reports the top bar's height.
+        // The list pads its own end by [contentPadding]; the scaffold only reports the top bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         if (story == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
-                    text = stringResource(R.string.stories_story_gone),
+                    text = stringResource(R.string.storyscreen_gone),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(32.dp),
                 )
             }
             return@Scaffold
         }
-        val cursors = LocalReadCursors.current
-        val unread = story.unreadCount { cursors[it] }
-        val bottomInset = contentPadding.calculateBottomPadding()
-        // The pill's glass blurs this screen's own content: the tab scaffolds' glass source
-        // wraps only the tab content, not detail entries like this one.
-        val backdrop = rememberHazeState()
-        val density = LocalDensity.current
-        // Measured pill footprint (its margins and [bottomInset] included); 0 until the
-        // first layout, when the inset alone keeps the list clear of the system bar.
-        var pillHeight by remember { mutableStateOf(0.dp) }
-        Box(
-            Modifier
+        StoryBody(
+            story = story,
+            topPadding = padding.calculateTopPadding(),
+            bottomPadding = contentPadding.calculateBottomPadding() + HortaySpacing.xl,
+            unread = unread,
+            allRead = allRead,
+            onOpenPost = onOpenPost,
+            onMarkRead = markRead,
+            postInteractions = postInteractions,
+            modifier = Modifier
                 .fillMaxSize()
-                // Landscape cutouts / side navigation bars: neither the story nor the pill
-                // runs under them.
+                // Landscape cutouts / side navigation bars: the story never runs under them.
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        ) {
-            StoryBody(
-                story = story,
-                topPadding = padding.calculateTopPadding(),
-                bottomPadding = maxOf(pillHeight, bottomInset) + HortaySpacing.sm,
-                onOpenPost = onOpenPost,
-                // Backdrop of the floating pill (a sibling below, so it never blurs itself).
-                modifier = Modifier.fillMaxSize().hazeSource(backdrop),
-            )
-            // Between the pill and the screen edge (its margin + the gesture / navigation bar)
-            // the list used to show through crisp while it scrolls, reading as text "under"
-            // the actions. The list's bottom padding already clears the pill at the END of the
-            // list; this fade covers the band mid-scroll: transparent behind the pill (whose
-            // glass blurs the list itself, not this), the page colour from the pill's lower
-            // edge down. Drawn in the draw phase from the measured height — no recomposition.
-            val page = MaterialTheme.colorScheme.background
-            val solidBand = bottomInset + PILL_OUTER_GAP
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(pillHeight)
-                    .drawBehind {
-                        if (size.height <= 0f) return@drawBehind
-                        val solidFrom = ((size.height - solidBand.toPx()) / size.height).coerceIn(0f, 1f)
-                        drawRect(
-                            Brush.verticalGradient(
-                                0f to page.copy(alpha = 0f),
-                                solidFrom to page,
-                                1f to page,
-                            ),
-                        )
-                    },
-            )
-            StoryActionPill(
-                unread = unread,
-                bottomInset = bottomInset,
-                backdrop = backdrop,
-                onMarkRead = { onMarkRead(story) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { pillHeight = with(density) { it.height.toDp() } },
-            )
-        }
+        )
     }
+}
+
+/** One post below the lead: the post, the text it shows, whether it came first. */
+@Immutable
+internal data class StoryAddedItem(val post: TimelinePost, val text: String?, val first: Boolean)
+
+/** What the story screen lays out below the lead post. */
+@Immutable
+internal data class StoryScreenLayout(
+    val lead: TimelinePost,
+    val added: ImmutableList<StoryAddedItem>,
+    val repeats: ImmutableList<TimelinePost>,
+    val morePictures: ImmutableList<TdMedia>,
+)
+
+/**
+ * Splits [story] for the screen. Every timeline source other than the lead post gets a row
+ * when it was the first report, brought a new figure, is the quoted source, or has sentences
+ * the lead and the earlier posts didn't say ([storyNovelSentences]); otherwise it folds with
+ * the engine's repeats. The lead post never appears twice. Pictures the lead card already
+ * draws are left out of the extra strip.
+ */
+internal fun storyScreenLayout(story: Story): StoryScreenLayout {
+    val lead = story.representative
+    fun isLead(p: TimelinePost) = p.chatId == lead.chatId && p.id == lead.id
+    val leadText = lead.publishedContent.captionPlain
+    val quoteKey = story.quote?.key
+    val added = ArrayList<StoryAddedItem>()
+    val repeats = ArrayList<TimelinePost>()
+    for (entry in story.timeline) {
+        val p = entry.post
+        if (!isLead(p)) {
+            val text = p.publishedContent.captionPlain
+            val earlier = buildList {
+                add(leadText)
+                story.posts.forEach { o -> if (o.date < p.date && !isLead(o)) add(o.publishedContent.captionPlain) }
+            }
+            val novel = storyNovelSentences(text, earlier)
+            val brings = entry.first || entry.newFact || (quoteKey != null && p.feedKey() == quoteKey) || novel.isNotEmpty()
+            if (brings) {
+                val shown = novel.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: storyFirstSentence(text)
+                added += StoryAddedItem(p, shown, entry.first)
+            } else {
+                repeats += p
+            }
+        }
+        entry.repeats.forEach { r -> if (!isLead(r)) repeats += r }
+    }
+    val leadPictures = storyPicturesOf(lead).toSet()
+    return StoryScreenLayout(
+        lead = lead,
+        added = added.toImmutableList(),
+        repeats = repeats.distinctBy { it.chatId to it.id }.sortedBy { it.date }.toImmutableList(),
+        morePictures = story.pictures.filterNot { it in leadPictures }.toImmutableList(),
+    )
 }
 
 @Composable
@@ -231,120 +293,202 @@ private fun StoryBody(
     story: Story,
     topPadding: Dp,
     bottomPadding: Dp,
+    unread: Int,
+    allRead: Boolean,
     onOpenPost: (Long, Long) -> Unit,
+    onMarkRead: () -> Unit,
+    postInteractions: PostInteractions?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val headline = remember(story.representative.publishedContent) { postHeadline(story.representative.publishedContent) }
-    // Each picture once: copies other channels re-posted are folded by the digest pass.
-    val pictures = story.pictures
+    val layout = remember(story) { storyScreenLayout(story) }
+    val cursors = LocalReadCursors.current
     val viewer = LocalMediaViewer.current
-    // A picture may come from a channel that forbids saving; the viewer then hides Save,
-    // Share and Copy for the whole strip rather than guessing which post each copy came from.
-    val picturesProtected = remember(story.posts) { story.posts.any { it.protectedContent } }
-    val albumItems = remember(pictures) { pictures.map { AlbumItem.Photo(media = it) } }
-    // The story's channel badges already carry each channel's photo; the source rows reuse them.
+    val openPost by rememberUpdatedState(onOpenPost)
+    val fallbackInteractions = remember(viewer) {
+        PostInteractions(
+            onPostClick = { p -> openPost(p.chatId, p.id) },
+            onChannelClick = { p -> openPost(p.chatId, p.id) },
+            onMediaClick = { p, index ->
+                // Same guard as the feed: an unplayable video (guest "Media is too big") opens
+                // the post instead of a viewer that would spin on an empty source.
+                val items = (p.content as? PostContent.PhotoAlbum)?.items.orEmpty()
+                if (items.getOrNull(index)?.isUnplayableVideo == true) {
+                    openPost(p.chatId, p.id)
+                } else {
+                    viewer.openFor(p.content, index, protectedContent = p.protectedContent)
+                }
+            },
+        )
+    }
+    val interactions = postInteractions ?: fallbackInteractions
+    // The story's channel badges already carry each channel's photo; the rows reuse them.
     val badges = remember(story.channels) { story.channels.associateBy { it.chatId } }
+    var repeatsOpen by remember(story.id) { mutableStateOf(false) }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item(key = "headline") {
-            Column(
-                modifier = Modifier.readingWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
-            ) {
+        if (story.posts.size > 1) {
+            item(key = "lead_caption", contentType = "label") {
                 Text(
-                    text = headline.displayTitle(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    modifier = Modifier.semantics { heading() },
+                    text = stringResource(R.string.storyscreen_lead_caption),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .readingColumn()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChannelFaces(channels = story.channels, ringColor = colors.background)
-                    Spacer(Modifier.width(HortaySpacing.sm))
-                    Text(
-                        text = storyChannelCount(story.channels.size) + SEPARATOR +
-                            stringResource(R.string.stories_time_span, storyClock(story.firstDate), storyClock(story.lastDate)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant,
+            }
+        }
+        item(key = "lead", contentType = "lead") {
+            Box(Modifier.readingColumn()) {
+                ProvideStandalonePostCard {
+                    PostCard(
+                        post = layout.lead,
+                        interactions = interactions,
+                        clickable = true,
+                        actionsEnabled = postInteractions != null,
+                        expanded = true,
                     )
                 }
-                StoryChips(story)
             }
         }
-        if (pictures.isNotEmpty()) {
-            item(key = "photos") {
-                LazyRow(
-                    modifier = Modifier.readingWidth().padding(vertical = 8.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
-                ) {
-                    itemsIndexed(pictures, key = { _, media -> media.fileId ?: media.remoteUrl ?: media.hashCode() }) { index, media ->
-                        val anchor = rememberViewerSourceAnchor(media, STRIP_SHAPE)
-                        TdMediaImage(
-                            media = media,
-                            contentDescription = stringResource(R.string.stories_photo_description),
-                            showProgress = false,
-                            modifier = Modifier
-                                .size(width = STRIP_WIDTH, height = STRIP_HEIGHT)
-                                .viewerSource(anchor)
-                                .clip(STRIP_SHAPE)
-                                .mediaFrame(STRIP_SHAPE)
-                                .clickable(role = Role.Button) {
-                                    viewer.open(albumItems, index, protectedContent = picturesProtected)
-                                },
-                        )
-                    }
-                }
+        if (layout.added.isNotEmpty()) {
+            // The other channels' posts follow the lead post the way comments follow a post:
+            // no heading, one flat row each.
+            itemsIndexed(
+                layout.added,
+                key = { _, item -> "a_" + item.post.chatId + "_" + item.post.id },
+                contentType = { _, _ -> "added" },
+            ) { index, item ->
+                val post = item.post
+                val open = remember(post.chatId, post.id) { { openPost(post.chatId, post.id) } }
+                StoryThreadRow(
+                    post = post,
+                    badge = badges[post.chatId],
+                    text = item.text,
+                    first = item.first,
+                    unread = post.isUnreadAt(cursors[post.chatId]),
+                    avatarSize = THREAD_AVATAR_SIZE,
+                    textMaxLines = Int.MAX_VALUE,
+                    onOpen = open,
+                    modifier = Modifier
+                        .readingColumn()
+                        .padding(top = if (index == 0) HortaySpacing.xs else 0.dp),
+                )
             }
         }
-        item(key = "timeline_label") {
-            Text(
-                text = stringResource(R.string.stories_chip_who_wrote),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .readingWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
-                    .semantics { heading() },
-            )
-        }
-        items(story.timeline, key = { "e_" + it.post.chatId + "_" + it.post.id }) { entry ->
-            val open = remember(entry.post.chatId, entry.post.id, onOpenPost) {
-                { onOpenPost(entry.post.chatId, entry.post.id) }
+        if (layout.repeats.isNotEmpty()) {
+            item(key = "repeats", contentType = "repeats") {
+                RepeatsGroup(
+                    posts = layout.repeats,
+                    badges = badges,
+                    expanded = repeatsOpen,
+                    onToggle = { repeatsOpen = !repeatsOpen },
+                    onOpenPost = { p -> openPost(p.chatId, p.id) },
+                    isUnread = { p -> p.isUnreadAt(cursors[p.chatId]) },
+                    modifier = Modifier.readingColumn(),
+                )
             }
-            TimelineEntryRow(
-                entry = entry,
-                badge = badges[entry.post.chatId],
-                onClick = open,
-                modifier = Modifier.readingWidth(),
+        }
+        if (layout.morePictures.isNotEmpty()) {
+            item(key = "more_photos", contentType = "photos") {
+                MorePhotos(
+                    pictures = layout.morePictures,
+                    protected = story.posts.any { it.protectedContent },
+                    modifier = Modifier.readingColumn(),
+                )
+            }
+        }
+        item(key = "mark_read", contentType = "footer") {
+            MarkReadFooter(
+                unread = unread,
+                allRead = allRead,
+                onMarkRead = onMarkRead,
+                modifier = Modifier.readingColumn().padding(top = HortaySpacing.xl),
             )
         }
     }
 }
 
 @Composable
-private fun TimelineEntryRow(
-    entry: StoryTimelineEntry,
+private fun SectionHeading(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp),
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+            .padding(start = 16.dp, end = 16.dp, top = HortaySpacing.xl, bottom = HortaySpacing.sm)
+            .semantics { heading() },
+    )
+}
+
+/** "More photos from other channels": pictures of the story the lead card doesn't draw. */
+@Composable
+private fun MorePhotos(pictures: ImmutableList<TdMedia>, protected: Boolean, modifier: Modifier = Modifier) {
+    val viewer = LocalMediaViewer.current
+    val albumItems = remember(pictures) { pictures.map { AlbumItem.Photo(media = it) } }
+    Column(modifier) {
+        SectionHeading(stringResource(R.string.storyscreen_more_photos))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
+        ) {
+            itemsIndexed(pictures, key = { i, media -> media.fileId?.let { "f$it" } ?: media.remoteUrl ?: "i$i" }) { index, media ->
+                val anchor = rememberViewerSourceAnchor(media, STRIP_SHAPE)
+                TdMediaImage(
+                    media = media,
+                    contentDescription = stringResource(R.string.storyscreen_photo),
+                    showProgress = false,
+                    modifier = Modifier
+                        .size(width = STRIP_WIDTH, height = STRIP_HEIGHT)
+                        .viewerSource(anchor)
+                        .clip(STRIP_SHAPE)
+                        .mediaFrame(STRIP_SHAPE)
+                        // A picture may come from a channel that forbids saving: the viewer then
+                        // hides Save, Share and Copy for the whole strip.
+                        .clickable(role = Role.Button) { viewer.open(albumItems, index, protectedContent = protected) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One post of the story under the lead post, drawn like a comment under its post (the
+ * comments screen's flat row): the channel's avatar on the start, its name in the channel's
+ * Telegram colour with the time and — when unread — a dot, "Reported first" for the first
+ * report, then [text] (the post's new sentences, or its first one). The whole row opens the
+ * post.
+ */
+@Composable
+private fun StoryThreadRow(
+    post: TimelinePost,
     badge: ChannelBadge?,
-    onClick: () -> Unit,
+    text: String?,
+    first: Boolean,
+    unread: Boolean,
+    avatarSize: Dp,
+    textMaxLines: Int,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val post = entry.post
     val name = post.channelContext?.name ?: post.senderName
+    // The post's own colour belongs to the name its header shows; a personal-author post's
+    // colour is the author's, not the channel named here, so that one stays neutral.
+    val peerColor = post.nameColor.takeIf { post.channelContext == null }
+    val nameColor = rememberPeerNameColor(peerColor).takeOrElse { colors.onSurface }
+    val unreadLabel = stringResource(R.string.storyscreen_unread)
     Row(
         modifier = modifier
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(ENTRY_SHAPE)
-            .background(if (entry.newFact) colors.surfaceContainerHigh else colors.background)
-            .clickable(onClickLabel = stringResource(R.string.stories_open_post), role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(HortaySpacing.md),
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.storyscreen_open_post), onClick = onOpen)
+            .padding(horizontal = THREAD_ROW_HORIZONTAL, vertical = THREAD_ROW_VERTICAL),
     ) {
         // Decorative: the channel's name is the next thing a screen reader hears.
         TdAvatar(
@@ -352,197 +496,154 @@ private fun TimelineEntryRow(
             thumb = badge?.thumb,
             fileId = badge?.fileId,
             remoteUrl = badge?.avatarUrl,
-            size = ENTRY_AVATAR_SIZE,
+            size = avatarSize,
+            textStyle = if (avatarSize >= THREAD_AVATAR_SIZE) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
+            nameColor = peerColor,
             peerId = post.chatId,
             modifier = Modifier.clearAndSetSemantics {},
         )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm)) {
+        Spacer(Modifier.width(HortaySpacing.md))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
+                    color = nameColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                Spacer(Modifier.width(HortaySpacing.sm))
                 Text(
                     text = storyClock(post.date),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                 )
-                if (entry.newFact) EntryTag(stringResource(R.string.stories_chip_tag_new), colors.tertiaryContainer, colors.onTertiaryContainer)
+                if (unread) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier
+                            .size(UNREAD_DOT_SIZE)
+                            .clip(CircleShape)
+                            .background(colors.primary)
+                            .semantics { contentDescription = unreadLabel },
+                    )
+                }
             }
-            Text(
-                text = post.publishedContent.captionPlain.trim(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-                maxLines = ENTRY_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (entry.repeats.isNotEmpty()) {
-                val n = entry.repeats.size
-                val m = entry.repeatReprints
-                val repeats = pluralStringResource(R.plurals.stories_repeats, n, n)
+            if (first) {
                 Text(
-                    text = if (m > 0) repeats + SEPARATOR + pluralStringResource(R.plurals.stories_repeats_reprints, m, m) else repeats,
+                    text = stringResource(R.string.storyscreen_first_report),
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
                     color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = HortaySpacing.xxs),
+                )
+            }
+            text?.let {
+                Spacer(Modifier.height(HortaySpacing.xs))
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                    color = colors.onSurface,
+                    maxLines = textMaxLines,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
 }
 
-@Composable
-private fun EntryTag(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
-    Surface(color = container, contentColor = content, shape = TAG_SHAPE) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
-}
-
 /**
- * The story's one action in a floating frosted-glass pill: a full-width "Mark 7 posts as read"
- * (primary, filled) with a line under the label saying what it does to the feed ("They won't
- * show as new in your feed"). It carries the `clear` intensity — a plain capsule, no press
- * morph: the story stays the focus. The same family as
- * [dev.lyo.hortay.ui.timeline.ChannelJoinBar], the floating nav bar and the audio mini-player
- * ([rememberGlassStyle], the shared pill width / shadow / hairline constants in
- * `ui/theme/Glass.kt`, 16 / 10 dp margins). The earlier opaque full-width surface carrying a
- * caption above its buttons cut a quarter of a phone screen off the story and read as a
- * different app's bottom sheet; a caption at the end of the story sat half under the pill
- * mid-scroll and read as cut off — the explanation now lives inside the button.
- *
- * "Open in feed" was dropped (Dec 2026): it only opened the headline post in its channel,
- * which a tap on the first source row already does.
- *
- * All read: the button becomes a quiet status — a check and "All read" — instead of a
- * disabled button that looks tappable and does nothing. The swap is a quiet crossfade; the
- * pill keeps the tallest height it has shown ([keptHeight]), so the shorter status doesn't
- * shrink it and nothing under it moves. The status is a polite live region, so a screen reader
- * hears the change after the tap. A tap on the button gives the same `Confirm` haptic as the
- * feed's floating unread / new-posts button.
- *
- * Backdrop: [backdrop] is the story screen's OWN haze source (its list). The tab scaffolds'
- * [dev.lyo.hortay.ui.theme.LocalGlassBackdrop] wraps only the tab content, not Navigation 3
- * detail entries such as this screen, so blurring it would show nothing. With no backdrop the
- * pill falls back to an opaque container; on Android 11 and older Haze draws the tint alone
- * as a translucent scrim, which the glass tint alpha keeps readable in both themes.
- *
- * [bottomInset] is the detail screen's bottom content padding (system navigation bar, plus
- * the audio mini-player while it floats there); the pill sits above it with its own margin,
- * so the measured height of this composable is the pill's full footprint and the caller uses
- * it as the list's bottom padding — the last source row scrolls clear of the pill while the
- * story still passes visibly under the glass.
- *
- * Both lines wrap to two centred lines instead of clipping, which keeps them whole at font
- * scale 2.0 and in the longest locales (de / uk / ru); the button is at least 48 dp tall.
+ * The posts that only repeated or reprinted, folded into one row styled like the comments
+ * screen's "Show N more replies": a few small overlapping faces, "3 more channels wrote the
+ * same" and a chevron. It opens in place to one thread row per post (tap → the post).
  */
 @Composable
-private fun StoryActionPill(
-    unread: Int,
-    bottomInset: Dp,
-    backdrop: HazeState?,
-    onMarkRead: () -> Unit,
+private fun RepeatsGroup(
+    posts: ImmutableList<TimelinePost>,
+    badges: Map<Long, ChannelBadge>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenPost: (TimelinePost) -> Unit,
+    isUnread: (TimelinePost) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fallback = colors.surfaceContainer
-    val glass = rememberGlassStyle()
-    // M3's ColorScheme has no shadow role; the platform shadow is black, softened by alpha.
-    val shadowTint = Color.Black
-    val hairline = colors.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
-    val haptics = LocalHapticFeedback.current
-    val density = LocalDensity.current
-    // Tallest content height shown so far: the shorter "All read" status keeps it.
-    var keptHeight by remember { mutableStateOf(0.dp) }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = PILL_OUTER_GAP, bottom = bottomInset + PILL_OUTER_GAP)
-            .wrapContentWidth(Alignment.CenterHorizontally)
-            .widthIn(max = GlassPillMaxWidth)
-            .fillMaxWidth()
-            .shadow(
-                elevation = GlassPillElevation,
-                shape = PILL_SHAPE,
-                clip = false,
-                ambientColor = shadowTint.copy(alpha = GLASS_SHADOW_AMBIENT_ALPHA),
-                spotColor = shadowTint.copy(alpha = GLASS_SHADOW_SPOT_ALPHA),
-            )
-            .clip(PILL_SHAPE)
-            .then(
-                if (backdrop != null) Modifier.hazeBlur(input = HazeInput.Sources(backdrop), style = glass)
-                else Modifier.background(fallback),
-            )
-            .border(width = 0.5.dp, color = hairline, shape = PILL_SHAPE)
-            // Equal inset on every side keeps the capsule button concentric with the pill.
-            .padding(PILL_INSET),
-    ) {
-        AnimatedContent(
-            targetState = unread,
-            contentKey = { it > 0 },
-            transitionSpec = {
-                fadeIn(HortayMotion.quietEffects()) togetherWith fadeOut(HortayMotion.quietEffects()) using
-                    SizeTransform(clip = false) { _, _ -> HortayMotion.quietSpatial() }
-            },
-            contentAlignment = Alignment.Center,
-            label = "storyMarkRead",
+    val faces = remember(posts, badges) {
+        posts.distinctBy { it.chatId }.map { badges[it.chatId] ?: storyChannelBadge(it) }.toImmutableList()
+    }
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = HortayMotion.quietSpatial(),
+        label = "storyRepeatsChevron",
+    )
+    val ring = colors.background
+    Column(modifier) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = keptHeight)
-                .onSizeChanged { size ->
-                    val h = with(density) { size.height.toDp() }
-                    if (h > keptHeight) keptHeight = h
-                },
-        ) { count ->
-            if (count > 0) {
-                Button(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onMarkRead()
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        PillLabel(pluralStringResource(R.plurals.stories_mark_posts_read, count, count))
-                        Text(
-                            text = stringResource(R.string.stories_mark_read_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocalContentColor.current.copy(alpha = PILL_HINT_ALPHA),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                .heightIn(min = 48.dp)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(if (expanded) R.string.storyscreen_repeats_hide else R.string.storyscreen_repeats_show),
+                    onClick = onToggle,
+                )
+                .padding(horizontal = THREAD_ROW_HORIZONTAL),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Decorative: the label already says what the row does.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(-REPEAT_FACE_OVERLAP),
+                modifier = Modifier.clearAndSetSemantics {},
+            ) {
+                faces.take(REPEAT_FACES).forEach { face ->
+                    TdAvatar(
+                        name = face.title,
+                        thumb = face.thumb,
+                        fileId = face.fileId,
+                        remoteUrl = face.avatarUrl,
+                        size = REPEAT_FACE_SIZE,
+                        textStyle = MaterialTheme.typography.labelSmall,
+                        peerId = face.chatId,
+                        modifier = Modifier.border(1.5.dp, ring, CircleShape),
+                    )
                 }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = HortaySpacing.sm)
-                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Symbol(name = "check_circle", tint = colors.primary, size = 20.dp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.stories_all_read),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+            }
+            Spacer(Modifier.width(HortaySpacing.sm))
+            Text(
+                text = pluralStringResource(R.plurals.storyscreen_repeats, faces.size, faces.size),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(vertical = HortaySpacing.xs),
+            )
+            Spacer(Modifier.width(HortaySpacing.xs))
+            Symbol(
+                name = "keyboard_arrow_down",
+                tint = colors.onSurfaceVariant,
+                size = 18.dp,
+                modifier = Modifier.graphicsLayer { rotationZ = chevron },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(HortayMotion.quietSpatial()) + fadeIn(HortayMotion.quietEffects()),
+            exit = shrinkVertically(HortayMotion.quietSpatial()) + fadeOut(HortayMotion.quietEffects()),
+        ) {
+            Column {
+                posts.forEach { post ->
+                    val excerpt = remember(post.publishedContent) { storyFirstSentence(post.publishedContent.captionPlain) }
+                    StoryThreadRow(
+                        post = post,
+                        badge = badges[post.chatId],
+                        text = excerpt,
+                        first = false,
+                        unread = isUnread(post),
+                        avatarSize = REPEAT_AVATAR_SIZE,
+                        textMaxLines = REPEAT_TEXT_MAX_LINES,
+                        onOpen = { onOpenPost(post) },
                     )
                 }
             }
@@ -550,33 +651,75 @@ private fun StoryActionPill(
     }
 }
 
+/**
+ * End of the story: a quiet outlined "Mark story as read" with what it does under it, or —
+ * once nothing is unread — "All read" with a check, a polite live region so a screen reader
+ * hears the change after the tap. A quiet crossfade between the two.
+ */
 @Composable
-private fun PillLabel(text: String) {
-    Text(
-        text = text,
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
+private fun MarkReadFooter(unread: Int, allRead: Boolean, onMarkRead: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    AnimatedContent(
+        targetState = allRead,
+        transitionSpec = { fadeIn(HortayMotion.quietEffects()) togetherWith fadeOut(HortayMotion.quietEffects()) },
+        contentAlignment = Alignment.Center,
+        label = "storyMarkRead",
+        modifier = modifier.padding(horizontal = 16.dp),
+    ) { done ->
+        if (!done) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(HortaySpacing.sm),
+            ) {
+                OutlinedButton(onClick = onMarkRead, modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 200.dp)) {
+                    Text(stringResource(R.string.storyscreen_mark_read), textAlign = TextAlign.Center)
+                }
+                Text(
+                    text = pluralStringResource(R.plurals.storyscreen_mark_read_hint, unread, unread),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Symbol(name = "check_circle", tint = colors.primary, size = 20.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.storyscreen_all_read),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
 }
 
-private val PILL_SHAPE = RoundedCornerShape(percent = 50)
+/** The story's comfortable reading column on tablets and wide windows. */
+private fun Modifier.readingColumn(): Modifier = this.widthIn(max = READING_COLUMN_WIDTH).fillMaxWidth()
 
-/** Margin above and below the pill (below: on top of the bottom inset). */
-private val PILL_OUTER_GAP = 10.dp
-
-/** Gap between the pill's edge and its button. */
-private val PILL_INSET = 6.dp
-
-/** The explanation line under the button's label: the label's colour, a step quieter. */
-private const val PILL_HINT_ALPHA = 0.8f
-
-private const val ENTRY_LINES = 3
+private val READING_COLUMN_WIDTH = 640.dp
+/** The comments screen's row geometry: 16 dp sides, 10 dp above and below, a 36 dp avatar. */
+private val THREAD_ROW_HORIZONTAL = 16.dp
+private val THREAD_ROW_VERTICAL = 10.dp
+private val THREAD_AVATAR_SIZE = 36.dp
+/** A folded repeat reads like a reply: the comments screen's 28 dp reply avatar. */
+private val REPEAT_AVATAR_SIZE = 28.dp
+private const val REPEAT_TEXT_MAX_LINES = 2
+/** Faces on the folded row, as on "Show N more replies". */
+private const val REPEAT_FACES = 3
+private val REPEAT_FACE_SIZE = 20.dp
+private val REPEAT_FACE_OVERLAP = 6.dp
+private val UNREAD_DOT_SIZE = 8.dp
 private val STRIP_WIDTH = 160.dp
 private val STRIP_HEIGHT = 112.dp
 private val STRIP_SHAPE = RoundedCornerShape(12.dp)
-private val ENTRY_SHAPE = RoundedCornerShape(16.dp)
-private val TAG_SHAPE = RoundedCornerShape(6.dp)
-
-/** Channel photo at the start of a source row. */
-private val ENTRY_AVATAR_SIZE = 36.dp

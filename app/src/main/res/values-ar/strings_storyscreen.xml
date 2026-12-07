@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">خبر</string>
+    <string name="storyscreen_mark_all_read_action">وضع علامة مقروء على الخبر كله</string>
+    <string name="storyscreen_gone">لم يعد هذا الخبر في التطبيق.</string>
+    <string name="storyscreen_lead_caption">الرواية الأكمل</string>
+    <string name="storyscreen_more_photos">صور أخرى من قنوات أخرى</string>
+    <string name="storyscreen_photo">صورة من الخبر</string>
+    <string name="storyscreen_first_report">نشره أولًا</string>
+    <string name="storyscreen_unread">غير مقروء</string>
+    <string name="storyscreen_open_post">فتح المنشور</string>
+    <string name="storyscreen_repeats_show">عرضها</string>
+    <string name="storyscreen_repeats_hide">إخفاؤها</string>
+    <string name="storyscreen_mark_read">وضع علامة مقروء على الخبر</string>
+    <string name="storyscreen_all_read">كل شيء مقروء</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="zero">%1$d قناة · منذ %2$s</item>
+        <item quantity="one">قناة واحدة · منذ %2$s</item>
+        <item quantity="two">قناتان · منذ %2$s</item>
+        <item quantity="few">%1$d قنوات · منذ %2$s</item>
+        <item quantity="many">%1$d قناة · منذ %2$s</item>
+        <item quantity="other">%1$d قناة · منذ %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="zero">%d قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="one">قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="two">قناتان أخريان كتبتا الشيء نفسه</item>
+        <item quantity="few">%d قنوات أخرى كتبت الشيء نفسه</item>
+        <item quantity="many">%d قناة أخرى كتبت الشيء نفسه</item>
+        <item quantity="other">%d قناة أخرى كتبت الشيء نفسه</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="zero">%d منشور غير مقروء لن يظهر بعد الآن جديدًا في الموجز</item>
+        <item quantity="one">منشور واحد غير مقروء لن يظهر بعد الآن جديدًا في الموجز</item>
+        <item quantity="two">منشوران غير مقروءين لن يظهرا بعد الآن جديدين في الموجز</item>
+        <item quantity="few">%d منشورات غير مقروءة لن تظهر بعد الآن جديدة في الموجز</item>
+        <item quantity="many">%d منشورًا غير مقروء لن يظهر بعد الآن جديدًا في الموجز</item>
+        <item quantity="other">%d منشور غير مقروء لن يظهر بعد الآن جديدًا في الموجز</item>
+    </plurals>
+</resources>

@@ -5,18 +5,28 @@ import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.ui.timeline.ChannelBadge
+import dev.lyo.hortay.ui.timeline.STORY_BURST_WINDOW_MS
+import dev.lyo.hortay.ui.timeline.STORY_MIN_EVIDENCE_UNITS
+import dev.lyo.hortay.ui.timeline.STORY_MIN_TOKENS
 import dev.lyo.hortay.ui.timeline.StoryClusterer
+import dev.lyo.hortay.ui.timeline.StoryGraph
 import dev.lyo.hortay.ui.timeline.StoryLink
 import dev.lyo.hortay.ui.timeline.StoryPost
 import dev.lyo.hortay.ui.timeline.StoryVectors
 import dev.lyo.hortay.ui.timeline.feedKey
 import dev.lyo.hortay.ui.timeline.feedRowMedia
+import dev.lyo.hortay.ui.timeline.isNameListLine
+import dev.lyo.hortay.ui.timeline.dominantStoryScript
 import dev.lyo.hortay.ui.timeline.normalizeStorySpelling
 import dev.lyo.hortay.ui.timeline.postHeadline
+import dev.lyo.hortay.ui.timeline.storyTimePenalty
 import dev.lyo.hortay.ui.timeline.storyTokens
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.ln
 import kotlin.math.max
 
 /** Posts older than this take no part in the digest at all (the clusterer's hard cap too). */
@@ -84,6 +94,21 @@ internal const val TRENDING_RATIO = 3.0
 /** Posts of similar age a channel needs before its "usual" can be judged. */
 internal const val TRENDING_MIN_COMPARABLE = 5
 
+/**
+ * The channel's posts nearest in age ([velocityRatio]) its "usual" is the median of. Velocity
+ * falls steeply with age and a channel's audience comes and goes over the day, so a wide age
+ * band (a third to three times as old) compared an evening batch with the night before: on
+ * the dec07 device dump (Dec 2026) every post of one channel's evening batch read ×4 its
+ * usual. The nearest posts in age are its neighbours in time, read by the same audience.
+ */
+internal const val TRENDING_BASELINE_POSTS = 7
+
+/**
+ * Fewest letters a trending post's text needs: a caption-less picture or a lone emoji has no
+ * headline to show — on the dec07 dump three of eight trending posts were image memes.
+ */
+internal const val TRENDING_MIN_LETTERS = 20
+
 /** Below this, a view count is noise (a ratio of 3 over 10 views says nothing). */
 internal const val TRENDING_MIN_VIEWS = 50
 
@@ -132,12 +157,29 @@ internal fun storyWindowStart(nowMs: Long, brk: StoryBreak?): Long {
  * dump; the anchor rule costs none there. Reprints of one story in Ukrainian and Russian
  * still meet: spellings are folded ([dev.lyo.hortay.ui.timeline.normalizeStorySpelling]),
  * names and figures carry across, and Latin words count in Cyrillic too.
+ *
+ * The common core must hold [STORY_MIN_EVIDENCE_UNITS] anchors (fewer only when a core has
+ * fewer): anchors are evidence units, so one name of several words is one anchor. One shared
+ * name let the Storm Shadow delivery take in the British prime minister's tennis match on the
+ * dec07 device dump (Dec 2026). When both sides are groups, a core word needs only half of
+ * the group: a Ukrainian and a Russian report paired first share almost no words, so the
+ * stricter core left them nothing to meet the rest of their story with (the Rivne test).
+ * On dec07v that kept 18 more labelled same-event pairs; applied to a post joining a group
+ * too, it also let a Marathon trailer into the Marathon concept-art story (2 wrong pairs).
+ *
+ * A roundup ([roundups], [storyIsRoundup]) joins at most one group, as a leaf: once it is in a
+ * group, its links merge nothing. On the same dump digests and weekly selections stood
+ * between unrelated items in "Also covered by" — a post about several events links to each.
+ * Tried: keeping roundups out of every group (and out of the output). The shape test also
+ * flags single-event posts with a list (a nominations list, a phone's feature list), and the
+ * labelled dec07 / dec07v pairs lost 20 same-event pairs each with no wrong pair saved.
  */
 internal fun groupStoryGraph(
     nodeCount: Int,
     links: List<StoryLink>,
     mergeDensity: Double = STORY_MERGE_DENSITY,
     anchors: List<Set<String>> = emptyList(),
+    roundups: List<Boolean> = emptyList(),
 ): List<List<Int>> {
     if (nodeCount == 0 || links.isEmpty()) return emptyList()
     val adjacency = Array(nodeCount) { HashSet<Int>() }
@@ -170,22 +212,32 @@ internal fun groupStoryGraph(
         for (m in small) for (n in adjacency[m]) if (find(n) == otherRoot) cross++
         return cross.toDouble() / (ma.size.toDouble() * mb.size) >= mergeDensity
     }
-    // Words carried by more than half of a group's members.
-    fun core(m: List<Int>): Set<String> {
+    // Words carried by more than half of a group's members ([half]: at least half).
+    fun core(m: List<Int>, half: Boolean = false): Set<String> {
         if (m.size == 1) return anchors.getOrNull(m[0]).orEmpty()
         val counts = HashMap<String, Int>()
         for (i in m) for (t in anchors.getOrNull(i).orEmpty()) counts[t] = (counts[t] ?: 0) + 1
-        return counts.filterValues { it * 2 > m.size }.keys
+        return counts.filterValues { if (half) it * 2 >= m.size else it * 2 > m.size }.keys
     }
     fun anchored(ra: Int, rb: Int): Boolean {
         if (anchors.isEmpty()) return true
-        val ca = core(membersOf(ra))
-        return core(membersOf(rb)).any { it in ca }
+        val ma = membersOf(ra)
+        val mb = membersOf(rb)
+        // Two groups meet on words half of each carries: a pair of reports in two languages
+        // shares few words, so "more than half" (both) left it nothing to meet a group with.
+        val groups = ma.size > 1 && mb.size > 1
+        val ca = core(ma, half = groups)
+        val cb = core(mb, half = groups)
+        // Two single posts: their link already weighed the evidence (one unit can be enough,
+        // STORY_ONE_UNIT_SIMILARITY); a group's core must share two units with what joins it.
+        val need = if (ma.size == 1 && mb.size == 1) 1 else minOf(STORY_MIN_EVIDENCE_UNITS, ca.size, cb.size).coerceAtLeast(1)
+        return cb.count { it in ca } >= need
     }
+    fun bridges(node: Int): Boolean = roundups.getOrElse(node) { false } && membersOf(find(node)).size > 1
     for (l in ordered) {
         val ra = find(l.a)
         val rb = find(l.b)
-        if (ra != rb && dense(ra, rb) && anchored(ra, rb)) {
+        if (ra != rb && !bridges(l.a) && !bridges(l.b) && dense(ra, rb) && anchored(ra, rb)) {
             val (keepRoot, dropRoot) = if (membersOf(ra).size >= membersOf(rb).size) ra to rb else rb to ra
             root[dropRoot] = keepRoot
             val kept = membersOf(keepRoot)
@@ -194,6 +246,125 @@ internal fun groupStoryGraph(
         }
     }
     return members.values.filter { it.size >= 2 }.map { it.sorted() }.sortedBy { it.first() }
+}
+
+/**
+ * Share of a story's core ([attachToStories]) a post outside every story must carry to join it,
+ * before the time penalty raises it. Half: the post repeats most of what makes the story this
+ * story — its names, place and figures — not one word of it.
+ */
+internal const val STORY_ATTACH_CORE_SHARE = 0.5
+
+/**
+ * Share of a post's own anchors a story's core must make up for [attachToStories] to add the
+ * post: the story has to be at least a twentieth of what the post is about. Measured on the
+ * dec07 dump: the posts the second pass rightly added carried 2–3 core units among 17–26
+ * anchors (8–18 %); a weekly AI digest (78 anchors, 2 in an OpenAI story's core) and a long
+ * English essay (78 anchors, 2 English words in a core) carried 3 %.
+ */
+internal const val STORY_ATTACH_FOCUS = 0.05
+
+/** How far before the first or after the last member of a story a short leaf may stand. */
+internal const val STORY_LEAF_MARGIN_MS = 60L * 60 * 1000
+
+/**
+ * The second pass: a post no link put into a story joins the formed story whose core it carries.
+ *
+ * A story's core is its members' anchors ([StoryGraph.anchors], evidence units) carried by more
+ * than half of them — what its reports agree on, computed from the pass. A post outside every
+ * group, not a roundup, with [STORY_MIN_TOKENS] tokens, joins the story whose core it covers
+ * best when it carries at least max([STORY_MIN_EVIDENCE_UNITS], ⌈[STORY_ATTACH_CORE_SHARE] ×
+ * core × penalty⌉) of it, where the penalty ([storyTimePenalty]) is that of the gap to the
+ * story's NEAREST member of another chat, which must be within [STORY_BURST_WINDOW_MS], and only
+ * when the core holds the post's subject ([StoryGraph.subjects]) — a post about another film
+ * doesn't join a film story over the cinemas and the date. A post too short to link joins as a
+ * leaf (`leafOf` below). A post joins one story at most; cores are computed once, before any
+ * post joins, so nothing chains.
+ *
+ * Pairwise links judge a late report against each early one: on the dec07 device dump (Dec
+ * 2026) a fourth channel's report 5–7 h after the first missed every pair under the time
+ * penalty, though it repeated the story's names and figures, and stories of three channels
+ * stayed below the source bar. Against the formed story's core, measured from its nearest
+ * report, it joins.
+ */
+internal fun attachToStories(groups: List<List<Int>>, graph: StoryGraph): List<List<Int>> {
+    if (groups.isEmpty() || graph.anchors.isEmpty()) return groups
+    val posts = graph.posts
+    val taken = BooleanArray(posts.size)
+    for (g in groups) for (i in g) taken[i] = true
+    val cores = groups.map { g ->
+        val counts = HashMap<String, Int>()
+        for (i in g) for (t in graph.anchors.getOrNull(i).orEmpty()) counts[t] = (counts[t] ?: 0) + 1
+        counts.filterValues { it * 2 > g.size }.keys
+    }
+    // Core unit → the stories whose core holds it: a post counts its matches in one pass.
+    val storiesOf = HashMap<String, MutableList<Int>>()
+    for ((gi, core) in cores.withIndex()) for (t in core) storiesOf.getOrPut(t) { ArrayList(2) } += gi
+    val matches = IntArray(groups.size)
+    // How well post [p] (anchors [own], [matched] of story [gi]'s core) covers that story, or
+    // null when it may not join it.
+    fun cover(p: Int, own: Set<String>, gi: Int, matched: Int): Double? {
+        val core = cores[gi]
+        val post = posts[p]
+        var nearest = Long.MAX_VALUE
+        for (m in groups[gi]) if (posts[m].chatId != post.chatId) nearest = minOf(nearest, abs(posts[m].date - post.date))
+        if (nearest > STORY_BURST_WINDOW_MS) return null
+        val penalty = storyTimePenalty(nearest)
+        val need = maxOf(
+            STORY_MIN_EVIDENCE_UNITS,
+            ceil(STORY_ATTACH_CORE_SHARE * core.size * penalty).toInt(),
+            ceil(STORY_ATTACH_FOCUS * own.size).toInt(),
+        )
+        return if (matched < need) null else matched.toDouble() / core.size / penalty
+    }
+    val spans = groups.map { g -> g.minOf { posts[it].date } to g.maxOf { posts[it].date } }
+    // A post too short to link (a one-line "🔥 X is out", fewer than STORY_MIN_TOKENS tokens)
+    // joins as a leaf: at least two of its anchors, and at least half of them, are in the
+    // story's core, it stands within the story's time span plus STORY_LEAF_MARGIN_MS, and its
+    // chat has no member yet. Dec 2026 dumps: the one-line TechCrunch "NYT acquires Letterboxd
+    // for $330M" completed a three-channel story; no wrong pair.
+    fun leafOf(p: Int, own: Set<String>): Int? {
+        val date = posts[p].date
+        var best: Int? = null
+        var bestMatched = 0
+        for (gi in groups.indices) {
+            val (from, to) = spans[gi]
+            val inTime = date >= from - STORY_LEAF_MARGIN_MS && date <= to + STORY_LEAF_MARGIN_MS
+            if (!inTime || groups[gi].any { posts[it].chatId == posts[p].chatId }) continue
+            val matched = own.count { it in cores[gi] }
+            val enough = matched >= STORY_MIN_EVIDENCE_UNITS && matched * 2 >= own.size
+            if (enough && matched > bestMatched) {
+                best = gi
+                bestMatched = matched
+            }
+        }
+        return best
+    }
+    val added = List(groups.size) { ArrayList<Int>() }
+    // Story [p] joins by its core coverage ([cover]), or -1.
+    fun storyFor(p: Int, own: Set<String>): Int {
+        val subject = graph.subjects.getOrNull(p)
+        matches.fill(0)
+        for (t in own) storiesOf[t]?.forEach { matches[it]++ }
+        var best = -1
+        var bestScore = 0.0
+        for (gi in groups.indices) {
+            val bySubject = subject == null || subject in cores[gi]
+            val score = if (matches[gi] < STORY_MIN_EVIDENCE_UNITS || !bySubject) null else cover(p, own, gi, matches[gi])
+            if (score != null && score > bestScore) {
+                best = gi
+                bestScore = score
+            }
+        }
+        return best
+    }
+    for (p in posts.indices) {
+        val own = graph.anchors.getOrNull(p).orEmpty()
+        if (taken[p] || graph.roundups.getOrElse(p) { false } || own.size < STORY_MIN_EVIDENCE_UNITS) continue
+        val target = if (graph.tokens.getOrNull(p).orEmpty().size < STORY_MIN_TOKENS) leafOf(p, own) else storyFor(p, own)
+        if (target != null && target >= 0) added[target] += p
+    }
+    return groups.mapIndexed { i, g -> if (added[i].isEmpty()) g else (g + added[i]).sorted() }
 }
 
 /**
@@ -410,6 +581,38 @@ internal fun namesChannel(name: String, post: TimelinePost): Boolean {
     return initials.startsWith(abbreviation)
 }
 
+private val STORY_COPY_SPACE = Regex("\\s+")
+
+/**
+ * Splits a story's [posts] (oldest first) into the ones it shows and the same-chat copies:
+ * a post is a copy when an earlier shown post of the SAME chat has the same published text
+ * (case and runs of whitespace aside) and [samePictures] holds — a channel that published
+ * one post twice (TechCrunch, dec08: two ids, one second, one text and picture). Posts with
+ * neither text nor a picture are never copies (nothing to compare). Another chat's verbatim
+ * copy is a reprint ([storyReprints]), not this: it stays on the timeline, folded.
+ *
+ * Copies leave the timeline, the quote, the update and the source count; the caller keeps
+ * them as members ([Story.copies]) so reading or folding the story still covers them.
+ */
+internal fun storySameChatCopies(
+    posts: List<TimelinePost>,
+    samePictures: (TimelinePost, TimelinePost) -> Boolean,
+): Pair<List<TimelinePost>, List<TimelinePost>> {
+    val texts = posts.map { it.publishedContent.captionPlain.trim().replace(STORY_COPY_SPACE, " ").lowercase() }
+    val shown = ArrayList<Int>(posts.size)
+    val copies = ArrayList<TimelinePost>()
+    posts.forEachIndexed { i, p ->
+        val copy = shown.any { j ->
+            posts[j].chatId == p.chatId && texts[j] == texts[i] &&
+                (texts[i].isNotEmpty() || storyPicturesOf(p).isNotEmpty()) &&
+                samePictures(posts[j], p)
+        }
+        if (copy) copies += p else shown += i
+    }
+    if (copies.isEmpty()) return posts to emptyList()
+    return shown.map { posts[it] } to copies
+}
+
 /**
  * For each post of a story (oldest first), the index of the earlier post of another chat it
  * copies, or -1: a forward of it (or of the same original), a near copy
@@ -603,12 +806,15 @@ internal fun viewVelocity(views: Int, ageMs: Long): Double =
  * How many times faster than its channel's usual a post of [ageMs] with [views] gathers
  * views: its [viewVelocity] over the median velocity of [others] (the channel's OTHER pooled
  * posts, as (views, age) pairs) of similar age — a third to three times as old, since
- * views pile up fast in the first hours and slowly after. Null with fewer than
+ * views pile up fast in the first hours and slowly after, and of those the
+ * [TRENDING_BASELINE_POSTS] nearest in age. Null with fewer than
  * [TRENDING_MIN_COMPARABLE] comparable posts or a zero median.
  */
 internal fun velocityRatio(views: Int, ageMs: Long, others: List<Pair<Int, Long>>): Double? {
     val age = max(ageMs, VELOCITY_MIN_AGE_MS)
     val comparable = others.filter { (_, a) -> val oa = max(a, VELOCITY_MIN_AGE_MS); oa >= age / 3 && oa <= age * 3 }
+        .sortedBy { (_, a) -> abs(ln(max(a, VELOCITY_MIN_AGE_MS).toDouble() / age)) }
+        .take(TRENDING_BASELINE_POSTS)
     if (comparable.size < TRENDING_MIN_COMPARABLE) return null
     val velocities = comparable.map { (v, a) -> viewVelocity(v, a) }.sorted()
     val mid = velocities.size / 2
@@ -650,10 +856,24 @@ internal fun storyFeed(pool: List<TimelinePost>, excludedBookmarkKeys: Set<Strin
 internal fun storyRecent(feed: List<TimelinePost>, nowMs: Long): List<TimelinePost> =
     feed.filter { it.date >= nowMs - STORY_POOL_HORIZON_MS && it.date <= nowMs + VELOCITY_MIN_AGE_MS }
 
-/** What the clusterer (and the embedding model) sees of [recent]: posts with text. */
-internal fun storyInput(recent: List<TimelinePost>): List<StoryPost> = recent.mapNotNull { p ->
-    val text = p.publishedContent.captionPlain
-    if (text.isBlank()) null else StoryPost(p.feedKey(), p.chatId, p.date, text, p.editDate)
+/**
+ * What the clusterer (and the embedding model) sees of [recent]: posts with text, a channel's
+ * repeat of its own text once (the earliest) — on the dec07 device dump TechCrunch posted the
+ * same item twice nine minutes apart, and the story listed it twice.
+ */
+internal fun storyInput(recent: List<TimelinePost>): List<StoryPost> {
+    val first = HashMap<Pair<Long, String>, TimelinePost>()
+    for (p in recent) {
+        val text = p.publishedContent.captionPlain
+        if (text.isBlank()) continue
+        val key = p.chatId to text
+        val seen = first[key]
+        if (seen == null || p.date < seen.date || p.date == seen.date && p.id < seen.id) first[key] = p
+    }
+    return recent.mapNotNull { p ->
+        val text = p.publishedContent.captionPlain
+        if (text.isBlank() || first[p.chatId to text] !== p) null else StoryPost(p.feedKey(), p.chatId, p.date, text, p.editDate)
+    }
 }
 
 /**
@@ -678,7 +898,18 @@ internal class StoryEngine(
     private val clusterer: StoryClusterer = StoryClusterer(),
     /** Pictures known only by URL (guest mode), hashed from an on-disk copy; null = none. */
     private val urlHasher: CachedFilePictureHasher? = null,
+    /**
+     * Posts' languages, for the reader-language tie-break of a story's title and quote
+     * ([storyRepresentative]); null = none here (below Android 10, tests), scripts only.
+     */
+    languageDetector: StoryLanguageDetector? = null,
 ) {
+    /** Detected languages of story members, by post and edit (session LRU, wiped by [clear]). */
+    private val languages = languageDetector?.let { StoryLanguageCache(it) }
+
+    /** Detector calls so far (cache misses), for measurement. */
+    internal val languageDetectCalls: Int get() = languages?.detectCalls ?: 0
+
     /** The story screen's photo strip, each picture once (cached hashes, offline). */
     private val pictureDeduper = StoryPictureDeduper(hasher, urlHasher)
 
@@ -712,11 +943,14 @@ internal class StoryEngine(
         clusterer.clear()
         (hasher as? MinithumbPictureHasher)?.clear()
         urlHasher?.clear()
+        languages?.clear()
     }
 
     /**
      * One digest of [pool] (the feed: subscribed channels' posts) as of [nowMs].
-     * [excludedBookmarkKeys] are rows the pool carries only for the Saved tab.
+     * [excludedBookmarkKeys] are rows the pool carries only for the Saved tab. [reader] is the
+     * reader's language: among good titles and quotes, one in it is preferred; null = no
+     * preference.
      */
     fun compute(
         pool: List<TimelinePost>,
@@ -725,6 +959,7 @@ internal class StoryEngine(
         storyBreak: StoryBreak?,
         nowMs: Long,
         vectors: StoryVectors? = null,
+        reader: StoryReaderLanguage? = null,
     ): StoriesDigest {
         val windowStart = storyWindowStart(nowMs, storyBreak)
         val feed = storyFeed(pool, excludedBookmarkKeys)
@@ -736,7 +971,8 @@ internal class StoryEngine(
         val hashes = if (prefs.pictureEvidence) pictureHashes(recent) else emptyMap()
         val graph = clusterer.storyGraph(input, hashes, vectors)
 
-        val groups = groupStoryGraph(graph.posts.size, graph.links, anchors = graph.anchors).map { g -> g.map { graph.posts[it].key } }
+        val groups = attachToStories(groupStoryGraph(graph.posts.size, graph.links, anchors = graph.anchors, roundups = graph.roundups), graph)
+            .map { g -> g.map { graph.posts[it].key } }
         val held = holdStoriesTogether(groups, membership, firstDates, byKey.keys)
         val dateOf: (String) -> Long = { byKey[it]?.date ?: Long.MAX_VALUE }
         val ids = assignStoryIds(held, membership, firstDates, dateOf)
@@ -766,26 +1002,37 @@ internal class StoryEngine(
             }
         }
 
+        // Digests (content-checked roundups, StoryGraph.roundups) never count as a source of
+        // their own and never head a story.
+        val digests = graph.posts.indices.filter { graph.roundups.getOrElse(it) { false } }.mapTo(HashSet()) { graph.posts[it].key }
         val affiliations = if (prefs.reprintsOneSource) forwardAffiliations(feed) else emptyMap()
         val velocity = ChannelVelocity(feed, nowMs)
+        val readerMatch: ((TimelinePost) -> StoryReaderMatch)? = reader?.let { r -> { p -> storyReaderMatch(p, r, languages) } }
         val stories = ArrayList<Story>()
         val inStories = HashSet<String>()
         held.forEachIndexed { i, keys ->
-            val posts = keys.mapNotNull { byKey[it] }.sortedWith(compareBy<TimelinePost>({ it.date }, { it.id }))
+            val members = keys.mapNotNull { byKey[it] }.sortedWith(compareBy<TimelinePost>({ it.date }, { it.id }))
+            // A chat that published the same post twice shows once; the copy stays a member.
+            val (posts, copies) = storySameChatCopies(members, pictureDeduper::samePictures)
             if (posts.size < 2 || posts.last().date < windowStart) return@forEachIndexed
             val tokens = posts.map { tokensOf[it.feedKey()].orEmpty() }
             val reprints = storyReprints(posts, tokens)
             val sources = storySources(posts, tokens, prefs.reprintsOneSource, affiliations, reprints)
-            val sourceCount = sources.toSet().size
+            val sourceCount = sources.filterIndexed { k, _ -> posts[k].feedKey() !in digests }.toSet().size
             if (sourceCount < prefs.minSources) return@forEachIndexed
-            stories += buildStory(ids[i], posts, tokens, reprints, sources, degree, velocity)
-            posts.forEach { inStories += it.feedKey() }
+            stories += buildStory(ids[i], posts, tokens, reprints, sources, degree, velocity, readerMatch, digests)
+                .copy(copies = copies.toImmutableList())
+            members.forEach { inStories += it.feedKey() }
         }
 
         val trending = feed.asSequence()
             .filter { it.date >= windowStart && it.views >= TRENDING_MIN_VIEWS && it.feedKey() !in inStories }
+            .filter { p -> p.publishedContent.captionPlain.count { it.isLetter() } >= TRENDING_MIN_LETTERS }
             .mapNotNull { p -> velocity.ratio(p)?.takeIf { it >= TRENDING_RATIO }?.let { p to it } }
             .sortedByDescending { it.second }
+            // One per channel: several of one channel's posts racing together is the channel's
+            // audience, not one post (dec07: three of eight from one channel within 25 min).
+            .distinctBy { it.first.chatId }
             .take(STORY_MAX_TRENDING)
             .map { (p, ratio) -> trendingStory(p, ratio) }
             .toList()
@@ -849,8 +1096,10 @@ internal class StoryEngine(
         sources: List<String>,
         degree: Map<String, Int>,
         velocity: ChannelVelocity,
+        readerMatch: ((TimelinePost) -> StoryReaderMatch)?,
+        digests: Set<String>,
     ): Story {
-        val representative = storyRepresentative(posts, tokens, degree)
+        val representative = storyRepresentative(posts, tokens, degree, readerMatch, digests)
         val photoPost = representative.takeIf { storyPictureOf(it) != null }
             ?: posts.firstOrNull { storyPictureOf(it) != null }
 
@@ -859,23 +1108,28 @@ internal class StoryEngine(
             posts.filterIndexed { i, _ -> reprints[i] < 0 }.map { UpdateInput(it.feedKey(), it.date, it.publishedContent.captionPlain) },
         )
 
-        // Quote: a sentence from a second independent source, the update's post preferred.
+        // Quote: a sentence from a second independent source, the update's post preferred,
+        // then one in the reader's language.
         val repIndex = posts.indexOf(representative)
         val repSource = sources[repIndex]
         val headline = postHeadline(representative.publishedContent).title
-        val quote = posts.indices
+        val quotes = posts.indices
             .filter { sources[it] != repSource && posts[it].forwardOrigin == null && reprints[it] < 0 }
             .sortedWith(compareByDescending<Int> { posts[it].feedKey() == update?.key }.thenBy { posts[it].date })
-            .firstNotNullOfOrNull { i ->
+            .asSequence()
+            .mapNotNull { i ->
                 quoteSentence(posts[i].publishedContent.captionPlain, headline, update?.word)?.let { text ->
                     StoryQuote(
                         text = text,
                         channelName = posts[i].channelContext?.name ?: posts[i].senderName,
                         chatId = posts[i].chatId,
                         key = posts[i].feedKey(),
-                    )
+                    ) to posts[i]
                 }
             }
+            .take(STORY_QUOTE_LANGUAGE_PROBES)
+            .toList()
+        val quote = storyQuotePick(quotes, update?.key, readerMatch)
 
         val ratios = posts.indices.mapNotNull { i -> velocity.relative(posts[i])?.let { sources[i] to it } }
         val channels = posts.distinctBy { it.chatId }.map(::storyChannelBadge)
@@ -984,11 +1238,29 @@ internal fun storyTimeline(
 
 /**
  * The post that heads a story — its title, its card. In order:
- *  1. not a roundup ([STORY_ROUNDUP_MIN_BULLETS]) while another member is;
+ *  1. not a digest while another member is — [digests] (feed keys the pass's content test,
+ *     [StoryGraph.roundups], kept) when given, else the shape test [storyIsRoundup];
  *  2. an own (not forwarded) post with a real headline;
+ *  2a. in the members' majority script, with a headline that doesn't open on a sentence
+ *     without the core ([storyHeadlineLeadMiss]);
  *  3. among those, the headline that covers most of the story's core words
  *     ([storyCoreWords], [storyHeadlineCoverage]) — the post that best sums the story up;
  *  4. then the most links inside the story, the earliest, the lowest id.
+ *
+ * Then the reader's language ([readerMatch], [storyReaderMatch]) breaks the tie among the
+ * good headlines — not a roundup unless the pick is, a real headline with the core in its
+ * lead, covering at least [STORY_READER_TITLE_MIN_COVERAGE] of the best one's core: one in
+ * the reader's language (detected on the device; by script where it can't be) heads the
+ * story instead, whatever the majority script. A clearly better title in another language
+ * keeps the story. Languages are detected lazily — the pick first, then the good headlines
+ * in order until one matches — so a pass asks the detector about a handful of posts, each
+ * once per edit ([StoryLanguageCache]).
+ *
+ * Two shape rules come before the coverage (Dec 2026, the dec07 device dump): a post in the
+ * story's majority script ([dominantStoryScript], any Unicode script) — a story three of
+ * whose four reports are Ukrainian or Russian was titled by the English one — and a title
+ * whose first sentence carries the core ([storyHeadlineLeadMiss]). Leading emoji and marks
+ * need no rule here: [postHeadline] strips them from the title.
  *
  * Degree alone (until Dec 2026) crowned the best-connected post, which is often the
  * longest, not the clearest: "Захисники й Захисниці України…" over "Сьогодні – День Збройних
@@ -1000,21 +1272,110 @@ internal fun storyTimeline(
  * сьогодні!", and one CIA story now headed by the claim its reports repeat rather than the
  * speech).
  */
-internal fun storyRepresentative(posts: List<TimelinePost>, tokens: List<Set<String>>, degree: Map<String, Int>): TimelinePost {
+internal fun storyRepresentative(
+    posts: List<TimelinePost>,
+    tokens: List<Set<String>>,
+    degree: Map<String, Int>,
+    readerMatch: ((TimelinePost) -> StoryReaderMatch)? = null,
+    digests: Set<String>? = null,
+): TimelinePost {
     val core = storyCoreWords(tokens)
-    val roundup = posts.associateWith { storyIsRoundup(it.publishedContent.captionPlain) }
+    val roundup = posts.associateWith { p ->
+        digests?.let { p.feedKey() in it } ?: storyIsRoundup(p.publishedContent.captionPlain)
+    }
     val titled = posts.associateWith { it.forwardOrigin == null && !postHeadline(it.publishedContent).titleIsFallback }
-    return posts
-        .sortedWith(
-            compareBy<TimelinePost> { roundup.getValue(it) }
-                .thenByDescending { titled.getValue(it) }
-                .thenByDescending { if (titled.getValue(it)) storyHeadlineCoverage(postHeadline(it.publishedContent).title, core) else 0.0 }
-                .thenByDescending { degree[it.feedKey()] ?: 0 }
-                .thenBy { it.date }
-                .thenBy { it.id },
-        )
-        .first()
+    val script = posts.associateWith { dominantStoryScript(it.publishedContent.captionPlain) }
+    val majority = script.values.filterNotNull().groupingBy { it }.eachCount()
+        .maxWithOrNull(compareBy<Map.Entry<Character.UnicodeScript, Int>>({ it.value }, { -it.key.ordinal }))?.key
+    val title = posts.associateWith { postHeadline(it.publishedContent).title }
+    val leadMiss = posts.associateWith { titled.getValue(it) && storyHeadlineLeadMiss(title.getValue(it), core) }
+    val coverage = posts.associateWith { if (titled.getValue(it)) storyHeadlineCoverage(title.getValue(it), core) else 0.0 }
+    val ordered = posts.sortedWith(
+        compareBy<TimelinePost> { roundup.getValue(it) }
+            .thenByDescending { titled.getValue(it) }
+            .thenByDescending { majority == null || script.getValue(it) == majority }
+            .thenBy { leadMiss.getValue(it) }
+            .thenByDescending { coverage.getValue(it) }
+            .thenByDescending { degree[it.feedKey()] ?: 0 }
+            .thenBy { it.date }
+            .thenBy { it.id },
+    )
+    val best = ordered.first()
+    if (readerMatch == null || ordered.size < 2) return best
+    // The reader's language breaks ties among good titles only: the same roundup class as
+    // the pick, a real headline whose lead carries the core, covering at least
+    // STORY_READER_TITLE_MIN_COVERAGE of the best such headline. The script rule above
+    // is set aside for them — it stood in for the reader.
+    val good = ordered.filter {
+        roundup.getValue(it) == roundup.getValue(best) && titled.getValue(it) && !leadMiss.getValue(it)
+    }
+    val top = good.maxOfOrNull { coverage.getValue(it) } ?: return best
+    if (top <= 0.0) return best
+    var pick = best
+    var pickMatch = readerMatch(best)
+    val close = good.asSequence().filter { it !== best && coverage.getValue(it) >= STORY_READER_TITLE_MIN_COVERAGE * top }
+    for (p in close) {
+        if (pickMatch == StoryReaderMatch.Reader) break
+        val match = readerMatch(p)
+        if (match.beats(pickMatch)) {
+            pick = p
+            pickMatch = match
+        }
+    }
+    return pick
 }
+
+/**
+ * Share of the best good headline's core coverage ([storyHeadlineCoverage]) a headline in the
+ * reader's language needs to take the title ([storyRepresentative]): close to the best, never
+ * a weak title for the sake of its language.
+ */
+internal const val STORY_READER_TITLE_MIN_COVERAGE = 0.8
+
+/**
+ * Quote candidates ([StoryEngine]'s story quote) probed for the reader's language, in their
+ * usual order: the detector is asked about a few posts per story, not every member.
+ */
+internal const val STORY_QUOTE_LANGUAGE_PROBES = 4
+
+/**
+ * The story's quote among [candidates] (in their usual order, update first): the update's own
+ * post keeps it; otherwise the first in the reader's language ([StoryReaderMatch.beats]),
+ * else the first.
+ */
+private fun storyQuotePick(
+    candidates: List<Pair<StoryQuote, TimelinePost>>,
+    updateKey: String?,
+    readerMatch: ((TimelinePost) -> StoryReaderMatch)?,
+): StoryQuote? {
+    val first = candidates.firstOrNull() ?: return null
+    if (readerMatch == null || first.first.key == updateKey) return first.first
+    var pick = first
+    var pickMatch = readerMatch(first.second)
+    for (c in candidates.drop(1)) {
+        if (pickMatch == StoryReaderMatch.Reader) break
+        val match = readerMatch(c.second)
+        if (match.beats(pickMatch)) {
+            pick = c
+            pickMatch = match
+        }
+    }
+    return pick.first
+}
+
+/**
+ * Does [title] open with a sentence that carries none of the story's [core] words while a
+ * later one does — "Кєк. Під час футбольного матчу…", "Ого! …"? A reaction or a teaser in front
+ * of the fact; as a headline it hides what happened. By shape only: sentence boundaries and the
+ * pass's own core, no list of filler words.
+ */
+internal fun storyHeadlineLeadMiss(title: String, core: Set<String>): Boolean {
+    val sentences = LEAD_SENTENCE_BREAK.split(title.trim())
+    if (sentences.size < 2) return false
+    return storyTokens(sentences[0]).none { it in core } && storyTokens(title).any { it in core }
+}
+
+private val LEAD_SENTENCE_BREAK = Regex("""(?<=[.!?…])\s+""")
 
 /**
  * A story's core words: tokens more than half of its posts carry (forwards count as posts
@@ -1039,6 +1400,64 @@ internal fun storyHeadlineCoverage(title: String, core: Set<String>): Double {
     return hits + hits.toDouble() / words.size
 }
 
-/** A roundup of several events: at least [STORY_ROUNDUP_MIN_BULLETS] bulleted lines. */
-internal fun storyIsRoundup(text: String): Boolean =
-    text.lineSequence().count { ROUNDUP_BULLET.containsMatchIn(it) } >= STORY_ROUNDUP_MIN_BULLETS
+/**
+ * A roundup of several events — "Коротко про головне", a digest, a weekly selection — by its
+ * SHAPE, in any language: at least [STORY_ROUNDUP_MIN_BULLETS] bulleted lines, or at least
+ * [STORY_ROUNDUP_MIN_ITEMS] item lines making up at least half of the post's lines. An item
+ * line holds at least [STORY_ROUNDUP_ITEM_MIN_WORDS] words and either opens like its siblings
+ * — the same Unicode category of the first character (an emoji of any kind, a bullet, a dash)
+ * or a number with "." / ")" — or carries a link of its own. No list of glyphs: the category
+ * is what the items share.
+ *
+ * Before (Dec 2026) only eight bulleted lines made a roundup; on the dec07 device dump digests
+ * opening every item with a different emoji ("Выжимка за 8 часов", "Ранкове ІТ-чтиво") passed
+ * as single stories and bridged unrelated items in "Also covered by". Short items (a list of
+ * five game titles) don't count: such a list belongs to one event.
+ */
+internal fun storyIsRoundup(text: String): Boolean {
+    // A line that is only a link counts neither way ("item text:" + "https://…" is one item),
+    // nor does a list of outlets closing an aggregator's single story (isNameListLine).
+    val lines = text.lineSequence().map { it.trim() }
+        .filter { ROUNDUP_WORD.containsMatchIn(ROUNDUP_URL.replace(it, " ")) && !isNameListLine(it) }.toList()
+    if (lines.count { ROUNDUP_BULLET.containsMatchIn(it) } >= STORY_ROUNDUP_MIN_BULLETS) return true
+    if (lines.size < STORY_ROUNDUP_MIN_ITEMS) return false
+    val byStart = HashMap<Int, Int>()
+    var linked = 0
+    for (line in lines) {
+        val words = ROUNDUP_WORD.findAll(ROUNDUP_URL.replace(line, " ")).count()
+        if (words < STORY_ROUNDUP_ITEM_MIN_WORDS) continue
+        if (ROUNDUP_URL.containsMatchIn(line)) linked++
+        roundupItemClass(line)?.let { byStart[it] = (byStart[it] ?: 0) + 1 }
+    }
+    val items = max(byStart.values.maxOrNull() ?: 0, linked)
+    return items >= STORY_ROUNDUP_MIN_ITEMS && items * 2 >= lines.size
+}
+
+/** Fewest item lines ([storyIsRoundup]) that make a roundup: three events, not a pair of them. */
+internal const val STORY_ROUNDUP_MIN_ITEMS = 3
+
+/**
+ * Fewest words of an item line ([storyIsRoundup]): about one news sentence. A list of names
+ * ("• Pragmata", "• Wuthering Waves") is part of one story, not several.
+ */
+internal const val STORY_ROUNDUP_ITEM_MIN_WORDS = 6
+
+private val ROUNDUP_URL = Regex("""https?://\S+""")
+private val ROUNDUP_WORD = Regex("""[\p{L}\p{Nd}]+""")
+private val ROUNDUP_NUMBERED = Regex("""^\d{1,3}[.)]\s""")
+
+/** Numbered items' class in [roundupItemClass], outside every [Character.getType] value. */
+private const val ROUNDUP_CLASS_NUMBERED = -1
+
+/**
+ * How an item line opens: the [Character.getType] of its first character when that is not a
+ * letter or digit, [ROUNDUP_CLASS_NUMBERED] for "1." / "2)", null for a line opening with a word.
+ */
+private fun roundupItemClass(line: String): Int? {
+    val cp = line.codePointAt(0)
+    return when {
+        Character.isLetter(cp) -> null
+        Character.isDigit(cp) -> ROUNDUP_CLASS_NUMBERED.takeIf { ROUNDUP_NUMBERED.containsMatchIn(line) }
+        else -> Character.getType(cp)
+    }
+}

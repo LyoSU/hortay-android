@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Головне</string>
-    <string name="stories_header_away">Поки тебе не було · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Поки тебе не було %1$s: %2$s</string>
     <string name="stories_strip_recent">За останні %1$s: %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">Фото із сюжету</string>
     <string name="stories_away_card_title">Поки тебе не було</string>
     <string name="stories_away_card_all">Усе головне</string>
-    <string name="stories_screen_title">Сюжет</string>
-    <string name="stories_story_gone">Цього сюжету вже немає в застосунку.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Відкрити пост</string>
     <plurals name="stories_mark_posts_read">
@@ -26,12 +23,10 @@
         <item quantity="many">Позначити %d дописів прочитаними</item>
         <item quantity="other">Позначити %d допису прочитаними</item>
     </plurals>
-    <string name="stories_mark_read_hint">У стрічці вони не будуть новими</string>
-    <string name="stories_all_read">Усе прочитано</string>
     <string name="stories_settings_title">Головне</string>
     <string name="stories_settings_row_subtitle">Сюжети, про які писали кілька твоїх каналів</string>
-    <string name="stories_settings_tab_title">Вкладка «Головне»</string>
-    <string name="stories_settings_tab_subtitle">Перша серед вкладок стрічки</string>
+    <string name="stories_settings_in_feed_title">Сюжети у стрічці</string>
+    <string name="stories_settings_in_feed_subtitle">Дописи кількох каналів про одну подію показуються однією карткою</string>
     <string name="stories_settings_away_title">Картка «Поки тебе не було»</string>
     <string name="stories_settings_away_subtitle">Після перерви від 4 годин головні сюжети з’являються вгорі стрічки «Усі»</string>
     <string name="stories_settings_min_sources_title">Сюжет — коли пишуть щонайменше</string>
@@ -86,17 +81,5 @@
         <item quantity="few">%d джерела</item>
         <item quantity="many">%d джерел</item>
         <item quantity="other">%d джерела</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">Ще %d канал писав те саме</item>
-        <item quantity="few">Ще %d канали писали те саме</item>
-        <item quantity="many">Ще %d каналів писали те саме</item>
-        <item quantity="other">Ще %d каналу писали те саме</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d з них репост</item>
-        <item quantity="few">%d з них репости</item>
-        <item quantity="many">%d з них репостів</item>
-        <item quantity="other">%d з них репосту</item>
     </plurals>
 </resources>

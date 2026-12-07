@@ -120,6 +120,9 @@ internal fun TimelineFeedColumn(
     // outside this composable's [Box] and keep aligning to the window edge,
     // not this capped column — seen as an accepted caveat on wide windows
     // rather than a change made here (see Task 6 report).
+    // A folded story's row has its own slot type in every view: its tree shares nothing with
+    // a post card's or headline row's.
+    val annotationsForType = LocalFeedAnnotations.current
     Box(modifier = modifier) {
         LazyColumn(
             state = state,
@@ -139,7 +142,13 @@ internal fun TimelineFeedColumn(
             itemsIndexed(
                 items = feedItems,
                 key = { _, item -> item.key },
-                contentType = { _, item -> rowContext.contentTypeOf(item) },
+                contentType = { _, item ->
+                    if (item is FeedItem.Post && annotationsForType?.byKey?.get(item.key)?.story != null) {
+                        STORY_ROW_CONTENT_TYPE
+                    } else {
+                        rowContext.contentTypeOf(item)
+                    }
+                },
             ) { index, item ->
                 // M4 animateItem is fully RETIRED after two retreats — do not reintroduce.
                 // (1) fade specs: a disappearing row faded out IN PLACE over the re-laid-out

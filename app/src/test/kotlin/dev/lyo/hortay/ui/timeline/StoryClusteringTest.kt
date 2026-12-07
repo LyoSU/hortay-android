@@ -51,7 +51,7 @@ class StoryClusteringTest {
     private fun cluster(posts: List<StoryPost>) = StoryClusterer().cluster(posts)
 
     @Test
-    fun `tokeniser stems words, keeps numbers, drops years, urls and stop words`() {
+    fun `tokeniser stems words, keeps numbers and years, drops urls and stop words`() {
         val tokens = storyLineTokens("Обстріли Харкова: 42 поранених у 2025 році https://t.me/chan/7 Kyiv")
         // Stems are spelling-normalised: "обстріли" → "обстрили" → "обстри".
         assertTrue("обстри" in tokens)
@@ -59,7 +59,7 @@ class StoryClusteringTest {
         assertTrue("поране" in tokens)
         assertTrue("#42" in tokens)
         assertTrue("kyiv" in tokens)
-        assertFalse("#2025" in tokens, "years are dropped")
+        assertTrue("#2025" in tokens, "a year is a number like any other; IDF and the burst test weigh it")
         assertFalse("році" in tokens || "роци" in tokens, "stop word, matched after normalisation")
         assertFalse(tokens.any { it.startsWith("http") || it == "chan" || it == "#7" }, "urls are removed")
         assertFalse("у" in tokens, "short words are dropped")
@@ -219,6 +219,28 @@ class StoryClusteringTest {
         // Two channels on Zaporizhzhia link to each other, but the Rivne post joins neither,
         // so no story reaches three channels.
         assertTrue(cluster(posts).isEmpty())
+    }
+
+    @Test
+    fun `numbers fold across digit systems and scripts are told by their letters`() {
+        assertEquals("234 and 234 and 234", foldStoryNumbers("23.4 and 23,4 and ٢٣٫٤"))
+        assertEquals("12 12", foldStoryNumbers("12 ۱۲"))
+        assertTrue("#12" in storyLineTokens("بنسبة ١٢ بالمئة"))
+        assertEquals(Character.UnicodeScript.ARABIC, dominantStoryScript("أعلن Huang تأجيل رقائق Rubin https://example.com/latin/words"))
+        assertEquals(Character.UnicodeScript.HAN, dominantStoryScript("英伟达 推迟 Rubin 芯片"))
+        assertEquals(null, dominantStoryScript("2025 — 42"))
+    }
+
+    @Test
+    fun `an Arabic and an English report meet on the Latin names and the figure they share`() {
+        val posts = filler() + listOf(
+            StoryPost("en1", 1, 0L, "Nvidia shares fell 12 percent after Huang announced a Rubin delay at the Taipei keynote"),
+            StoryPost("en2", 2, hour, "Huang confirms the Rubin chips slip, Nvidia stock down 12 percent in Taipei trading"),
+            StoryPost("ar", 3, 2 * hour, "تراجعت أسهم Nvidia بنسبة ١٢ بالمئة بعد أن أعلن Huang تأجيل رقائق Rubin في مؤتمر تايبيه"),
+        )
+        val result = cluster(posts)
+        assertEquals(setOf("en1", "en2", "ar"), result.keys)
+        assertEquals(listOf(1L, 2L), result.getValue("ar").map { it.chatId }.sorted())
     }
 
     @Test
@@ -526,7 +548,7 @@ class StoryClusteringTest {
     fun `the same picture links two posts whose words alone are too few`() {
         // Two rare words in common (~5.5 of shared weight): under the text bar of 6, over the
         // picture bar of 3.
-        val shared = "${word(9001)} ${word(9002)}"
+        val shared = "${word(9001)}\n${word(9002)}"
         val a = StoryPost("a", 1, 0L, "$shared " + (0 until 8).joinToString(" ") { word(9100 + it) })
         val b = StoryPost("b", 2, hour, "$shared " + (0 until 8).joinToString(" ") { word(9200 + it) })
         val input = filler() + a + b
@@ -636,7 +658,9 @@ class StoryClusteringTest {
     }
 
     /** [count] words unique to [from]: filler-proof vocabulary for one post or one story. */
-    private fun words(from: Int, count: Int) = (0 until count).joinToString(" ") { word(from + it) }
+    // One word per line: words that always stand side by side would read as one name of
+    // several words (one evidence unit, STORY_UNIT_COOCCURRENCE).
+    private fun words(from: Int, count: Int) = (0 until count).joinToString("\n") { word(from + it) }
 
     @Test
     fun `coverage drops a moderately similar report from many hours later`() {
@@ -664,13 +688,22 @@ class StoryClusteringTest {
     }
 
     @Test
-    fun `containment under the shared-weight floor does not link`() {
+    fun `containment under the shared-weight floor links only when the long post holds all the short one's evidence`() {
         // Four shared rare words (~11 of weight): over the Jaccard path's floor of 6 and over
-        // the containment ratio, under the containment path's own floor of 12.
+        // the containment ratio, under the containment path's own floor of 12. Every evidence
+        // unit of the short post is in the long one, so it links; give each post two more
+        // units the other lacks (shared with other channels) and it doesn't.
         val shared = words(97_000, 4)
-        val long = StoryPost("long", 1, 0L, "$shared ${words(98_000, 80)}")
-        val short = StoryPost("short", 2, hour, "$shared ${words(99_000, 4)}")
-        val g = StoryClusterer().storyGraph(filler() + long + short)
-        assertTrue(g.links.none { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("long", "short") })
+        val long = StoryPost("long", 1, 0L, "$shared\n${words(98_000, 80)}")
+        val short = StoryPost("short", 2, hour, "$shared\n${words(99_000, 4)}")
+        fun linked(g: StoryGraph) = g.links.any { setOf(g.posts[it.a].key, g.posts[it.b].key) == setOf("long", "short") }
+        assertTrue(linked(StoryClusterer().storyGraph(filler() + long + short)))
+        val extra = words(99_500, 2)
+        val shortMore = short.copy(text = "${short.text}\n$extra")
+        val third = StoryPost("third", 3, hour, "$extra\n${words(99_700, 10)}")
+        val extraLong = words(99_800, 2)
+        val longMore = long.copy(text = "${long.text}\n$extraLong")
+        val fourth = StoryPost("fourth", 4, 0L, "$extraLong\n${words(99_900, 10)}")
+        assertFalse(linked(StoryClusterer().storyGraph(filler() + longMore + shortMore + third + fourth)))
     }
 }

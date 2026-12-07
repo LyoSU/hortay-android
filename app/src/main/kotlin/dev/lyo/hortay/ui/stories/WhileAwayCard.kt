@@ -61,19 +61,17 @@ fun awayCardStories(digest: StoriesDigest?, prefs: StoriesPrefs): ImmutableList<
 /**
  * "While you were away" at the top of the All feed after a long break: the top
  * [AWAY_CARD_STORIES] stories (faces, headline, source count), each opening its story, and
- * "All top stories →" switching to the Головне tab. Callers show it only when
+ * "All top stories →" opening the Головне list (`StoriesKey`). Callers show it only when
  * [awayCardStories] is non-empty.
  */
 @Composable
 fun WhileAwayCard(
-    digest: StoriesDigest,
     stories: ImmutableList<Story>,
     onOpenStory: (String) -> Unit,
     onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val brk = digest.storyBreak
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -83,11 +81,8 @@ fun WhileAwayCard(
             .padding(top = 14.dp, bottom = 4.dp),
     ) {
         Text(
-            text = if (brk != null) {
-                stringResource(R.string.stories_header_away, storyDuration(brk.durationMs))
-            } else {
-                stringResource(R.string.stories_away_card_title)
-            },
+            // The title stays short; how long the break was is the Top stories tab's to say.
+            text = stringResource(R.string.stories_away_card_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = colors.onSurface,

@@ -45,7 +45,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
 /**
- * Settings → Головне: whether the tab and the "While you were away" card show, how many
+ * Settings → Головне: whether stories fold into the feed and the "While you were away" card shows, how many
  * independent sources make a story (2 / 3 / 4), the order, and the two evidence rules —
  * reprints count as one source, the same photo links two posts. A footnote says where it
  * all comes from: the phone, the posts already in the app.
@@ -101,10 +101,10 @@ fun StoriesSettingsScreen(
                 SettingsGroup {
                     SettingsSwitchRow(
                         symbol = "dynamic_feed",
-                        title = stringResource(R.string.stories_settings_tab_title),
-                        subtitle = stringResource(R.string.stories_settings_tab_subtitle),
-                        checked = prefs.tab,
-                        onToggle = { next -> scope.launch { settings.setStoriesTab(next) } },
+                        title = stringResource(R.string.stories_settings_in_feed_title),
+                        subtitle = stringResource(R.string.stories_settings_in_feed_subtitle),
+                        checked = prefs.inFeed,
+                        onToggle = { next -> scope.launch { settings.setStoriesInFeed(next) } },
                     )
                     SettingsSwitchRow(
                         symbol = "history",

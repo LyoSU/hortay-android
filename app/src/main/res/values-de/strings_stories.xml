@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Wichtigstes</string>
-    <string name="stories_header_away">Während du weg warst · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Du warst %1$s weg: %2$s</string>
     <string name="stories_strip_recent">In den letzten %1$s: %2$s</string>
@@ -16,20 +15,16 @@
     <string name="stories_photo_description">Foto aus dem Thema</string>
     <string name="stories_away_card_title">Während du weg warst</string>
     <string name="stories_away_card_all">Alles Wichtige</string>
-    <string name="stories_screen_title">Thema</string>
-    <string name="stories_story_gone">Dieses Thema ist nicht mehr in der App.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Beitrag öffnen</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="one">%d Beitrag als gelesen markieren</item>
         <item quantity="other">%d Beiträge als gelesen markieren</item>
     </plurals>
-    <string name="stories_mark_read_hint">Im Feed erscheinen sie nicht mehr als neu</string>
-    <string name="stories_all_read">Alles gelesen</string>
     <string name="stories_settings_title">Wichtigstes</string>
     <string name="stories_settings_row_subtitle">Themen, über die mehrere deiner Kanäle geschrieben haben</string>
-    <string name="stories_settings_tab_title">Tab „Wichtigstes“</string>
-    <string name="stories_settings_tab_subtitle">Als erster der Feed-Tabs</string>
+    <string name="stories_settings_in_feed_title">Themen im Feed</string>
+    <string name="stories_settings_in_feed_subtitle">Beiträge mehrerer Kanäle über dasselbe Ereignis erscheinen als einer</string>
     <string name="stories_settings_away_title">Karte „Während du weg warst“</string>
     <string name="stories_settings_away_subtitle">Nach einer Pause ab 4 Stunden stehen die wichtigsten Themen oben im Feed „Alle“</string>
     <string name="stories_settings_min_sources_title">Ein Thema braucht mindestens</string>
@@ -70,13 +65,5 @@
     <plurals name="stories_sources">
         <item quantity="one">%d Quelle</item>
         <item quantity="other">%d Quellen</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d weiterer Kanal schrieb dasselbe</item>
-        <item quantity="other">%d weitere Kanäle schrieben dasselbe</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">davon %d Weiterleitung</item>
-        <item quantity="other">davon %d Weiterleitungen</item>
     </plurals>
 </resources>

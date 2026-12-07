@@ -68,6 +68,10 @@ data class StoryTimelineEntry(
  * @property pictures the story screen's photo strip: every picture of [posts] once, a
  *   near-identical copy another channel posted folded into the first one
  *   ([StoryPictureDeduper]).
+ * @property copies posts a chat of the story published twice ([storySameChatCopies]: same
+ *   text, same picture): left out of [posts] — and so of the timeline, the quote, the update
+ *   and the source count — but still members of the story ([members]): its unread count, its
+ *   read marks and the feed rows it folds cover them.
  */
 @Immutable
 data class Story(
@@ -85,9 +89,13 @@ data class Story(
     val velocityRatio: Double,
     val timeline: ImmutableList<StoryTimelineEntry>,
     val pictures: ImmutableList<TdMedia> = persistentListOf(),
+    val copies: ImmutableList<TimelinePost> = persistentListOf(),
 ) {
+    /** Every post of the story: [posts] plus the same-chat [copies] they stand for. */
+    val members: List<TimelinePost> get() = if (copies.isEmpty()) posts else posts + copies
+
     /** Unread posts of the story under [cursorOf] (the chat's read cursor). */
-    fun unreadCount(cursorOf: (Long) -> Long?): Int = posts.count { it.isUnreadAt(cursorOf(it.chatId)) }
+    fun unreadCount(cursorOf: (Long) -> Long?): Int = members.count { it.isUnreadAt(cursorOf(it.chatId)) }
 
     /**
      * Per chat, the highest message id of the story (album members included): one
@@ -95,7 +103,7 @@ data class Story(
      */
     fun readMarks(): Map<Long, Long> {
         val out = HashMap<Long, Long>()
-        for (p in posts) {
+        for (p in members) {
             val top = p.albumMessageIds.maxOrNull() ?: p.id
             if (top > (out[p.chatId] ?: Long.MIN_VALUE)) out[p.chatId] = top
         }

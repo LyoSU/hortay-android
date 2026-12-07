@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Notícia</string>
+    <string name="storyscreen_mark_all_read_action">Marcar toda a notícia como lida</string>
+    <string name="storyscreen_gone">Esta notícia não está mais no app.</string>
+    <string name="storyscreen_lead_caption">O relato mais completo</string>
+    <string name="storyscreen_more_photos">Mais fotos de outros canais</string>
+    <string name="storyscreen_photo">Foto da notícia</string>
+    <string name="storyscreen_first_report">Noticiou primeiro</string>
+    <string name="storyscreen_unread">Não lida</string>
+    <string name="storyscreen_open_post">Abrir publicação</string>
+    <string name="storyscreen_repeats_show">Mostrar</string>
+    <string name="storyscreen_repeats_hide">Ocultar</string>
+    <string name="storyscreen_mark_read">Marcar notícia como lida</string>
+    <string name="storyscreen_all_read">Tudo lido</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d canal · desde %2$s</item>
+        <item quantity="many">%1$d canais · desde %2$s</item>
+        <item quantity="other">%1$d canais · desde %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">Mais %d canal escreveu o mesmo</item>
+        <item quantity="many">Mais %d canais escreveram o mesmo</item>
+        <item quantity="other">Mais %d canais escreveram o mesmo</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d publicação não lida deixará de aparecer como nova no seu feed</item>
+        <item quantity="many">%d publicações não lidas deixarão de aparecer como novas no seu feed</item>
+        <item quantity="other">%d publicações não lidas deixarão de aparecer como novas no seu feed</item>
+    </plurals>
+</resources>

@@ -104,6 +104,11 @@ internal object StoryPoolDump {
             is ForwardOrigin.HiddenUser -> put("fwdName", o.senderName)
             null -> Unit
         }
+        p.reply?.let { r ->
+            put("replyChat", r.replyToChatId)
+            put("replyMsg", r.replyToMessageId)
+            put("replyExcerpt", r.excerpt)
+        }
         storyPictureOf(p)?.let { m ->
             put("media", m.kind.name)
             m.media.minithumbBytes?.let { bytes -> hasher.hash(key, bytes)?.let { put("pic", it) } }

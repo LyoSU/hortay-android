@@ -2,7 +2,7 @@ package dev.lyo.hortay.data.stories
 
 import androidx.compose.runtime.Immutable
 
-/** How the "Головне" tab orders its stories. */
+/** How the "Головне" list orders its stories. */
 enum class StoryOrder {
     /** Independent sources, views against each channel's usual, and recency ([storyImportance]). */
     Importance,
@@ -18,19 +18,20 @@ enum class StoryOrder {
 /**
  * Settings → Головне ([dev.lyo.hortay.data.SettingsStore.storiesPrefs]).
  *
- * @property tab the "Головне" tab is shown first among the feed's tabs.
+ * @property inFeed a story several channels wrote folds into one row of the feed, and the
+ *   feed header offers the list of stories ("Головне · N").
  * @property awayCard the "While you were away" card tops the "All" feed after a long break.
  * @property minSources independent sources a story needs (2, 3 or 4).
  * @property minSourcesChosen the reader picked [minSources] in Settings; while not, a thin pool
  *   lowers it to two ([storyMinSources]).
- * @property order how the tab orders its stories.
+ * @property order how the list orders its stories.
  * @property reprintsOneSource forwards, near-identical copies and channels that forward each
  *   other count as one source.
  * @property pictureEvidence the same photograph links two posts whose texts alone fall short.
  */
 @Immutable
 data class StoriesPrefs(
-    val tab: Boolean = true,
+    val inFeed: Boolean = true,
     val awayCard: Boolean = true,
     val minSources: Int = DEFAULT_STORY_MIN_SOURCES,
     val minSourcesChosen: Boolean = false,

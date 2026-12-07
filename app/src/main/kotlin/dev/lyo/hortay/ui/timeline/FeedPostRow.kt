@@ -85,6 +85,10 @@ internal class FeedRowActions(
     val onExpandSeries: (FeedAnnotation) -> Unit,
     val onOpenCoverage: (TimelinePost) -> Unit,
     val swipeEnabled: Boolean,
+    /** Opens a folded story's screen ([FeedStory.id]); a no-op where no story folds. */
+    val onOpenStory: (String) -> Unit = {},
+    /** Marks the story behind a row (row key) read; null where the surface can't. */
+    val onMarkStoryRead: ((String) -> Unit)? = null,
 )
 
 /**

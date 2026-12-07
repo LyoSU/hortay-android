@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Najważniejsze</string>
-    <string name="stories_header_away">Gdy cię nie było · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Gdy cię nie było (%1$s): %2$s</string>
     <string name="stories_strip_recent">Ostatnie %1$s: %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">Zdjęcie z tematu</string>
     <string name="stories_away_card_title">Gdy cię nie było</string>
     <string name="stories_away_card_all">Wszystko najważniejsze</string>
-    <string name="stories_screen_title">Temat</string>
-    <string name="stories_story_gone">Tego tematu nie ma już w aplikacji.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Otwórz post</string>
     <plurals name="stories_mark_posts_read">
@@ -26,12 +23,10 @@
         <item quantity="many">Oznacz %d postów jako przeczytane</item>
         <item quantity="other">Oznacz %d posta jako przeczytane</item>
     </plurals>
-    <string name="stories_mark_read_hint">W feedzie nie będą już nowe</string>
-    <string name="stories_all_read">Wszystko przeczytane</string>
     <string name="stories_settings_title">Najważniejsze</string>
     <string name="stories_settings_row_subtitle">Tematy, o których pisało kilka twoich kanałów</string>
-    <string name="stories_settings_tab_title">Karta „Najważniejsze”</string>
-    <string name="stories_settings_tab_subtitle">Pierwsza wśród kart kanału</string>
+    <string name="stories_settings_in_feed_title">Tematy w kanale</string>
+    <string name="stories_settings_in_feed_subtitle">Posty kilku kanałów o jednym wydarzeniu pokazują się jako jeden</string>
     <string name="stories_settings_away_title">Karta „Gdy cię nie było”</string>
     <string name="stories_settings_away_subtitle">Po przerwie od 4 godzin najważniejsze tematy pojawiają się u góry zakładki „Wszystkie”</string>
     <string name="stories_settings_min_sources_title">Temat — gdy piszą co najmniej</string>
@@ -86,17 +81,5 @@
         <item quantity="few">%d źródła</item>
         <item quantity="many">%d źródeł</item>
         <item quantity="other">%d źródła</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">Jeszcze %d kanał pisał to samo</item>
-        <item quantity="few">Jeszcze %d kanały pisały to samo</item>
-        <item quantity="many">Jeszcze %d kanałów pisało to samo</item>
-        <item quantity="other">Jeszcze %d kanału pisało to samo</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d z nich to repost</item>
-        <item quantity="few">%d z nich to reposty</item>
-        <item quantity="many">%d z nich to reposty</item>
-        <item quantity="other">%d z nich to reposty</item>
     </plurals>
 </resources>

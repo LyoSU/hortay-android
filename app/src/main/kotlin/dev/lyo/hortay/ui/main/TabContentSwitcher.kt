@@ -138,6 +138,9 @@ internal fun TabContentSwitcher(
                             onOpenStory = remember(graph) {
                                 { id: String -> graph.backStack.add(dev.lyo.hortay.data.nav.StoryKey(id)); Unit }
                             },
+                            onOpenStories = remember(graph) {
+                                { graph.backStack.add(dev.lyo.hortay.data.nav.StoriesKey); Unit }
+                            },
                             onMarkStoryRead = remember(graph) {
                                 { story: dev.lyo.hortay.data.stories.Story ->
                                     graph.session.scope.launch { graph.storiesRepository.markRead(story) }

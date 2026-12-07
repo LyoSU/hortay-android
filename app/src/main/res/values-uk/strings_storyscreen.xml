@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Сюжет</string>
+    <string name="storyscreen_mark_all_read_action">Позначити весь сюжет прочитаним</string>
+    <string name="storyscreen_gone">Цього сюжету вже немає в застосунку.</string>
+    <string name="storyscreen_lead_caption">Найповніше про подію</string>
+    <string name="storyscreen_more_photos">Ще фото з інших каналів</string>
+    <string name="storyscreen_photo">Фото із сюжету</string>
+    <string name="storyscreen_first_report">Повідомив першим</string>
+    <string name="storyscreen_unread">Непрочитаний</string>
+    <string name="storyscreen_open_post">Відкрити допис</string>
+    <string name="storyscreen_repeats_show">Показати їх</string>
+    <string name="storyscreen_repeats_hide">Сховати їх</string>
+    <string name="storyscreen_mark_read">Позначити сюжет прочитаним</string>
+    <string name="storyscreen_all_read">Усе прочитано</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d канал · з %2$s</item>
+        <item quantity="few">%1$d канали · з %2$s</item>
+        <item quantity="many">%1$d каналів · з %2$s</item>
+        <item quantity="other">%1$d каналу · з %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">Ще %d канал написав те саме</item>
+        <item quantity="few">Ще %d канали написали те саме</item>
+        <item quantity="many">Ще %d каналів написали те саме</item>
+        <item quantity="other">Ще %d каналу написали те саме</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d непрочитаний допис перестане бути новим у стрічці</item>
+        <item quantity="few">%d непрочитані дописи перестануть бути новими у стрічці</item>
+        <item quantity="many">%d непрочитаних дописів перестануть бути новими у стрічці</item>
+        <item quantity="other">%d непрочитаного допису перестануть бути новими у стрічці</item>
+    </plurals>
+</resources>

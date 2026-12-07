@@ -1,9 +1,14 @@
 package dev.lyo.hortay.ui.timeline
 
 import androidx.compose.runtime.Immutable
+import dev.lyo.hortay.data.embed.QuantizedVector
 import dev.lyo.hortay.data.embed.SmartSimilarity
+import dev.lyo.hortay.data.stories.STORY_ROUNDUP_ITEM_MIN_WORDS
+import dev.lyo.hortay.data.stories.STORY_ROUNDUP_MIN_ITEMS
 import dev.lyo.hortay.data.stories.StoryTermHistory
+import dev.lyo.hortay.data.stories.attachToStories
 import dev.lyo.hortay.data.stories.groupStoryGraph
+import dev.lyo.hortay.data.stories.storyIsRoundup
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.exp
@@ -100,6 +105,69 @@ internal const val STORY_CONTAINMENT_MIN_SHARED_WEIGHT = 12.0
 internal const val STORY_CONTAINMENT_MIN_EVIDENCE_WORDS = 2
 
 /**
+ * Distinct evidence units ([STORY_UNIT_COOCCURRENCE]: a name of several words is one) a word
+ * link must share, on top of [STORY_MIN_EVIDENCE_WEIGHT]. One rare name is no proof of one
+ * event: on the dec07 device dump (Dec 2026) a stream of "The Legend of Zelda: Ocarina of
+ * Time" joined the Game Awards vote, Marathon concept art the Marathon trailer, and a tennis
+ * match of the British prime minister the Storm Shadow delivery he announced, each on one name.
+ */
+internal const val STORY_MIN_EVIDENCE_UNITS = 2
+
+/**
+ * Share of the posts carrying the rarer of two tokens that must carry them side by side for
+ * the two to be one evidence unit ([StoryClusterer] `evidenceUnitsOf`): "near always together"
+ * — a name, not two words that happen to meet. Judged on the pass, so it needs no list of
+ * names. 0.8, not 0.9: one post in five may spell the name short ("Ocarina of Time").
+ */
+internal const val STORY_UNIT_COOCCURRENCE = 0.8
+
+/**
+ * Most times as common as the rarer token the other token of a unit may be
+ * ([STORY_UNIT_COOCCURRENCE]): "Game" (32 posts) with "Awards" (22) is one name, "пройдёт" with
+ * "BlizzCon" (5) is a verb that happened to follow it.
+ */
+internal const val STORY_UNIT_DF_RATIO = 2.0
+
+/**
+ * Fewest posts in which two words must stand side by side before they count as one name
+ * ([STORY_UNIT_COOCCURRENCE]). Two posts are not enough: a rewrite or a reprint of one report
+ * keeps whole phrases ("Зеленський і генсек НАТО … 155 систем"), and folding them made the
+ * phrase one unit, so the third channel's report sharing "NATO", "Zelensky" and "155" counted
+ * as one piece of evidence.
+ */
+internal const val STORY_UNIT_MIN_POSTS = 3
+
+/**
+ * Weighted Jaccard (after the time penalty) at which two posts that share only ONE evidence
+ * unit still link ([STORY_MIN_EVIDENCE_UNITS]): both in the same script, both with at least
+ * [STORY_MIN_TOKENS] tokens — two re-wordings of one short report around one name
+ * ("Нова пошта" going to China, "BlizzCon … 2028", the end of "критичність").
+ *
+ * Measured on the dec07 dump: of the same-script pairs with one shared unit, every pair at
+ * or above 0.18 (24) was one event; the first wrong one, a Zelda stream against The Game
+ * Awards' finalists, scored 0.171. Cross-script pairs are left out — their similarity counts
+ * only the words the other post could share (`Prepared.comparableWeight`), and with one shared
+ * name an English post against a Russian one scored up to 0.99.
+ */
+internal const val STORY_ONE_UNIT_SIMILARITY = 0.18
+
+/**
+ * Most tokens one evidence unit may hold. A longer run of words always seen together is a
+ * passage several channels copied (each a reprint of one post) — folding it into one unit
+ * would leave the copies without the two units a link needs. Titles of games, films and
+ * offices run to five or six words.
+ */
+internal const val STORY_UNIT_MAX_TOKENS = 6
+
+/**
+ * Fewest tokens a post's lead ([StoryClusterer] `LineTokens.lead`) reads before it stops at a
+ * sentence end: a three-word lead-in ("Кєк.", "Ого! Нарешті") is not what the post is about.
+ */
+internal const val STORY_LEAD_MIN_TOKENS = 3
+
+private val LEAD_SENTENCE = Regex("""(?<=[.!?…])\s+""")
+
+/**
  * Posts with fewer distinct tokens than this (after footer stripping) take no part at all.
  * "Air raid alert in Kyiv region" style one-liners are recurring templates: they share all
  * of their few words with every other alert, and would glue unrelated stories together
@@ -143,6 +211,12 @@ private const val STEM_CHARS = 6
 private const val MIN_WORD_CHARS = 4
 private const val MIN_NUMBER_CHARS = 2
 
+/** Shortest word in capitals kept as a token below [MIN_WORD_CHARS] ("LG", "АНБ"). */
+private const val MIN_CAPS_CHARS = 2
+
+/** Longest magnitude or unit read with a figure ("7 млн", "330M", "5тыс"). */
+private const val MAX_MAGNITUDE_CHARS = 4
+
 /**
  * Words dropped before stemming: the reference's measured list (stems of very common
  * Ukrainian news words and channel boilerplate). IDF already discounts common words, so this
@@ -173,6 +247,22 @@ private val STOP_STEMS: Set<String> = listOf(
 internal const val STORY_BURST_WINDOW_MS = 12L * 60 * 60 * 1000
 
 /**
+ * Half-width of the second, short window of the burst test ([StoryClusterer] `isGeneric`): a
+ * word routine over [STORY_BURST_WINDOW_MS] is still evidence when it bursts within this of the
+ * pair — used [STORY_SHORT_BURST_MIN_POSTS] times, by at most half the posts of that hour, and
+ * [STORY_BURST_RATIO] times its usual rate. Only for a word in BOTH posts' leads (`Prepared.lead`):
+ * three channels naming one game in their first sentence within minutes, on a day the game is
+ * mentioned now and then. Dec 2026 dumps: dec07 152 → 155 pairs, dec07v (with the model) 157 →
+ * 165, no wrong pair; applied to every shared word it let a Zelda stream back into The Game
+ * Awards' story through "time" (four wrong pairs).
+ */
+internal const val STORY_SHORT_BURST_WINDOW_MS = 60L * 60 * 1000
+
+/** Fewest posts using a word within [STORY_SHORT_BURST_WINDOW_MS] for the short burst to count. */
+internal const val STORY_SHORT_BURST_MIN_POSTS = 3
+
+
+/**
  * A shared word is evidence only when it is used at least this many times more often now
  * than usual (a burst); below it, it is the pool's routine vocabulary — "загинула людина",
  * "атака", "ключі", "модель", "Gobierno", "Polizei" — whatever the language or the topic.
@@ -187,16 +277,15 @@ internal const val STORY_GENERIC_MIN_BACKGROUND = 3.0
 
 private val URL_REGEX = Regex("""https?://\S+""")
 private val WORD_REGEX = Regex("""[\p{L}\p{Nd}]+""")
-private val YEAR_REGEX = Regex("""20\d\d""")
 private val LATIN_WORD = Regex("""[A-Za-z]+""")
 private val MENTION_REGEX = Regex("""@\w+""")
 
 /**
  * Folds Ukrainian and Russian spellings of the same word onto one form, so a name or term
  * written by a Ukrainian channel and by a Russian one can meet after stemming
- * ("Укренерго" / "Укрэнерго", "Сирський" / "Сырский", "Ізраїль" / "Израиль"). Expects
- * lower-cased text: і, ї, ы, й → и; є, э, ё → е; ґ → г; ъ, ь and apostrophes (', ʼ, ’) are
- * dropped. Dropping the apostrophe also keeps "об'єкт" one word instead of two fragments.
+ * ("Укренерго" / "Укрэнерго", "Сирський" / "Сырский", "Ізраїль" / "Израиль"): і, ї, ы, й → и;
+ * є, э, ё → е; ґ → г; ъ, ь and apostrophes (', ʼ, ’) are dropped — capitals alike, so
+ * [storyLineTokenList] can keep a line's case for the capitals test and lower it char by char. Dropping the apostrophe also keeps "об'єкт" one word instead of two fragments.
  *
  * Deliberately lossy: it only has to make two spellings equal, not stay readable. Measured
  * in Dec 2026 together with the lower thresholds (see [STORY_SIMILARITY_THRESHOLD]); without
@@ -210,6 +299,11 @@ internal fun normalizeStorySpelling(text: String): String {
             '\u0454', '\u044D', '\u0451' -> out.append('\u0435') // є э ё → е
             '\u0491' -> out.append('\u0433') // ґ → г
             '\u044A', '\u044C', '\'', '\u02BC', '\u2019' -> Unit // ъ ь ' ʼ ’ dropped
+            // The same letters in capitals, for a caller that keeps the case.
+            '\u0406', '\u0407', '\u042B', '\u0419' -> out.append('\u0418') // І Ї Ы Й → И
+            '\u0404', '\u042D', '\u0401' -> out.append('\u0415') // Є Э Ё → Е
+            '\u0490' -> out.append('\u0413') // Ґ → Г
+            '\u042A', '\u042C' -> Unit // Ъ Ь dropped
             else -> out.append(c)
         }
     }
@@ -220,26 +314,175 @@ internal fun normalizeStorySpelling(text: String): String {
  * Tokens of one line: lower-cased, spelling-normalised ([normalizeStorySpelling]) words of
  * at least four characters cut to a six-character stem (a cheap fold of Slavic inflection:
  * "обстрілу" / "обстріли" → "обстри"), plus numbers of two or more digits prefixed with `#`
- * so they never collide with a word. Years (20xx) are dropped — every post of the year
- * carries one. URLs are removed first, before the normalisation can touch them.
+ * so they never collide with a word — years too: the current year is in so many posts that
+ * IDF and the burst test discount it, while a year that is news ("BlizzCon … 2028") is
+ * evidence like any figure. Before (dec07 dump) years were dropped by a pattern, and four
+ * channels' "Следующий BlizzCon пройдёт в ноябре 2028 года" shared one unit of evidence.
+ * URLs are removed first, before the normalisation can touch them.
  *
  * The normalisation runs here and not later, so every consumer of tokens (the token cache,
  * [storyTokens], the IDF and the pair scoring) sees the same form of every word. Footer
  * detection ([footerLines]) compares whole raw lines and needs no normalisation.
  */
-internal fun storyLineTokens(line: String): Set<String> {
-    val out = HashSet<String>()
-    val cleaned = normalizeStorySpelling(URL_REGEX.replace(line.lowercase(), " "))
-    for (match in WORD_REGEX.findAll(cleaned)) {
-        val w = match.value
-        if (w.all { it.isDigit() }) {
-            if (w.length >= MIN_NUMBER_CHARS && !YEAR_REGEX.matches(w)) out += "#$w"
-        } else if (w.length >= MIN_WORD_CHARS) {
-            val stem = w.take(STEM_CHARS)
-            if (stem !in STOP_STEMS) out += stem
+internal fun storyLineTokens(line: String): Set<String> = storyLineTokenList(line).toHashSet()
+
+/**
+ * [storyLineTokens] in the order they stand in the line, repeats kept: what
+ * [StoryClusterer] reads word adjacency from (one name written as several words, see
+ * [STORY_UNIT_COOCCURRENCE]).
+ *
+ * @handles go with the links: a handle is whose post it is, not what happened ("Meet @just"
+ * met Watcher Guru's every "JUST IN" on the dec07 dump).
+ *
+ * Numbers are folded first ([foldStoryNumbers]): any script's decimal digits read as ASCII and
+ * a point or comma between two digits goes, so "23.4", "23,4" and "٢٣٫٤" are one token — a
+ * figure is the one word every language writes alike. A figure glued to a magnitude or unit of
+ * at most [MAX_MAGNITUDE_CHARS] letters is the figure ("$330M" = "$330 млн" = "#330"), and a
+ * one-digit figure counts only with such a short word after it ("7 млн"). A word of two or
+ * three letters in capitals is kept whole ("LG", "BND", "АНБ") unless the line is mostly
+ * capitals. Dec 2026 dumps, by shape only: dec07v (with the model) 165 → 176 pairs, a new
+ * Nvidia story and the NSA's crypto item in its story; dec07 155 → 154, no wrong pair.
+ */
+internal fun storyLineTokenList(line: String): List<String> {
+    val out = ArrayList<String>()
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(line, " "), " ")
+    val cleaned = foldStoryNumbers(normalizeStorySpelling(plain))
+    // Lower-cased char by char, so a word's range is the same in both strings.
+    val lower = String(CharArray(cleaned.length) { cleaned[it].lowercaseChar() })
+    val shouted = isShouted(plain)
+    var match = WORD_REGEX.find(cleaned)
+    while (match != null) {
+        val next = match.next()
+        val raw = match.value
+        val w = lower.substring(match.range)
+        val digits = w.takeWhile { it in '0'..'9' }
+        when {
+            digits.length == w.length -> {
+                // A one-digit figure counts only with a short word after it ("7 млн", "5 bn"):
+                // alone it is a count ("2 people") every post has.
+                val short = next != null && next.range.first - match.range.last <= 2 &&
+                    next.value.length <= MAX_MAGNITUDE_CHARS && next.value.none { it.isDigit() }
+                if (w.length >= MIN_NUMBER_CHARS || short) out += "#$w"
+            }
+            // A figure glued to its magnitude or unit ("330M", "5тыс", "10k") is the figure.
+            digits.isNotEmpty() && w.length - digits.length <= MAX_MAGNITUDE_CHARS &&
+                w.drop(digits.length).all { it.isLetter() } -> out += "#$digits"
+            w.length >= MIN_WORD_CHARS -> {
+                val stem = w.take(STEM_CHARS)
+                if (stem !in STOP_STEMS) out += stem
+            }
+            // A short word in capitals is a name or an acronym ("LG", "BND", "АНБ", "VK"),
+            // not a function word — unless the whole line is in capitals ("JUST IN: …").
+            !shouted && w.length >= MIN_CAPS_CHARS && raw.all { it.isUpperCase() } -> out += w
         }
+        match = next
     }
     return out
+}
+
+/** Are most of [line]'s cased letters capitals? Then capitals mark nothing in it. */
+private fun isShouted(line: String): Boolean {
+    var upper = 0
+    var cased = 0
+    for (c in line) {
+        if (c.isUpperCase()) { upper++; cased++ } else if (c.isLowerCase()) cased++
+    }
+    return cased > 0 && upper * 2 > cased
+}
+
+/**
+ * The tokens ([storyLineTokenList]) of [line]'s words written as names, by shape alone: a
+ * capitalised word that doesn't open a sentence ("…передасть Україні партію Storm Shadow"), a
+ * word opening a quoted title («Оружейный барон 2»), a word in capitals ("NATO", "БНД"), or a
+ * Latin-script word in a line mostly written in another script. No list of names: case,
+ * position and script are the same signal in every alphabet that has case, and a caseless
+ * script (Arabic, Persian, Han) simply has none.
+ */
+internal fun storyNameTokens(line: String): Set<String> {
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(line, " "), " ")
+    val script = dominantStoryScript(plain)
+    val out = HashSet<String>()
+    for (m in NAME_WORD.findAll(plain)) {
+        val w = m.value
+        val first = w[0]
+        if (!first.isLetter()) continue
+        val latinInOther = script != null && script != Character.UnicodeScript.LATIN &&
+            Character.UnicodeScript.of(first.code) == Character.UnicodeScript.LATIN
+        val caps = w.length >= 2 && w.all { !it.isLetter() || it.isUpperCase() }
+        val name = latinInOther || caps || first.isUpperCase() && !opensSentence(plain, m.range.first)
+        if (name) storyLineTokenList(w).singleOrNull()?.let { out += it }
+    }
+    return out
+}
+
+private val NAME_WORD = Regex("""[\p{L}\p{Nd}]+""")
+
+/**
+ * Does the word at [at] open a sentence: nothing but spaces, marks and emoji before it on the
+ * line, or a sentence end (`.`, `!`, `?`, `…`, `:`) as the last mark before it? An opening quote
+ * right before the word makes it a title instead ([storyNameTokens]).
+ */
+private fun opensSentence(text: String, at: Int): Boolean {
+    var i = at - 1
+    while (i >= 0) {
+        val c = text[i]
+        when {
+            c == '«' || c == '"' || c == '“' || c == '„' -> return false
+            c.isLetterOrDigit() -> return false
+            c == '.' || c == '!' || c == '?' || c == '…' || c == ':' -> return true
+        }
+        i--
+    }
+    return true
+}
+
+/**
+ * [text] with every decimal digit (Arabic-Indic, Persian, Devanagari … included) as its ASCII
+ * digit, and a `.`, `,` or Arabic decimal separator between two digits dropped: "23.4",
+ * "23,4" and "٢٣٫٤" all become "234".
+ */
+internal fun foldStoryNumbers(text: String): String {
+    if (text.none { it.isDigit() }) return text
+    val out = StringBuilder(text.length)
+    for (i in text.indices) {
+        val c = text[i]
+        val between = i > 0 && i + 1 < text.length && text[i - 1].isDigit() && text[i + 1].isDigit()
+        when {
+            c.isDigit() -> out.append('0' + Character.digit(c, 10).coerceAtLeast(0))
+            between && (c == '.' || c == ',' || c == '\u066B' || c == '\u066C') -> Unit
+            else -> out.append(c)
+        }
+    }
+    return out.toString()
+}
+
+/**
+ * The Unicode script a token is written in ([Character.UnicodeScript] of its first letter), or
+ * null for a number token — a number belongs to every script.
+ */
+internal fun storyTokenScript(token: String): Character.UnicodeScript? =
+    if (token.startsWith('#')) null else Character.UnicodeScript.of(token.codePointAt(0))
+
+/**
+ * The script most of [text]'s letters are written in — any Unicode script, Arabic or Han as
+ * much as Latin or Cyrillic — or null when it has no letters. Links and @handles don't vote:
+ * they are Latin whatever the post's language.
+ */
+internal fun dominantStoryScript(text: String): Character.UnicodeScript? {
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(text, " "), " ")
+    val counts = HashMap<Character.UnicodeScript, Int>()
+    var i = 0
+    while (i < plain.length) {
+        val cp = plain.codePointAt(i)
+        if (Character.isLetter(cp)) {
+            val script = Character.UnicodeScript.of(cp)
+            if (script != Character.UnicodeScript.COMMON && script != Character.UnicodeScript.INHERITED) {
+                counts[script] = (counts[script] ?: 0) + 1
+            }
+        }
+        i += Character.charCount(cp)
+    }
+    return counts.maxWithOrNull(compareBy<Map.Entry<Character.UnicodeScript, Int>>({ it.value }, { -it.key.ordinal }))?.key
 }
 
 /**
@@ -360,14 +603,58 @@ internal class StoryClusterer(
     private val history: () -> StoryTermHistory? = { StoryTermHistory.shared },
 ) {
 
-    private class CachedPost(val version: Long, val textHash: Int, val lines: List<Pair<String, Set<String>>>) {
+    /** One line of a post: the trimmed text, its tokens, and the same tokens in text order. */
+    private class LineTokens(val line: String, val tokens: Set<String>, val order: List<String>) {
+        /**
+         * Neighbouring token pairs of [order], each as (first, second, key) with the two in
+         * sorted order — built once per cached post, not once per pass ([evidenceUnitsOf]).
+         */
+        val adjacent: List<Triple<String, String, String>> by lazy(LazyThreadSafetyMode.NONE) {
+            (1 until order.size).mapNotNull { k ->
+                val x = minOf(order[k - 1], order[k])
+                val y = maxOf(order[k - 1], order[k])
+                if (x == y) null else Triple(x, y, "$x\u0001$y")
+            }
+        }
+
+        /**
+         * Tokens of the line's lead: its first sentence, extended by the next ones until it holds
+         * [STORY_LEAD_MIN_TOKENS] tokens ("Кєк. Під час матчу…" reads on to the fact). What a
+         * post's subject ([StoryClusterer] `Prepared.subject`) is chosen from.
+         */
+        val lead: Set<String> by lazy(LazyThreadSafetyMode.NONE) { leadAndNames.first }
+
+        /** The [lead] tokens written as names ([storyNameTokens]). */
+        val leadNames: Set<String> by lazy(LazyThreadSafetyMode.NONE) { leadAndNames.second }
+
+        private val leadAndNames: Pair<Set<String>, Set<String>> by lazy(LazyThreadSafetyMode.NONE) {
+            val out = HashSet<String>()
+            val names = HashSet<String>()
+            for (sentence in LEAD_SENTENCE.split(line)) {
+                out += storyLineTokenList(sentence)
+                names += storyNameTokens(sentence)
+                if (out.size >= STORY_LEAD_MIN_TOKENS) break
+            }
+            out to names
+        }
+    }
+
+    private class CachedPost(
+        val version: Long,
+        val textHash: Int,
+        val lines: List<LineTokens>,
+        /** [dominantStoryScript] of the post's text. */
+        val script: Character.UnicodeScript?,
+        /** [storyIsRoundup] of the post's text. */
+        val roundup: Boolean,
+    ) {
         /**
          * [latinTokens] of the post, computed on first use (the anchors and the model pass ask
-         * every pass). With the Float dot product of unit vectors in [modelLinks], this cut a
+         * every pass). With the dot product of unit vectors in [modelLinks], this cut a
          * warm [storyGraph] with vectors over the Dec 2026 device dumps (~440 posts) from
          * 980 / 350 / 200 ms to 170 / 60 / 40 ms on the JVM, links and anchors unchanged.
          */
-        var latin: Set<String>? = null
+        var latin: Map<String, String>? = null
     }
 
     private val cache = object : LinkedHashMap<String, CachedPost>(cacheSize, 0.75f, true) {
@@ -384,27 +671,26 @@ internal class StoryClusterer(
     internal var tokenisedCount: Int = 0
         private set
 
-    private fun linesOf(post: StoryPost): List<Pair<String, Set<String>>> {
+    private fun cached(post: StoryPost): CachedPost {
         val hash = post.text.hashCode()
         val hit = cache[post.key]
-        if (hit != null && hit.version == post.version && hit.textHash == hash) return hit.lines
+        if (hit != null && hit.version == post.version && hit.textHash == hash) return hit
         tokenisedCount++
         val lines = post.text.lineSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !isNameListLine(it) }
             .distinct()
-            .map { it to storyLineTokens(it) }
+            .map { line -> storyLineTokenList(line).let { LineTokens(line, it.toHashSet(), it) } }
             // A line without tokens can neither match nor, as a footer, remove anything.
-            .filter { it.second.isNotEmpty() }
+            .filter { it.tokens.isNotEmpty() }
             .toList()
-        cache[post.key] = CachedPost(post.version, hash, lines)
-        return lines
+        return CachedPost(post.version, hash, lines, dominantStoryScript(post.text), storyIsRoundup(post.text))
+            .also { cache[post.key] = it }
     }
 
     /** [latinTokens] of [post], from the token cache when the post is in it. */
-    private fun latinOf(post: StoryPost): Set<String> {
-        val hit = cache[post.key]
-        if (hit == null || hit.version != post.version || hit.textHash != post.text.hashCode()) return latinTokens(post)
+    private fun latinOf(post: StoryPost): Map<String, String> {
+        val hit = cached(post)
         return hit.latin ?: latinTokens(post).also { hit.latin = it }
     }
 
@@ -426,7 +712,125 @@ internal class StoryClusterer(
         /** Per token used by more than one post, the dates of its posts, sorted. */
         val tokenDates: Map<String, LongArray>,
         val background: StoryBackground,
+        /** Token → its evidence unit ([STORY_UNIT_COOCCURRENCE]); tokens of no unit are absent. */
+        val unitOf: Map<String, String>,
+        /** Per post, [dominantStoryScript]. */
+        val script: List<Character.UnicodeScript?>,
+        /** Per post, the scripts its own words are written in. */
+        val scripts: List<Set<Character.UnicodeScript>>,
+        /** Per post, [storyIsRoundup]. */
+        val roundup: BooleanArray,
+        /** Per post, the Cyrillic spelling of its Latin words that are not already its tokens. */
+        val latin: List<Set<String>>,
+        /** Rare token (df ≤ [rareCap]) → the long enough posts carrying it, df 1 included. */
+        val posting: Map<String, List<Int>>,
+        /** A Latin token → its Cyrillic spelling ([transliterateLatin]), as some post of the pass wrote it. */
+        val alias: Map<String, String> = emptyMap(),
+        /** Per post, the tokens of its lead ([LineTokens.lead] of its first line without footers). */
+        val lead: List<Set<String>> = emptyList(),
+        /** Per post, the [lead] tokens written as names ([LineTokens.leadNames]). */
+        val leadNames: List<Set<String>> = emptyList(),
     ) {
+        private val subjects = arrayOfNulls<String>(posts.size)
+        private val subjectKnown = BooleanArray(posts.size)
+
+        /**
+         * The post's subject: the name its lead ([lead], its first sentence) is built around,
+         * read from the pass alone. Candidates are the lead's name-shaped words ([leadNames]:
+         * capitalised inside a sentence, quoted, all caps, Latin in another script) that other
+         * posts also carry, rare ([rareCap]) and not routine at the post's time ([isGeneric]);
+         * the most widely shared one wins (then the smallest unit), so an incidental name in the
+         * same sentence ("…скинов, вдохновлённый «Ханом Соло»") doesn't outrank the topic ("Star
+         * Wars: Galactic Racer"). Picking the rarest name instead lost two stories over the Dec
+         * 2026 dumps to such incidental names. Null when the lead has no such word.
+         *
+         * Used only where a post joins a formed story in the second pass (`attachToStories`):
+         * the story's core must hold the subject — "«Оружейный барон 2» выйдет в кинотеатрах…"
+         * no longer joins the Simpsons film story over the cinemas and the date. Tried also:
+         * refusing pair links on it (a short post whose subject the long one lacks), and the
+         * same rule when `groupStoryGraph` adds a single post to a group. The first cost recall
+         * (dec07 155 → 154 pairs); the second lost cross-script pairs (15 → 13) and a lithium
+         * field story, both with nothing fixed the second-pass rule didn't.
+         */
+        fun subject(i: Int): String? {
+            if (subjectKnown[i]) return subjects[i]
+            var best: String? = null
+            var bestDf = 0
+            val at = posts[i].date
+            for (t in leadNames.getOrNull(i).orEmpty()) {
+                val d = df[t] ?: 0
+                if (d < 2 || d > rareCap || d < bestDf || isGeneric(t, at, inLeads = true)) continue
+                val u = unit(t)
+                if (d > bestDf || best == null || u < best) {
+                    best = u
+                    bestDf = d
+                }
+            }
+            subjects[i] = best
+            subjectKnown[i] = true
+            return best
+        }
+
+
+        /** The evidence unit [token] counts as: its multi-word name, or the token itself. */
+        fun unit(token: String): String = unitOrNull(token) ?: token
+
+        /**
+         * The evidence unit of [token] when it is not simply the token: a name of several words
+         * (`unitOf`), or the Cyrillic spelling a Latin token shares with its transliteration — so
+         * "FFmpeg" and "ФФмпег" in one pair, or in one post's anchors, are one unit, not two.
+         * Before (dec07) "ffmpeg" + "ффмпег" made a two-unit core that pulled a bot's
+         * "Convert error … ffmpeg timeout" log into the FFmpeg vulnerability story.
+         */
+        fun unitOrNull(token: String): String? {
+            val cyr = alias[token]
+            if (cyr != null) unitOf[cyr]?.let { return it }
+            unitOf[token]?.let { return canonicalUnit(it) }
+            origin[token]?.let { lat -> unitOf[lat]?.let { return canonicalUnit(it) } }
+            return cyr
+        }
+
+        /** A unit named by a Latin token, named as its Cyrillic spelling's unit when there is one. */
+        private fun canonicalUnit(rep: String): String = alias[rep]?.let { unitOf[it] ?: it } ?: rep
+
+        /** Cyrillic spelling → the Latin token it spells (the inverse of [alias]). */
+        private val origin: Map<String, String> by lazy {
+            HashMap<String, String>().also { m -> for ((lat, cyr) in alias) m.putIfAbsent(cyr, lat) }
+        }
+
+        /** Is the pair written in two different scripts (an English and a Ukrainian post)? */
+        fun crossScript(a: Int, b: Int): Boolean = script[a] != null && script[b] != null && script[a] != script[b]
+
+        /**
+         * Summed IDF of the words of post [x] that post [y] could share at all: numbers and words in
+         * a script [y] writes in. Over two languages the rest are words the other post can't
+         * contain, and they would only swell a similarity denominator ([wordLink]).
+         */
+        fun comparableWeight(x: Int, y: Int): Double = comparable.getOrPut(x to scripts[y]) {
+            var sum = 0.0
+            for (t in tokens[x]) {
+                val sc = storyTokenScript(t)
+                if (sc == null || sc in scripts[y]) sum += idf[t] ?: 0.0
+            }
+            sum
+        }
+
+        // comparableWeight per post and the other post's scripts: a pass asks it per pair.
+        private val comparable = HashMap<Pair<Int, Set<Character.UnicodeScript>>, Double>()
+
+        /**
+         * Distinct evidence units of post [i] alone: rare ([rareCap]) tokens other posts also
+         * carry, not routine at its time ([isGeneric]), one per [unit].
+         */
+        fun evidenceUnits(i: Int): Int {
+            val out = HashSet<String>()
+            for (t in tokens[i]) {
+                val d = df[t] ?: 0
+                if (d >= 2 && d <= rareCap && !isGeneric(t, posts[i].date, inLeads = t in lead.getOrNull(i).orEmpty())) out += unit(t)
+            }
+            return out.size
+        }
+
         /**
          * Is [token] routine vocabulary around [at] rather than evidence of one event? It is
          * when it is not used markedly more often within [STORY_BURST_WINDOW_MS] of [at] than
@@ -439,7 +843,7 @@ internal class StoryClusterer(
          * the name and the figure of one event appear in a burst. A pass with no "elsewhere"
          * (a short pool, no history yet) calls nothing routine, and IDF alone decides.
          */
-        fun isGeneric(token: String, at: Long): Boolean {
+        fun isGeneric(token: String, at: Long, inLeads: Boolean = false): Boolean {
             val hist = background.df[token] ?: 0.0
             val own = tokenDates[token]
             if (own == null && hist < STORY_GENERIC_MIN_BACKGROUND) return false
@@ -450,7 +854,20 @@ internal class StoryClusterer(
             val away = (own?.size ?: 0) - local + hist
             val awayTotal = dates.size - localTotal + background.total
             if (away < STORY_GENERIC_MIN_BACKGROUND || awayTotal <= 0.0 || localTotal == 0) return false
-            return local.toDouble() / localTotal < STORY_BURST_RATIO * away / awayTotal
+            val routine = local.toDouble() / localTotal < STORY_BURST_RATIO * away / awayTotal
+            if (!routine || own == null || !inLeads) return routine
+            // A word routine over the day may still burst within the hour of one event: three
+            // channels naming one game within minutes on a day it is mentioned now and then.
+            val nearFrom = at - STORY_SHORT_BURST_WINDOW_MS
+            val nearTo = at + STORY_SHORT_BURST_WINDOW_MS
+            val near = countIn(own, nearFrom, nearTo)
+            if (near < STORY_SHORT_BURST_MIN_POSTS) return true
+            val nearTotal = countIn(dates, nearFrom, nearTo)
+            // In a quiet hour the few posts there are make any shared phrase a "burst".
+            if (nearTotal < 2 * near) return true
+            val farAway = own.size - near + hist
+            val farTotal = dates.size - nearTotal + background.total
+            return near.toDouble() / nearTotal < STORY_BURST_RATIO * farAway / farTotal
         }
 
         private fun countIn(sorted: LongArray, from: Long, to: Long): Int = lowerBound(sorted, to + 1) - lowerBound(sorted, from)
@@ -469,16 +886,16 @@ internal class StoryClusterer(
     private fun prepare(input: List<StoryPost>, minPosts: Int): Prepared? {
         val posts = input.distinctBy { it.key }.sortedBy { it.key }
         if (posts.size < minPosts) return null
-        val lines = posts.map { linesOf(it) }
+        val cachedPosts = posts.map { cached(it) }
+        val lines = cachedPosts.map { it.lines }
 
         // 1. Footers per chat, then each post's token set without them.
-        val footers = footerLines(posts.indices.map { i -> posts[i].chatId to lines[i].mapTo(HashSet()) { it.first } })
-        val tokens = posts.indices.map { i ->
+        val footers = footerLines(posts.indices.map { i -> posts[i].chatId to lines[i].mapTo(HashSet()) { it.line } })
+        val kept = posts.indices.map { i ->
             val footer = footers[posts[i].chatId].orEmpty()
-            val out = HashSet<String>()
-            for ((line, lineTokens) in lines[i]) if (line !in footer) out += lineTokens
-            out
+            lines[i].filter { it.line !in footer }
         }
+        val tokens = kept.map { k -> HashSet<String>().also { out -> k.forEach { out += it.tokens } } }
         if (posts.indices.count { tokens[it].size >= STORY_MIN_TOKENS } < minPosts) return null
 
         // 2. IDF over EVERY post (short ones included: they are part of what makes a word
@@ -492,13 +909,17 @@ internal class StoryClusterer(
         val rareCap = max(STORY_RARE_MIN_DF.toDouble(), n * STORY_RARE_SHARE)
         val weight = DoubleArray(posts.size)
         val index = HashMap<String, MutableList<Int>>()
+        val posting = HashMap<String, MutableList<Int>>()
         for (i in posts.indices) {
             if (tokens[i].size < STORY_MIN_TOKENS) continue
             var sum = 0.0
             for (w in tokens[i]) {
                 sum += idf[w] ?: 0.0
                 val d = df[w] ?: 0
-                if (d >= 2 && d <= rareCap) index.getOrPut(w) { ArrayList() } += i
+                if (d <= rareCap) {
+                    posting.getOrPut(w) { ArrayList() } += i
+                    if (d >= 2) index.getOrPut(w) { ArrayList() } += i
+                }
             }
             weight[i] = sum
         }
@@ -511,7 +932,157 @@ internal class StoryClusterer(
         val hist = history()
         val background = if (hist == null || dates.isEmpty()) StoryBackground.EMPTY else hist.background(dates.first())
         hist?.observe(posts.map { it.date }, tokens)
-        return Prepared(posts, tokens, weight, index, idf, df, rareCap, dates, tokenDates, background)
+        val scripts = tokens.map { set -> set.mapNotNullTo(HashSet()) { storyTokenScript(it) } }
+        val alias = HashMap<String, String>()
+        val latin = posts.indices.map { i ->
+            val pairs = latinOf(posts[i])
+            for ((cyr, lat) in pairs) alias.putIfAbsent(lat, cyr)
+            pairs.keys.filterTo(HashSet()) { it !in tokens[i] }
+        }
+        return Prepared(
+            posts, tokens, weight, index, idf, df, rareCap, dates, tokenDates, background,
+            unitOf = evidenceUnitsOf(kept, df),
+            script = cachedPosts.map { it.script },
+            scripts = scripts,
+            roundup = digests(kept, BooleanArray(posts.size) { cachedPosts[it].roundup }, df, rareCap),
+            latin = latin,
+            posting = posting,
+            alias = alias,
+            lead = kept.map { k -> k.firstOrNull()?.lead.orEmpty() },
+            leadNames = kept.map { k -> k.firstOrNull()?.leadNames.orEmpty() },
+        )
+    }
+
+    /**
+     * Which of the posts shaped as a roundup ([storyIsRoundup], [shape]) are digests of several
+     * events, read from their CONTENT: the post is cut into segments — each line of at least
+     * [STORY_ROUNDUP_ITEM_MIN_WORDS] words is an item, every shorter line (a heading, "• 2 new
+     * heroes") joins the context with the first line — and two segments are about one thing
+     * when they share a rare token (df 2…rareCap). A digest keeps at least
+     * [STORY_ROUNDUP_MIN_ITEMS] such separate subjects; a post whose list all hangs on one
+     * subject is a single report.
+     *
+     * Tried also: joining two segments when another non-roundup post carries rare tokens of
+     * both. Common rare words ("биткоин") then joined a real digest's items, ForkLog's "Биткоин
+     * отскочил на 17%…" digest stopped being one and entered a Tesla / SpaceX story (dec07v
+     * 177 → 172 pairs).
+     *
+     * Before (Dec 2026 dumps) the shape alone decided, and a list of one event's details lost
+     * its post from the story as a "digest": a game's patch notes ("Для Star Wars: Galactic
+     * Racer выпустили первое обновление…" + bullets), a language list of one game, four
+     * possible "Mortal Kombat" sequels.
+     */
+    private fun digests(
+        kept: List<List<LineTokens>>,
+        shape: BooleanArray,
+        df: Map<String, Int>,
+        rareCap: Double,
+    ): BooleanArray {
+        val out = shape.copyOf()
+        val candidates = shape.indices.filter { shape[it] }
+        if (candidates.isEmpty()) return out
+        fun rare(t: String): Boolean = (df[t] ?: 0).let { it >= 2 && it <= rareCap }
+        for (p in candidates) {
+            val segments = ArrayList<HashSet<String>>()
+            segments.add(HashSet())
+            // Lines under a heading that names something ("Характеристики iQOO 16:") are that
+            // heading's details, one segment with it.
+            var heading: HashSet<String>? = null
+            for (line in kept[p]) {
+                val first = line === kept[p].first()
+                val text = line.line
+                val long = WORD_REGEX.findAll(text).count() >= STORY_ROUNDUP_ITEM_MIN_WORDS
+                val opens = !first && text.endsWith(':')
+                if (opens) heading = null
+                val target = when {
+                    opens && !long && storyNameTokens(text).any { rare(it) } ->
+                        HashSet<String>().also { segments.add(it); heading = it }
+                    heading != null -> heading!!
+                    !first && long -> HashSet<String>().also { segments.add(it) }
+                    else -> segments[0]
+                }
+                for (t in line.tokens) if (rare(t)) target += t
+            }
+            val parent = IntArray(segments.size) { it }
+            fun find(x: Int): Int {
+                var r = x
+                while (parent[r] != r) r = parent[r]
+                return r
+            }
+            fun join(a: Int, b: Int) { parent[find(a)] = find(b) }
+            val firstOf = HashMap<String, Int>()
+            for ((si, seg) in segments.withIndex()) {
+                for (t in seg) {
+                    firstOf.putIfAbsent(t, si)?.let { join(it, si) }
+                }
+            }
+            val subjects = segments.indices.filter { segments[it].isNotEmpty() }.mapTo(HashSet()) { find(it) }
+            out[p] = subjects.size >= STORY_ROUNDUP_MIN_ITEMS
+        }
+        return out
+    }
+
+    /**
+     * Tokens that are one name written in several words ("The Legend of Zelda: Ocarina of
+     * Time", "Storm Shadow", "The Game Awards") folded into one evidence unit: token → the
+     * unit's smallest token. Two tokens join when the rarer of them stands next to the other
+     * ([storyLineTokenList] order, footers removed) in at least [STORY_UNIT_COOCCURRENCE] of the
+     * posts carrying it, and the other is at most [STORY_UNIT_DF_RATIO] times as common —
+     * counted over this pass only, so it holds for a name in any language and any topic. A
+     * group of more than [STORY_UNIT_MAX_TOKENS] tokens is a passage several channels copied,
+     * not a name, and stays apart.
+     *
+     * Tried first: both ways at 0.9 (each token next to the other in 90 % of the posts carrying
+     * EITHER). On the dec07 dump that left the Zelda title in three units — "legend" also stands
+     * in "Apex Legends" (df 8 against 5), "Time" in English text (13 against 6), and one post
+     * writes "ремейк Ocarina of Time" without "Zelda" (4 of 5) — so the stream still linked on
+     * the name alone. The ratio cap stops a common word from joining every rare word a copied
+     * passage puts next to it ("пройдёт" after "BlizzCon"), which would chain units across the
+     * pool.
+     *
+     * Before (Dec 2026, the dec07 device dump) every word of a name counted as its own
+     * evidence: a stream announcement "О 21:00 продовжуємо The Legend of Zelda: Ocarina of
+     * Time" linked to The Game Awards' "Players Voice" finalists on the game's name alone (four
+     * rare words) and became the story's title.
+     */
+    private fun evidenceUnitsOf(kept: List<List<LineTokens>>, df: Map<String, Int>): Map<String, String> {
+        val adjacent = HashMap<String, Int>()
+        for (lines in kept) {
+            val seen = HashSet<String>()
+            for (l in lines) {
+                for ((x, y, key) in l.adjacent) {
+                    if ((df[x] ?: 0) >= 2 && (df[y] ?: 0) >= 2 && seen.add(key)) adjacent[key] = (adjacent[key] ?: 0) + 1
+                }
+            }
+        }
+        val parent = HashMap<String, String>()
+        fun find(x: String): String {
+            var r = x
+            while (true) {
+                val up = parent[r] ?: return r
+                if (up == r) return r
+                r = up
+            }
+        }
+        for ((key, together) in adjacent) {
+            if (together < STORY_UNIT_MIN_POSTS) continue
+            val x = key.substringBefore('\u0001')
+            val y = key.substringAfter('\u0001')
+            val rarer = min(df[x] ?: 0, df[y] ?: 0)
+            val commoner = max(df[x] ?: 0, df[y] ?: 0)
+            if (together >= STORY_UNIT_COOCCURRENCE * rarer && commoner <= STORY_UNIT_DF_RATIO * rarer) {
+                val rx = find(x)
+                val ry = find(y)
+                if (rx != ry) if (rx < ry) parent[ry] = rx else parent[rx] = ry
+            }
+        }
+        val groups = parent.keys.groupBy { find(it) }
+        val out = HashMap<String, String>()
+        for ((root, members) in groups) {
+            val all = (members + root).toSet()
+            if (all.size in 2..STORY_UNIT_MAX_TOKENS) for (m in all) out[m] = root
+        }
+        return out
     }
 
     /**
@@ -523,65 +1094,139 @@ internal class StoryClusterer(
         val total: HashMap<Long, Double>,
         val evidence: HashMap<Long, Double>,
         val evidenceWords: HashMap<Long, Int>,
+        prep: Prepared,
     ) {
+        private val postUnits = IntArray(prep.posts.size) { -1 }
+
         fun evidenceOf(pair: Long): Double = evidence[pair] ?: 0.0
         fun evidenceWordsOf(pair: Long): Int = evidenceWords[pair] ?: 0
+
+        /** `Prepared.evidenceUnits` of post [i], computed once per pass. */
+        fun unitsOf(i: Int, prep: Prepared): Int {
+            if (postUnits[i] < 0) postUnits[i] = prep.evidenceUnits(i)
+            return postUnits[i]
+        }
     }
 
-    /** A word link's evidence: [STORY_MIN_EVIDENCE_WEIGHT] of shared rare words that are not routine (`isGeneric`). */
-    private fun wordEvidence(prep: Prepared, shared: Shared, a: Int, b: Int): Boolean =
-        shared.evidenceOf(a.toLong() * prep.posts.size + b) >= STORY_MIN_EVIDENCE_WEIGHT
+    /**
+     * A word link's evidence: [STORY_MIN_EVIDENCE_WEIGHT] of shared rare words that are not
+     * routine (`isGeneric`), in at least [STORY_MIN_EVIDENCE_UNITS] distinct units.
+     */
+    private fun wordEvidence(prep: Prepared, shared: Shared, a: Int, b: Int): Boolean {
+        val pair = a.toLong() * prep.posts.size + b
+        return shared.evidenceOf(pair) >= STORY_MIN_EVIDENCE_WEIGHT && shared.evidenceWordsOf(pair) >= 1
+    }
 
     /**
      * Strength of the word link between posts [a] < [b] sharing [s] of rare weight, or null
      * when words don't link them. [penalty] divides both ratios: [storyTimePenalty] of the
      * pair's gap — the digest and "Also covered by" judge time alike.
      *
-     * Either path needs [STORY_MIN_SHARED_WEIGHT] and [STORY_MIN_EVIDENCE_WEIGHT]:
+     * Every path needs [STORY_MIN_SHARED_WEIGHT] and [STORY_MIN_EVIDENCE_WEIGHT] in at least
+     * [STORY_MIN_EVIDENCE_UNITS] distinct evidence units:
      *  - **similarity** (weighted Jaccard) ≥ [STORY_SIMILARITY_THRESHOLD] — two re-wordings of
-     *    similar length; the link is that similarity;
+     *    similar length; the link is that similarity. For two posts in different scripts
+     *    (`Prepared.crossScript`) each post's weight counts only the words the other could share
+     *    (`Prepared.comparableWeight`: numbers, words in a script the other post writes in).
+     *    Before (Dec 2026, dec07 dump) an English "Tesla, SpaceX call off merger" and a
+     *    Ukrainian "Tesla і SpaceX припинили переговори про злиття" shared "Tesla", "SpaceX"
+     *    and nothing else they could share, but the Ukrainian words filled the denominator:
+     *    two stories of one event;
      *  - **containment** (shared ÷ the smaller post's weight) ≥ [STORY_CONTAINMENT_THRESHOLD]
      *    with [STORY_CONTAINMENT_MIN_SHARED_WEIGHT] and [STORY_CONTAINMENT_MIN_EVIDENCE_WORDS]
-     *    — a short report inside a long one, which Jaccard can't see; the link enters at the
-     *    threshold strength, so it never outranks a real similarity link in grouping.
+     *    — a short report inside a long one, which Jaccard can't see;
+     *  - **all of a short post's evidence**: every evidence unit of the post with fewer of them
+     *    (`Prepared.evidenceUnits`, at least [STORY_MIN_EVIDENCE_UNITS]) is shared — a one-line
+     *    report whose few names and figures the long one all repeats — still under the time
+     *    penalty: containment ≥ [STORY_CONTAINMENT_THRESHOLD], without its weight floors;
+     *  - **one unit**: a same-script pair sharing a single unit links only on similarity
+     *    ([STORY_ONE_UNIT_SIMILARITY]).
+     * The containment paths enter at the threshold strength, so they never outrank a real similarity
+     * link in grouping.
      */
     private fun wordLink(prep: Prepared, shared: Shared, a: Int, b: Int, s: Double, penalty: Double): Double? {
         if (s < STORY_MIN_SHARED_WEIGHT || !wordEvidence(prep, shared, a, b)) return null
-        val weight = prep.weight
-        val similarity = s / (weight[a] + weight[b] - s) / penalty
+        val pair = a.toLong() * prep.posts.size + b
+        val (wa, wb) = if (prep.crossScript(a, b)) {
+            prep.comparableWeight(a, b) to prep.comparableWeight(b, a)
+        } else {
+            prep.weight[a] to prep.weight[b]
+        }
+        val union = wa + wb - s
+        val similarity = (if (union > 0.0) min(1.0, s / union) else 1.0) / penalty
+        if (shared.evidenceWordsOf(pair) < STORY_MIN_EVIDENCE_UNITS) {
+            val oneUnit = !prep.crossScript(a, b) &&
+                min(prep.tokens[a].size, prep.tokens[b].size) >= STORY_MIN_TOKENS &&
+                similarity >= STORY_ONE_UNIT_SIMILARITY
+            return if (oneUnit) similarity else null
+        }
         if (similarity >= STORY_SIMILARITY_THRESHOLD) return similarity
-        val containment = s / min(weight[a], weight[b]) / penalty
+        val smaller = min(wa, wb)
+        val containment = (if (smaller > 0.0) min(1.0, s / smaller) else 1.0) / penalty
+        val units = shared.evidenceWordsOf(pair)
         val contained = containment >= STORY_CONTAINMENT_THRESHOLD &&
             s >= STORY_CONTAINMENT_MIN_SHARED_WEIGHT &&
-            shared.evidenceWordsOf(a.toLong() * prep.posts.size + b) >= STORY_CONTAINMENT_MIN_EVIDENCE_WORDS
-        return if (contained) STORY_SIMILARITY_THRESHOLD else null
+            units >= STORY_CONTAINMENT_MIN_EVIDENCE_WORDS
+        if (contained) return STORY_SIMILARITY_THRESHOLD
+        val fewest = min(shared.unitsOf(a, prep), shared.unitsOf(b, prep))
+        val whole = fewest >= STORY_MIN_EVIDENCE_UNITS && units >= fewest && containment >= STORY_CONTAINMENT_THRESHOLD
+        return if (whole) STORY_SIMILARITY_THRESHOLD else null
     }
 
+    /**
+     * Shared rare weight per cross-chat pair at most [maxGapMs] apart ([Shared.total]), and the
+     * part of it in words that are not routine around the pair ([Shared.evidence], `isGeneric`),
+     * keyed `a * posts.size + b` with `a < b` (the index lists are built in post order).
+     *
+     * Evidence is counted per unit (`Prepared.unit`): a name of several words counts once, at
+     * its rarest word's weight. Latin words also meet their Cyrillic spelling
+     * ([transliterateLatin], `Prepared.latin`) — "Tesla" in one post, "Тесла" in another.
+     */
     private fun sharedWeights(prep: Prepared, maxGapMs: Long): Shared {
         val posts = prep.posts
         val shared = HashMap<Long, Double>()
         val evidence = HashMap<Long, Double>()
         val evidenceWords = HashMap<Long, Int>()
-        for ((w, list) in prep.index) {
+        // Per pair, the units and the words (a Latin word and its Cyrillic spelling as one)
+        // already counted — kept only once a pair meets a unit of several words or a
+        // transliterated word. The weight sums every word; the count is of units.
+        val seenUnits = HashMap<Long, HashSet<String>>()
+        val seenWords = HashMap<Long, HashSet<String>>()
+        fun add(a: Int, b: Int, w: String) {
+            val pair = a.toLong() * posts.size + b
             val idfW = prep.idf[w] ?: 0.0
+            shared[pair] = (shared[pair] ?: 0.0) + idfW
+            val inLeads = w in prep.lead[a] && w in prep.lead[b]
+            if (prep.isGeneric(w, midpoint(posts[a].date, posts[b].date), inLeads)) return
+            val unit = prep.unitOrNull(w)
+            if (unit == null && !seenUnits.containsKey(pair)) {
+                evidence[pair] = (evidence[pair] ?: 0.0) + idfW
+                evidenceWords[pair] = (evidenceWords[pair] ?: 0) + 1
+                return
+            }
+            val units = seenUnits.getOrPut(pair) { HashSet() }
+            val words = seenWords.getOrPut(pair) { HashSet() }
+            if (words.add(prep.alias[w] ?: w)) evidence[pair] = (evidence[pair] ?: 0.0) + idfW
+            if (units.add(unit ?: w)) evidenceWords[pair] = (evidenceWords[pair] ?: 0) + 1
+        }
+        fun candidate(a: Int, b: Int): Boolean =
+            posts[a].chatId != posts[b].chatId && abs(posts[a].date - posts[b].date) <= maxGapMs
+        for ((w, list) in prep.index) {
             for (x in 0 until list.size) {
                 for (y in x + 1 until list.size) {
-                    val a = list[x]
-                    val b = list[y]
-                    val candidate = posts[a].chatId != posts[b].chatId &&
-                        abs(posts[a].date - posts[b].date) <= maxGapMs
-                    if (candidate) {
-                        val pair = a.toLong() * posts.size + b
-                        shared[pair] = (shared[pair] ?: 0.0) + idfW
-                        if (!prep.isGeneric(w, midpoint(posts[a].date, posts[b].date))) {
-                            evidence[pair] = (evidence[pair] ?: 0.0) + idfW
-                            evidenceWords[pair] = (evidenceWords[pair] ?: 0) + 1
-                        }
-                    }
+                    if (candidate(list[x], list[y])) add(list[x], list[y], w)
                 }
             }
         }
-        return Shared(shared, evidence, evidenceWords)
+        // A Latin word of one post spelled in Cyrillic, against the posts that write it so.
+        for (i in posts.indices) {
+            if (prep.tokens[i].size < STORY_MIN_TOKENS) continue
+            for (t in prep.latin[i]) {
+                val list = prep.posting[t] ?: continue
+                for (j in list) if (j != i && t !in prep.tokens[i] && candidate(i, j)) add(minOf(i, j), maxOf(i, j), t)
+            }
+        }
+        return Shared(shared, evidence, evidenceWords, prep)
     }
 
     /**
@@ -643,11 +1288,11 @@ internal class StoryClusterer(
             direct.getOrPut(l.a) { HashSet() } += l.b
             direct.getOrPut(l.b) { HashSet() } += l.a
         }
-        val unit = vectors?.unit
+        val unit = vectors?.quantized
         fun cosine(i: Int, j: Int): Float {
             val vi = unit?.get(posts[i].key) ?: return -2f
             val vj = unit[posts[j].key] ?: return -2f
-            return SmartSimilarity.dot(vi, vj)
+            return vi.dot(vj)
         }
         fun wordSimilarity(i: Int, j: Int): Double =
             similarity[minOf(i, j).toLong() * posts.size + maxOf(i, j)] ?: 0.0
@@ -655,7 +1300,9 @@ internal class StoryClusterer(
         // 4. One event per post (the digest's grouping), then every other chat of the event,
         // each by its post closest to this one.
         val result = HashMap<String, List<StoryPeer>>()
-        for (group in groupStoryGraph(posts.size, links, anchors = anchors(prep))) {
+        val graph = StoryGraph(posts, prep.tokens, links, anchors(prep), prep.roundup.toList(), subjects(prep))
+        val groups = attachToStories(groupStoryGraph(posts.size, links, anchors = graph.anchors, roundups = graph.roundups), graph)
+        for (group in groups) {
             for (i in group) {
                 val self = posts[i]
                 val near = direct[i].orEmpty()
@@ -737,34 +1384,44 @@ internal class StoryClusterer(
             links += modelLinks(prep, shared, pictureHashes, vectors, taken)
         }
         links.sortWith(compareBy<StoryLink>({ it.a }, { it.b }))
-        return StoryGraph(posts, prep.tokens, links, anchors(prep))
+        return StoryGraph(posts, prep.tokens, links, anchors(prep), prep.roundup.toList(), subjects(prep))
     }
+
+    /** Each post's subject (`Prepared.subject`), for [StoryGraph.subjects]. */
+    private fun subjects(prep: Prepared): List<String?> = prep.posts.indices.map { prep.subject(it) }
 
     /**
      * Each post's words that can tie it to a story ([StoryGraph.anchors]): its tokens and the
      * Cyrillic spelling of its Latin words ([latinTokens]), minus words that are routine at
-     * the post's time (`isGeneric`) and minus words in more than a quarter of the posts.
+     * the post's time (`isGeneric`) and minus words in more than a quarter of the posts — each
+     * as its evidence unit (`Prepared.unit`), so a name of several words is one anchor.
      */
     private fun anchors(prep: Prepared): List<Set<String>> {
         val maxDf = max(2.0, prep.tokens.count { it.isNotEmpty() } / 4.0)
         return prep.posts.indices.map { i ->
             val out = HashSet<String>()
             val at = prep.posts[i].date
-            for (t in prep.tokens[i]) if ((prep.df[t] ?: 0) <= maxDf && !prep.isGeneric(t, at)) out += t
-            for (t in latinOf(prep.posts[i])) if ((prep.df[t] ?: 0) <= maxDf && !prep.isGeneric(t, at)) out += t
+            val lead = prep.lead[i]
+            for (t in prep.tokens[i]) if ((prep.df[t] ?: 0) <= maxDf && !prep.isGeneric(t, at, t in lead)) out += prep.unit(t)
+            for (t in prep.latin[i]) if ((prep.df[t] ?: 0) <= maxDf && !prep.isGeneric(t, at)) out += prep.unit(t)
             out
         }
     }
 
     /**
-     * Tokens of the post's Latin-script words, spelled in Cyrillic ([transliterateLatin]).
+     * Tokens of the post's Latin-script words spelled in Cyrillic ([transliterateLatin]), each → the Latin token it spells.
      * Links and @handles are left out: a channel's handle is its signature, not the story.
      */
-    private fun latinTokens(post: StoryPost): Set<String> {
+    private fun latinTokens(post: StoryPost): Map<String, String> {
         val text = post.text.lineSequence().filterNot { isNameListLine(it.trim()) }.joinToString("\n")
         val plain = MENTION_REGEX.replace(URL_REGEX.replace(text, " "), " ")
-        val words = LATIN_WORD.findAll(plain).joinToString(" ") { it.value }
-        return transliterateLatin(words)?.let { storyTokens(it) }.orEmpty()
+        val out = HashMap<String, String>()
+        for (m in LATIN_WORD.findAll(plain)) {
+            val lat = storyLineTokenList(m.value).singleOrNull()
+            val cyr = transliterateLatin(m.value)?.let { storyLineTokenList(it).singleOrNull() }
+            if (lat != null && cyr != null) out.putIfAbsent(cyr, lat)
+        }
+        return out
     }
 
     /**
@@ -787,10 +1444,10 @@ internal class StoryClusterer(
      *    penalty) and a time-penalised weighted Jaccard of at least
      *    [STORY_MODEL_MIN_SIMILARITY] — or the same picture does ([samePicture]).
      *
-     * Shared words count across scripts here (and only here): a Latin-script name is also
-     * matched in its Cyrillic spelling ([transliterateLatin]), so "Zelensky … NATO … 155" in
-     * an English post meets "Зеленський … НАТО … 155" in a Ukrainian one. Numbers match
-     * across languages as they are.
+     * Shared words count across scripts here as in the word links ([sharedWeights]): a
+     * Latin-script name is also matched in its Cyrillic spelling ([transliterateLatin]), so
+     * "Zelensky … NATO … 155" in an English post meets "Зеленський … НАТО … 155" in a Ukrainian
+     * one. Numbers match across languages as they are.
      *
      * The link carries the posts' word similarity, which is below the text threshold, so
      * [dev.lyo.hortay.data.stories.groupStoryGraph] applies model links after every text and
@@ -811,46 +1468,31 @@ internal class StoryClusterer(
         taken: Set<Long>,
     ): List<StoryLink> {
         val posts = prep.posts
-        val unit = sv.unit
+        val unit = sv.quantized
         val order = posts.indices
             .filter { prep.tokens[it].size >= STORY_MIN_TOKENS && unit[posts[it].key] != null }
             .sortedWith(compareBy<Int>({ posts[it].date }, { it }))
-        fun latinTokens(i: Int): Set<String> = latinOf(posts[i])
-        // Generic words are no evidence in any script ("drone" / "дрон").
-        // Weight and number of the words shared only across scripts.
-        fun crossScript(a: Int, b: Int): Pair<Double, Int> {
-            val at = midpoint(posts[a].date, posts[b].date)
-            var sum = 0.0
-            var words = 0
-            for ((x, y) in listOf(a to b, b to a)) {
-                for (t in latinTokens(x)) {
-                    if (t in prep.tokens[y] && t !in prep.tokens[x] && (prep.df[t] ?: 0) + 1 <= prep.rareCap &&
-                        !prep.isGeneric(t, at)
-                    ) {
-                        sum += prep.idf[t] ?: 0.0
-                        words++
-                    }
-                }
-            }
-            return sum to words
-        }
         // The model's link for one pair [gap] ms apart, or null: same chat, already linked,
         // below the model's candidate cosine, or not confirmed by words or the picture. The
-        // cheap checks come first; the cosine is a Float dot product of unit vectors.
-        fun modelLink(i: Int, j: Int, gap: Long, vi: FloatArray): StoryLink? {
-            if (posts[i].chatId == posts[j].chatId) return null
+        // cheap checks come first; the cosine is an int8 dot product of unit vectors (StoryVectors.quantized).
+        fun modelLink(i: Int, j: Int, gap: Long, cosine: Float, bar: Float): StoryLink? {
+            if (cosine < bar) return null
             val a = minOf(i, j)
             val b = maxOf(i, j)
             val pair = a.toLong() * posts.size + b
             if (pair in taken) return null
-            if (SmartSimilarity.dot(vi, unit.getValue(posts[j].key)) < sv.candidateThreshold) return null
             val penalty = storyTimePenalty(gap)
-            val (cross, crossWords) = crossScript(a, b)
-            val s = (shared.total[pair] ?: 0.0) + cross
-            val evidence = shared.evidenceOf(pair) + cross
-            val similarity = if (s > 0.0) s / (prep.weight[a] + prep.weight[b] - s) / penalty else 0.0
+            val s = shared.total[pair] ?: 0.0
+            val evidence = shared.evidenceOf(pair)
+            val (wa, wb) = if (prep.crossScript(a, b)) {
+                prep.comparableWeight(a, b) to prep.comparableWeight(b, a)
+            } else {
+                prep.weight[a] to prep.weight[b]
+            }
+            val union = wa + wb - s
+            val similarity = if (s > 0.0) min(1.0, if (union > 0.0) s / union else 1.0) / penalty else 0.0
             val byWords = evidence >= STORY_MODEL_MIN_SHARED_WEIGHT * penalty && similarity >= STORY_MODEL_MIN_SIMILARITY &&
-                shared.evidenceWordsOf(pair) + crossWords >= STORY_MODEL_MIN_EVIDENCE_WORDS
+                shared.evidenceWordsOf(pair) >= STORY_MODEL_MIN_EVIDENCE_WORDS
             val byPicture = !byWords && samePicture(pictureHashes[posts[a].key], pictureHashes[posts[b].key])
             return if (byWords || byPicture) StoryLink(a, b, similarity, s, byPicture, byModel = true) else null
         }
@@ -863,7 +1505,10 @@ internal class StoryClusterer(
                 // Sorted by date: once j is past i's window, so is everything after it.
                 val gap = posts[j].date - posts[i].date
                 if (gap > STORY_MODEL_WINDOW_MS) break
-                modelLink(i, j, gap, vi)?.let { out += it }
+                if (posts[i].chatId != posts[j].chatId) {
+                    val cosine = vi.dot(unit.getValue(posts[j].key))
+                    modelLink(i, j, gap, cosine, sv.candidateThreshold)?.let { out += it }
+                }
             }
         }
         return out
@@ -895,6 +1540,14 @@ internal class StoryVectors(val vectors: Map<String, FloatArray>, val candidateT
      * computed once, so the pair loops compare by a Float dot product.
      */
     val unit: Map<String, FloatArray> by lazy { vectors.mapValues { SmartSimilarity.unit(it.value) } }
+
+    /**
+     * [unit] at 8 bits a component ([QuantizedVector], as the embedding cache keeps them): the
+     * pair loop of [StoryClusterer] `modelLinks` compares by an integer dot product. On the JVM
+     * it is 2.3× faster than the Float one, and the nominated pairs are the float32 ones at
+     * Jaccard 0.99 (measured on 1 492 EmbeddingGemma vectors, see [QuantizedVector]).
+     */
+    val quantized: Map<String, QuantizedVector> by lazy { unit.mapValues { QuantizedVector.of(it.value) } }
 }
 
 /** Posts further apart than this never get a model-proposed link ([StoryClusterer.storyGraph]). */
@@ -989,6 +1642,20 @@ internal class StoryGraph(
      * [dev.lyo.hortay.data.stories.groupStoryGraph] merges two groups only around one of them.
      */
     val anchors: List<Set<String>> = emptyList(),
+    /**
+     * Per post, a digest of several events: [storyIsRoundup] by shape, confirmed by its
+     * content (`StoryClusterer.digests`). Such a post may join a story as a leaf, never bridge
+     * two ([dev.lyo.hortay.data.stories.groupStoryGraph]) nor join one in the second pass
+     * ([dev.lyo.hortay.data.stories.attachToStories]), never counts as a source and never heads
+     * a story.
+     */
+    val roundups: List<Boolean> = emptyList(),
+    /**
+     * Per post, its subject ([StoryClusterer] `Prepared.subject`): the most widely shared name
+     * of its lead, or null. A post joins a formed story in the second pass only when the
+     * story's core carries it.
+     */
+    val subjects: List<String?> = emptyList(),
 )
 
 /** Posts further apart than this never link in the digest ([StoryClusterer.storyGraph]). */

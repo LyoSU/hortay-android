@@ -1,4 +1,4 @@
-• Nowa karta „Najważniejsze”: wiadomości, o których pisze kilka twoich kanałów, zebrane w jeden temat
+• Wiadomości, o których pisze kilka twoich kanałów, łączą się w jeden temat prosto w kanale; „Najważniejsze” pokazuje wszystkie
 • Trzy widoki kanału: karty, duże zdjęcia i lista — przełączaj szczypnięciem
 • Wiadomości głosowe i wideo można zamienić na tekst, nawet offline
 • Widżet na ekran główny i skróty do ulubionych kanałów

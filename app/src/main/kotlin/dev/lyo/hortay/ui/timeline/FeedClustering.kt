@@ -4,10 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.lyo.hortay.data.ForwardOrigin
 import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.isUnreadAt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
@@ -48,6 +50,9 @@ data class FoldedPost(
  * @property coveredBy other channels that wrote about the same story in their own words
  *   ([StoryClusterer], merged in by [withStoryCoverage]). Display only: nothing is hidden,
  *   so it plays no part in read state — [rowHasUnread] ignores it.
+ * @property story set when this row stands for a whole "Головне" story (step 3 of
+ *   [clusterFeed]): the row is drawn as the story ([StoryFeedRow]), and the story's other
+ *   posts are hidden behind it ([FeedStory.folded]).
  */
 @Immutable
 data class FeedAnnotation(
@@ -59,6 +64,67 @@ data class FeedAnnotation(
     val seriesFolded: ImmutableList<FoldedPost> = persistentListOf(),
     val seriesLatest: String? = null,
     val coveredBy: ImmutableList<ChannelBadge> = persistentListOf(),
+    val story: FeedStory? = null,
+)
+
+/**
+ * One "Головне" story as a feed row draws it — everything the three views show, read off the
+ * digest's [dev.lyo.hortay.data.stories.Story] once per digest pass ([feedStorySourceOf]), so a
+ * view / reaction tick never rebuilds it.
+ *
+ * @property id [dev.lyo.hortay.data.stories.Story.id]; opens the story screen.
+ * @property headline the same headline the Top stories list shows (the representative post's).
+ * @property channels the channels that wrote about it, earliest first.
+ * @property picture the story's photo (its `photoPost`'s first picture), if any.
+ * @property details the latest post that brought something new, if the story has one.
+ * @property folded read state of the story's posts hidden behind this row (filled by
+ *   [clusterFeed]), each with the forward copies that row stood for. They were never on
+ *   screen, so the dwell on the row does NOT ack them: they keep the row unread until the
+ *   story is opened or marked read.
+ */
+@Immutable
+data class FeedStory(
+    val id: String,
+    val headline: PostHeadline,
+    val channels: ImmutableList<ChannelBadge>,
+    val sourceCount: Int,
+    val picture: TdMedia?,
+    val firstDate: Long,
+    val lastDate: Long,
+    val details: FeedStoryDetails?,
+    val folded: ImmutableList<FoldedStoryMember> = persistentListOf(),
+)
+
+/**
+ * "Живі Новини додали о 19:15: …" — the latest post of a story that brought new facts.
+ *
+ * @property excerpt one whole sentence of that post, never cut mid-word.
+ */
+@Immutable
+data class FeedStoryDetails(
+    val channel: ChannelBadge,
+    val date: Long,
+    val excerpt: String,
+)
+
+/**
+ * A story post hidden behind the story's row, with the forward copies its own row had
+ * swallowed (same content: one unread unit while the post OR any copy is unread).
+ */
+@Immutable
+data class FoldedStoryMember(
+    val post: FoldedPost,
+    val copies: ImmutableList<FoldedPost> = persistentListOf(),
+)
+
+/**
+ * A story [clusterFeed] may fold: what its row draws, and the feed keys ([feedKey]) of every
+ * post it holds.
+ */
+@Immutable
+data class FeedStorySource(
+    val story: FeedStory,
+    val memberKeys: ImmutableSet<String>,
 )
 
 /**
@@ -70,6 +136,9 @@ data class FeedAnnotation(
  *   it to the row that now stands for it.
  * @property ackCompanions visible row key → the hidden forward copies acked together with
  *   that row (same original, so reading one is reading all).
+ * @property storyCompanions story row key → the forward copies of the story posts hidden
+ *   behind it. Not acked by the row's dwell; marked read with the story from the feed (the
+ *   story's own read marks cover its posts, not copies in other chats).
  */
 @Immutable
 data class ClusteredFeed(
@@ -77,6 +146,7 @@ data class ClusteredFeed(
     val annotations: ImmutableMap<String, FeedAnnotation>,
     val keptKeyOf: ImmutableMap<String, String> = persistentMapOf(),
     val ackCompanions: ImmutableMap<String, ImmutableList<TimelinePost>> = persistentMapOf(),
+    val storyCompanions: ImmutableMap<String, ImmutableList<TimelinePost>> = persistentMapOf(),
 ) {
     /** [key] itself if it is a visible row, else the visible row that swallowed it. */
     fun resolveKey(key: String): String = keptKeyOf[key] ?: key
@@ -93,6 +163,10 @@ class FeedAnnotations(
     val byKey: ImmutableMap<String, FeedAnnotation>,
     val onExpandSeries: (String) -> Unit,
     val onOpenCoverage: ((String) -> Unit)? = null,
+    /** Opens a story's screen by [FeedStory.id]; null where the feed folds no stories. */
+    val onOpenStory: ((String) -> Unit)? = null,
+    /** Marks the story behind the row (row key) read; null hides the story swipe. */
+    val onMarkStoryRead: ((String) -> Unit)? = null,
 )
 
 val LocalFeedAnnotations = staticCompositionLocalOf<FeedAnnotations?> { null }
@@ -131,10 +205,21 @@ private const val SERIES_EXCERPT_CHARS = 90
  * [posts] is in feed data order (newest first). Comments ([TimelinePost.parentId]) and
  * deleted tombstones are never folded.
  *
+ * Step 3 folds a "Головне" story ([stories], multi-source only) into one row: when at least
+ * two rows that are still visible after steps 1–2 are posts of the story, the OLDEST of them
+ * stays (by date, then id — the same rule as a series, so a newer member only ever joins
+ * behind it and the kept key holds) and the others are hidden. A row counts only when its OWN
+ * post is a story member and it is not a folded series row: a series row stands for posts of
+ * its channel the story doesn't hold, and hiding them behind the story would leave them
+ * unreachable and the row unread for ever. A member a step-2 series already hid stays in that
+ * series. A hidden member row's forward copies go with it ([FoldedStoryMember.copies],
+ * [ClusteredFeed.storyCompanions]).
+ *
  * @param expandedSeries post keys of series the user opened; a run with any member here
  *   stays fully visible.
  * @param foldForwards step 1 (copies of one forwarded original); its own Settings switch.
  * @param foldSeries step 2 (a channel's posting burst); its own Settings switch.
+ * @param stories step 3 (stories of the digest; trending posts never come here). Empty = off.
  */
 internal fun clusterFeed(
     posts: List<TimelinePost>,
@@ -142,6 +227,7 @@ internal fun clusterFeed(
     badgeFor: (TimelinePost) -> ChannelBadge,
     foldForwards: Boolean = true,
     foldSeries: Boolean = true,
+    stories: List<FeedStorySource> = emptyList(),
 ): ClusteredFeed {
     if (posts.size < 2) return ClusteredFeed(posts, persistentMapOf())
     val annotations = HashMap<String, FeedAnnotation>()
@@ -219,12 +305,61 @@ internal fun clusterFeed(
         i = end + 1
     }
 
-    // A forward copy can point at a kept forward row that step 2 then folded into a
-    // series: chase the chain to the row that is actually visible. Chains are at most two
-    // links deep (forward → series), and step 2 never maps a key onto a hidden one.
+    // 3. Several channels' posts about one story → keep the oldest, hide the rest behind it.
+    val storyCompanions = HashMap<String, ImmutableList<TimelinePost>>()
+    if (stories.isNotEmpty()) {
+        val storyHidden = HashSet<String>()
+        val claimed = HashSet<String>()
+        // One pass over the rows: each candidate row by key, so a story looks its members up
+        // instead of scanning the whole feed once per story.
+        val wanted = HashSet<String>()
+        for (source in stories) wanted += source.memberKeys
+        val candidates = HashMap<String, TimelinePost>()
+        for (p in result) {
+            if (!p.isFoldable()) continue
+            val key = p.feedKey()
+            if (key in wanted && (annotations[key]?.seriesHidden ?: 0) == 0) candidates[key] = p
+        }
+        for (source in stories) {
+            val members = source.memberKeys.mapNotNull { key -> if (key in claimed) null else candidates[key] }
+            if (members.size < 2) continue
+            val kept = members.minWith(compareBy<TimelinePost> { it.date }.thenBy { it.id })
+            val keptKey = kept.feedKey()
+            val folded = ArrayList<FoldedStoryMember>(members.size - 1)
+            val copies = ArrayList<TimelinePost>()
+            for (member in members) {
+                val key = member.feedKey()
+                claimed += key
+                if (member === kept) continue
+                storyHidden += key
+                keptKeyOf[key] = keptKey
+                folded += FoldedStoryMember(
+                    post = member.folded(),
+                    copies = annotations[key]?.forwardCopies ?: persistentListOf(),
+                )
+                companions[key]?.let { copies += it }
+            }
+            if (copies.isNotEmpty()) storyCompanions[keptKey] = copies.toImmutableList()
+            annotations[keptKey] = (annotations[keptKey] ?: FeedAnnotation()).copy(
+                story = source.story.copy(folded = folded.toImmutableList()),
+            )
+        }
+        if (storyHidden.isNotEmpty()) result.removeAll { it.feedKey() in storyHidden }
+    }
+
+    // A hidden key can point at a row a later step hid in turn (forward → series, forward →
+    // story): chase every chain to the row that is actually visible. Each step maps a key
+    // only onto a row still visible at that step, so chains are short and acyclic; the bound
+    // is a guard, not a rule.
     val resolved = HashMap<String, String>(keptKeyOf.size)
-    for ((hiddenKey, keptKey) in keptKeyOf) {
-        resolved[hiddenKey] = keptKeyOf[keptKey] ?: keptKey
+    for (hiddenKey in keptKeyOf.keys) {
+        var target = keptKeyOf.getValue(hiddenKey)
+        var hops = 0
+        while (hops < keptKeyOf.size) {
+            target = keptKeyOf[target] ?: break
+            hops++
+        }
+        resolved[hiddenKey] = target
     }
     // Annotations of rows that are no longer visible are dropped with them.
     annotations.keys.retainAll(result.mapTo(HashSet()) { it.feedKey() })
@@ -234,6 +369,7 @@ internal fun clusterFeed(
         annotations = annotations.toPersistentMap(),
         keptKeyOf = resolved.toPersistentMap(),
         ackCompanions = companions.toPersistentMap(),
+        storyCompanions = storyCompanions.toPersistentMap(),
     )
 }
 
@@ -307,7 +443,12 @@ internal fun withStoryCoverage(
     val merged = HashMap<String, FeedAnnotation>(annotations)
     for ((key, peers) in storyPeers) {
         val existing = annotations[key]
-        val listed = coveragePeersOf(peers, existing?.forwardedBy.orEmpty(), scope)
+        // A story row already IS the coverage: no "also covered by" under it.
+        val listed = if (existing?.story != null) {
+            emptyList()
+        } else {
+            coveragePeersOf(peers, existing?.forwardedBy.orEmpty(), scope)
+        }
         if (listed.isEmpty()) continue
         merged[key] = (existing ?: FeedAnnotation()).copy(coveredBy = listed.map { it.second }.toImmutableList())
     }
@@ -390,7 +531,8 @@ internal fun storyCoverageItems(
 
 /**
  * True while the row standing for [post] has anything unread under [cursorOf]: the post
- * itself, a hidden forward copy, or a folded series member. Each constituent is held to
+ * itself, a hidden forward copy, a folded series member, or a story post hidden behind a
+ * story row (with its own forward copies). Each constituent is held to
  * the [minDate] recency floor by its own date (`<= 0` disables the floor).
  */
 internal fun rowHasUnread(
@@ -403,7 +545,8 @@ internal fun rowHasUnread(
 /**
  * How many unread posts the row for [post] stands for: one for the post and its forward
  * copies together (one piece of content, acked as one), plus one per unread folded series
- * member (each is a distinct post the reader still has to see). Same recency floor as
+ * member and one per story post hidden behind the row whose post or any forward copy is
+ * unread (each is a distinct post the reader still has to see). Same recency floor as
  * [rowHasUnread].
  */
 internal fun rowUnreadCount(
@@ -413,11 +556,48 @@ internal fun rowUnreadCount(
     cursorOf: (Long) -> Long?,
 ): Int = countRowUnread(post, annotation, minDate, stopAtFirst = false, cursorOf = cursorOf)
 
+/**
+ * [rowHasUnread] for navigation — the "↓ N" step, its badge, the cold-start / scope-switch
+ * landing (`homeScrollIndex` in [TimelineScreen], [buildTimelineUiState]) and the
+ * OldestUnreadFirst divider ([withBoundary]). Differs in one place: the story posts hidden
+ * behind a story row ([FeedStory.folded]) count only while the row's own post (or one of its
+ * forward copies) is unread.
+ *
+ * Why: the members are never acked by the row's dwell or by a "next unread" step — acking
+ * one would move that whole channel's read cursor ([FeedStory.folded],
+ * [ClusteredFeed.storyCompanions]); only the story's own "mark read" covers them. Counted
+ * for navigation they kept a story row the jump target after the reader had read its post,
+ * so every tap re-landed on it and every cold start anchored there. Once the row's own post
+ * is read, the reader has seen the story: navigation moves on and never jumps back, while
+ * the row's own unread look ([StoryFeedRow], [rowUnreadCount]) still says its other
+ * reports are unread until the story is opened or marked read. A story row whose own post
+ * is still unread stays a target, as any unread row.
+ */
+internal fun rowNeedsVisit(
+    post: TimelinePost,
+    annotation: FeedAnnotation?,
+    minDate: Long = 0L,
+    cursorOf: (Long) -> Long?,
+): Boolean = countRowUnread(
+    post, annotation, minDate, stopAtFirst = true, storyMembersOnlyWithSelf = true, cursorOf = cursorOf,
+) > 0
+
+/** [rowUnreadCount] under [rowNeedsVisit]'s rule — the "↓ N" badge. */
+internal fun rowNavigationUnreadCount(
+    post: TimelinePost,
+    annotation: FeedAnnotation?,
+    minDate: Long = 0L,
+    cursorOf: (Long) -> Long?,
+): Int = countRowUnread(
+    post, annotation, minDate, stopAtFirst = false, storyMembersOnlyWithSelf = true, cursorOf = cursorOf,
+)
+
 private fun countRowUnread(
     post: TimelinePost,
     annotation: FeedAnnotation?,
     minDate: Long,
     stopAtFirst: Boolean,
+    storyMembersOnlyWithSelf: Boolean = false,
     cursorOf: (Long) -> Long?,
 ): Int {
     fun recent(date: Long) = minDate <= 0L || date >= minDate
@@ -432,6 +612,15 @@ private fun countRowUnread(
     }
     annotation?.seriesFolded?.forEach {
         if (recent(it.date) && it.isUnreadAt(cursorOf(it.chatId))) {
+            count++
+            if (stopAtFirst) return count
+        }
+    }
+    if (storyMembersOnlyWithSelf && !selfUnread && !copyUnread) return count
+    annotation?.story?.folded?.forEach { member ->
+        val unread = (recent(member.post.date) && member.post.isUnreadAt(cursorOf(member.post.chatId))) ||
+            member.copies.any { recent(it.date) && it.isUnreadAt(cursorOf(it.chatId)) }
+        if (unread) {
             count++
             if (stopAtFirst) return count
         }

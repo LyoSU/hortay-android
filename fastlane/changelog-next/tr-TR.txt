@@ -1,4 +1,4 @@
-• Yeni “Öne çıkanlar” sekmesi: birkaç kanalınızın yazdığı haberler tek hikâyede toplanır
+• Birkaç kanalınızın yazdığı haberler akışta tek hikâyede toplanır; “Öne çıkanlar” hepsini gösterir
 • Üç akış görünümü: kartlar, büyük fotoğraflar ve liste — iki parmakla değiştirin
 • Sesli ve görüntülü mesajlar metne çevrilebilir, internetsiz bile
 • Ana ekran widget'ı ve sevdiğiniz kanallara kısayollar

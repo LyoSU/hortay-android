@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A "Головне" story folded into one feed row. -->
+    <string name="story_feed_label">Sujet</string>
+    <!-- %1$s channel name, %2$s time. -->
+    <!-- %1$s time; precedes the new sentence. -->
+    <string name="story_feed_new_at">Nouveau à %1$s :</string>
+    <!-- %1$s time, %2$s channel name. -->
+    <string name="story_feed_new_from">Nouveau à %1$s de %2$s</string>
+    <string name="story_feed_read">Lire le sujet</string>
+    <string name="story_feed_mark_read">Marquer le sujet comme lu</string>
+</resources>

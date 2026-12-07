@@ -687,12 +687,13 @@ class SettingsStore(context: Context) {
     }
 
     /**
-     * Settings → Головне ([StoriesPrefs]), pre-warmed like [readingPrefsState] so the feed's
-     * tab row doesn't gain or lose the "Головне" tab a frame after launch.
+     * Settings → Головне ([StoriesPrefs]), pre-warmed like [readingPrefsState] so the feed
+     * doesn't fold or unfold its stories, or gain the header's "Головне · N" button, a frame
+     * after launch.
      */
     val storiesPrefs: StateFlow<StoriesPrefs> = dataStore.data.map { prefs ->
         StoriesPrefs(
-            tab = prefs[KEY_STORIES_TAB] ?: true,
+            inFeed = prefs[KEY_STORIES_TAB] ?: true,
             awayCard = prefs[KEY_STORIES_AWAY_CARD] ?: true,
             minSources = storyMinSourcesFromStored(prefs[KEY_STORIES_MIN_SOURCES]),
             minSourcesChosen = prefs[KEY_STORIES_MIN_SOURCES] != null,
@@ -706,7 +707,7 @@ class SettingsStore(context: Context) {
         StoriesPrefs(),
     )
 
-    suspend fun setStoriesTab(enabled: Boolean) {
+    suspend fun setStoriesInFeed(enabled: Boolean) {
         dataStore.edit { it[KEY_STORIES_TAB] = enabled }
     }
 
@@ -756,6 +757,8 @@ class SettingsStore(context: Context) {
     }
 
     private companion object {
+        // Named for the former "Головне" tab; now "group stories in the feed" (same switch,
+        // so a reader who turned the tab off keeps stories out of the feed too).
         val KEY_STORIES_TAB = booleanPreferencesKey("stories_tab")
         val KEY_STORIES_AWAY_CARD = booleanPreferencesKey("stories_away_card")
         val KEY_STORIES_MIN_SOURCES = intPreferencesKey("stories_min_sources")

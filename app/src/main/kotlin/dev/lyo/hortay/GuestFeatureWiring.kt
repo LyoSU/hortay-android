@@ -7,6 +7,8 @@ import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.data.embed.EmbedderHolder
 import dev.lyo.hortay.data.stories.StoriesRepository
 import dev.lyo.hortay.data.stories.StoryBreakTracker
+import dev.lyo.hortay.data.stories.StoryLanguageDetector
+import dev.lyo.hortay.data.stories.StoryReaderLanguage
 import dev.lyo.hortay.data.web.WebFeedSource
 import dev.lyo.hortay.data.web.WebNotifyCoordinator
 import dev.lyo.hortay.data.web.WebPostAdapter
@@ -58,6 +60,8 @@ internal fun buildGuestStoriesRepository(
     scope: CoroutineScope,
     embedders: EmbedderHolder,
     memoryFile: File? = null,
+    languageDetector: StoryLanguageDetector? = null,
+    readerLanguage: () -> StoryReaderLanguage? = { null },
 ): StoriesRepository = StoriesRepository(
     pool = feed.posts,
     excludedBookmarkKeys = feed.savedOnlyKeys,
@@ -77,6 +81,8 @@ internal fun buildGuestStoriesRepository(
     cachedPictureFile = cachedFile,
     embedders = embedders,
     memoryFile = memoryFile,
+    languageDetector = languageDetector,
+    readerLanguage = readerLanguage,
 )
 
 /**

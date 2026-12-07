@@ -16,6 +16,8 @@ import dev.lyo.hortay.data.stories.StoryBreakTracker
 import dev.lyo.hortay.data.stories.STORY_POOL_HORIZON_MS
 import dev.lyo.hortay.data.stories.StoryPoolDump
 import dev.lyo.hortay.data.stories.StorySeenPosts
+import dev.lyo.hortay.data.stories.platformStoryLanguageDetector
+import dev.lyo.hortay.data.stories.readerStoryLanguage
 import dev.lyo.hortay.data.transcribe.AsrModelStore
 import dev.lyo.hortay.data.transcribe.OnDeviceTranscriber
 import dev.lyo.hortay.data.transcribe.TelegramTranscriber
@@ -152,6 +154,8 @@ class SmartFeaturesGraph internal constructor(
             scope = appScope,
             embedders = embedderHolder,
             memoryFile = storiesMemoryFile,
+            languageDetector = platformStoryLanguageDetector(context),
+            readerLanguage = { readerStoryLanguage(context) },
         ).also { r ->
             session.onEnd("stories") { r.reset() }
             if (BuildConfig.DEBUG) StoryPoolDump.dir = File(noBackupDir, STORY_DEBUG_DIR)

@@ -1,4 +1,4 @@
-• Nouvel onglet « L’essentiel » : les infos couvertes par plusieurs de vos chaînes, réunies en un sujet
+• Les infos couvertes par plusieurs de vos chaînes se regroupent en un sujet dans le fil ; « L’essentiel » les liste toutes
 • Trois vues du fil : cartes, grandes photos et liste — changez en pinçant
 • Les messages vocaux et vidéo peuvent être transcrits, même hors ligne
 • Widget d'écran d'accueil et raccourcis vers vos chaînes préférées

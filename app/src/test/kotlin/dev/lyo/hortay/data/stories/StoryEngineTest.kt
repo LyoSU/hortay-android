@@ -292,6 +292,49 @@ class StoryEngineTest {
         assertFalse(engine().compute(fillerPool() + old, emptySet(), StoriesPrefs(), null, now).stories.any { !it.trending })
     }
 
+    // --- Same-chat copies ---
+
+    @Test
+    fun `a post one channel published twice shows once but stays a member`() {
+        val first = post(1, 1, "$tanker ${own(1)}", date = now - 3 * hour)
+        val twin = post(1, 10, "  ${"$tanker ${own(1)}".uppercase()}\n", date = now - 3 * hour)
+        val story = listOf(
+            first,
+            twin,
+            post(2, 2, "$tanker ${own(2)}", date = now - 2 * hour),
+            post(3, 3, "$tanker ${own(3)}", date = now - hour),
+        )
+        val s = engine().compute(fillerPool() + story, emptySet(), StoriesPrefs(), null, now).stories.single { !it.trending }
+        assertEquals(3, s.posts.size)
+        assertEquals(1, s.posts.count { it.chatId == 1L })
+        assertEquals(first.feedKey(), s.posts.first().feedKey(), "the earliest copy is the one shown")
+        assertEquals(listOf(twin.feedKey()), s.copies.map { it.feedKey() })
+        assertEquals(story.map { it.feedKey() }.toSet(), s.members.map { it.feedKey() }.toSet())
+        assertEquals(3, s.sourceCount)
+        assertEquals(3, s.timeline.size + s.timeline.sumOf { it.repeats.size })
+        assertTrue(s.timeline.none { e -> e.post.feedKey() == twin.feedKey() || e.repeats.any { it.feedKey() == twin.feedKey() } })
+        assertEquals(10L, s.readMarks()[1L], "marking the story read covers the copy")
+        assertEquals(4, s.unreadCount { 0L })
+    }
+
+    @Test
+    fun `same-chat copies need the same text and picture, other chats never count`() {
+        val a = post(1, 1, "Tesla, SpaceX call off merger")
+        val sameChat = post(1, 2, "tesla,  spacex call off merger")
+        val otherChat = post(2, 3, "Tesla, SpaceX call off merger")
+        val otherText = post(1, 4, "Tesla, SpaceX call off merger, again")
+        val (shown, copies) = storySameChatCopies(listOf(a, sameChat, otherChat, otherText)) { _, _ -> true }
+        assertEquals(listOf(a, otherChat, otherText), shown)
+        assertEquals(listOf(sameChat), copies)
+
+        val (shownNoPic, copiesNoPic) = storySameChatCopies(listOf(a, sameChat)) { _, _ -> false }
+        assertEquals(listOf(a, sameChat), shownNoPic, "a different picture keeps both")
+        assertTrue(copiesNoPic.isEmpty())
+
+        val empty = listOf(post(1, 5, ""), post(1, 6, ""))
+        assertEquals(empty, storySameChatCopies(empty) { _, _ -> true }.first, "nothing to compare")
+    }
+
     // --- Smart grouping: the model proposes, words / picture / time confirm ---
 
     /** Every listed post gets the same unit vector: cosine 1 between them, the strongest proposal. */
@@ -337,13 +380,16 @@ class StoryEngineTest {
     }
 
     @Test
-    fun `an English report of the same event joins a Ukrainian story through a shared name`() {
+    fun `an English report of the same event joins a Ukrainian story through shared names and a figure`() {
         val uk = post(1, 1, "Зеленський і генсек НАТО обговорили у Львові постачання 155 систем протиповітряної оборони", date = now - 3 * hour)
         val ru = post(2, 2, "Зеленский и генсек НАТО обсудили поставки 155 систем ПВО", date = now - 2 * hour)
         val en = post(3, 3, "Zelensky and the NATO chief discussed deliveries of 155 air defence systems", date = now - hour)
         val pool = fillerPool() + listOf(uk, ru, en)
-        // Words alone join the two Cyrillic reports; the English one shares only the figure.
-        assertTrue(sources(engine().compute(pool, emptySet(), StoriesPrefs(), null, now)).isEmpty())
+        // Words alone join all three: "Zelensky" and "NATO" meet their Cyrillic spelling, the
+        // figure is the same, and the pair's similarity counts only the words an English post
+        // could share with a Cyrillic one (script-invariant anchors).
+        val words = engine().compute(pool, emptySet(), StoriesPrefs(), null, now)
+        assertEquals(listOf(3), sources(words))
         val withModel = engine().compute(pool, emptySet(), StoriesPrefs(), null, now, sameVector(listOf(uk, ru, en)))
         assertEquals(listOf(3), sources(withModel))
         assertEquals(setOf(uk, ru, en).map { it.feedKey() }.toSet(), withModel.stories.single().posts.map { it.feedKey() }.toSet())
@@ -437,6 +483,88 @@ class StoryEngineTest {
         val links = listOf(link(0, 1, 0.9), link(2, 3, 0.9), link(1, 2, 0.8), link(0, 3, 0.7))
         assertEquals(listOf(listOf(0, 1), listOf(2, 3)), groupStoryGraph(4, links, anchors = anchors))
         assertEquals(1, groupStoryGraph(4, links).size, "density alone lets them merge")
+    }
+
+    @Test
+    fun `two groups meet on words half of each carries, a lone post only on what both carry`() {
+        // A Ukrainian pair (0, 1) and a Ukrainian–Russian pair (2, 3) of one strike: the second
+        // pair has only "parking" in common, but half of it also carries the city and the place.
+        val anchors = listOf(
+            setOf("rivne", "servis", "koval"),
+            setOf("rivne", "servis", "centre"),
+            setOf("rivne", "servis", "parking"),
+            setOf("rovno", "parking", "cars"),
+        )
+        val links = listOf(link(0, 1, 0.3), link(2, 3, 0.29), link(1, 2, 0.1), link(0, 2, 0.09))
+        assertEquals(listOf(listOf(0, 1, 2, 3)), groupStoryGraph(4, links, anchors = anchors))
+
+        // A trailer post joining a concept-art pair of the same game: the pair agrees on the
+        // game and the artist, the trailer carries the game and one word of one of them.
+        val art = listOf(setOf("marathon", "artist", "queen"), setOf("marathon", "artist", "mullins"), setOf("marathon", "queen", "trailer"))
+        assertEquals(listOf(listOf(0, 1)), groupStoryGraph(3, listOf(link(0, 1, 0.3), link(0, 2, 0.2), link(1, 2, 0.15)), anchors = art))
+    }
+
+    private fun graphOf(posts: List<TimelinePost>, anchors: List<Set<String>>) = dev.lyo.hortay.ui.timeline.StoryGraph(
+        posts.map { dev.lyo.hortay.ui.timeline.StoryPost(it.feedKey(), it.chatId, it.date, it.publishedContent.captionPlain) },
+        posts.map { (0 until 8).map { i -> "t$i" }.toSet() },
+        emptyList(),
+        anchors,
+    )
+
+    @Test
+    fun `a late report joins the story whose core it repeats, a digest mentioning it does not`() {
+        val story = (1L..3L).map { post(it, it, "report $it", date = now - 6 * hour + it * minute) }
+        val core = setOf("rivne", "servis", "koval", "#3")
+        val late = post(4, 4, "late report", date = now - 5 * hour)
+        val digest = post(5, 5, "weekly digest", date = now - 5 * hour)
+        val anchors = List(3) { core + "own$it" } +
+            listOf(core + "late", setOf("rivne", "servis", "koval") + (0 until 70).map { "other$it" })
+        val joined = attachToStories(listOf(listOf(0, 1, 2)), graphOf(story + late + digest, anchors))
+        // The digest carries three of the four core units, but they are 4 % of its anchors.
+        assertEquals(listOf(listOf(0, 1, 2, 3)), joined)
+    }
+
+    @Test
+    fun `a late report whose subject the story's core lacks does not join it`() {
+        val story = (1L..3L).map { post(it, it, "report $it", date = now - 6 * hour + it * minute) }
+        val core = setOf("simpso", "kino", "trailer", "#2027")
+        val other = post(4, 4, "another film's release date", date = now - 5 * hour)
+        val anchors = List(3) { core + "own$it" } + listOf(core + "baron")
+        fun graph(subject: String?) = dev.lyo.hortay.ui.timeline.StoryGraph(
+            (story + other).map { dev.lyo.hortay.ui.timeline.StoryPost(it.feedKey(), it.chatId, it.date, it.publishedContent.captionPlain) },
+            List(4) { (0 until 8).map { i -> "t$i" }.toSet() },
+            emptyList(),
+            anchors,
+            subjects = listOf(null, null, null, subject),
+        )
+        assertEquals(listOf(listOf(0, 1, 2, 3)), attachToStories(listOf(listOf(0, 1, 2)), graph("simpso")))
+        assertEquals(listOf(listOf(0, 1, 2)), attachToStories(listOf(listOf(0, 1, 2)), graph("baron")))
+    }
+
+    @Test
+    fun `a one-line post joins as a leaf when it carries the core and stands in the story's time`() {
+        val story = (1L..3L).map { post(it, it, "report $it", date = now - 6 * hour + it * minute) }
+        val core = setOf("letter", "nyt", "#330")
+        fun graph(date: Long) = dev.lyo.hortay.ui.timeline.StoryGraph(
+            (story + post(4, 4, "one line", date = date)).map {
+                dev.lyo.hortay.ui.timeline.StoryPost(it.feedKey(), it.chatId, it.date, it.publishedContent.captionPlain)
+            },
+            List(3) { (0 until 8).map { i -> "t$i" }.toSet() } + listOf(setOf("letter", "nyt", "#330", "source")),
+            emptyList(),
+            List(3) { core + "own$it" } + listOf(setOf("letter", "#330", "source")),
+        )
+        assertEquals(listOf(listOf(0, 1, 2, 3)), attachToStories(listOf(listOf(0, 1, 2)), graph(now - 5 * hour)))
+        // Two hours after the last report: past the margin.
+        assertEquals(listOf(listOf(0, 1, 2)), attachToStories(listOf(listOf(0, 1, 2)), graph(now - 6 * hour + 3 * minute + 2 * hour)))
+    }
+
+    @Test
+    fun `link-only lines and an outlet list never make a post a roundup`() {
+        val links = (1..STORY_ROUNDUP_MIN_BULLETS).joinToString("\n") { "• https://example.com/news/$it" }
+        assertFalse(storyIsRoundup("Танкер дрейфує біля Готланда, евакуйовано 42 моряків\n$links"))
+        val outlets = "• NV · Цензор.НЕТ · Информатор · Апостроф · РБК-Україна · Главком"
+        val one = "Танкер дрейфує біля Готланда, евакуйовано 42 моряків\n" + List(STORY_ROUNDUP_MIN_BULLETS) { outlets }.joinToString("\n")
+        assertFalse(storyIsRoundup(one))
     }
 
     // --- On-device regressions (Dec 2026, signed in, 444 channels, EmbeddingGemma) ---

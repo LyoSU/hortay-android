@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Top stories</string>
-    <string name="stories_header_away">While you were away · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">You were away %1$s: %2$s</string>
     <string name="stories_strip_recent">In the last %1$s: %2$s</string>
@@ -16,20 +15,16 @@
     <string name="stories_photo_description">Photo from the story</string>
     <string name="stories_away_card_title">While you were away</string>
     <string name="stories_away_card_all">All top stories</string>
-    <string name="stories_screen_title">Story</string>
-    <string name="stories_story_gone">This story is no longer in the app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Open post</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="one">Mark %d post as read</item>
         <item quantity="other">Mark %d posts as read</item>
     </plurals>
-    <string name="stories_mark_read_hint">They won\'t show as new in your feed</string>
-    <string name="stories_all_read">All read</string>
     <string name="stories_settings_title">Top stories</string>
     <string name="stories_settings_row_subtitle">Stories several of your channels covered</string>
-    <string name="stories_settings_tab_title">Top stories tab</string>
-    <string name="stories_settings_tab_subtitle">First among the feed tabs</string>
+    <string name="stories_settings_in_feed_title">Stories in the feed</string>
+    <string name="stories_settings_in_feed_subtitle">Posts several channels wrote about one event show as one</string>
     <string name="stories_settings_away_title">“While you were away” card</string>
     <string name="stories_settings_away_subtitle">After a break of 4 hours or more, top stories appear at the top of “All”</string>
     <string name="stories_settings_min_sources_title">A story needs at least</string>
@@ -70,13 +65,5 @@
     <plurals name="stories_sources">
         <item quantity="one">%d source</item>
         <item quantity="other">%d sources</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d more channel wrote the same</item>
-        <item quantity="other">%d more channels wrote the same</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d of them is a repost</item>
-        <item quantity="other">%d of them are reposts</item>
     </plurals>
 </resources>

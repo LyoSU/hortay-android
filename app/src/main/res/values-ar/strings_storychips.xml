@@ -3,8 +3,6 @@
     <string name="stories_chip_numbers">رقم جديد: %2$s %3$s (سابقًا %1$s)</string>
     <string name="stories_chip_update">تفاصيل جديدة · %1$s</string>
     <string name="stories_chip_trending">يُقرأ أكثر بكثير من المعتاد</string>
-    <string name="stories_chip_who_wrote">من كتب عنه ومتى</string>
-    <string name="stories_chip_tag_new">تفاصيل جديدة</string>
     <string name="stories_chip_updated_short">حُدّث %1$s</string>
     <string name="stories_chip_trending_short">رائج</string>
     <string name="stories_empty_gathering">جارٍ جمع الأخبار…</string>

@@ -1,4 +1,4 @@
-• New “Top stories” tab: news that several of your channels covered, gathered into one story
+• News that several of your channels covered folds into one story right in the feed; “Top stories” lists them all
 • Three feed views: Cards, Big photos and List — switch with a pinch
 • Voice messages and round videos can be turned into text, even offline
 • Home-screen widget and shortcuts to your favourite channels

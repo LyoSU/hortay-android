@@ -2,9 +2,7 @@ package dev.lyo.hortay.ui.timeline
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lyo.hortay.data.BookmarkStore
@@ -251,14 +249,6 @@ class TimelineViewModel(
      * setting an entry triggers exactly the recomposition that wants it.
      */
     private val pinnedScrollSeedKeys: SnapshotStateMap<Any, String> = mutableStateMapOf()
-
-    /**
-     * Whether the "Головне" (Top stories) tab is selected. Held here for the same lifetime
-     * as [pinnedScrollSeedKeys]: it survives tab swaps and deep-nav re-mounts, but never
-     * process death — a cold launch lands on All, and Головне is never the default (hard
-     * rule: no `rememberSaveable` for top-level navigation). Reset on session end.
-     */
-    val storiesTabSelected: MutableState<Boolean> = mutableStateOf(false)
 
     fun pinnedScrollSeedKey(routeKey: Any): String? = pinnedScrollSeedKeys[routeKey]
 
@@ -543,7 +533,6 @@ class TimelineViewModel(
         _coldStartCursorsSettled.value = false
         _snapshotPainted.value = false
         pinnedScrollSeedKeys.clear()
-        storiesTabSelected.value = false
         feedScrollAnchors.clear()
         _expandedSeries.value = persistentSetOf()
         // Never the clusterer's monitor here: a running pass may hold it for a long time.

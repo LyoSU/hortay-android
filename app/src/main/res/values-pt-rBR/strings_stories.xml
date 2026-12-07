@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Destaques</string>
-    <string name="stories_header_away">Enquanto você estava fora · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Enquanto você estava fora (%1$s): %2$s</string>
     <string name="stories_strip_recent">Nas últimas %1$s: %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">Foto da notícia</string>
     <string name="stories_away_card_title">Enquanto você estava fora</string>
     <string name="stories_away_card_all">Todos os destaques</string>
-    <string name="stories_screen_title">Notícia</string>
-    <string name="stories_story_gone">Esta notícia não está mais no app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Abrir publicação</string>
     <plurals name="stories_mark_posts_read">
@@ -25,12 +22,10 @@
         <item quantity="many">Marcar %d publicações como lidas</item>
         <item quantity="other">Marcar %d publicações como lidas</item>
     </plurals>
-    <string name="stories_mark_read_hint">Elas não vão mais aparecer como novas no seu feed</string>
-    <string name="stories_all_read">Tudo lido</string>
     <string name="stories_settings_title">Destaques</string>
     <string name="stories_settings_row_subtitle">Notícias que vários dos seus canais cobriram</string>
-    <string name="stories_settings_tab_title">Aba “Destaques”</string>
-    <string name="stories_settings_tab_subtitle">A primeira entre as abas do feed</string>
+    <string name="stories_settings_in_feed_title">Histórias no feed</string>
+    <string name="stories_settings_in_feed_subtitle">Posts de vários canais sobre o mesmo acontecimento aparecem como um só</string>
     <string name="stories_settings_away_title">Cartão “Enquanto você estava fora”</string>
     <string name="stories_settings_away_subtitle">Depois de uma pausa de 4 horas ou mais, os destaques aparecem no topo de “Todos”</string>
     <string name="stories_settings_min_sources_title">Uma notícia precisa de pelo menos</string>
@@ -78,15 +73,5 @@
         <item quantity="one">%d fonte</item>
         <item quantity="many">%d fontes</item>
         <item quantity="other">%d fontes</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">Mais %d canal escreveu o mesmo</item>
-        <item quantity="many">Mais %d canais escreveram o mesmo</item>
-        <item quantity="other">Mais %d canais escreveram o mesmo</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d deles é republicação</item>
-        <item quantity="many">%d deles são republicações</item>
-        <item quantity="other">%d deles são republicações</item>
     </plurals>
 </resources>

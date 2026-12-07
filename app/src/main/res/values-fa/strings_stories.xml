@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">مهم‌ترین‌ها</string>
-    <string name="stories_header_away">وقتی نبودید · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">وقتی نبودید (%1$s): %2$s</string>
     <string name="stories_strip_recent">%1$s گذشته: %2$s</string>
@@ -16,20 +15,16 @@
     <string name="stories_photo_description">عکسی از خبر</string>
     <string name="stories_away_card_title">وقتی نبودید</string>
     <string name="stories_away_card_all">همهٔ مهم‌ترین‌ها ←</string>
-    <string name="stories_screen_title">خبر</string>
-    <string name="stories_story_gone">این خبر دیگر در برنامه نیست.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">باز کردن پست</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="one">علامت‌گذاری %d پست به‌عنوان خوانده‌شده</item>
         <item quantity="other">علامت‌گذاری %d پست به‌عنوان خوانده‌شده</item>
     </plurals>
-    <string name="stories_mark_read_hint">در فید دیگر جدید نشان داده نمی‌شوند</string>
-    <string name="stories_all_read">همه خوانده شد</string>
     <string name="stories_settings_title">مهم‌ترین‌ها</string>
     <string name="stories_settings_row_subtitle">خبرهایی که چند کانال شما پوشش داده‌اند</string>
-    <string name="stories_settings_tab_title">زبانهٔ «مهم‌ترین‌ها»</string>
-    <string name="stories_settings_tab_subtitle">اولین زبانه در میان زبانه‌های فید</string>
+    <string name="stories_settings_in_feed_title">خبرها در فید</string>
+    <string name="stories_settings_in_feed_subtitle">پست‌های چند کانال دربارهٔ یک رویداد یکجا نشان داده می‌شوند</string>
     <string name="stories_settings_away_title">کارت «وقتی نبودید»</string>
     <string name="stories_settings_away_subtitle">پس از وقفهٔ ۴ ساعته یا بیشتر، مهم‌ترین خبرها در بالای فید «همه» می‌آیند</string>
     <string name="stories_settings_min_sources_title">یک خبر دست‌کم نیاز دارد به</string>
@@ -70,13 +65,5 @@
     <plurals name="stories_sources">
         <item quantity="one">%d منبع</item>
         <item quantity="other">%d منبع</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d کانال دیگر همین را نوشت</item>
-        <item quantity="other">%d کانال دیگر همین را نوشتند</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d تا از آن‌ها بازنشر است</item>
-        <item quantity="other">%d تا از آن‌ها بازنشرند</item>
     </plurals>
 </resources>

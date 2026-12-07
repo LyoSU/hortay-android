@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Sujet</string>
+    <string name="storyscreen_mark_all_read_action">Marquer tout le sujet comme lu</string>
+    <string name="storyscreen_gone">Ce sujet n’est plus dans l’appli.</string>
+    <string name="storyscreen_lead_caption">Le récit le plus complet</string>
+    <string name="storyscreen_more_photos">Plus de photos d’autres chaînes</string>
+    <string name="storyscreen_photo">Photo du sujet</string>
+    <string name="storyscreen_first_report">L’a annoncé en premier</string>
+    <string name="storyscreen_unread">Non lu</string>
+    <string name="storyscreen_open_post">Ouvrir la publication</string>
+    <string name="storyscreen_repeats_show">Les afficher</string>
+    <string name="storyscreen_repeats_hide">Les masquer</string>
+    <string name="storyscreen_mark_read">Marquer le sujet comme lu</string>
+    <string name="storyscreen_all_read">Tout est lu</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d chaîne · depuis %2$s</item>
+        <item quantity="many">%1$d chaînes · depuis %2$s</item>
+        <item quantity="other">%1$d chaînes · depuis %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">%d autre chaîne a écrit la même chose</item>
+        <item quantity="many">%d autres chaînes ont écrit la même chose</item>
+        <item quantity="other">%d autres chaînes ont écrit la même chose</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d publication non lue ne sera plus marquée comme nouvelle dans ton fil</item>
+        <item quantity="many">%d publications non lues ne seront plus marquées comme nouvelles dans ton fil</item>
+        <item quantity="other">%d publications non lues ne seront plus marquées comme nouvelles dans ton fil</item>
+    </plurals>
+</resources>

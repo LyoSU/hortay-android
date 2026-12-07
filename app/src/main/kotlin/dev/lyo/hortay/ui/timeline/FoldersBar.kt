@@ -86,17 +86,11 @@ fun FoldersBar(
     showArchive: Boolean,
     onSelected: (FilterScope) -> Unit,
     modifier: Modifier = Modifier,
-    showStories: Boolean = false,
-    storiesSelected: Boolean = false,
-    onStoriesSelected: () -> Unit = {},
 ) {
-    val selectedIndex = when {
-        storiesSelected && showStories -> STORIES_TAB_INDEX
-        else -> when (selected) {
-            FilterScope.All -> 0
-            is FilterScope.Folder -> folders.indexOfFirst { it.id == selected.id }.let { if (it < 0) -1 else it + 1 }
-            FilterScope.Archive -> if (showArchive) folders.size + 1 else -1
-        }
+    val selectedIndex = when (selected) {
+        FilterScope.All -> 0
+        is FilterScope.Folder -> folders.indexOfFirst { it.id == selected.id }.let { if (it < 0) -1 else it + 1 }
+        FilterScope.Archive -> if (showArchive) folders.size + 1 else -1
     }
     val spans = remember { mutableStateMapOf<Int, TabSpan>() }
     val target = spans[selectedIndex]
@@ -157,15 +151,6 @@ fun FoldersBar(
     ) {
         // Edge inset as spacers rather than padding (see drawWithContent above).
         Spacer(Modifier.width(EDGE_INSET - TAB_GAP))
-        // "Головне" (top stories) leads the bar when it is on; it is never the default tab.
-        if (showStories) {
-            FolderChip(
-                label = stringResource(R.string.stories_tab),
-                selected = selectedIndex == STORIES_TAB_INDEX,
-                onClick = onStoriesSelected,
-                onSpan = { spans.record(STORIES_TAB_INDEX, it) },
-            )
-        }
         FolderChip(
             label = stringResource(R.string.folder_all),
             selected = selectedIndex == 0,
@@ -279,6 +264,3 @@ private val EDGE_INSET = 8.dp
 
 /** Bottom hairline: present but barely — it marks the edge, it is not a divider. */
 private const val HAIRLINE_ALPHA = 0.4f
-
-/** Span key of the "Головне" tab, outside the 0-based folder indices. */
-private const val STORIES_TAB_INDEX = -2

@@ -1,4 +1,4 @@
-• Nuova scheda «In primo piano»: notizie riportate da più tuoi canali, riunite in una storia
+• Le notizie di più tuoi canali si riuniscono in una storia nel feed; «In primo piano» le mostra tutte
 • Tre viste del feed: schede, foto grandi ed elenco — cambia con un pizzico
 • Messaggi vocali e video messaggi si possono trascrivere, anche offline
 • Widget per la schermata Home e scorciatoie ai canali preferiti

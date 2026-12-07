@@ -3,8 +3,6 @@
     <string name="stories_chip_numbers">Новые данные: %2$s %3$s (раньше писали %1$s)</string>
     <string name="stories_chip_update">Новые подробности · %1$s</string>
     <string name="stories_chip_trending">Читают намного больше обычного</string>
-    <string name="stories_chip_who_wrote">Кто и когда об этом писал</string>
-    <string name="stories_chip_tag_new">Новые детали</string>
     <string name="stories_chip_updated_short">Обновлено %1$s</string>
     <string name="stories_chip_trending_short">Популярное</string>
     <string name="stories_empty_gathering">Собираю сюжеты…</string>

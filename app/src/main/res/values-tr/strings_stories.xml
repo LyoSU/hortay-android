@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Öne çıkanlar</string>
-    <string name="stories_header_away">Sen yokken · %1$s</string>
     <string name="stories_header_counts">%2$s %1$s</string>
     <string name="stories_strip_away">Sen yokken (%1$s): %2$s</string>
     <string name="stories_strip_recent">Son %1$s: %2$s</string>
@@ -16,20 +15,16 @@
     <string name="stories_photo_description">Haberden fotoğraf</string>
     <string name="stories_away_card_title">Sen yokken</string>
     <string name="stories_away_card_all">Tüm öne çıkanlar</string>
-    <string name="stories_screen_title">Haber</string>
-    <string name="stories_story_gone">Bu haber artık uygulamada yok.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Gönderiyi aç</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="one">%d gönderiyi okundu olarak işaretle</item>
         <item quantity="other">%d gönderiyi okundu olarak işaretle</item>
     </plurals>
-    <string name="stories_mark_read_hint">Akışta artık yeni olarak görünmezler</string>
-    <string name="stories_all_read">Hepsi okundu</string>
     <string name="stories_settings_title">Öne çıkanlar</string>
     <string name="stories_settings_row_subtitle">Birkaç kanalının yazdığı haberler</string>
-    <string name="stories_settings_tab_title">“Öne çıkanlar” sekmesi</string>
-    <string name="stories_settings_tab_subtitle">Akış sekmelerinin ilki</string>
+    <string name="stories_settings_in_feed_title">Akışta haberler</string>
+    <string name="stories_settings_in_feed_subtitle">Birkaç kanalın aynı olay hakkındaki gönderileri tek kart olarak görünür</string>
     <string name="stories_settings_away_title">“Sen yokken” kartı</string>
     <string name="stories_settings_away_subtitle">4 saat veya daha uzun bir aradan sonra öne çıkan haberler “Tümü” akışının başında görünür</string>
     <string name="stories_settings_min_sources_title">Bir haber için en az</string>
@@ -70,13 +65,5 @@
     <plurals name="stories_sources">
         <item quantity="one">%d kaynak</item>
         <item quantity="other">%d kaynak</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d kanal daha aynısını yazdı</item>
-        <item quantity="other">%d kanal daha aynısını yazdı</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d tanesi yeniden paylaşım</item>
-        <item quantity="other">%d tanesi yeniden paylaşım</item>
     </plurals>
 </resources>

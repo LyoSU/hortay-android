@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Temat</string>
+    <string name="storyscreen_mark_all_read_action">Oznacz cały temat jako przeczytany</string>
+    <string name="storyscreen_gone">Tego tematu nie ma już w aplikacji.</string>
+    <string name="storyscreen_lead_caption">Najpełniejsza relacja</string>
+    <string name="storyscreen_more_photos">Więcej zdjęć z innych kanałów</string>
+    <string name="storyscreen_photo">Zdjęcie z tematu</string>
+    <string name="storyscreen_first_report">Napisał pierwszy</string>
+    <string name="storyscreen_unread">Nieprzeczytany</string>
+    <string name="storyscreen_open_post">Otwórz post</string>
+    <string name="storyscreen_repeats_show">Pokaż je</string>
+    <string name="storyscreen_repeats_hide">Ukryj je</string>
+    <string name="storyscreen_mark_read">Oznacz temat jako przeczytany</string>
+    <string name="storyscreen_all_read">Wszystko przeczytane</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d kanał · od %2$s</item>
+        <item quantity="few">%1$d kanały · od %2$s</item>
+        <item quantity="many">%1$d kanałów · od %2$s</item>
+        <item quantity="other">%1$d kanału · od %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">Jeszcze %d kanał napisał to samo</item>
+        <item quantity="few">Jeszcze %d kanały napisały to samo</item>
+        <item quantity="many">Jeszcze %d kanałów napisało to samo</item>
+        <item quantity="other">Jeszcze %d kanału napisało to samo</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d nieprzeczytany post nie będzie już nowy w feedzie</item>
+        <item quantity="few">%d nieprzeczytane posty nie będą już nowe w feedzie</item>
+        <item quantity="many">%d nieprzeczytanych postów nie będzie już nowych w feedzie</item>
+        <item quantity="other">%d nieprzeczytanego posta nie będzie już nowe w feedzie</item>
+    </plurals>
+</resources>

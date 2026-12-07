@@ -81,6 +81,25 @@ internal class StoryPictureDeduper(
     fun pictures(posts: List<TimelinePost>): ImmutableList<TdMedia> =
         distinctStoryPictures(posts.flatMap(::storyPicturesOf), ::hash).toImmutableList()
 
+    /**
+     * Whether [a] and [b] show the same pictures in the same order — each pair the same file
+     * or within [STORY_PICTURE_DUPLICATE_HAMMING] bits — for [storySameChatCopies]. Two posts
+     * without a picture match; a picture against none, or a picture without a hash against a
+     * different file, doesn't.
+     */
+    fun samePictures(a: TimelinePost, b: TimelinePost): Boolean {
+        val pa = storyPicturesOf(a)
+        val pb = storyPicturesOf(b)
+        if (pa.size != pb.size) return false
+        return pa.indices.all { i ->
+            pa[i] == pb[i] || run {
+                val ha = hash(pa[i])
+                val hb = hash(pb[i])
+                ha != null && hb != null && java.lang.Long.bitCount(ha xor hb) <= STORY_PICTURE_DUPLICATE_HAMMING
+            }
+        }
+    }
+
     private fun hash(m: TdMedia): Long? {
         val bytes = m.minithumbBytes
         val url = m.remoteUrl

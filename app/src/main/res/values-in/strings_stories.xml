@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Sorotan</string>
-    <string name="stories_header_away">Selama Anda pergi · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Selama Anda pergi (%1$s): %2$s</string>
     <string name="stories_strip_recent">%1$s terakhir: %2$s</string>
@@ -16,19 +15,15 @@
     <string name="stories_photo_description">Foto dari berita</string>
     <string name="stories_away_card_title">Selama Anda pergi</string>
     <string name="stories_away_card_all">Semua sorotan</string>
-    <string name="stories_screen_title">Berita</string>
-    <string name="stories_story_gone">Berita ini sudah tidak ada di aplikasi.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Buka postingan</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="other">Tandai %d postingan sudah dibaca</item>
     </plurals>
-    <string name="stories_mark_read_hint">Postingan ini tidak akan tampil sebagai baru di feed</string>
-    <string name="stories_all_read">Semua sudah dibaca</string>
     <string name="stories_settings_title">Sorotan</string>
     <string name="stories_settings_row_subtitle">Berita yang diliput beberapa kanal Anda</string>
-    <string name="stories_settings_tab_title">Tab “Sorotan”</string>
-    <string name="stories_settings_tab_subtitle">Pertama di antara tab feed</string>
+    <string name="stories_settings_in_feed_title">Berita di feed</string>
+    <string name="stories_settings_in_feed_subtitle">Postingan beberapa channel tentang satu peristiwa tampil sebagai satu</string>
     <string name="stories_settings_away_title">Kartu “Selama Anda pergi”</string>
     <string name="stories_settings_away_subtitle">Setelah jeda 4 jam atau lebih, berita utama muncul di bagian atas “Semua”</string>
     <string name="stories_settings_min_sources_title">Sebuah berita butuh setidaknya</string>
@@ -62,11 +57,5 @@
     </plurals>
     <plurals name="stories_sources">
         <item quantity="other">%d sumber</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="other">%d kanal lain menulis hal yang sama</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="other">%d di antaranya repost</item>
     </plurals>
 </resources>

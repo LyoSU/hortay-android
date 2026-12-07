@@ -98,6 +98,14 @@ data class WebChannelMediaKey(
 ) : AppNavKey
 
 /**
+ * The list of every story of the "Головне" digest, opened from the feed header's
+ * "Головне · N" button and the "While you were away" card. Both scaffolds render it, each over
+ * its own digest (`AppGraph.storiesRepository` / `guestStoriesRepository`).
+ */
+@Immutable
+data object StoriesKey : AppNavKey
+
+/**
  * One story of the "Головне" digest ([dev.lyo.hortay.data.stories.Story.id], stable across
  * recomputes). The screen reads the live digest and shows a "no longer here" state when the
  * story has dropped out of it. Both scaffolds render it, each over its own digest

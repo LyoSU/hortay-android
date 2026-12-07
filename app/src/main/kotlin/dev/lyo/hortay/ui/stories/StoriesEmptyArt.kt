@@ -35,7 +35,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The wordless "several channels → one story" picture of the empty Top stories tab: four
+ * The wordless "several channels → one story" picture of the empty Top stories list: four
  * letter-avatar circles (Telegram's gradient pairs) float apart, each with a small post bar,
  * then glide together onto the top edge of one story card — the faces row of a real story —
  * hold, and relax back. Decorative: no semantics.

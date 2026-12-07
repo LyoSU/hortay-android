@@ -97,13 +97,13 @@ fun buildTimelineUiState(
     // [continueReadingIndex] on TimelinePost. Data is descending (newest = idx 0),
     // so the boundary = oldest unread = the LAST qualifying row.
     // [annotations]: a row folding unread posts ([clusterFeed]) counts as unread — same
-    // rule as [withBoundary], so the landing and the divider agree.
+    // rule as [withBoundary] ([rowNeedsVisit]), so the landing and the divider agree.
     val qualifies: (FeedItem) -> Boolean = { row ->
         val post = (row as? FeedItem.Post)?.post
         val annotation = if (post == null || annotations.isEmpty()) null else annotations[row.key]
         when {
             post == null -> false
-            annotation != null -> rowHasUnread(post, annotation, minUnreadDate) { frozenCursors[it] }
+            annotation != null -> rowNeedsVisit(post, annotation, minUnreadDate) { frozenCursors[it] }
             else -> post.isUnreadIn(frozenCursors) &&
                 (minUnreadDate <= 0L || post.date >= minUnreadDate)
         }

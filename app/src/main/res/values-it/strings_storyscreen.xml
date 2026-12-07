@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Notizia</string>
+    <string name="storyscreen_mark_all_read_action">Segna tutta la notizia come letta</string>
+    <string name="storyscreen_gone">Questa notizia non è più nell’app.</string>
+    <string name="storyscreen_lead_caption">Il resoconto più completo</string>
+    <string name="storyscreen_more_photos">Altre foto da altri canali</string>
+    <string name="storyscreen_photo">Foto della notizia</string>
+    <string name="storyscreen_first_report">L’ha riportata per primo</string>
+    <string name="storyscreen_unread">Non letto</string>
+    <string name="storyscreen_open_post">Apri il post</string>
+    <string name="storyscreen_repeats_show">Mostrali</string>
+    <string name="storyscreen_repeats_hide">Nascondili</string>
+    <string name="storyscreen_mark_read">Segna la notizia come letta</string>
+    <string name="storyscreen_all_read">Tutto letto</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d canale · dalle %2$s</item>
+        <item quantity="other">%1$d canali · dalle %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">Un altro canale ha scritto la stessa cosa</item>
+        <item quantity="other">Altri %d canali hanno scritto la stessa cosa</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d post non letto non apparirà più come nuovo nel feed</item>
+        <item quantity="other">%d post non letti non appariranno più come nuovi nel feed</item>
+    </plurals>
+</resources>

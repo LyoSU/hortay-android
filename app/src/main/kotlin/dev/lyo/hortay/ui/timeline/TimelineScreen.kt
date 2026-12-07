@@ -189,12 +189,15 @@ fun TimelineScreen(
      */
     onShowHiddenChannels: (() -> Unit)? = null,
     /**
-     * "Головне" (the All feed, signed-in or guest): the stories digest behind the first folder
-     * tab and the "While you were away" card. Null (Saved) shows neither.
+     * "Головне" (the merged feed, signed-in or guest): the stories digest whose stories fold
+     * into one feed row each ([clusterFeed] step 3), behind the header's "Головне · N" button
+     * and the "While you were away" card. Null (Saved) shows none of them.
      */
     stories: dev.lyo.hortay.data.stories.StoriesRepository? = null,
     /** Opens one story's screen; used with [stories]. */
     onOpenStory: (String) -> Unit = {},
+    /** Opens the list of every story (`StoriesKey`); null hides the header button. */
+    onOpenStories: (() -> Unit)? = null,
     /**
      * Marks every post of a story read (a story row's swipe or accessibility action) — the
      * same path as the story screen's button; the host runs `StoriesRepository.markRead` in
@@ -362,9 +365,6 @@ fun TimelineScreen(
     val context = LocalContext.current
     // Smart grouping's embedder (null until the reader downloads a model in Settings).
     val embedders = (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.embedderHolder
-    // The model's progress, for the Головне tab's "gathering" picture (null without a model).
-    val smartWork by (embedders?.workStatus?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(dev.lyo.hortay.data.embed.SmartWorkState.NotStarted) })
-        .collectAsStateWithLifecycle()
     val vm: TimelineViewModel = viewModel(
         key = feed.javaClass.name,
         factory = remember(feed, bookmarks, embedders) {
@@ -470,15 +470,11 @@ fun TimelineScreen(
     // list each composition, so a folder removed in another client falls back gracefully.
     var selectedFolderId by rememberSaveable { mutableStateOf<Int?>(null) }
     var archiveSelected by rememberSaveable { mutableStateOf(false) }
-    // "Головне": a tab in the same bar, in front of All, that swaps the feed body for the
-    // stories list. Never the default — a cold launch lands on All (hard rule).
+    // "Головне": a story several channels wrote folds into one feed row, and the header's
+    // "Головне · N" button opens the list of every story. Not on Saved.
     val storiesPrefs = settings?.storiesPrefs?.collectAsStateWithLifecycle()?.value
     val storiesDigest = stories?.digest?.collectAsStateWithLifecycle()?.value
-    val storiesTabShown = stories != null && !showOnlyBookmarked && storiesPrefs?.tab == true
-    // Held by the ViewModel, not `rememberSaveable`: survives re-mounts, not process death.
-    var storiesSelectedRaw by vm.storiesTabSelected
-    val storiesSelected = storiesSelectedRaw && storiesTabShown
-    val storiesListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val storiesInFeed = stories != null && !showOnlyBookmarked && storiesPrefs?.inFeed == true
     val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) {
         when {
             archiveSelected -> FilterScope.Archive
@@ -507,15 +503,15 @@ fun TimelineScreen(
         else dev.lyo.hortay.ui.stories.awayCardStories(storiesDigest, storiesPrefs)
     }
     val awayCardShown = scope_filter == FilterScope.All && !showOnlyBookmarked && storiesDigest != null && awayStories.isNotEmpty()
-    val awayCard: (@Composable () -> Unit)? = remember(awayCardShown, storiesDigest, awayStories, storiesTabShown, onOpenStory) {
+    val awayCard: (@Composable () -> Unit)? = remember(awayCardShown, storiesDigest, awayStories, onOpenStories, onOpenStory) {
         if (awayCardShown && storiesDigest != null) {
             {
                 dev.lyo.hortay.ui.stories.WhileAwayCard(
-                    digest = storiesDigest,
                     stories = awayStories,
                     onOpenStory = onOpenStory,
                     onOpenAll = {
-                        if (storiesTabShown) storiesSelectedRaw = true
+                        val openAll = onOpenStories
+                        if (openAll != null) openAll()
                         else awayStories.firstOrNull()?.let { onOpenStory(it.id) }
                     },
                 )
@@ -609,14 +605,20 @@ fun TimelineScreen(
     val grouping = feedGrouping.takeUnless { showOnlyBookmarked }
     val foldForwards = grouping?.forwards == true
     val foldSeries = grouping?.series == true
-    val clustered = remember(filteredPosts, foldForwards, foldSeries, expandedSeries) {
-        if (foldForwards || foldSeries) {
+    // Step 3: the digest's multi-source stories, read once per digest pass (the flow emits only
+    // on a recompute), so a view / reaction tick re-clusters with the same sources.
+    val storySources = remember(storiesDigest, storiesInFeed) {
+        if (storiesInFeed) feedStorySources(storiesDigest) else kotlinx.collections.immutable.persistentListOf<FeedStorySource>()
+    }
+    val clustered = remember(filteredPosts, foldForwards, foldSeries, expandedSeries, storySources) {
+        if (foldForwards || foldSeries || storySources.isNotEmpty()) {
             clusterFeed(
                 posts = filteredPosts,
                 expandedSeries = expandedSeries,
                 badgeFor = ::feedChannelBadge,
                 foldForwards = foldForwards,
                 foldSeries = foldSeries,
+                stories = storySources,
             )
         } else {
             ClusteredFeed(filteredPosts, kotlinx.collections.immutable.persistentMapOf())
@@ -648,7 +650,13 @@ fun TimelineScreen(
     // Row key whose "Also covered by" sheet is open. The State object is remembered once, so
     // the setter below is a stable reference and adds nothing to the FeedAnnotations keys.
     val coverageSheetKey = remember { mutableStateOf<String?>(null) }
-    val feedAnnotations = remember(clustered.annotations, storyPeers, storyScope, vm) {
+    // Story row actions read the digest and the clustering through State, so they stay stable
+    // references and add nothing to the FeedAnnotations keys.
+    val latestStoriesDigest = rememberUpdatedState(storiesDigest)
+    val latestStoryCompanions = rememberUpdatedState(clustered.storyCompanions)
+    val latestOnMarkStoryRead = rememberUpdatedState(onMarkStoryRead)
+    val latestMarkAsRead = rememberUpdatedState(markAsRead)
+    val feedAnnotations = remember(clustered.annotations, storyPeers, storyScope, vm, onOpenStory) {
         val byKey = withStoryCoverage(clustered.annotations, storyPeers, storyScope)
         FeedAnnotations(
             byKey = byKey,
@@ -658,6 +666,19 @@ fun TimelineScreen(
                 vm.expandSeries(clustered.annotations[key]?.seriesMemberKeys?.takeIf { it.isNotEmpty() } ?: listOf(key))
             },
             onOpenCoverage = { key -> coverageSheetKey.value = key },
+            onOpenStory = onOpenStory,
+            onMarkStoryRead = { rowKey ->
+                val storyId = byKey[rowKey]?.story?.id
+                val story = storyId?.let { latestStoriesDigest.value?.story(it) }
+                if (story != null) latestOnMarkStoryRead.value?.invoke(story)
+                // The story's read marks cover its own posts; the forward copies its hidden
+                // rows stood for sit in other chats.
+                val copies = latestStoryCompanions.value[rowKey]
+                val mark = latestMarkAsRead.value
+                if (!copies.isNullOrEmpty() && mark != null) {
+                    scope.launch { withContext(NonCancellable) { mark(copies) } }
+                }
+            },
         )
     }
     // Read through State by the long-lived effects and click handlers below (dwell,
@@ -887,11 +908,12 @@ fun TimelineScreen(
                         // derivedStateOf dedupes the integer output, so the target
                         // advances the instant a dwell/tap/jump ack moves a cursor.
                         // Row-level: a kept row stays a target while any post it folds
-                        // ([clusterFeed]) is unread — see [rowHasUnread].
+                        // ([clusterFeed]) is unread — except a story row's hidden reports
+                        // once its own post is read, see [rowNeedsVisit].
                         val annotations = clustered.annotations
                         val boundary = feedItems.indexOfLast { row ->
                             val post = (row as? FeedItem.Post)?.post ?: return@indexOfLast false
-                            rowHasUnread(post, annotations[row.key], recencyCutoffMs) { cursorHolder[it] }
+                            rowNeedsVisit(post, annotations[row.key], recencyCutoffMs) { cursorHolder[it] }
                         }
                         // Fall back to newest (index 0) when no unread boundary
                         // qualifies — same fallback main's continueReadingIndex path used.
@@ -1160,7 +1182,7 @@ fun TimelineScreen(
             if (keep) FolderTab(info.id, info.name?.text?.text.orEmpty()) else null
         }
     }
-    val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty() || storiesTabShown
+    val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty()
     // The selected folder can drop out of [headerTabs] while selected — every channel in
     // it hidden from the feed, or the "archive in All" toggle making it equivalent to All.
     // Left as is, the feed would scope to an invisible tab (empty feed, nothing
@@ -2026,32 +2048,7 @@ fun TimelineScreen(
                     //     scroll-gate / prefetch / centered-key / boundary-key
                     //     scaffolding sits inside this branch so observers don't
                     //     attach to a column that isn't mounted.
-                    if (storiesSelected) {
-                        val storiesUpdating = stories?.updating?.collectAsStateWithLifecycle()?.value == true
-                        dev.lyo.hortay.ui.stories.StoriesTab(
-                            digest = storiesDigest,
-                            updating = storiesUpdating,
-                            onOpenStory = onOpenStory,
-                            onMarkRead = onMarkStoryRead,
-                            onOpenPost = remember {
-                                { post: TimelinePost ->
-                                    markPostReadState.value(post)
-                                    onOpenCommentsState.value(post)
-                                }
-                            },
-                            contentPadding = PaddingValues(
-                                top = headerOverlayHeightDp + 8.dp,
-                                bottom = contentPadding.calculateBottomPadding(),
-                            ),
-                            listState = storiesListState,
-                            minSources = storiesDigest?.minSources
-                                ?: storiesPrefs?.minSources
-                                ?: dev.lyo.hortay.data.stories.DEFAULT_STORY_MIN_SOURCES,
-                            modelProgress = (smartWork as? dev.lyo.hortay.data.embed.SmartWorkState.Working)
-                                ?.takeIf { it.total > 0 }
-                                ?.let { it.done.toFloat() / it.total },
-                        )
-                    } else when (val state = latchedUiState) {
+                    when (val state = latchedUiState) {
                         // Both non-list states sit in [PullableFill] so a pull reaches the
                         // pull-to-refresh container — a static column sent it nothing.
                         TimelineUiState.Loading -> {
@@ -2334,7 +2331,9 @@ fun TimelineScreen(
             // reflects exactly what the collapsed tap will navigate to.
             // Counts what the reader still has to see: a row and its forward copies as one,
             // plus every unread series member folded under a kept row — so a feed whose
-            // unread posts are all folded doesn't claim "0 unread" ([rowUnreadCount]).
+            // unread posts are all folded doesn't claim "0 unread". A story row's hidden
+            // reports count only while its own post is unread ([rowNavigationUnreadCount]),
+            // the same rule the tap's target scan uses, so the badge reaches 0 with it.
             val unreadRemaining by remember(visiblePosts, clustered.annotations, feedOrder, recencyCutoffMs) {
                 derivedStateOf {
                     if (feedOrder != dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst) 0
@@ -2343,7 +2342,7 @@ fun TimelineScreen(
                         visiblePosts.sumOf {
                             // Skip the key build on every cursor tick when nothing is folded.
                             val annotation = if (annotations.isEmpty()) null else annotations[it.feedKey()]
-                            rowUnreadCount(it, annotation, recencyCutoffMs) { c -> cursorHolder[c] }
+                            rowNavigationUnreadCount(it, annotation, recencyCutoffMs) { c -> cursorHolder[c] }
                         }
                     }
                 }
@@ -2352,10 +2351,10 @@ fun TimelineScreen(
             // Both halves wait for the feed itself: over the cold-start skeleton a "↓ N"
             // counted posts the reader can't see yet and its tap had nothing to land on.
             val feedShown = latchedUiState is TimelineUiState.Ready
-            val arrivalsActive = feedShown && !showOnlyBookmarked && !storiesSelected &&
+            val arrivalsActive = feedShown && !showOnlyBookmarked &&
                 !refreshing && scopedPendingChannels.isNotEmpty()
             // Collapsed unread only matters in OldestUnreadFirst (Newest has no queue).
-            val unreadActive = feedShown && !pillAtTop && !showOnlyBookmarked && !storiesSelected && unreadRemaining > 0
+            val unreadActive = feedShown && !pillAtTop && !showOnlyBookmarked && unreadRemaining > 0
             val controlVisible = arrivalsActive || unreadActive
             // Arrivals count fed to the control: 0 hides the arrivals pill. Hidden
             // during refresh (PTR runs vm.acceptPending() itself and would
@@ -2442,7 +2441,10 @@ fun TimelineScreen(
                 // (same content) but NOT its folded series members — the reader has not
                 // seen them. If any of those is still unread, the step EXPANDS the series
                 // and lands on its oldest unread member instead; without that, the row
-                // would stay the target and every tap would re-land on it.
+                // would stay the target and every tap would re-land on it. A story row's
+                // hidden reports are never acked here (acking one moves that channel's whole
+                // cursor); they stop counting for navigation once the row's own post is read
+                // ([rowNeedsVisit]), so leaving the row is enough to move past it for good.
                 val items = feedItemsState.value
                 val clustering = clusteredState.value
                 val current = homeScrollIndexState.intValue
@@ -2463,7 +2465,7 @@ fun TimelineScreen(
                 val leavingRow = (items.getOrNull(current) as? FeedItem.Post)?.takeIf { parkedOnTarget }
                 val leavingAnnotation = leavingRow?.let { clustering.annotations[it.key] }
                 val leaving = leavingRow?.post
-                    ?.takeIf { rowHasUnread(it, leavingAnnotation) { c -> cursorHolder[c] } }
+                    ?.takeIf { rowNeedsVisit(it, leavingAnnotation) { c -> cursorHolder[c] } }
                 // When skipping, ack the post we're leaving and remember each chat + id
                 // we advanced, so the scan below can simulate that advance locally —
                 // the optimistic cursor put reaches [cursorHolder] a frame later via the
@@ -2504,7 +2506,7 @@ fun TimelineScreen(
                     }
                     val target = rows.indexOfLast { row ->
                         val p = (row as? FeedItem.Post)?.post ?: return@indexOfLast false
-                        rowHasUnread(p, annotations[row.key], recencyCutoffMs, cursorOf)
+                        rowNeedsVisit(p, annotations[row.key], recencyCutoffMs, cursorOf)
                     }.let { if (it >= 0) it else 0 }
                     val landed = rows.getOrNull(target)?.posts()?.firstOrNull()
                     if (target > 0) {
@@ -2656,6 +2658,11 @@ fun TimelineScreen(
                                 BrandRow()
                             }
                         }
+                        val storyCount = storiesDigest?.stories?.size ?: 0
+                        val openStories = onOpenStories
+                        if (storiesInFeed && storyCount > 0 && openStories != null) {
+                            StoriesHeaderButton(count = storyCount, onClick = openStories)
+                        }
                         onSearchClick?.let { handler ->
                             IconButton(onClick = handler) {
                                 Symbol(
@@ -2685,11 +2692,7 @@ fun TimelineScreen(
                             selected = scope_filter,
                             folders = headerTabs,
                             showArchive = archivedChatIds.isNotEmpty(),
-                            showStories = storiesTabShown,
-                            storiesSelected = storiesSelected,
-                            onStoriesSelected = { storiesSelectedRaw = true },
                             onSelected = { sel ->
-                                storiesSelectedRaw = false
                                 when (sel) {
                                     FilterScope.All -> {
                                         selectedFolderId = null

@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Lo principal</string>
-    <string name="stories_header_away">Mientras no estabas · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Mientras no estabas (%1$s): %2$s</string>
     <string name="stories_strip_recent">En las últimas %1$s: %2$s</string>
@@ -16,20 +15,16 @@
     <string name="stories_photo_description">Foto de la noticia</string>
     <string name="stories_away_card_title">Mientras no estabas</string>
     <string name="stories_away_card_all">Todo lo principal</string>
-    <string name="stories_screen_title">Noticia</string>
-    <string name="stories_story_gone">Esta noticia ya no está en la app.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Abrir publicación</string>
     <plurals name="stories_mark_posts_read">
         <item quantity="one">Marcar %d publicación como leída</item>
         <item quantity="other">Marcar %d publicaciones como leídas</item>
     </plurals>
-    <string name="stories_mark_read_hint">Ya no aparecerán como nuevas en tu feed</string>
-    <string name="stories_all_read">Todo leído</string>
     <string name="stories_settings_title">Lo principal</string>
     <string name="stories_settings_row_subtitle">Noticias que cubrieron varios de tus canales</string>
-    <string name="stories_settings_tab_title">Pestaña «Lo principal»</string>
-    <string name="stories_settings_tab_subtitle">La primera de las pestañas del feed</string>
+    <string name="stories_settings_in_feed_title">Historias en el feed</string>
+    <string name="stories_settings_in_feed_subtitle">Las publicaciones de varios canales sobre un mismo hecho se muestran como una</string>
     <string name="stories_settings_away_title">Tarjeta «Mientras no estabas»</string>
     <string name="stories_settings_away_subtitle">Tras una pausa de 4 horas o más, las noticias principales aparecen arriba en «Todo»</string>
     <string name="stories_settings_min_sources_title">Una noticia necesita al menos</string>
@@ -70,13 +65,5 @@
     <plurals name="stories_sources">
         <item quantity="one">%d fuente</item>
         <item quantity="other">%d fuentes</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d canal más escribió lo mismo</item>
-        <item quantity="other">%d canales más escribieron lo mismo</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d de ellos es un reenvío</item>
-        <item quantity="other">%d de ellos son reenvíos</item>
     </plurals>
 </resources>

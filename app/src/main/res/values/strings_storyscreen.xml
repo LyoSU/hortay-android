@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Story</string>
+    <string name="storyscreen_mark_all_read_action">Mark the whole story as read</string>
+    <string name="storyscreen_gone">This story is no longer in the app.</string>
+    <string name="storyscreen_lead_caption">The fullest report</string>
+    <string name="storyscreen_more_photos">More photos from other channels</string>
+    <string name="storyscreen_photo">Photo from the story</string>
+    <string name="storyscreen_first_report">Reported first</string>
+    <string name="storyscreen_unread">Unread</string>
+    <string name="storyscreen_open_post">Open post</string>
+    <string name="storyscreen_repeats_show">Show them</string>
+    <string name="storyscreen_repeats_hide">Hide them</string>
+    <string name="storyscreen_mark_read">Mark story as read</string>
+    <string name="storyscreen_all_read">All read</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d channel · since %2$s</item>
+        <item quantity="other">%1$d channels · since %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">%d more channel wrote the same</item>
+        <item quantity="other">%d more channels wrote the same</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d unread post will no longer show as new in your feed</item>
+        <item quantity="other">%d unread posts will no longer show as new in your feed</item>
+    </plurals>
+</resources>

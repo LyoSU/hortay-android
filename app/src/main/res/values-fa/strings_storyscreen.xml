@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">خبر</string>
+    <string name="storyscreen_mark_all_read_action">علامت‌گذاری کل خبر به‌عنوان خوانده‌شده</string>
+    <string name="storyscreen_gone">این خبر دیگر در برنامه نیست.</string>
+    <string name="storyscreen_lead_caption">کامل‌ترین گزارش</string>
+    <string name="storyscreen_more_photos">عکس‌های بیشتر از کانال‌های دیگر</string>
+    <string name="storyscreen_photo">عکسی از خبر</string>
+    <string name="storyscreen_first_report">اول خبر داد</string>
+    <string name="storyscreen_unread">خوانده‌نشده</string>
+    <string name="storyscreen_open_post">باز کردن پست</string>
+    <string name="storyscreen_repeats_show">نمایش</string>
+    <string name="storyscreen_repeats_hide">پنهان کردن</string>
+    <string name="storyscreen_mark_read">علامت‌گذاری خبر به‌عنوان خوانده‌شده</string>
+    <string name="storyscreen_all_read">همه خوانده شد</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d کانال · از %2$s</item>
+        <item quantity="other">%1$d کانال · از %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">%d کانال دیگر همین را نوشت</item>
+        <item quantity="other">%d کانال دیگر همین را نوشتند</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d پست خوانده‌نشده دیگر در فید تازه نشان داده نمی‌شود</item>
+        <item quantity="other">%d پست خوانده‌نشده دیگر در فید تازه نشان داده نمی‌شوند</item>
+    </plurals>
+</resources>

@@ -8,7 +8,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /*
- * "Most important" for the "Головне" tab, without a topic classifier — the idea borrowed from
+ * "Most important" for the "Головне" list, without a topic classifier — the idea borrowed from
  * nyan's ranker (independent newsrooms + views per hour, outlier-smoothed), scaled down to one
  * reader's pool. Everything here reads fields the pool already holds: no request of its own.
  *

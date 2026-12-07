@@ -256,8 +256,11 @@ internal fun FeedItem.posts(): List<TimelinePost> = when (this) {
  *
  * **Folded rows.** [annotations] (from [clusterFeed], keyed by row key) make a kept row
  * count as unread while any post it stands for — a hidden forward copy or a folded series
- * member — is unread ([rowHasUnread]), so the divider can't land below posts the reader
- * has not seen just because they are folded. Empty = every row stands only for itself.
+ * member — is unread, so the divider can't land below posts the reader has not seen just
+ * because they are folded. A story row's hidden reports count only while its own post is
+ * unread ([rowNeedsVisit]): the same rule as the landing and the "↓ N" step, so an old story
+ * row the reader has read can't hold the divider forever. Empty = every row stands only
+ * for itself.
  */
 internal fun withBoundary(
     items: List<FeedItem.Post>,
@@ -275,7 +278,7 @@ internal fun withBoundary(
             val recentEnough = recencyCutoffMs == 0L || post.date >= recencyCutoffMs
             isUnread && recentEnough
         } else {
-            rowHasUnread(post, annotation, recencyCutoffMs) { cursors[it] }
+            rowNeedsVisit(post, annotation, recencyCutoffMs) { cursors[it] }
         }
     }
     if (boundaryPostIdx < 0) return items

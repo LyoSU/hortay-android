@@ -1,4 +1,4 @@
-• Neuer Tab „Wichtigstes“: Nachrichten, über die mehrere deiner Kanäle berichten, als eine Story
+• Nachrichten mehrerer deiner Kanäle werden direkt im Feed zu einer Story; „Wichtigstes“ zeigt alle
 • Drei Feed-Ansichten: Karten, große Fotos und Liste – per Zwei-Finger-Geste wechseln
 • Sprach- und Videonachrichten lassen sich in Text umwandeln, auch offline
 • Widget für den Startbildschirm und Verknüpfungen zu Lieblingskanälen

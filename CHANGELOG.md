@@ -23,9 +23,9 @@
 - Long-pressing the app icon offers shortcuts to the channels you open most, also without an account.
 - A fullscreen video keeps playing in a small picture-in-picture window when you leave the app.
 - On Android 14 and newer, the share sheet for a post has “Copy link” and “Open in Telegram” buttons.
-- Smart grouping can use an on-device model, downloaded in Settings → Feed → Grouping, to find posts about the same story even when they are worded differently or written in another language — in “Also covered by” and in Top stories — also without an account.
+- Smart grouping can use an on-device model (EmbeddingGemma 2), downloaded in Settings → Feed → Grouping, to find posts about the same story even when they are worded differently or written in another language — in “Also covered by” and in Top stories — also without an account, F-Droid build included.
 - Switching between Cards, Big photos and List, or opening a post in List or Big photos, smoothly morphs the post instead of swapping it.
-- A “Top stories” tab, first among the feed tabs, groups posts that three or more of your channels wrote on their own into stories, each with its channels, a quote, a photo and what changed since the first report — also without an account.
+- Posts that three or more of your channels wrote on their own about the same news fold into one story row in the feed, with its channels, a photo and the latest new detail, and a “Top stories” button above the feed lists every story — also without an account.
 - A story's screen shows how it developed: who reported first, which posts brought something new, and how many only repeated or reprinted it.
 - After a break of four hours or more, the All feed opens with the top three stories from while you were away.
 - Settings → Feed → Grouping → Top stories sets how many independent channels make a story, the order — by importance (how many channels, how much faster than usual they are read, how fresh) or by time — and whether reprints and identical photos count as evidence.
@@ -78,7 +78,7 @@
 - “Also covered by” links Ukrainian and Russian posts about the same story even when they spell names and words differently.
 - Channels you read without joining also count toward “Recommended by your channels” and no longer show up among a channel's similar channels.
 - Opening a channel from a similar or recommended list no longer tells Telegram where you found it.
-- Top stories gathers a short report and a long one about the same news into one story, takes its title from the post that best sums it up rather than a roundup of the day, and “Also covered by” no longer pulls in posts from many hours apart.
+- Top stories gathers a short report and a long one about the same news into one story, takes its title from the post that best sums it up and prefers one in your language, keeps daily roundups and unrelated posts on the same topic out of a story, and “Also covered by” no longer pulls in posts from many hours apart.
 
 ### Fixed
 - In guest mode, GIFs play on their own in a silent loop with a “GIF” label, as when signed in, and photos and videos whose links expired load again instead of staying blank.
@@ -124,7 +124,7 @@
 - After signing out, the next account sees the explanation of how reports work on its first report.
 
 ### Performance
-- Smart grouping is several times faster and lighter on memory, works only on the last day's posts, newest first, pauses while the phone is hot or in battery saver, and keeps its work and Top stories across restarts and updates.
+- Smart grouping is several times faster and lighter on memory, keeps its saved work in a quarter of the space, works only on the last day's posts, newest first, pauses while the phone is hot or in battery saver, and keeps its work and Top stories across restarts and updates.
 - The app opens faster: Telegram's engine loads in the background instead of holding up the first screen, and rarely used parts start only when first needed.
 - Scrolling the feed and channels is smoother: view and reaction updates no longer rebuild whole posts, reaction chips and text with links take less work to draw, and feed filtering runs off the main thread.
 - Animated stickers and custom emoji redraw only as often as their own frames change, which saves battery on high-refresh-rate screens.

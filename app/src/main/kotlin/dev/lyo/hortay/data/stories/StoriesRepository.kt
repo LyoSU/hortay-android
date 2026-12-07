@@ -72,6 +72,11 @@ internal const val STORY_MARK_READ_SPACING_MS = 150L
  * confirm ([StoryEngine]). [updating] stays on while that runs. No model, or a model that
  * won't load or fails: the pass is the word-matching one.
  *
+ * **Title language.** Among a story's good headlines, one in the reader's language
+ * ([readerLanguage]: the app's language, else the system's) heads it — detected on the device
+ * by the platform's language identification for the few posts in question, by script where
+ * that is unavailable ([storyRepresentative]). A language switch shows from the next pass.
+ *
  * **Across restarts.** The engine's memory (story per post, earliest date per story) is kept
  * in [StoryMemoryFile] — one file per instance, signed-in and guest apart, deleted by
  * [reset] — and seeded into the engine before the first pass of the process, so story ids,
@@ -100,6 +105,8 @@ class StoriesRepository internal constructor(
     /** The installed model WITHOUT opening it, for the restart paint from cached vectors. */
     private val smartModel: suspend () -> EmbeddingModel? = { null },
     private val memoryFile: StoryMemoryFile? = null,
+    /** The reader's language, read once per pass off the main thread; null = no preference. */
+    private val readerLanguage: () -> StoryReaderLanguage? = { null },
 ) {
     constructor(
         pool: Flow<List<TimelinePost>>,
@@ -112,6 +119,9 @@ class StoriesRepository internal constructor(
         embedders: EmbedderHolder? = null,
         /** Where the engine's memory is kept across restarts (`noBackupFilesDir`); null = not kept. */
         memoryFile: java.io.File? = null,
+        /** Posts' languages for the reader-language title tie-break; null = scripts only. */
+        languageDetector: StoryLanguageDetector? = null,
+        readerLanguage: () -> StoryReaderLanguage? = { null },
     ) : this(
         pool,
         excludedBookmarkKeys,
@@ -119,13 +129,14 @@ class StoriesRepository internal constructor(
         storyBreak,
         markReadInChat,
         scope,
-        StoryEngine(urlHasher = cachedPictureFile?.let { CachedFilePictureHasher(it) }),
+        StoryEngine(urlHasher = cachedPictureFile?.let { CachedFilePictureHasher(it) }, languageDetector = languageDetector),
         System::currentTimeMillis,
         smartEmbedder = { embedders?.current() },
         embeddingCache = embedders?.cache ?: EmbeddingCache(),
         smartStatus = embedders?.workStatus,
         smartModel = { embedders?.installedModel() },
         memoryFile = memoryFile?.let { StoryMemoryFile(it) },
+        readerLanguage = readerLanguage,
     )
 
     private val generation = AtomicLong(0L)
@@ -237,7 +248,8 @@ class StoriesRepository internal constructor(
         }
         val prefs = effectivePrefs(input, now)
         StoryPoolDump.write(input.posts, input.excluded, prefs, input.storyBreak, now, vectors)
-        val digest = engine.compute(input.posts, input.excluded, prefs, input.storyBreak, now, vectors)
+        val reader = runCatching(readerLanguage).getOrNull()
+        val digest = engine.compute(input.posts, input.excluded, prefs, input.storyBreak, now, vectors, reader)
         digest.takeIf { input.generation == generation.get() }
     }
 

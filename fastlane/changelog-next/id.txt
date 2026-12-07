@@ -1,4 +1,4 @@
-• Tab baru “Sorotan”: berita yang diliput beberapa kanal Anda, dikumpulkan jadi satu cerita
+• Berita yang diliput beberapa kanal Anda digabung jadi satu cerita langsung di feed; “Sorotan” menampilkan semuanya
 • Tiga tampilan feed: kartu, foto besar, dan daftar — ganti dengan cubitan
 • Pesan suara dan video bulat bisa diubah jadi teks, bahkan tanpa internet
 • Widget layar utama dan pintasan ke kanal favorit

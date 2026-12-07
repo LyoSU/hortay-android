@@ -68,6 +68,7 @@ import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.web.WebCommentsThread
 import dev.lyo.hortay.data.toStringResolver
 import dev.lyo.hortay.data.nav.HomeKey
+import dev.lyo.hortay.data.nav.StoriesKey
 import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.nav.WebChannelMediaKey
@@ -372,6 +373,9 @@ fun WebModeScaffold(graph: AppGraph) {
     }
     val onGuestOpenStory: (String) -> Unit = remember(graph) {
         { id -> backStack.add(StoryKey(id)) }
+    }
+    val onGuestOpenStories: () -> Unit = remember(graph) {
+        { backStack.add(StoriesKey) }
     }
     val onGuestPostClick: (TimelinePost) -> Unit = remember(graph) {
         { post -> backStack.add(CommentsKey(anchor = post)) }
@@ -679,6 +683,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                             .collectAsStateWithLifecycle().value,
                                                         stories = graph.guestStoriesRepository,
                                                         onOpenStory = onGuestOpenStory,
+                                                        onOpenStories = onGuestOpenStories,
                                                         onMarkStoryRead = remember(graph) {
                                                             { story: dev.lyo.hortay.data.stories.Story ->
                                                                 graph.session.scope.launch {
@@ -824,6 +829,28 @@ fun WebModeScaffold(graph: AppGraph) {
                         entry<ChannelMediaKey> { LaunchedEffect(Unit) { popNav() } }
                         entry<ArchiveKey> { LaunchedEffect(Unit) { popNav() } }
                         entry<ArchiveSettingsKey> { LaunchedEffect(Unit) { popNav() } }
+                        entry<StoriesKey> {
+                            val digest by graph.guestStoriesRepository.digest.collectAsStateWithLifecycle()
+                            val updating by graph.guestStoriesRepository.updating.collectAsStateWithLifecycle()
+                            val prefs by graph.settingsStore.storiesPrefs.collectAsStateWithLifecycle()
+                            val smartWork by graph.embedderHolder.workStatus.state.collectAsStateWithLifecycle()
+                            dev.lyo.hortay.ui.stories.StoriesListScreen(
+                                digest = digest,
+                                updating = updating,
+                                onBack = { popNav() },
+                                onOpenStory = onGuestOpenStory,
+                                onMarkRead = { story ->
+                                    graph.session.scope.launch { graph.guestStoriesRepository.markRead(story) }
+                                },
+                                // A lone popular post: open it with its comments, as a feed tap does.
+                                onOpenPost = onGuestPostClick,
+                                contentPadding = detailContentPadding,
+                                minSources = digest?.minSources ?: prefs.minSources,
+                                modelProgress = (smartWork as? dev.lyo.hortay.data.embed.SmartWorkState.Working)
+                                    ?.takeIf { it.total > 0 }
+                                    ?.let { it.done.toFloat() / it.total },
+                            )
+                        }
                         entry<StoryKey> { key ->
                             val digest by graph.guestStoriesRepository.digest.collectAsStateWithLifecycle()
                             dev.lyo.hortay.ui.stories.StoryScreen(

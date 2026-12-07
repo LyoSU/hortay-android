@@ -1106,6 +1106,8 @@ class AppGraph(context: Context) {
         buildGuestStoriesRepository(
             webFeedSource, webRepository, webNotifyCoordinator, settingsStore, smartFeatures.storyBreakTracker,
             coilCachedFile, appScope, embedderHolder, File(context.noBackupFilesDir, "stories/guest.json"),
+            languageDetector = dev.lyo.hortay.data.stories.platformStoryLanguageDetector(context),
+            readerLanguage = { dev.lyo.hortay.data.stories.readerStoryLanguage(context) },
         )
     }
 

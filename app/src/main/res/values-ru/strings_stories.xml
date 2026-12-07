@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">Главное</string>
-    <string name="stories_header_away">Пока вас не было · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Пока вас не было %1$s: %2$s</string>
     <string name="stories_strip_recent">За последние %1$s: %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">Фото из сюжета</string>
     <string name="stories_away_card_title">Пока вас не было</string>
     <string name="stories_away_card_all">Всё главное</string>
-    <string name="stories_screen_title">Сюжет</string>
-    <string name="stories_story_gone">Этого сюжета уже нет в приложении.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Открыть пост</string>
     <plurals name="stories_mark_posts_read">
@@ -26,12 +23,10 @@
         <item quantity="many">Отметить %d постов прочитанными</item>
         <item quantity="other">Отметить %d поста прочитанными</item>
     </plurals>
-    <string name="stories_mark_read_hint">В ленте они больше не будут новыми</string>
-    <string name="stories_all_read">Всё прочитано</string>
     <string name="stories_settings_title">Главное</string>
     <string name="stories_settings_row_subtitle">Сюжеты, о которых писали несколько ваших каналов</string>
-    <string name="stories_settings_tab_title">Вкладка «Главное»</string>
-    <string name="stories_settings_tab_subtitle">Первая среди вкладок ленты</string>
+    <string name="stories_settings_in_feed_title">Сюжеты в ленте</string>
+    <string name="stories_settings_in_feed_subtitle">Посты нескольких каналов об одном событии показываются одной карточкой</string>
     <string name="stories_settings_away_title">Карточка «Пока вас не было»</string>
     <string name="stories_settings_away_subtitle">После перерыва от 4 часов главные сюжеты появляются вверху ленты «Все»</string>
     <string name="stories_settings_min_sources_title">Сюжет — когда пишут минимум</string>
@@ -86,17 +81,5 @@
         <item quantity="few">%d источника</item>
         <item quantity="many">%d источников</item>
         <item quantity="other">%d источника</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">Ещё %d канал писал то же самое</item>
-        <item quantity="few">Ещё %d канала писали то же самое</item>
-        <item quantity="many">Ещё %d каналов писали то же самое</item>
-        <item quantity="other">Ещё %d канала писали то же самое</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">%d из них репост</item>
-        <item quantity="few">%d из них репоста</item>
-        <item quantity="many">%d из них репостов</item>
-        <item quantity="other">%d из них репоста</item>
     </plurals>
 </resources>

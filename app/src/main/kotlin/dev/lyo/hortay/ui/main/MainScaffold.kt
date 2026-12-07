@@ -44,6 +44,7 @@ import dev.lyo.hortay.data.nav.ChannelKey
 import dev.lyo.hortay.data.nav.ChannelMediaKey
 import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.nav.HomeKey
+import dev.lyo.hortay.data.nav.StoriesKey
 import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.nav.WebChannelMediaKey
@@ -712,6 +713,28 @@ fun MainScaffold(graph: AppGraph) {
                             // (the Nav3 equivalent of the old guest renderer's defensive `is`-skip).
                             entry<WebChannelKey> { LaunchedEffect(Unit) { popNav() } }
                             entry<WebChannelMediaKey> { LaunchedEffect(Unit) { popNav() } }
+                            entry<StoriesKey> {
+                                val digest by graph.storiesRepository.digest.collectAsStateWithLifecycle()
+                                val updating by graph.storiesRepository.updating.collectAsStateWithLifecycle()
+                                val prefs by graph.settingsStore.storiesPrefs.collectAsStateWithLifecycle()
+                                val smartWork by graph.embedderHolder.workStatus.state.collectAsStateWithLifecycle()
+                                dev.lyo.hortay.ui.stories.StoriesListScreen(
+                                    digest = digest,
+                                    updating = updating,
+                                    onBack = popNav,
+                                    onOpenStory = { id -> graph.backStack.add(StoryKey(id)) },
+                                    onMarkRead = { story ->
+                                        graph.session.scope.launch { graph.storiesRepository.markRead(story) }
+                                    },
+                                    // A lone popular post: open it with its comments, as a feed tap does.
+                                    onOpenPost = pushComments,
+                                    contentPadding = detailContentPadding,
+                                    minSources = digest?.minSources ?: prefs.minSources,
+                                    modelProgress = (smartWork as? dev.lyo.hortay.data.embed.SmartWorkState.Working)
+                                        ?.takeIf { it.total > 0 }
+                                        ?.let { it.done.toFloat() / it.total },
+                                )
+                            }
                             entry<StoryKey> { key ->
                                 val digest by graph.storiesRepository.digest.collectAsStateWithLifecycle()
                                 dev.lyo.hortay.ui.stories.StoryScreen(

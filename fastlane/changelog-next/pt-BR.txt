@@ -1,4 +1,4 @@
-• Nova aba “Destaques”: notícias que vários dos seus canais cobriram, reunidas em uma história
+• Notícias que vários dos seus canais cobriram viram uma só história no próprio feed; “Destaques” mostra todas
 • Três visualizações do feed: cartões, fotos grandes e lista — troque com um gesto de pinça
 • Mensagens de voz e de vídeo podem virar texto, até sem internet
 • Widget na tela inicial e atalhos para seus canais favoritos

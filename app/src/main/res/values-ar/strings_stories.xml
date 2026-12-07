@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">الأهم</string>
-    <string name="stories_header_away">أثناء غيابك · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">أثناء غيابك (%1$s): %2$s</string>
     <string name="stories_strip_recent">آخر %1$s: %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">صورة من الخبر</string>
     <string name="stories_away_card_title">أثناء غيابك</string>
     <string name="stories_away_card_all">كل الأهم ←</string>
-    <string name="stories_screen_title">خبر</string>
-    <string name="stories_story_gone">لم يعد هذا الخبر في التطبيق.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">فتح المنشور</string>
     <plurals name="stories_mark_posts_read">
@@ -28,12 +25,10 @@
         <item quantity="many">تعليم %d منشورًا كمقروءًا</item>
         <item quantity="other">تعليم %d منشور كمقروء</item>
     </plurals>
-    <string name="stories_mark_read_hint">لن تظهر كجديدة في الموجز بعد الآن</string>
-    <string name="stories_all_read">كل شيء مقروء</string>
     <string name="stories_settings_title">الأهم</string>
     <string name="stories_settings_row_subtitle">أخبار غطّتها عدة قنوات من قنواتك</string>
-    <string name="stories_settings_tab_title">تبويب «الأهم»</string>
-    <string name="stories_settings_tab_subtitle">الأول بين تبويبات الموجز</string>
+    <string name="stories_settings_in_feed_title">الأخبار في الموجز</string>
+    <string name="stories_settings_in_feed_subtitle">منشورات عدة قنوات عن الحدث نفسه تظهر كمنشور واحد</string>
     <string name="stories_settings_away_title">بطاقة «أثناء غيابك»</string>
     <string name="stories_settings_away_subtitle">بعد غياب 4 ساعات أو أكثر، تظهر أهم الأخبار في أعلى موجز «الكل»</string>
     <string name="stories_settings_min_sources_title">يحتاج الخبر على الأقل إلى</string>
@@ -102,21 +97,5 @@
         <item quantity="few">%d مصادر</item>
         <item quantity="many">%d مصدرًا</item>
         <item quantity="other">%d مصدر</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="zero">%d قناة أخرى كتبت الشيء نفسه</item>
-        <item quantity="one">قناة أخرى كتبت الشيء نفسه</item>
-        <item quantity="two">قناتان أخريان كتبتا الشيء نفسه</item>
-        <item quantity="few">%d قنوات أخرى كتبت الشيء نفسه</item>
-        <item quantity="many">%d قناة أخرى كتبت الشيء نفسه</item>
-        <item quantity="other">%d قناة أخرى كتبت الشيء نفسه</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="zero">%d منها إعادة نشر</item>
-        <item quantity="one">%d منها إعادة نشر</item>
-        <item quantity="two">%d منها إعادة نشر</item>
-        <item quantity="few">%d منها إعادات نشر</item>
-        <item quantity="many">%d منها إعادة نشر</item>
-        <item quantity="other">%d منها إعادة نشر</item>
     </plurals>
 </resources>

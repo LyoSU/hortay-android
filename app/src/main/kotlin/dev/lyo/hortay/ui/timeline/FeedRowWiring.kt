@@ -107,6 +107,9 @@ internal fun rememberFeedRowContext(
  *
  * [modifier] wraps the whole row — cards and compact rows alike — so a dissolve source or
  * an entrance animation covers whatever the view draws.
+ *
+ * A row whose [annotation] carries a folded story ([FeedAnnotation.story]) draws the story
+ * instead ([StoryFeedRow]); its key stays the kept post's.
  */
 @Composable
 internal fun FeedPostItem(
@@ -139,6 +142,21 @@ internal fun FeedPostItem(
             if (current.isDeleted) latestOnTapRevisions.value(current) else handlers.interactions.onPostClick(current)
         }
     }
+    val story = annotation?.story
+    if (story != null) {
+        // A folded "Головне" story: its own row in every view, no card and no morph.
+        StoryFeedRow(
+            post = post,
+            rowKey = rowKey,
+            story = story,
+            annotation = annotation,
+            view = context.view,
+            actions = context.actions,
+            dividerBelow = dividerBelow,
+            modifier = modifier.then(cardTop.modifier),
+        )
+        return
+    }
     CompositionLocalProvider(
         LocalIsCenteredItem provides isCentered,
         LocalIsHighlightedItem provides highlighted,
@@ -169,7 +187,8 @@ internal fun FeedPostItem(
  *  - swipe toward the start toggles the bookmark through [PostInteractions.onBookmarkClick],
  *    silently: the row's own bookmark mark shows the new state, and a snackbar is kept for
  *    actions whose result is off screen (the channel read above);
- *  - series / "also covered by" go to the merged feed's [annotations] (null elsewhere).
+ *  - series / "also covered by" / a folded story go to the merged feed's [annotations]
+ *    (null elsewhere); a story row's swipe marks the whole story read.
  *
  * [onSwipeUsed] runs after either swipe (the one-time hint is no longer needed).
  */
@@ -204,6 +223,13 @@ internal fun rememberFeedRowActions(
             },
             onOpenCoverage = { post -> annotations?.onOpenCoverage?.invoke(feedItemKey(post)) },
             swipeEnabled = swipeEnabled,
+            onOpenStory = { id -> annotations?.onOpenStory?.invoke(id) },
+            onMarkStoryRead = annotations?.onMarkStoryRead?.takeIf { swipeEnabled }?.let { mark ->
+                { rowKey: String ->
+                    mark(rowKey)
+                    swipeUsed.value()
+                }
+            },
         )
     }
 }

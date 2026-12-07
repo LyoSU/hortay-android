@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Berita</string>
+    <string name="storyscreen_mark_all_read_action">Tandai seluruh berita sudah dibaca</string>
+    <string name="storyscreen_gone">Berita ini sudah tidak ada di aplikasi.</string>
+    <string name="storyscreen_lead_caption">Laporan paling lengkap</string>
+    <string name="storyscreen_more_photos">Foto lain dari kanal lain</string>
+    <string name="storyscreen_photo">Foto dari berita</string>
+    <string name="storyscreen_first_report">Melaporkan pertama</string>
+    <string name="storyscreen_unread">Belum dibaca</string>
+    <string name="storyscreen_open_post">Buka postingan</string>
+    <string name="storyscreen_repeats_show">Tampilkan</string>
+    <string name="storyscreen_repeats_hide">Sembunyikan</string>
+    <string name="storyscreen_mark_read">Tandai berita sudah dibaca</string>
+    <string name="storyscreen_all_read">Semua sudah dibaca</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="other">%1$d kanal · sejak %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="other">%d kanal lain menulis hal yang sama</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="other">%d postingan yang belum dibaca tidak akan tampil sebagai baru lagi di feed</item>
+    </plurals>
+</resources>

@@ -96,7 +96,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 
 /**
- * The "Головне" tab: a tonal strip saying what the list covers ("While you were away **9 hours**:
+ * The "Головне" list, hosted by [StoriesListScreen] (opened from the feed header's
+ * "Головне · N" button): a tonal strip saying what the list covers ("While you were away **9 hours**:
  * 14 stories from 236 posts"), the lead story as the tab's one hero card ([LeadStoryCard]), the
  * rest as single-column rows with a 64 dp thumbnail ([StoryRow]). A story whose posts are all
  * read is dimmed, not removed — the list doesn't reshuffle under the reader as they read.
@@ -107,7 +108,8 @@ import kotlinx.coroutines.delay
  * that post. Off while nothing is unread; the same action is a custom accessibility action.
  *
  * [digest] null = the first pass hasn't landed yet; the list stays empty for that moment
- * (a pass over a full pool takes tens of milliseconds after the debounce).
+ * (a pass over a full pool takes tens of milliseconds after the debounce). [showSummary] false
+ * leaves the strip out (the pushed list screen shows the title alone).
  */
 @Composable
 fun StoriesTab(
@@ -121,6 +123,7 @@ fun StoriesTab(
     listState: LazyListState = rememberLazyListState(),
     minSources: Int = DEFAULT_STORY_MIN_SOURCES,
     modelProgress: Float? = null,
+    showSummary: Boolean = true,
 ) {
     val now by rememberStoryNow()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -148,8 +151,10 @@ fun StoriesTab(
                 }
                 return@LazyColumn
             }
-            item(key = "stories_header", contentType = "header") {
-                StoriesAwayStrip(digest, now, updating, Modifier.readingWidth())
+            if (showSummary) {
+                item(key = "stories_header", contentType = "header") {
+                    StoriesAwayStrip(digest, now, updating, Modifier.readingWidth())
+                }
             }
             // Only a story several channels wrote earns the hero card: a lone popular post
             // there read as "View 1 source". With none, the list starts straight away.
@@ -210,24 +215,7 @@ private fun storiesEmptyState(digest: StoriesDigest?, updating: Boolean): Storie
 @Composable
 private fun StoriesAwayStrip(digest: StoriesDigest, nowMs: Long, updating: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val brk = digest.storyBreak
-    val awayMs = brk?.takeIf { digest.windowStartMs == it.startMs }?.durationMs
-    val away = awayMs != null
-    val duration = storyDuration(awayMs ?: (nowMs - digest.windowStartMs))
-    val count = digest.stories.size
-    val counts = stringResource(
-        R.string.stories_header_counts,
-        pluralStringResource(R.plurals.stories_count, count, count),
-        pluralStringResource(R.plurals.stories_from_posts, digest.windowPostCount, digest.windowPostCount),
-    )
-    val line = stringResource(if (away) R.string.stories_strip_away else R.string.stories_strip_recent, duration, counts)
-    val text = remember(line, duration) {
-        buildAnnotatedString {
-            append(line)
-            val at = line.indexOf(duration)
-            if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), at, at + duration.length)
-        }
-    }
+    val text = storiesSummaryText(digest, nowMs)
     // A pass that ends quickly shows nothing; only one that runs past the delay gets the mark.
     val showUpdating by produceState(initialValue = false, updating) {
         if (updating) {
@@ -273,6 +261,33 @@ private fun StoriesAwayStrip(digest: StoriesDigest, nowMs: Long, updating: Boole
                     strokeWidth = 1.5.dp,
                 )
             }
+        }
+    }
+}
+
+/**
+ * "You were away **9 hours**: 14 stories from 236 posts" (or "In the last **6 hours**: …"), the
+ * length in bold so it reads first. The strip on top of the list and the list screen's top bar
+ * both say it.
+ */
+@Composable
+internal fun storiesSummaryText(digest: StoriesDigest, nowMs: Long): AnnotatedString {
+    val brk = digest.storyBreak
+    val awayMs = brk?.takeIf { digest.windowStartMs == it.startMs }?.durationMs
+    val away = awayMs != null
+    val duration = storyDuration(awayMs ?: (nowMs - digest.windowStartMs))
+    val count = digest.stories.size
+    val counts = stringResource(
+        R.string.stories_header_counts,
+        pluralStringResource(R.plurals.stories_count, count, count),
+        pluralStringResource(R.plurals.stories_from_posts, digest.windowPostCount, digest.windowPostCount),
+    )
+    val line = stringResource(if (away) R.string.stories_strip_away else R.string.stories_strip_recent, duration, counts)
+    return remember(line, duration) {
+        buildAnnotatedString {
+            append(line)
+            val at = line.indexOf(duration)
+            if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), at, at + duration.length)
         }
     }
 }

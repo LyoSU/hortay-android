@@ -2,7 +2,6 @@
 <!-- "Головне" digest (data/stories, ui/stories). -->
 <resources>
     <string name="stories_tab">L’essentiel</string>
-    <string name="stories_header_away">Pendant votre absence · %1$s</string>
     <string name="stories_header_counts">%1$s %2$s</string>
     <string name="stories_strip_away">Pendant votre absence (%1$s) : %2$s</string>
     <string name="stories_strip_recent">Ces dernières %1$s : %2$s</string>
@@ -16,8 +15,6 @@
     <string name="stories_photo_description">Photo du sujet</string>
     <string name="stories_away_card_title">Pendant votre absence</string>
     <string name="stories_away_card_all">Tout l’essentiel</string>
-    <string name="stories_screen_title">Sujet</string>
-    <string name="stories_story_gone">Ce sujet n’est plus dans l’appli.</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Ouvrir la publication</string>
     <plurals name="stories_mark_posts_read">
@@ -25,12 +22,10 @@
         <item quantity="many">Marquer %d publications comme lues</item>
         <item quantity="other">Marquer %d publications comme lues</item>
     </plurals>
-    <string name="stories_mark_read_hint">Elles n\'apparaîtront plus comme nouvelles dans ton fil</string>
-    <string name="stories_all_read">Tout est lu</string>
     <string name="stories_settings_title">L’essentiel</string>
     <string name="stories_settings_row_subtitle">Les sujets que plusieurs de vos chaînes ont couverts</string>
-    <string name="stories_settings_tab_title">Onglet « L’essentiel »</string>
-    <string name="stories_settings_tab_subtitle">En premier parmi les onglets du fil</string>
+    <string name="stories_settings_in_feed_title">Sujets dans le fil</string>
+    <string name="stories_settings_in_feed_subtitle">Les publications de plusieurs chaînes sur un même événement s’affichent en une seule</string>
     <string name="stories_settings_away_title">Carte « Pendant votre absence »</string>
     <string name="stories_settings_away_subtitle">Après une pause de 4 heures ou plus, les sujets principaux s’affichent en haut de « Tout »</string>
     <string name="stories_settings_min_sources_title">Un sujet demande au moins</string>
@@ -78,15 +73,5 @@
         <item quantity="one">%d source</item>
         <item quantity="many">%d sources</item>
         <item quantity="other">%d sources</item>
-    </plurals>
-    <plurals name="stories_repeats">
-        <item quantity="one">%d autre chaîne a écrit la même chose</item>
-        <item quantity="many">%d autres chaînes ont écrit la même chose</item>
-        <item quantity="other">%d autres chaînes ont écrit la même chose</item>
-    </plurals>
-    <plurals name="stories_repeats_reprints">
-        <item quantity="one">dont %d republication</item>
-        <item quantity="many">dont %d republications</item>
-        <item quantity="other">dont %d republications</item>
     </plurals>
 </resources>

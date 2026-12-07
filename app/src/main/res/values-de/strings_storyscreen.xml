@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Story screen (ui/stories/StoryScreen.kt). -->
+<resources>
+    <string name="storyscreen_title">Thema</string>
+    <string name="storyscreen_mark_all_read_action">Ganzes Thema als gelesen markieren</string>
+    <string name="storyscreen_gone">Dieses Thema ist nicht mehr in der App.</string>
+    <string name="storyscreen_lead_caption">Der ausführlichste Bericht</string>
+    <string name="storyscreen_more_photos">Weitere Fotos aus anderen Kanälen</string>
+    <string name="storyscreen_photo">Foto aus dem Thema</string>
+    <string name="storyscreen_first_report">Zuerst berichtet</string>
+    <string name="storyscreen_unread">Ungelesen</string>
+    <string name="storyscreen_open_post">Beitrag öffnen</string>
+    <string name="storyscreen_repeats_show">Anzeigen</string>
+    <string name="storyscreen_repeats_hide">Ausblenden</string>
+    <string name="storyscreen_mark_read">Thema als gelesen markieren</string>
+    <string name="storyscreen_all_read">Alles gelesen</string>
+    <plurals name="storyscreen_subtitle">
+        <item quantity="one">%1$d Kanal · seit %2$s</item>
+        <item quantity="other">%1$d Kanäle · seit %2$s</item>
+    </plurals>
+    <plurals name="storyscreen_repeats">
+        <item quantity="one">%d weiterer Kanal schrieb dasselbe</item>
+        <item quantity="other">%d weitere Kanäle schrieben dasselbe</item>
+    </plurals>
+    <plurals name="storyscreen_mark_read_hint">
+        <item quantity="one">%d ungelesener Beitrag erscheint im Feed nicht mehr als neu</item>
+        <item quantity="other">%d ungelesene Beiträge erscheinen im Feed nicht mehr als neu</item>
+    </plurals>
+</resources>

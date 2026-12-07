@@ -1,4 +1,4 @@
-• Nueva pestaña «Lo principal»: noticias que cubrieron varios de tus canales, reunidas en una historia
+• Las noticias de varios de tus canales se agrupan en una historia en el feed; «Lo principal» las muestra todas
 • Tres vistas del feed: tarjetas, fotos grandes y lista
 • Los mensajes de voz y videomensajes se pueden pasar a texto, incluso sin conexión
 • Widget para la pantalla de inicio y accesos directos a tus canales favoritos
