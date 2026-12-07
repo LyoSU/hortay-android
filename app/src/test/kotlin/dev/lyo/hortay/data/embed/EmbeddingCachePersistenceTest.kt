@@ -22,6 +22,9 @@ class EmbeddingCachePersistenceTest {
 
     private fun vec(seed: Float) = FloatArray(model.dimension) { seed + it * 0.001f }
 
+    /** What the cache hands back for [v]: its int8 round trip. */
+    private fun q(v: FloatArray) = QuantizedVector.of(v).toFloatArray()
+
     private fun cache(capacity: Int = 100) = EmbeddingCache(capacity, dir, clock = { now }, maxAgeMs = 48 * hour)
 
     private fun vecFile(m: EmbeddingModel = model) = EmbeddingVectorFile.fileFor(dir, m.id)
@@ -37,8 +40,8 @@ class EmbeddingCachePersistenceTest {
         val second = cache()
         assertNull(second.get("post_1_1", model.id, 3, "text one"), "nothing read before prepare")
         second.prepare(model)
-        assertArrayEquals(vec(1f), second.get("post_1_1", model.id, 3, "text one"))
-        assertArrayEquals(vec(2f), second.get("post_2_1", model.id, 0, "text two"))
+        assertArrayEquals(q(vec(1f)), second.get("post_1_1", model.id, 3, "text one"))
+        assertArrayEquals(q(vec(2f)), second.get("post_2_1", model.id, 0, "text two"))
         assertNull(second.get("post_1_1", model.id, 4, "text one"), "an edited post re-embeds")
     }
 
@@ -52,7 +55,7 @@ class EmbeddingCachePersistenceTest {
         c.flush()
         val again = cache().apply { prepare(model) }
         assertNull(again.get("k", model.id, 1, "a"))
-        assertArrayEquals(vec(2f), again.get("k", model.id, 2, "b"))
+        assertArrayEquals(q(vec(2f)), again.get("k", model.id, 2, "b"))
     }
 
     @Test
@@ -67,13 +70,107 @@ class EmbeddingCachePersistenceTest {
         f.writeBytes(f.readBytes().copyOf(f.length().toInt() - 7))
 
         val reread = cache().apply { prepare(model) }
-        assertArrayEquals(vec(1f), reread.get("good", model.id, 0, "g"))
+        assertArrayEquals(q(vec(1f)), reread.get("good", model.id, 0, "g"))
         assertNull(reread.get("torn", model.id, 0, "t"))
 
         f.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9))
         val garbage = cache().apply { prepare(model) }
         assertEquals(0, garbage.size)
         assertFalse(f.exists(), "an unreadable file is deleted")
+    }
+
+    /** A file in the float32 format 1, as builds before the int8 format wrote it. */
+    private fun writeLegacyFile(records: List<Triple<String, Long, FloatArray>>, textOf: (String) -> String) {
+        val f = vecFile()
+        java.io.DataOutputStream(f.outputStream()).use { out ->
+            out.writeInt(EmbeddingVectorFile.MAGIC)
+            out.writeInt(EmbeddingVectorFile.LEGACY_FORMAT_VERSION)
+            out.writeUTF(model.id)
+            out.writeUTF(model.vectorSignature)
+            out.writeInt(model.dimension)
+            for ((key, version, vector) in records) {
+                val bytes = java.io.ByteArrayOutputStream()
+                java.io.DataOutputStream(bytes).use { p ->
+                    p.writeUTF(key)
+                    p.writeLong(version)
+                    p.writeInt(textOf(key).hashCode())
+                    p.writeLong(now)
+                    for (x in vector) p.writeFloat(x)
+                }
+                val payload = bytes.toByteArray()
+                out.writeInt(payload.size)
+                out.write(payload)
+                out.writeInt(java.util.zip.CRC32().apply { update(payload) }.value.toInt())
+            }
+        }
+    }
+
+    private fun formatVersionOnDisk(): Int =
+        java.io.DataInputStream(vecFile().inputStream()).use { it.readInt(); it.readInt() }
+
+    @Test
+    fun `a float32 file of the previous format is read and rewritten as int8, not dropped`() = runTest {
+        val records = (1..20).map { Triple("post_1_$it", it.toLong(), vec(it.toFloat())) }
+        writeLegacyFile(records) { "text $it" }
+        val legacySize = vecFile().length()
+        assertEquals(EmbeddingVectorFile.LEGACY_FORMAT_VERSION, formatVersionOnDisk())
+
+        val c = cache().apply { prepare(model) }
+        assertEquals(20, c.size)
+        for ((key, version, vector) in records) {
+            assertArrayEquals(q(vector), c.get(key, model.id, version, "text $key"))
+        }
+        assertEquals(EmbeddingVectorFile.FORMAT_VERSION, formatVersionOnDisk(), "migrated in place")
+        assertTrue(vecFile().length() * 3 < legacySize, "int8: ${vecFile().length()} vs float32 $legacySize")
+
+        // The migrated file reads back in a new process without another rewrite.
+        val reread = EmbeddingVectorFile(vecFile(), model.id, model.vectorSignature, model.dimension).read(now, Long.MAX_VALUE, 100)
+        assertEquals(20, reread.vectors.size)
+        assertFalse(reread.needsRewrite)
+        val restarted = cache().apply { prepare(model) }
+        assertArrayEquals(q(vec(7f)), restarted.get("post_1_7", model.id, 7, "text post_1_7"))
+    }
+
+    @Test
+    fun `a torn float32 file keeps its good records through the migration`() = runTest {
+        writeLegacyFile(listOf(Triple("a", 0L, vec(1f)), Triple("b", 0L, vec(2f)))) { it }
+        val f = vecFile()
+        f.writeBytes(f.readBytes().copyOf(f.length().toInt() - 5))
+        val c = cache().apply { prepare(model) }
+        assertArrayEquals(q(vec(1f)), c.get("a", model.id, 0, "a"))
+        assertNull(c.get("b", model.id, 0, "b"))
+        assertEquals(EmbeddingVectorFile.FORMAT_VERSION, formatVersionOnDisk())
+    }
+
+    @Test
+    fun `an unknown format version or a foreign magic is deleted, never thrown`() = runTest {
+        for (header in listOf(EmbeddingVectorFile.MAGIC to 3, 0x12345678 to EmbeddingVectorFile.FORMAT_VERSION)) {
+            java.io.DataOutputStream(vecFile().outputStream()).use { out ->
+                out.writeInt(header.first)
+                out.writeInt(header.second)
+                out.writeUTF(model.id)
+                out.writeUTF(model.vectorSignature)
+                out.writeInt(model.dimension)
+                out.write(ByteArray(64) { 7 })
+            }
+            val c = cache().apply { prepare(model) }
+            assertEquals(0, c.size)
+            assertFalse(vecFile().exists(), "header $header")
+        }
+    }
+
+    @Test
+    fun `a record is about 0_8 KB for a 768-dim model`() = runTest {
+        val gemma = EmbeddingModels.EmbeddingGemma300m
+        val c = cache(capacity = 1_000)
+        c.prepare(gemma)
+        val rnd = java.util.Random(1)
+        repeat(1_000) { i ->
+            c.put("post_-1001234567890_${100_000 + i}", gemma.id, 1_765_000_000L, "t$i", FloatArray(gemma.dimension) { rnd.nextGaussian().toFloat() })
+        }
+        c.flush()
+        val perRecord = vecFile(gemma).length() / 1_000.0
+        assertTrue(perRecord in 780.0..840.0, "bytes per record: $perRecord")
     }
 
     @Test
@@ -99,7 +196,7 @@ class EmbeddingCachePersistenceTest {
         c.flush()
         val capped = cache(capacity = 3).apply { prepare(model) }
         assertEquals(3, capped.size)
-        assertArrayEquals(vec(5f), capped.get("k5", model.id, 0, "t5"))
+        assertArrayEquals(q(vec(5f)), capped.get("k5", model.id, 0, "t5"))
         assertNull(capped.get("k1", model.id, 0, "t1"))
 
         now += 49 * hour
@@ -163,10 +260,10 @@ class EmbeddingCachePersistenceTest {
         // Back to the first model in a new process: its vectors are read, not re-embedded.
         val restarted = cache()
         restarted.prepare(model)
-        assertArrayEquals(vec(1f), restarted.get("k", model.id, 0, "a"))
+        assertArrayEquals(q(vec(1f)), restarted.get("k", model.id, 0, "a"))
         // ... also over the other model's entry for the same key in this process's memory.
         c.prepare(model)
-        assertArrayEquals(vec(1f), c.get("k", model.id, 0, "a"))
+        assertArrayEquals(q(vec(1f)), c.get("k", model.id, 0, "a"))
 
         // A third model: the current one's file and the most recent other one stay.
         vecFile().setLastModified(3_000L)

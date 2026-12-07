@@ -14,7 +14,12 @@ import java.io.IOException
  * same model, text version (edit date) and text hash, so an edited post or a model switch
  * re-embeds instead of serving a stale vector.
  *
- * 6 000 entries ≈ 18 MB for EmbeddingGemma (768 floats), 9 MB for e5 (384) — a day and a
+ * Vectors are held as [QuantizedVector]s (int8 + one scale, as on disk) and handed out as
+ * fresh `FloatArray` copies: 6 000 entries ≈ 4.7 MB for EmbeddingGemma (768 dims), 2.4 MB for
+ * e5 (384), instead of 18 / 9 MB of float32. A vector is quantised when it is [put], so a pass
+ * reads back what a restart would restore — the cosines don't shift across a restart. (On real
+ * EmbeddingGemma vectors int8 keeps the nominated pair set at Jaccard 0.99, see
+ * [QuantizedVector].) 6 000 entries are a day and a
  * half of a several-hundred-channel feed, the window [SmartSimilarity] and "Головне" compare
  * within. A pass takes at most [passLimit] posts (the newest; older ones are grouped by words),
  * and the keys of a running pass are [pinned][withPinned]: eviction skips them. Until Dec 2026
@@ -37,9 +42,11 @@ import java.io.IOException
  * model's vectors again instead of re-embedding the window, and disk holds at most two
  * models' files. A deleted model takes its vectors with it ([forgetModel]). New vectors
  * collect in memory and go to disk in one append per pass ([flush]); the file is compacted
- * when it holds [EmbeddingVectorFile.COMPACT_FACTOR] × [capacity] records. A file from another
- * format version, model revision or dimension, or a damaged one, is dropped and the posts
- * re-embedded — a read never throws.
+ * when it holds [EmbeddingVectorFile.COMPACT_FACTOR] × [capacity] records. A float32 file of
+ * the previous format ([EmbeddingVectorFile.LEGACY_FORMAT_VERSION]) is read and rewritten in
+ * the int8 format on that first [prepare] — not re-embedded. A file from any other format
+ * version, model revision or dimension, or a damaged one, is dropped and the posts re-embedded
+ * — a read never throws.
  *
  * Session-scoped: post vectors are derived from the account's feed, so logout must [wipe] it
  * (registered with `AppGraph.session.onEnd`); [clear] (callable from any thread, the main one
@@ -54,7 +61,7 @@ class EmbeddingCache(
     private val maxAgeMs: Long = DEFAULT_MAX_AGE_MS,
 ) {
 
-    private class Entry(val modelId: String, val version: Long, val textHash: Int, val vector: FloatArray, val writtenAtMs: Long)
+    private class Entry(val modelId: String, val version: Long, val textHash: Int, val vector: QuantizedVector, val writtenAtMs: Long)
 
     // Access-ordered; trimmed to [capacity] by [trimLocked], which skips pinned keys.
     private val map = LinkedHashMap<String, Entry>(capacity, 0.75f, true)
@@ -92,7 +99,8 @@ class EmbeddingCache(
     @Synchronized
     fun get(key: String, modelId: String, version: Long, text: String): FloatArray? {
         val e = map[key] ?: return null
-        return e.vector.takeIf { e.modelId == modelId && e.version == version && e.textHash == text.hashCode() }
+        if (e.modelId != modelId || e.version != version || e.textHash != text.hashCode()) return null
+        return e.vector.toFloatArray()
     }
 
     /**
@@ -106,7 +114,8 @@ class EmbeddingCache(
     @Synchronized
     fun getForVersion(key: String, modelId: String, version: Long): FloatArray? {
         val e = map[key] ?: return null
-        return e.vector.takeIf { e.modelId == modelId && e.version == version }
+        if (e.modelId != modelId || e.version != version) return null
+        return e.vector.toFloatArray()
     }
 
     /** What [claim] found for one post. */
@@ -154,15 +163,24 @@ class EmbeddingCache(
 
     private fun inFlightId(key: String, modelId: String, version: Long) = "$modelId|$version|$key"
 
-    /** Stores a vector; dropped when [epoch] is not the current one (the session ended since). */
-    @Synchronized
-    fun put(key: String, modelId: String, version: Long, text: String, vector: FloatArray, epoch: Long = currentEpoch) {
-        if (epoch != currentEpoch) return
-        val now = clock()
-        val hash = text.hashCode()
-        map[key] = Entry(modelId, version, hash, vector, now)
-        trimLocked()
-        if (modelId == persistedModelId) pending += StoredVector(key, version, hash, now, vector)
+    /**
+     * Stores a vector, quantised ([QuantizedVector]); dropped when [epoch] is not the current one
+     * (the session ended since). Returns the vector as [get] will hand it out — the pass that
+     * computed it should use that one, so every pass (and the next process) compares the same
+     * numbers.
+     */
+    fun put(key: String, modelId: String, version: Long, text: String, vector: FloatArray, epoch: Long = currentEpoch): FloatArray {
+        val q = QuantizedVector.of(vector)
+        val stored = q.toFloatArray()
+        synchronized(this) {
+            if (epoch != currentEpoch) return stored
+            val now = clock()
+            val hash = text.hashCode()
+            map[key] = Entry(modelId, version, hash, q, now)
+            trimLocked()
+            if (modelId == persistedModelId) pending += StoredVector(key, version, hash, now, q)
+        }
+        return stored
     }
 
     /**

@@ -289,9 +289,11 @@ internal suspend fun embedMissing(
                     val out = embedder.embed(mine.map { texts.getValue(it.first) })
                     for ((k, claimed) in mine.withIndex()) {
                         val key = claimed.first
-                        vectors[key] = out[k]
-                        cache.put(key, modelId, versionOf(key), texts.getValue(key), out[k], epoch)
-                        claimed.second.complete(out[k])
+                        // The cache's int8 round trip, not the engine's float32: every pass and
+                        // the next process then compare the very same vector.
+                        val stored = cache.put(key, modelId, versionOf(key), texts.getValue(key), out[k], epoch)
+                        vectors[key] = stored
+                        claimed.second.complete(stored)
                     }
                 }
             } finally {
