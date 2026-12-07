@@ -333,7 +333,10 @@ Engine *open(const char *path, int threads, int max_tokens, int flags, std::stri
         error = "inference context failed to start";
         return nullptr;
     }
-    release_unread_pages(path, mp.tensor_buft_overrides != nullptr);
+    // With every weight repacked (OPEN_REPACK_WEIGHTS) ggml copied the same blocks' matmuls
+    // the override names, so their mapped originals are just as unread.
+    const bool layers_copied = mp.tensor_buft_overrides != nullptr || (mp.use_extra_bufts && layers_repackable(path));
+    release_unread_pages(path, layers_copied);
     e->batch = llama_batch_ext_init(e->ctx);
     e->vocab = llama_model_get_vocab(e->model);
     e->dim = llama_model_n_embd_out(e->model);
