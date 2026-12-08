@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">O download veio corrompido e foi removido. Tente de novo</string>
     <string name="smart_action_delete">Apagar</string>
     <string name="smart_wifi_only_title">Baixar só pelo Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Download único de 130–330 MB</string>
+    <string name="smart_wifi_only_subtitle">Download único de 130–640 MB</string>
     <string name="smart_delete_confirm_title">Apagar %1$s?</string>
     <string name="smart_delete_confirm_body">O agrupamento por assunto fica parado até você baixar uma opção de novo.</string>
 </resources>

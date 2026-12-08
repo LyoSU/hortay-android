@@ -6,7 +6,7 @@
     <string name="smart_choice_accurate">Lebih akurat</string>
     <string name="smart_choice_fast">Lebih cepat</string>
     <string name="smart_choice_previous">Versi sebelumnya</string>
-    <string name="smart_choice_languages">Terbaik lintas bahasa, paling besar</string>
+    <string name="smart_choice_languages">Terbaik lintas bahasa</string>
     <string name="smart_model_terms">%1$s · ketentuan</string>
     <string name="dl_cd_download">Unduh %1$s</string>
     <string name="dl_cd_cancel">Hentikan unduhan %1$s</string>

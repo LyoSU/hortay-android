@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">The download was damaged and removed. Try again</string>
     <string name="smart_action_delete">Delete</string>
     <string name="smart_wifi_only_title">Download over Wi-Fi only</string>
-    <string name="smart_wifi_only_subtitle">One-time download of 130–330 MB</string>
+    <string name="smart_wifi_only_subtitle">One-time download of 130–640 MB</string>
     <string name="smart_delete_confirm_title">Delete %1$s?</string>
     <string name="smart_delete_confirm_body">Story matching by meaning stops until you download an option again.</string>
 </resources>

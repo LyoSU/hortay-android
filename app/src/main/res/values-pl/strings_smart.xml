@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">Pobrany plik był uszkodzony i został usunięty. Spróbuj ponownie</string>
     <string name="smart_action_delete">Usuń</string>
     <string name="smart_wifi_only_title">Pobieraj tylko przez Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Jednorazowe pobranie 130–330 MB</string>
+    <string name="smart_wifi_only_subtitle">Jednorazowe pobranie 130–640 MB</string>
     <string name="smart_delete_confirm_title">Usunąć %1$s?</string>
     <string name="smart_delete_confirm_body">Łączenie tematów po znaczeniu zatrzyma się, dopóki znów nie pobierzesz jednej z opcji.</string>
 </resources>

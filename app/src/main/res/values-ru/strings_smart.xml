@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">Загруженный файл повреждён и удалён. Попробуйте снова</string>
     <string name="smart_action_delete">Удалить</string>
     <string name="smart_wifi_only_title">Скачивать только по Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Разовая загрузка 130–330 МБ</string>
+    <string name="smart_wifi_only_subtitle">Разовая загрузка 130–640 МБ</string>
     <string name="smart_delete_confirm_title">Удалить %1$s?</string>
     <string name="smart_delete_confirm_body">Поиск похожих новостей по смыслу остановится, пока вы снова не скачаете вариант.</string>
 </resources>

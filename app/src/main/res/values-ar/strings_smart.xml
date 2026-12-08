@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">كان الملف المنزَّل تالفًا وحُذف. أعد المحاولة</string>
     <string name="smart_action_delete">حذف</string>
     <string name="smart_wifi_only_title">التنزيل عبر Wi-Fi فقط</string>
-    <string name="smart_wifi_only_subtitle">تنزيل لمرة واحدة بحجم 130–330 ميغابايت</string>
+    <string name="smart_wifi_only_subtitle">تنزيل لمرة واحدة بحجم 130–640 ميغابايت</string>
     <string name="smart_delete_confirm_title">هل تريد حذف %1$s؟</string>
     <string name="smart_delete_confirm_body">تتوقف مطابقة الأخبار حسب المعنى إلى أن تنزّل أحد الخيارات مرة أخرى.</string>
 </resources>

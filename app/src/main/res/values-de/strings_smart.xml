@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">Der Download war beschädigt und wurde gelöscht. Versuche es erneut</string>
     <string name="smart_action_delete">Löschen</string>
     <string name="smart_wifi_only_title">Nur über WLAN herunterladen</string>
-    <string name="smart_wifi_only_subtitle">Einmaliger Download von 130–330 MB</string>
+    <string name="smart_wifi_only_subtitle">Einmaliger Download von 130–640 MB</string>
     <string name="smart_delete_confirm_title">%1$s löschen?</string>
     <string name="smart_delete_confirm_body">Die Gruppierung nach Bedeutung pausiert, bis du wieder eine Option herunterlädst.</string>
 </resources>

@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">Завантажений файл пошкоджений і видалений. Спробуй ще</string>
     <string name="smart_action_delete">Видалити</string>
     <string name="smart_wifi_only_title">Завантажувати лише через Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Одноразове завантаження 130–330 МБ</string>
+    <string name="smart_wifi_only_subtitle">Одноразове завантаження 130–640 МБ</string>
     <string name="smart_delete_confirm_title">Видалити %1$s?</string>
     <string name="smart_delete_confirm_body">Пошук схожих новин за змістом зупиниться, доки ти не завантажиш варіант знову.</string>
 </resources>

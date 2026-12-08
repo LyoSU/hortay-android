@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">Le téléchargement était endommagé et a été supprimé. Réessayez</string>
     <string name="smart_action_delete">Supprimer</string>
     <string name="smart_wifi_only_title">Télécharger uniquement en Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Téléchargement unique de 130 à 330 Mo</string>
+    <string name="smart_wifi_only_subtitle">Téléchargement unique de 130 à 640 Mo</string>
     <string name="smart_delete_confirm_title">Supprimer %1$s ?</string>
     <string name="smart_delete_confirm_body">Le regroupement par sens s’arrête jusqu’à ce que vous téléchargiez de nouveau une option.</string>
 </resources>

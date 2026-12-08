@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">La descarga estaba dañada y se eliminó. Inténtalo de nuevo</string>
     <string name="smart_action_delete">Eliminar</string>
     <string name="smart_wifi_only_title">Descargar solo con Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Descarga única de 130–330 MB</string>
+    <string name="smart_wifi_only_subtitle">Descarga única de 130–640 MB</string>
     <string name="smart_delete_confirm_title">¿Eliminar %1$s?</string>
     <string name="smart_delete_confirm_body">La agrupación por sentido se detiene hasta que vuelvas a descargar una opción.</string>
 </resources>

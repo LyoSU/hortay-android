@@ -12,7 +12,7 @@
     <string name="smart_error_integrity">فایل دانلودشده خراب بود و حذف شد. دوباره تلاش کنید</string>
     <string name="smart_action_delete">حذف</string>
     <string name="smart_wifi_only_title">دانلود فقط با Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">دانلود یک‌باره با حجم ۱۳۰ تا ۳۳۰ مگابایت</string>
+    <string name="smart_wifi_only_subtitle">دانلود یک‌باره با حجم ۱۳۰ تا ۶۴۰ مگابایت</string>
     <string name="smart_delete_confirm_title">%1$s حذف شود؟</string>
     <string name="smart_delete_confirm_body">پیدا کردن خبرهای هم‌موضوع تا وقتی دوباره گزینه‌ای دانلود کنید متوقف می‌شود.</string>
 </resources>

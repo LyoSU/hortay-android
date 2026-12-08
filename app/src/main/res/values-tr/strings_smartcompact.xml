@@ -6,7 +6,7 @@
     <string name="smart_choice_accurate">Daha doğru</string>
     <string name="smart_choice_fast">Daha hızlı</string>
     <string name="smart_choice_previous">Önceki sürüm</string>
-    <string name="smart_choice_languages">Diller arasında en iyisi, en büyüğü</string>
+    <string name="smart_choice_languages">Diller arasında en iyisi</string>
     <string name="smart_model_terms">%1$s · koşullar</string>
     <string name="dl_cd_download">%1$s indir</string>
     <string name="dl_cd_cancel">%1$s indirmesini durdur</string>
