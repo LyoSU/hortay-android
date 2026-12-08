@@ -562,8 +562,19 @@ fun TimelineScreen(
     // yet (cold start, or non-Folder scope); the scope predicate treats that as "show
     // nothing folder-scoped" so the user doesn't see a flash of unfiltered posts under a
     // folder tab.
+    //
+    // Sticky for the visit: a folder that excludes read (or muted) chats loses a channel the
+    // moment reading it here marks it read, and its posts vanished under the reader's finger —
+    // the list shrank and jumped every dwell. Telegram keeps such a chat in the folder while
+    // the folder is open; so do we: membership only grows while the tab is shown, and starts
+    // over from TDLib's set when the reader comes back to it.
+    val folderSeenChatIds = remember(scope_filter, forYouSelected) { HashSet<Long>() }
     val folderChatIdsForScope: Set<Long>? = (scope_filter as? FilterScope.Folder)
         ?.let { folderChatIdsMap[it.id] }
+        ?.let { live ->
+            if (folderSeenChatIds.containsAll(live) && live.size == folderSeenChatIds.size) live
+            else { folderSeenChatIds.addAll(live); folderSeenChatIds.toSet() }
+        }
     LaunchedEffect(scope_filter) {
         val folderScope = scope_filter as? FilterScope.Folder ?: return@LaunchedEffect
         // Suspend-prime the cache so a freshly-selected folder tab gets its membership
@@ -1111,6 +1122,9 @@ fun TimelineScreen(
         }
     }
     val readySeed = pinnedIndex ?: candidateInitialIndex ?: 0
+    // Whether [listState] came back at the reader's saved position for this route (a tab or a
+    // detail they return to): then the boundary reveal below has nothing to land on.
+    var listRestored = false
     val listState = remember(routeKey, candidateInitialIndex != null) {
         val anchor = vm.feedScrollAnchor(routeKey)
         val anchorIndex = anchor?.let { a ->
@@ -1126,13 +1140,17 @@ fun TimelineScreen(
             keptKey?.let { k -> feedItems.indexOfFirst { it.key == k }.takeIf { idx -> idx >= 0 } }
         }
         if (anchorIndex != null) {
+            listRestored = true
             androidx.compose.foundation.lazy.LazyListState(anchorIndex, anchor.offsetPx.coerceAtLeast(0))
         } else if (foldedAnchorIndex != null) {
+            listRestored = true
             androidx.compose.foundation.lazy.LazyListState(foldedAnchorIndex, 0)
         } else {
             androidx.compose.foundation.lazy.LazyListState(readySeed, 0)
         }
     }
+    // Read in the composition that created [listState]; cached with it afterwards.
+    val listRestoredForRoute = remember(listState) { listRestored }
     // Capture the leave position on every unmount (detail push, tab swap) AND on a
     // scope swap re-keying this effect mid-composition — onDispose closes over the
     // OLD routeKey, so the position files under the scope the user is leaving.
@@ -2417,7 +2435,11 @@ fun TimelineScreen(
                         val boundaryRevealed = rememberBoundaryReveal(
                             listState = listState,
                             boundaryIndex = state.initialIndex,
-                            enabled = feedOrder.reverseLayout,
+                            // A list restored at the reader's saved position (a tab they come
+                            // back to) is not a cold entry: the boundary row is usually off
+                            // screen, so waiting for it held the skeleton for the whole
+                            // timeout on every return to a tab.
+                            enabled = feedOrder.reverseLayout && !listRestoredForRoute,
                             routeKey = routeKey,
                         )
 
@@ -2470,6 +2492,11 @@ fun TimelineScreen(
                                 if (!boundaryRevealed) {
                                     SkeletonFeed(modifier = Modifier.fillMaxSize())
                                 }
+                                // A tab switch lands here too: the swipe container keeps the
+                                // previous frame on screen until the reveal is done, so the
+                                // skeleton above only ever shows on a cold start.
+                                SideEffect { tabSwipe.holdFrame = !boundaryRevealed }
+                                DisposableEffect(Unit) { onDispose { tabSwipe.holdFrame = false } }
                                 FeedViewOverlays(
                                     controller = feedView,
                                     swipesEnabled = rowSwipesEnabled,

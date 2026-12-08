@@ -15,6 +15,8 @@
 - When the post archive is on, the Saved tab has a button that opens it.
 - Tapping the Saved, Channels or Profile tab again scrolls it back to the top, as the Feed tab does.
 - Swiping sideways over the feed moves between All, For you, your folders and the archive, the screen following your finger as in Telegram.
+- Going back to a feed tab you already opened shows it right away where you left it, instead of a loading placeholder.
+- A folder that hides read chats keeps the channels you are reading in it until you leave the folder, so its posts no longer vanish and jump under your finger.
 - The feed has three views — Cards, Big photos and List — picked in Profile → Appearance → Feed view or switched with a two-finger pinch, and each tab and channel screen can keep its own.
 - In List and Big photos, tapping a post opens it with its comments, as in Cards, pressing and holding it opens the same menu as a card, swiping it toward the end marks its whole channel as read, and swiping it the other way saves it.
 - Tapping a reply's quote shows the post it answers in a sheet, with a button that jumps to it.

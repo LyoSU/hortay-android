@@ -66,6 +66,17 @@ class FeedTabSwipeState internal constructor() {
     var committing by mutableStateOf(false)
         internal set
 
+    /**
+     * Keeps the last drawn frame on screen instead of the live content. Set while a newly
+     * selected tab lands on its unread boundary (one or two layout passes), so the switch
+     * shows the previous frame for those milliseconds instead of a skeleton flash. Has no
+     * effect before anything was drawn (cold start keeps its skeleton).
+     */
+    var holdFrame by mutableStateOf(false)
+
+    /** True once the content was drawn at least once into [layer]. */
+    internal var hasFrame = false
+
     /** The neighbour drawn while committing; null image = skeleton. */
     internal var pinned by mutableStateOf<Pinned?>(null)
 
@@ -251,7 +262,10 @@ fun FeedTabSwipe(
                 .fillMaxSize()
                 .graphicsLayer { translationX = state.offsetPx }
                 .drawWithContent {
-                    layer.record { this@drawWithContent.drawContent() }
+                    if (!(state.holdFrame && state.hasFrame)) {
+                        layer.record { this@drawWithContent.drawContent() }
+                        state.hasFrame = true
+                    }
                     drawLayer(layer)
                 },
         ) {
