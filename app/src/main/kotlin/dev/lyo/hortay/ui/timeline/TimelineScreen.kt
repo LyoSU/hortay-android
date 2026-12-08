@@ -1213,6 +1213,56 @@ fun TimelineScreen(
     val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty()
     // The tab bar also shows when "For you" is its only tab besides All.
     val showFolderBar = !showOnlyBookmarked && (hasFolderUi || forYouAvailable)
+    // Tab switching, shared by the strip's taps and the content's swipe. Before leaving a tab
+    // its picture is taken, so a later swipe back shows it sliding in ([FeedTabSwipe]).
+    val tabSwipe = rememberFeedTabSwipeState()
+    val currentTab: FilterScope = if (forYouSelected) FilterScope.ForYou else scope_filter
+    val tabOrder: List<FilterScope> = remember(forYouAvailable, headerTabs, archivedChatIds.isNotEmpty()) {
+        buildList {
+            add(FilterScope.All)
+            if (forYouAvailable) add(FilterScope.ForYou)
+            headerTabs.forEach { add(FilterScope.Folder(it.id, it.title)) }
+            if (archivedChatIds.isNotEmpty()) add(FilterScope.Archive)
+        }
+    }
+    val currentTabIndex = tabOrder.indexOfFirst { it.sameTabAs(currentTab) }
+    val applyTab: (FilterScope) -> Unit = { sel ->
+        when (sel) {
+            FilterScope.All -> {
+                selectedFolderId = null
+                archiveSelected = false
+                forYouSelectedSaved = false
+            }
+            // Picking For you keeps the feed's own scope underneath, so leaving it for that
+            // tab lands where the reader was.
+            FilterScope.ForYou -> forYouSelectedSaved = true
+            FilterScope.Archive -> {
+                selectedFolderId = null
+                archiveSelected = true
+                forYouSelectedSaved = false
+            }
+            is FilterScope.Folder -> {
+                selectedFolderId = sel.id
+                archiveSelected = false
+                forYouSelectedSaved = false
+            }
+        }
+    }
+    val leavingTab by rememberUpdatedState(currentTab)
+    val selectTab: (FilterScope) -> Unit = { sel ->
+        val leaving = leavingTab
+        if (sel.sameTabAs(leaving)) {
+            applyTab(sel)
+        } else {
+            scope.launch {
+                tabSwipe.capture(leaving.tabKey())
+                applyTab(sel)
+            }
+        }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        tabSwipe.clearSnapshots()
+    }
     // The selected folder can drop out of [headerTabs] while selected — every channel in
     // it hidden from the feed, or the "archive in All" toggle making it equivalent to All.
     // Left as is, the feed would scope to an invisible tab (empty feed, nothing
@@ -2121,6 +2171,18 @@ fun TimelineScreen(
                     )
                 },
             ) {
+                // Swipe between the strip's tabs, the screen following the finger.
+                FeedTabSwipe(
+                    state = tabSwipe,
+                    enabled = showFolderBar && !coveredByOverlay && currentTabIndex >= 0 && tabOrder.size > 1,
+                    currentKey = currentTab.tabKey(),
+                    previousKey = tabOrder.getOrNull(currentTabIndex - 1)?.takeIf { currentTabIndex > 0 }?.tabKey(),
+                    nextKey = tabOrder.getOrNull(currentTabIndex + 1)?.takeIf { currentTabIndex >= 0 }?.tabKey(),
+                    onSwitch = { toNext ->
+                        tabOrder.getOrNull(currentTabIndex + if (toNext) 1 else -1)?.let(applyTab)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -2417,6 +2479,7 @@ fun TimelineScreen(
                         }
                         }
                     }
+                }
                 }
             }
 
@@ -2812,28 +2875,8 @@ fun TimelineScreen(
                             folders = headerTabs,
                             showArchive = archivedChatIds.isNotEmpty(),
                             showForYou = forYouAvailable,
-                            onSelected = { sel ->
-                                when (sel) {
-                                    FilterScope.All -> {
-                                        selectedFolderId = null
-                                        archiveSelected = false
-                                        forYouSelectedSaved = false
-                                    }
-                                    // Picking For you keeps the feed's own scope underneath, so
-                                    // leaving it for that tab lands where the reader was.
-                                    FilterScope.ForYou -> forYouSelectedSaved = true
-                                    FilterScope.Archive -> {
-                                        selectedFolderId = null
-                                        archiveSelected = true
-                                        forYouSelectedSaved = false
-                                    }
-                                    is FilterScope.Folder -> {
-                                        selectedFolderId = sel.id
-                                        archiveSelected = false
-                                        forYouSelectedSaved = false
-                                    }
-                                }
-                            },
+                            onSelected = selectTab,
+                            swipe = tabSwipe,
                         )
                     }
                 }

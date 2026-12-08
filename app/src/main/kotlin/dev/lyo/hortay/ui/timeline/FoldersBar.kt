@@ -39,6 +39,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Top-level scope a feed item belongs to. Mirrors how Telegram itself splits chats: the
@@ -94,6 +97,11 @@ fun FoldersBar(
     modifier: Modifier = Modifier,
     /** Shows the "For you" tab after All (the server allows Telegram's recommendations). */
     showForYou: Boolean = false,
+    /**
+     * The content's tab swipe ([FeedTabSwipeState]): the underline follows the finger toward
+     * the neighbour tab, read in the draw phase only.
+     */
+    swipe: FeedTabSwipeState? = null,
 ) {
     // Tab order: All · For you · folders · Archive; indices follow it.
     val folderBase = if (showForYou) 2 else 1
@@ -109,10 +117,12 @@ fun FoldersBar(
     val indicatorWidth = remember { Animatable(0f) }
     var indicatorPlaced by remember { mutableStateOf(false) }
     val reducedMotion = rememberReducedMotion()
+    val density = LocalDensity.current
     val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     LaunchedEffect(target, reducedMotion) {
         val span = target ?: return@LaunchedEffect
-        if (!indicatorPlaced || reducedMotion) {
+        // A committed swipe already carried the underline to the new tab.
+        if (!indicatorPlaced || reducedMotion || swipe?.committing == true) {
             // First placement (and reduced motion) snaps: the underline must not sweep in
             // from the row's start edge on the first frame.
             indicatorX.snapTo(span.start)
@@ -122,6 +132,27 @@ fun FoldersBar(
             launch { indicatorX.animateTo(span.start, slideSpec) }
             indicatorWidth.animateTo(span.width, slideSpec)
         }
+    }
+    // A tab reached by swiping can sit outside the strip's visible part: bring it in.
+    // Spans are physical px from the row's left edge; the scroll value maps onto them only in
+    // LTR, so RTL leaves the strip where the reader put it.
+    val stripScroll = rememberScrollState()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(target, rtl) {
+        val span = target ?: return@LaunchedEffect
+        if (rtl) return@LaunchedEffect
+        val viewport = stripScroll.viewportSize
+        if (viewport <= 0) return@LaunchedEffect
+        val margin = with(density) { EDGE_INSET.toPx() + CHIP_PADDING.toPx() }
+        val left = span.start - margin
+        val right = span.start + span.width + margin
+        val visibleStart = stripScroll.value.toFloat()
+        val dest = when {
+            left < visibleStart -> left
+            right > visibleStart + viewport -> right - viewport
+            else -> return@LaunchedEffect
+        }
+        stripScroll.animateScrollTo(dest.toInt().coerceAtLeast(0), slideSpec)
     }
     val indicatorColor = MaterialTheme.colorScheme.primary
     val hairlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA)
@@ -137,7 +168,7 @@ fun FoldersBar(
                     size = Size(size.width, stroke),
                 )
             }
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(stripScroll)
             // Groups the Role.Tab labels so TalkBack announces position and count.
             .selectableGroup()
             // Inside the scroll and with no padding modifier in between, so the chips'
@@ -147,13 +178,25 @@ fun FoldersBar(
                 if (!showIndicator) return@drawWithContent
                 val h = INDICATOR_HEIGHT.toPx()
                 val top = size.height - h
+                var x = indicatorX.value
+                var w = indicatorWidth.value
+                val f = swipe?.fraction ?: 0f
+                if (f != 0f) {
+                    val from = spans[selectedIndex]
+                    val to = spans[selectedIndex + if (f > 0f) 1 else -1]
+                    if (from != null && to != null) {
+                        val t = abs(f)
+                        x = from.start + (to.start - from.start) * t
+                        w = from.width + (to.width - from.width) * t
+                    }
+                }
                 // A rounded rect twice the height, clipped to its top half: rounded top
                 // corners, flat bottom sitting on the hairline.
                 clipRect(top = top) {
                     drawRoundRect(
                         color = indicatorColor,
-                        topLeft = Offset(indicatorX.value, top),
-                        size = Size(indicatorWidth.value.coerceAtLeast(0f), h * 2),
+                        topLeft = Offset(x, top),
+                        size = Size(w.coerceAtLeast(0f), h * 2),
                         cornerRadius = CornerRadius(h, h),
                     )
                 }
@@ -199,6 +242,18 @@ fun FoldersBar(
 
 @Immutable
 data class FolderTab(val id: Int, val title: String)
+
+/** Same tab in the strip: folders match by id (a rename keeps the tab). */
+internal fun FilterScope.sameTabAs(other: FilterScope): Boolean =
+    if (this is FilterScope.Folder && other is FilterScope.Folder) id == other.id else this == other
+
+/** Stable identity of a strip tab (a folder by id), e.g. for the swipe's pictures. */
+internal fun FilterScope.tabKey(): String = when (this) {
+    FilterScope.All -> "all"
+    FilterScope.ForYou -> "foryou"
+    FilterScope.Archive -> "archive"
+    is FilterScope.Folder -> "folder:$id"
+}
 
 /** Horizontal extent of a tab's label underline, in the row's physical px. */
 @Immutable
