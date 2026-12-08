@@ -444,6 +444,12 @@ fun WebModeScaffold(graph: AppGraph) {
         { url -> graph.webFeedSource.refetchForStaleMediaUrl(url) }
     }
 
+    // Asked by a card whose forward source the page left unnamed
+    // ([dev.lyo.hortay.ui.media.LocalWebForwardResolver]).
+    val forwardResolverRequest: (String, Long) -> Unit = remember(graph) {
+        { channel, seq -> graph.webForwardResolver.request(channel, seq) }
+    }
+
     // Bottom inset handed to the WebChannelScreen drill (not a self-contained Scaffold for the
     // bottom edge). The tab scaffold under HomeKey owns the FloatingNavBar/FAB insets itself;
     // a detail only needs to clear the system navigation bar. CommentsScreen is a full Scaffold
@@ -462,6 +468,7 @@ fun WebModeScaffold(graph: AppGraph) {
         dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay provides inlineVideoAutoplay,
         dev.lyo.hortay.ui.main.LocalUserMessageBus provides graph.userMessages,
         dev.lyo.hortay.ui.media.LocalWebStaleMedia provides staleMediaReporter,
+        dev.lyo.hortay.ui.media.LocalWebForwardResolver provides forwardResolverRequest,
         dev.lyo.hortay.ui.components.LocalSnackbarBottomObstruction provides snackbarObstruction,
     ) {
         Scaffold(

@@ -1,3 +1,5 @@
+@file:OptIn(FlowPreview::class)
+
 package dev.lyo.hortay.data.web
 
 import android.util.Log
@@ -80,7 +82,6 @@ class WebRepository(
      * `channel.is_subscribed = 1` means unsubscribing a channel removes its
      * posts from the feed *immediately* on the next emit, with no manual filter.
      */
-    @OptIn(FlowPreview::class)
     fun observeFeed(limit: Long = DEFAULT_FEED_LIMIT): Flow<PersistentList<TimelinePost>> =
         postQueries
             .selectFeed(limit, mapper = ::rowToTimelinePost)
@@ -98,7 +99,6 @@ class WebRepository(
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
 
-    @OptIn(FlowPreview::class)
     fun observeFeedByChannel(
         username: String,
         limit: Long = DEFAULT_FEED_LIMIT,
@@ -111,6 +111,35 @@ class WebRepository(
             .map { it.toPersistentList() }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+
+    /**
+     * The forward source stored for post [seq] of [username]; null when the post isn't
+     * stored or isn't a forward.
+     */
+    suspend fun forwardSource(username: String, seq: Long): WebForwardSource? = withContext(ioDispatcher) {
+        postQueries.selectFingerprint(username, seq).executeAsOneOrNull()
+            ?.forwarded_from_json?.let(::decodeForward)
+    }
+
+    /**
+     * Names the forward source of post [seq] of [username] from its embed page — only
+     * while the stored source is still unnamed, so a newer fetch is never overwritten.
+     */
+    suspend fun nameForwardSource(username: String, seq: Long, source: WebForwardSource) {
+        if (source.isUnnamed) return
+        withContext(ioDispatcher) {
+            db.transaction {
+                val stored = postQueries.selectFingerprint(username, seq).executeAsOneOrNull()
+                    ?.forwarded_from_json?.let(::decodeForward)
+                if (stored?.isUnnamed != true) return@transaction
+                postQueries.updateForwardedFrom(
+                    forwardedFromJson = json.encodeToString(WebForwardSource.serializer(), source),
+                    channelUsername = username,
+                    seq = seq,
+                )
+            }
+        }
+    }
 
     /** The stored post [seq] of [username], mapped like the feed; null when not stored. */
     suspend fun postBySeq(username: String, seq: Long): TimelinePost? = withContext(ioDispatcher) {
@@ -160,11 +189,19 @@ class WebRepository(
             .flowOn(ioDispatcher)
     }
 
-    /** All known channels, including soft-deleted (`is_subscribed = 0`). */
+    /**
+     * All known channels, including soft-deleted (`is_subscribed = 0`).
+     *
+     * Sampled like [observeFeed]: a sweep writes every channel's row two or three times
+     * (Loading, the page ingest, a status), so a 200-channel sweep used to re-read and
+     * re-decode the whole table — and recompose every screen listening — several hundred
+     * times in half a minute.
+     */
     fun observeAllChannels(): Flow<PersistentList<ChannelEntry>> =
         channelQueries
             .selectAll()
             .asFlow()
+            .sample(FEED_REEMIT_SAMPLE_MS)
             .mapToList(ioDispatcher)
             .map { rows -> rows.map(::channelEntry).toPersistentList() }
             .distinctUntilChanged()
@@ -176,8 +213,16 @@ class WebRepository(
      * we want one authoritative list at sweep-start time, not a continually
      * updating one that could mutate mid-fan-out.
      */
-    suspend fun subscribedUsernames(): List<String> = withContext(ioDispatcher) {
-        channelQueries.selectAllSubscribed().executeAsList().map { it.username }
+    suspend fun subscribedUsernames(): List<String> = subscribedLastFetched().keys.toList()
+
+    /**
+     * Subscribed channel → when it was last fetched (any kind of answer that stamped the
+     * row; null = never), in the same order as [subscribedUsernames]. Plans a sweep's
+     * full-page budget ([WebFeedSource.planSweep]).
+     */
+    suspend fun subscribedLastFetched(): Map<String, Long?> = withContext(ioDispatcher) {
+        channelQueries.selectAllSubscribed().executeAsList()
+            .associateTo(LinkedHashMap()) { it.username to it.last_fetched_at_ms }
     }
 
     suspend fun channelsWithStaleMedia(olderThanMs: Long): List<String> = withContext(ioDispatcher) {
@@ -206,9 +251,12 @@ class WebRepository(
      * Only the fields that [WebPostDiff] inspects are reconstructed — views and
      * reactions are intentionally omitted so the diff ignores live-state churn.
      */
-    suspend fun readWebPostsForChannel(username: String): Map<String, WebPost> =
+    suspend fun readWebPostsForChannel(username: String, onlyIds: Set<String>? = null): Map<String, WebPost> =
         withContext(ioDispatcher) {
-            postQueries.selectRawByChannel(username).executeAsList().associate { row ->
+            // [onlyIds]: decode just the rows a fresh page can be compared with — a channel
+            // keeps up to [DEFAULT_KEEP_PER_CHANNEL] posts, a page carries about twenty.
+            postQueries.selectRawByChannel(username).executeAsList()
+                .filter { onlyIds == null || it.id in onlyIds }.associate { row ->
                 row.id to WebPost(
                     id = row.id,
                     seq = row.seq,
@@ -390,7 +438,17 @@ class WebRepository(
         // raw JSON can't be compared). Text + views alone froze reaction counts on a
         // post whose view counter had plateaued, and missed a media-only edit.
         val parsedMs = parseIsoToMillis(post.publishedAt)
-        val forwardedJson = post.forwardedFrom?.let { json.encodeToString(WebForwardSource.serializer(), it) }
+        // A source the page printed without a name keeps the name [WebForwardResolver]
+        // stored for it: the list page blanks it again on every fetch.
+        val storedForwardJson = existing?.forwarded_from_json
+        val forwardedJson = if (post.forwardedFrom?.isUnnamed == true &&
+            storedForwardJson != null &&
+            decodeForward(storedForwardJson)?.isUnnamed == false
+        ) {
+            storedForwardJson
+        } else {
+            post.forwardedFrom?.let { json.encodeToString(WebForwardSource.serializer(), it) }
+        }
         val reactionsJson = json.encodeToString(reactionListSerializer, post.reactions.toList())
         if (!forceMediaRefresh &&
             existing != null &&

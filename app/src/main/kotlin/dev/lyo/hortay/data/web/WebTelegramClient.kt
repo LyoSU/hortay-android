@@ -3,6 +3,7 @@ package dev.lyo.hortay.data.web
 import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.BuildConfig
+import dev.lyo.hortay.data.warnUnlessCancelled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -266,6 +267,14 @@ class WebTelegramClient(
         }
         when (response.code) {
             200 -> {
+                // A real page is ~20-140 KB. Anything near [MAX_PAGE_BYTES] is not a
+                // channel page (a captive portal, a misbehaving proxy): refuse it before
+                // it becomes a multi-megabyte String and a jsoup tree on every sweep.
+                val source = response.body?.source()
+                if (source != null && source.request(MAX_PAGE_BYTES + 1)) {
+                    Log.w(TAG, "Oversized page refused")
+                    return FetchResult.ParseFailure
+                }
                 val body = response.body?.string().orEmpty()
                 // A page cut short still parses: jsoup closes the open tags, and the
                 // last post comes out with its id but half a body and no date — which
@@ -276,7 +285,16 @@ class WebTelegramClient(
                     Log.w(TAG, "Incomplete page (body length=${body.length})")
                     return FetchResult.NetworkError(java.io.IOException("incomplete page"))
                 }
-                val page = TmePageParser.parse(body, username)
+                // On [PARSE_DISPATCHER], not the IO thread this runs on: a sweep has up to
+                // [WebFeedSource.DEFAULT_CONCURRENCY] pages in flight, and parsing them all
+                // at once kept that many cores busy next to the UI. The parse is bounded to
+                // two cores; the downloads themselves still overlap.
+                // A throw from the parser (an unexpected page shape the per-post guard
+                // doesn't cover) is this page's failure, never the caller's crash: the
+                // background check and the history loaders have no handler of their own.
+                val page = runCatching { withContext(PARSE_DISPATCHER) { TmePageParser.parse(body, username) } }
+                    .warnUnlessCancelled(TAG, "page parse")
+                    .getOrNull()
                 if (page == null) {
                     Log.w(TAG, "Parse failed (body length=${body.length})")
                     if (BuildConfig.DEBUG) {
@@ -334,6 +352,53 @@ class WebTelegramClient(
 
     /** True while a 429's backoff is up — t.me's own rate limit, not a 5xx or a connection error. */
     val isRateLimited: Boolean get() = rateLimitedUntilMs.get() > nowMs()
+
+    /**
+     * The single-post embed page `t.me/<username>/<seq>?embed=1&mode=tme` as HTML, or null
+     * on any failure. Read only by [WebForwardResolver], one post at a time. Never waits
+     * on the gate: while a backoff holds, the caller skips the post instead. A 429 / 5xx
+     * pushes the shared gate like a page fetch, so the next sweep backs off too.
+     */
+    suspend fun fetchPostEmbed(username: String, seq: Long): String? {
+        val url = buildTmeEmbedUrl(username, seq) ?: return null
+        if (isGateActive) return null
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "text/html,application/xhtml+xml")
+            .header("Accept-Language", ACCEPT_LANGUAGE)
+            .build()
+        return withContext(Dispatchers.IO) {
+            val response = runCatching { execute(request) }.getOrElse { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                onNetworkError()
+                Log.w(TAG, "fetchPostEmbed failed: ${error.javaClass.simpleName}")
+                return@withContext null
+            }
+            try {
+                response.use {
+                    onHttpAnswer()
+                    when (it.code) {
+                        200 -> it.body?.string()
+                        HTTP_TOO_MANY_REQUESTS -> {
+                            val retrySec = it.header("Retry-After")?.toLongOrNull() ?: DEFAULT_BACKOFF_SEC
+                            pushGate(retrySec.coerceAtMost(MAX_BACKOFF_SEC) * 1000L, rateLimit = true)
+                            null
+                        }
+                        in 500..599 -> {
+                            pushGate(SERVER_ERROR_BACKOFF_SEC * 1000L)
+                            null
+                        }
+                        else -> null
+                    }
+                }
+            } catch (error: IOException) {
+                onNetworkError()
+                Log.w(TAG, "fetchPostEmbed body read failed: ${error.javaClass.simpleName}")
+                null
+            }
+        }
+    }
 
     /**
      * Report anonymous views the way t.me's own page script does: `POST t.me/v/` with the
@@ -430,6 +495,15 @@ class WebTelegramClient(
     companion object {
         /** How far from the end of a page the closing `</html>` is looked for. */
         private const val PAGE_TAIL_CHARS = 256
+
+        /** Largest t.me/s/ page body accepted; real pages are under 150 KB. */
+        private const val MAX_PAGE_BYTES = 4L * 1024 * 1024
+
+        /**
+         * Where channel pages are parsed: at most two at a time, on the CPU pool. See the
+         * parse call in [handleResponse].
+         */
+        private val PARSE_DISPATCHER = Dispatchers.Default.limitedParallelism(2)
 
         private const val TAG = "WebTelegram"
 
@@ -567,6 +641,23 @@ internal fun buildTmePreviewUrl(username: String, before: String?, after: String
     if (before != null) builder.addQueryParameter("before", before)
     if (after != null) builder.addQueryParameter("after", after)
     return builder.build().toString()
+}
+
+/**
+ * `https://t.me/<username>/<seq>?embed=1&mode=tme`, the page Telegram's post widget loads.
+ * Null for a handle [buildTmePreviewUrl] would refuse, or a non-positive [seq].
+ */
+internal fun buildTmeEmbedUrl(username: String, seq: Long): String? {
+    if (!WEB_FETCH_HANDLE_REGEX.matches(username) || seq <= 0L) return null
+    return HttpUrl.Builder()
+        .scheme("https")
+        .host("t.me")
+        .addPathSegment(username)
+        .addPathSegment(seq.toString())
+        .addQueryParameter("embed", "1")
+        .addQueryParameter("mode", "tme")
+        .build()
+        .toString()
 }
 
 private val WEB_FETCH_HANDLE_REGEX = Regex("""[A-Za-z0-9_]{1,32}""")

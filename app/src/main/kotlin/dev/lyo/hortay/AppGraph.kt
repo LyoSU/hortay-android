@@ -1070,6 +1070,19 @@ class AppGraph(context: Context) {
         viewReporter = webViewReporter,
     )
 
+    /**
+     * Names guest forwards the `t.me/s/` list prints without a source, from each post's
+     * embed page — on demand, for cards on screen only. See [WebForwardResolver].
+     */
+    val webForwardResolver: dev.lyo.hortay.data.web.WebForwardResolver by lazy {
+        dev.lyo.hortay.data.web.WebForwardResolver(
+            repository = webRepository,
+            fetchEmbed = webClient::fetchPostEmbed,
+            isGated = { webClient.isGateActive },
+            scope = appScope,
+        )
+    }
+
     /** Channel topics for the Channels tab, both modes; offline. See [dev.lyo.hortay.data.topics.ChannelTopicsHolder]. */
     val channelTopics: dev.lyo.hortay.data.topics.ChannelTopicsHolder = dev.lyo.hortay.data.topics.ChannelTopicsHolder(
         File(context.noBackupFilesDir, "topics"), session, settingsStore.channelTopics,

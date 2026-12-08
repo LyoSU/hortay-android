@@ -14,6 +14,8 @@ package dev.lyo.hortay.data.web
  *   shape is not detected — accepted, a rotation-driven false "edit" on every
  *   sweep is far worse for the archive.
  * - **View-count / reaction churn.** These are live state, not edits — ignored.
+ * - **Unnamed forward source.** The list page blanks the source of many forwards, and
+ *   the stored copy may hold the name read from the embed page — see [sameForward].
  *
  * @return [Change.EDITED] if the textual or media content changed, null otherwise.
  */
@@ -26,8 +28,19 @@ class WebPostDiff {
         if (old.webPreview?.copy(imageUrl = null) != new.webPreview?.copy(imageUrl = null)) {
             return Change.EDITED
         }
-        if (old.forwardedFrom != new.forwardedFrom) return Change.EDITED
+        if (!sameForward(old.forwardedFrom, new.forwardedFrom)) return Change.EDITED
         return null
+    }
+
+    /**
+     * A source the list page printed without a name says nothing about the source: the
+     * stored copy may carry the name [WebForwardResolver] read from the embed page, and
+     * the next list fetch blanks it again. That is not an edit.
+     */
+    private fun sameForward(old: WebForwardSource?, new: WebForwardSource?): Boolean {
+        if (old == null || new == null) return old == new
+        if (old.isUnnamed || new.isUnnamed) return true
+        return old == new
     }
 
     private data class MediaShape(

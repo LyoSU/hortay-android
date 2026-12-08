@@ -238,7 +238,13 @@ data class WebForwardSource(
     val channelLink: String,
     /** Author signature shown in brackets after the source, when the page has one. */
     val author: String? = null,
-)
+) {
+    /**
+     * The list page printed this forward without a source: no name, no link. Often a
+     * public channel the `t.me/s/` page simply didn't name — see [WebForwardResolver].
+     */
+    val isUnnamed: Boolean get() = channelName.isBlank() && channelLink.isBlank()
+}
 
 /**
  * One reaction bucket. The static HTML page exposes only what JS needs to bootstrap;

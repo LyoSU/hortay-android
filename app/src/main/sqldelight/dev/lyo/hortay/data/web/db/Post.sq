@@ -97,10 +97,20 @@ selectFeed:
 -- Tie-break by `seq` so same-second posts hold a deterministic order (Telegram
 -- t.me/s/<u> pages compress to per-second timestamps; without the secondary
 -- key, SQLite's row order is undefined and the feed can shuffle between sweeps).
+--
+-- CROSS JOIN is SQLite's join-order hint and is load-bearing: with a plain JOIN the
+-- planner starts from `channel` (channel_subscribed_idx), collects EVERY stored post of
+-- every subscribed channel and sorts them all in a temp B-tree before applying the
+-- LIMIT — full rows, text and JSON included, and Android keeps temp storage in memory.
+-- With 200 channels × ~175 kept posts (35 000 rows) that was 65-75 ms per run on a
+-- desktop JVM, re-run up to seven times a second during a sweep (every channel write
+-- re-triggers this query). Post-first walks post_published_idx newest-first, looks each
+-- channel up by its primary key and stops after :limit rows: 4.5 ms on the same data.
+-- Only the same-millisecond tie-break by seq is sorted ("LAST TERM OF ORDER BY").
 SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
        channel.channel_id AS channel_peer_id
 FROM post
-JOIN channel ON channel.username = post.channel_username
+CROSS JOIN channel ON channel.username = post.channel_username
 WHERE channel.is_subscribed = 1
 ORDER BY post.published_at_ms DESC, post.seq DESC
 LIMIT :limit;
@@ -227,6 +237,11 @@ SELECT text_html, views, fetched_at_ms, published_at_iso, published_at_ms,
 FROM post
 WHERE channel_username = :channelUsername AND seq = :seq;
 
+-- Names an unnamed forward source from the post's embed page (WebForwardResolver).
+updateForwardedFrom:
+UPDATE post SET forwarded_from_json = :forwardedFromJson
+WHERE channel_username = :channelUsername AND seq = :seq;
+
 -- Posts the channel deleted. A fetched page is a contiguous slice of the channel, so
 -- a stored post inside the page's seq range that the page no longer lists is gone
 -- (this also clears "X pinned a message" rows cached before they were skipped).
@@ -313,15 +328,20 @@ LIMIT 1;
 -- forever. Matching ANY old post flagged nearly every channel on every sweep and
 -- turned each refresh into a forced, guard-bypassing full re-ingest. The
 -- (channel_username, seq) primary key serves the MAX(seq) subquery.
+--
+-- Channel-first (CROSS JOIN, SQLite's join-order hint) with the newest seq in the join
+-- constraint: one MAX lookup and one primary-key probe per subscribed channel. Joined
+-- the other way the planner walked every stored post of every channel and ran the
+-- MAX subquery for each — 35 ms against 0.4 ms on 200 channels × ~175 posts.
 selectChannelsWithStaleMedia:
 SELECT post.channel_username
-FROM post
-JOIN channel ON channel.username = post.channel_username
-WHERE channel.is_subscribed = 1
+FROM channel
+CROSS JOIN post ON post.channel_username = channel.username
   AND post.seq = (
       SELECT MAX(p2.seq) FROM post AS p2
-      WHERE p2.channel_username = post.channel_username
+      WHERE p2.channel_username = channel.username
   )
+WHERE channel.is_subscribed = 1
   AND post.fetched_at_ms < :olderThanMs;
 
 -- Vacuum old posts. Retains the latest :keepCount per channel; called from

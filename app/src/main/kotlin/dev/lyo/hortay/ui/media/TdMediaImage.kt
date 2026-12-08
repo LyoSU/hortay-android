@@ -285,6 +285,14 @@ fun TdMediaImage(
 val LocalWebStaleMedia = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /**
+ * Guest-mode-only hook: asks [dev.lyo.hortay.data.web.WebForwardResolver] for the source
+ * of a forward the `t.me/s/` page printed without one, as `(channel handle, post seq)`.
+ * Null in TDLib mode; provided by [dev.lyo.hortay.ui.web.WebModeScaffold]. Static for the
+ * same reason as [LocalWebStaleMedia].
+ */
+val LocalWebForwardResolver = staticCompositionLocalOf<((String, Long) -> Unit)?> { null }
+
+/**
  * HTTP codes that mean a t.me CDN link has expired. The CDN now answers an expired
  * `cdn*.telesco.pe/file/…` link with 404 (checked December 2026: links a few days old
  * all 404 while the same post's fresh link answers 200), not just 401/403/410 — without

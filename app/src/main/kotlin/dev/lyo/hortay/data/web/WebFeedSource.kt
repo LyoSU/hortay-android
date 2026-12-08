@@ -57,6 +57,9 @@ import java.util.concurrent.atomic.AtomicInteger
  *     200 sockets at once. The HTTP client also has a global gate (429 / 5xx /
  *     connection-error backoff) that all in-flight calls share, and a sweep
  *     stops early at a rate limit or a run of failures ([SweepBrake]).
+ *   - A per-sweep plan ([planSweep]): channels the last sweep didn't reach go first,
+ *     and at most [FULL_PAGES_PER_SWEEP] channels download the full newest page —
+ *     the rest catch up through the cheap `?after=` shell.
  *
  * The [posts] / [channels] StateFlows are derived from [WebRepository] —
  * SQLDelight emits whenever underlying tables mutate, so callers (UI screens,
@@ -435,7 +438,8 @@ class WebFeedSource(
      */
     private suspend fun refreshLocked(force: Boolean) {
         val nowMs = System.currentTimeMillis()
-        val targets = repository.subscribedUsernames()
+        val lastFetched = repository.subscribedLastFetched()
+        val targets = lastFetched.keys.toList()
         if (targets.isEmpty()) {
             _refreshState.value = RefreshState.Idle
             return
@@ -449,6 +453,16 @@ class WebFeedSource(
         _refreshState.value = RefreshState.Refreshing(targets.size)
 
         try {
+            // Order and full-page budget of this sweep; see [planSweep].
+            val plan = planSweep(
+                targets = targets,
+                staleMedia = staleMediaSet,
+                lastFullFetch = lastFullFetchMs,
+                lastAttempt = lastSweepAttemptMs,
+                lastStored = lastFetched,
+                nowMs = nowMs,
+                force = force,
+            )
             // The sweep's own concurrency cap and brake: a channel starts only once a
             // permit frees up, and not at all after the brake tripped ([SweepBrake]).
             // Every async used to enter fetchOne at once and queue inside it, so with
@@ -456,24 +470,26 @@ class WebFeedSource(
             val brake = SweepBrake()
             val sweepPermits = Semaphore(maxConcurrentFetches)
             val outcomes = coroutineScope {
-                targets.map { username ->
+                plan.map { item ->
                     async {
                         sweepPermits.withPermit {
                             // Skipped: left for the next sweep, status untouched; counts
                             // as transient so the adaptive backoff holds its streak.
                             if (brake.tripped) return@withPermit FetchOutcome.Transient
-                            val mediaStale = username in staleMediaSet
+                            val startedAtMs = System.currentTimeMillis()
+                            lastSweepAttemptMs[item.username] = startedAtMs
                             fetchOne(
-                                username = username,
-                                forceNetwork = force || mediaStale,
-                                fetchedAtMs = System.currentTimeMillis(),
+                                username = item.username,
+                                forceNetwork = item.fullPage && (force || item.mediaStale),
+                                fetchedAtMs = startedAtMs,
                                 // Only bypass the ingest fingerprint guard for channels
                                 // whose media aged past the TTL — NOT for a blanket
                                 // pull-to-refresh (force), which would erode the guard's
                                 // ~80% skip rate across every post. A plateaued post whose
                                 // media rotated between plain refreshes still self-heals
                                 // reactively via [refetchForStalePost].
-                                forceMediaRefresh = mediaStale,
+                                forceMediaRefresh = item.fullPage && item.mediaStale,
+                                fullPageAllowed = item.fullPage,
                             ).also { brake.record(it, rateLimited = client.isRateLimited) }
                         }
                     }
@@ -660,9 +676,17 @@ class WebFeedSource(
      * @return the outcome, or null to fall back to the full fetch — nothing stored yet,
      *   no recent full fetch, or any non-page answer (the full path owns error status).
      */
-    private suspend fun fetchNewerOnly(username: String, fetchedAtMs: Long): FetchOutcome? {
-        val lastFull = lastFullFetchMs[username] ?: return null
-        if (fetchedAtMs - lastFull >= FULL_FETCH_INTERVAL_MS) return null
+    private suspend fun fetchNewerOnly(
+        username: String,
+        fetchedAtMs: Long,
+        ignoreFullAge: Boolean = false,
+    ): FetchOutcome? {
+        // [ignoreFullAge]: the sweep's full-page budget is spent ([planSweep]); new posts
+        // still come in now, the stored ones are refreshed by a later sweep's full page.
+        if (!ignoreFullAge) {
+            val lastFull = lastFullFetchMs[username] ?: return null
+            if (fetchedAtMs - lastFull >= FULL_FETCH_INTERVAL_MS) return null
+        }
         var after = repository.maxSeq(username) ?: return null
         var gotNew = false
         repeat(NEWER_MAX_PAGES) {
@@ -761,6 +785,9 @@ class WebFeedSource(
      */
     /** When each channel's newest page was last fetched in full, this process. */
     private val lastFullFetchMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** When a sweep last started a fetch of each channel, this process; orders [planSweep]. */
+    private val lastSweepAttemptMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /**
      * One lock per channel, held from the request through the ingest commit. A sweep,
@@ -890,13 +917,20 @@ class WebFeedSource(
      */
     enum class BackgroundFetch { Fresh, NoChange, Failed, Offline, Gated }
 
+    /**
+     * @param fullPageAllowed false when a sweep's full-page budget is spent ([planSweep]):
+     *   the channel takes the cheap `?after=` path even past [FULL_FETCH_INTERVAL_MS], and
+     *   falls back to the full page only when that path can't answer (nothing stored yet,
+     *   a page that isn't one).
+     */
     private suspend fun fetchOne(
         username: String,
         forceNetwork: Boolean,
         fetchedAtMs: Long,
         forceMediaRefresh: Boolean = false,
+        fullPageAllowed: Boolean = true,
     ): FetchOutcome = channelLock(username).withLock {
-        fetchOneLocked(username, forceNetwork, fetchedAtMs, forceMediaRefresh)
+        fetchOneLocked(username, forceNetwork, fetchedAtMs, forceMediaRefresh, fullPageAllowed)
     }
 
     /** Status + outcome for an answer that carries no page. Shared by both fetch paths. */
@@ -942,11 +976,12 @@ class WebFeedSource(
         forceNetwork: Boolean,
         fetchedAtMs: Long,
         forceMediaRefresh: Boolean,
+        fullPageAllowed: Boolean = true,
     ): FetchOutcome {
         repository.markFetchStatus(username, ChannelFetchStatus.Loading)
         try {
-            if (!forceNetwork && !forceMediaRefresh) {
-                fetchNewerOnly(username, fetchedAtMs)?.let { outcome ->
+            if (!fullPageAllowed || (!forceNetwork && !forceMediaRefresh)) {
+                fetchNewerOnly(username, fetchedAtMs, ignoreFullAge = !fullPageAllowed)?.let { outcome ->
                     if (outcome != FetchOutcome.Transient) fillGap(username, fetchedAtMs)
                     return outcome
                 }
@@ -1077,7 +1112,7 @@ class WebFeedSource(
         // off (the default) or this channel excluded, the decode is pure waste on
         // every sweep. captureWebVersion re-checks the same settings at write time.
         if (!archive.capturesEditsFor(chat)) return
-        val previousById = repository.readWebPostsForChannel(username)
+        val previousById = repository.readWebPostsForChannel(username, onlyIds = freshPosts.mapTo(HashSet()) { it.id })
         if (previousById.isEmpty()) return
 
         for (fresh in freshPosts) {
@@ -1133,6 +1168,13 @@ class WebFeedSource(
             val EMPTY = FeedComposition(kotlinx.collections.immutable.persistentListOf(), persistentSetOf())
         }
     }
+
+    /**
+     * One channel of a sweep ([planSweep]). [fullPage] false: the budget is spent, take the
+     * `?after=` path even past the full-fetch interval. A channel that doesn't want a full
+     * page anyway is planned with [fullPage] true — it goes `?after=` on its own.
+     */
+    internal data class SweepItem(val username: String, val fullPage: Boolean, val mediaStale: Boolean)
 
     /** Output of [planFirstEmitReconcile]. */
     internal data class FirstEmitReconcile(
@@ -1293,6 +1335,7 @@ class WebFeedSource(
                 // moments ago; the stale-media cooldowns would hold back repairs for
                 // posts that no longer exist in their cached form.
                 lastFullFetchMs.clear()
+                lastSweepAttemptMs.clear()
                 staleRefetchCooldown.clear()
                 staleUrlCooldown.clear()
                 synchronized(staleOlderPageCooldown) { staleOlderPageCooldown.clear() }
@@ -1364,6 +1407,73 @@ class WebFeedSource(
                 unsubscribe = if (legacyAdopted) tableOnly else emptySet(),
                 adopt = if (legacyAdopted) emptySet() else tableOnly,
             )
+        }
+
+        /**
+         * Order and full-page budget of one sweep.
+         *
+         * **Order:** channels the sweep reached longest ago (or never, this process)
+         * first. The table order is alphabetical, and a sweep that stops early ([SweepBrake]
+         * on a flaky network or a rate limit) used to stop at the same place every time,
+         * so the end of the alphabet never refreshed. Now an unreached channel is first in
+         * line next time, and a channel that keeps failing moves to the back once tried.
+         *
+         * **Full-page budget:** a full newest page is ~130 KB to download and a jsoup parse,
+         * the `?after=` shell ~19 KB and no posts to parse when nothing is new. A channel
+         * *wants* the full page on a pull-to-refresh ([force]), when its media aged past the
+         * TTL, or when its last full fetch in this process is missing or older than
+         * [FULL_FETCH_INTERVAL_MS] — on the first sweep after a launch that was every
+         * followed channel at once: 200 channels were 26 MB and 200 parses in one go, the
+         * heat and lag readers saw. At most [budget] channels get it per sweep, media-stale
+         * ones first, then in the order above; the rest take the `?after=` path, so new
+         * posts still arrive for every channel, and their views, reactions and media URLs
+         * are refreshed by the next sweeps' budget (5-minute sweeps × 40 cover 200
+         * channels inside the 30-minute interval).
+         *
+         * Outside the budget, always a full page: a channel never fetched, or last fetched
+         * ([lastStored], persisted) more than [BUDGET_AFTER_MAX_AGE_MS] ago. `?after=` walks
+         * forward from the newest stored post, oldest page first, at most
+         * [NEWER_MAX_PAGES] pages — after a long absence that would fill the feed with the
+         * oldest of the missed posts and leave the newest ones out until the full page.
+         *
+         * Pure for testability.
+         */
+        internal fun planSweep(
+            targets: List<String>,
+            staleMedia: Set<String>,
+            lastFullFetch: Map<String, Long>,
+            lastAttempt: Map<String, Long>,
+            lastStored: Map<String, Long?>,
+            nowMs: Long,
+            force: Boolean,
+            budget: Int = FULL_PAGES_PER_SWEEP,
+        ): List<SweepItem> {
+            val ordered = targets.withIndex()
+                .sortedWith(compareBy({ lastAttempt[it.value] ?: Long.MIN_VALUE }, { it.index }))
+                .map { it.value }
+            fun wantsFull(username: String): Boolean {
+                if (force || username in staleMedia) return true
+                val lastFull = lastFullFetch[username] ?: return true
+                return nowMs - lastFull >= FULL_FETCH_INTERVAL_MS
+            }
+            var left = budget
+            val granted = HashSet<String>()
+            // Media-stale channels claim the budget first: their images are the ones
+            // breaking. Then everyone else who wants a full page, in sweep order.
+            for (username in ordered) {
+                if (left > 0 && username in staleMedia) { granted += username; left-- }
+            }
+            for (username in ordered) {
+                if (left > 0 && username !in granted && wantsFull(username)) { granted += username; left-- }
+            }
+            fun needsFull(username: String): Boolean {
+                val stored = lastStored[username] ?: return true
+                return nowMs - stored > BUDGET_AFTER_MAX_AGE_MS
+            }
+            return ordered.map { username ->
+                val full = username in granted || !wantsFull(username) || needsFull(username)
+                SweepItem(username, fullPage = full, mediaStale = username in staleMedia)
+            }
         }
 
         /**
@@ -1456,6 +1566,16 @@ class WebFeedSource(
          * while the app stays open.
          */
         private const val FULL_FETCH_INTERVAL_MS = 30 * 60 * 1000L
+
+        /** Full newest pages one sweep may fetch; the rest go `?after=`. See [planSweep]. */
+        internal const val FULL_PAGES_PER_SWEEP = 40
+
+        /**
+         * Longest a channel may go unfetched and still be caught up with `?after=` when the
+         * budget is spent; [NEWER_MAX_PAGES] pages (~80 posts) cover two hours of any
+         * channel. See [planSweep].
+         */
+        internal const val BUDGET_AFTER_MAX_AGE_MS = 2 * 60 * 60 * 1000L
 
     }
 }

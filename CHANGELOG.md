@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- In guest mode, each row in the Channels tab has a bell next to the eye, so you see at a glance which channels notify you about new posts; unfollowing moved to the row's long-press menu.
 - When Telegram offers its new feed to your account, the feed gets a “For you” tab with posts recommended from channels you don't follow, with “Interesting” / “Not interesting” in the post menu and topics to pick in Settings → Feed.
 - Search has two tabs on a floating switch at the bottom — your channels, and all of Telegram with recommended posts and a search of public channels that uses only Telegram's free daily searches and never spends Stars.
 - Channels joined only for Telegram's feed show up in the feed and the Channels tab right after the app starts, marked “Feed only”, and their card can move them back into your Telegram chats.
@@ -90,6 +91,8 @@
 - Top stories gathers a short report and a long one about the same news into one story, takes its title from the post that best sums it up and prefers one in your language, keeps daily roundups and unrelated posts on the same topic out of a story, and “Also covered by” no longer pulls in posts from many hours apart.
 
 ### Fixed
+- The Channels tab no longer lists channels you left or only previewed under “Other”.
+- In guest mode, a forwarded post names the channel it came from even when Telegram's web preview leaves the source out, and a source nobody can see is called unknown instead of a bare “Forwarded”.
 - In guest mode, GIFs play on their own in a silent loop with a “GIF” label, as when signed in, and photos and videos whose links expired load again instead of staying blank.
 - The press highlight no longer stays on a post or comment while its long-press menu is open, or on the post after the menu closes.
 - Saved keeps every post you bookmarked after the app restarts, including posts from channels you hid or left.
@@ -140,6 +143,7 @@
 - GIFs and short videos start playing only once they are on screen, and the first video in the feed starts without a stutter.
 - The app frees memory held by stickers and emoji when it goes to the background.
 - With no connection, guest mode stops checking channels after a few failed tries, and its background check does nothing while the app's notifications are turned off.
+- Refreshing a guest feed with many channels no longer heats the phone or makes the app lag: the feed reads only the posts it shows instead of sorting every stored post, and each refresh downloads full channel pages for a few dozen channels at a time while the rest fetch only their new posts.
 
 ### Build
 - The startup profile generator also profiles scrolling the feed and opening a channel, a post and the media viewer, with new cold-start and feed-scroll benchmarks to compare against.

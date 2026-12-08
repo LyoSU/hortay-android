@@ -70,7 +70,9 @@
     <ID>LambdaParameterInRestartableEffect:TimelineScreen.kt$onScrollHandled</ID>
     <ID>LargeClass:CommentsRepositoryTest.kt$CommentsRepositoryTest</ID>
     <ID>LargeClass:StoryEngineTest.kt$StoryEngineTest</ID>
+    <ID>LargeClass:AppGraph.kt$AppGraph</ID>
     <ID>LargeClass:PostsRepository.kt$PostsRepository : FeedSource</ID>
+    <ID>LargeClass:WebRepository.kt$WebRepository : WebEmojiCache</ID>
     <ID>LargeClass:WebFeedSource.kt$WebFeedSource : FeedSource</ID>
     <ID>LoopWithTooManyJumpStatements:CommentsRepository.kt$CommentsRepository$while</ID>
     <ID>LoopWithTooManyJumpStatements:CustomEmojiRepository.kt$CustomEmojiRepository$for</ID>

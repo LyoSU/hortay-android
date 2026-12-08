@@ -574,12 +574,36 @@ object TmePageParser {
         )
     }
 
+    /**
+     * The forward header of the single-post embed page (`t.me/<channel>/<seq>?embed=1`),
+     * or null when the page shows no post [seq] or that post is not a forward. Matched on
+     * the `data-post` seq alone: the page prints the channel's primary handle, which differs
+     * from the fetched one for a channel followed through a secondary username. Used by
+     * [WebForwardResolver] for the forwards the `t.me/s/` list prints without a source: the
+     * embed page names them.
+     */
+    fun parseEmbedForward(html: String, seq: Long): WebForwardSource? {
+        val doc = Jsoup.parse(html)
+        val msg = doc.select(".tgme_widget_message[data-post]")
+            .firstOrNull { it.attr("data-post").substringAfterLast('/') == seq.toString() }
+            ?: return null
+        return parseForward(msg)
+    }
+
     private fun parseForward(msg: Element): WebForwardSource? {
         // `.tgme_widget_message_forwarded_from` holds the source as
         // `.tgme_widget_message_forwarded_from_name`: an `<a href>` for a public
-        // channel, or a bare `<span>` — often with no text at all — when the source is
-        // private or hidden. An optional `_forwarded_from_author` carries the signature.
-        // The hidden form still means "this is a forward", so it must not be dropped.
+        // channel, or a `<span>` when the source has no public link (a private channel
+        // or a hidden user, named in an inner `<span dir="auto">`). An optional
+        // `_forwarded_from_author` carries the signature.
+        //
+        // The inner span is EMPTY on many forwards from public channels too: measured
+        // 2026-12 on suspilnenews, spravdi, nexta_live, meduzalive and
+        // PravdaGerashchenko, every such list-page forward (8 of 8) named its source
+        // with a link on that post's embed page. The list page alone can't tell them
+        // apart from a source that has no name, so the empty form is kept as a
+        // forward ([WebForwardSource.isUnnamed]) and named later from the embed page
+        // ([WebForwardResolver]) — never dropped.
         val nameEl = msg.selectFirst(".tgme_widget_message_forwarded_from_name") ?: return null
         val author = msg.selectFirst(".tgme_widget_message_forwarded_from_author")
             ?.text()?.trim()?.ifEmpty { null }

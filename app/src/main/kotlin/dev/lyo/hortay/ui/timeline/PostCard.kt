@@ -692,6 +692,13 @@ fun PostCard(
                 if (origin != null && source == null) {
                     Spacer(Modifier.height(6.dp))
                     ForwardChip(origin = origin, onClick = onSourceClick)
+                    // Guest mode: a source the t.me/s/ page left unnamed is named from the
+                    // post's embed page; the resolver skips sources already named.
+                    val resolveForward = dev.lyo.hortay.ui.media.LocalWebForwardResolver.current
+                    val forwardChannel = post.senderHandle?.removePrefix("@")
+                    if (resolveForward != null && origin is ForwardOrigin.HiddenUser && forwardChannel != null) {
+                        LaunchedEffect(forwardChannel, post.id) { resolveForward(forwardChannel, post.id) }
+                    }
                 }
 
                 // Telegram's accent of the peer the header names (a forward's source when it heads
@@ -1621,7 +1628,9 @@ private fun WarningPill(label: String, container: Color, content: Color) {
 private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val nameColor = MaterialTheme.colorScheme.onSurface
-    // A hidden source can come without any name (guest pages omit it).
+    // A source can come without any name (a guest page that omits it and whose embed page
+    // didn't name it either, a hidden sender without a name): say so, not a bare "Forwarded"
+    // under the forwarding channel, which read as if the post had no source at all.
     val source = forwardLabel(origin)
     val label = if (source.isBlank()) stringResource(R.string.post_forwarded)
     else stringResource(R.string.post_forwarded_from, source)
