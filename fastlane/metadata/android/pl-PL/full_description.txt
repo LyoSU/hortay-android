@@ -12,6 +12,7 @@ BEZ POWTÓREK I ZALEWU WPISÓW
 • Wpis przekazany przez kilka twoich kanałów pojawia się tylko raz
 • Seria wpisów z jednego kanału zwija się pod pierwszym
 • Gdy kilka kanałów pisze o tym samym, przy każdym wpisie widać, kto jeszcze o tym napisał
+• Każdą z tych funkcji włączasz sam: Ustawienia → Feed → Grupowanie
 
 CZYTAJ BEZ KONTA
 • Tryb gościa otwiera publiczne kanały bez logowania i bez numeru telefonu

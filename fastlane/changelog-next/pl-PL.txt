@@ -1,4 +1,4 @@
-• Wiadomości, o których pisze kilka twoich kanałów, łączą się w jeden temat w kanale; „Najważniejsze” pokazuje wszystkie
+• Wiadomości, o których pisze kilka twoich kanałów, mogą łączyć się w jeden temat; „Najważniejsze” pokaże wszystkie — włącz w Ustawieniach → Feed
 • Trzy widoki: karty, duże zdjęcia i lista — zmieniaj uszczypnięciem
 • Przesuwaj między „Wszystkie”, folderami i archiwum
 • Szukaj w swoich kanałach lub w całym Telegramie

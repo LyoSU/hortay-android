@@ -26,8 +26,8 @@ Quick filters in the Channels tab — Unread, Today, Hidden — and a one-step w
 to hide or show every channel.
 
 ✦ Less repetition
-A channel's burst of posts folds under its first one, and a post forwarded by
-several of your channels shows up once. Turn it off in Settings if you prefer.
+A channel's burst of posts can fold under its first one, and a post forwarded by
+several of your channels can show up once. Turn it on in Settings → Feed.
 
 ✦ Posts as written
 Quotes, infographics, custom emojis, animated stickers, tables and formulas —

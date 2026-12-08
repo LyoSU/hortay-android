@@ -12,6 +12,7 @@ NIENTE DOPPIONI, NIENTE VALANGHE DI POST
 • Un post inoltrato da più canali che segui compare una volta sola
 • Una raffica di post dello stesso canale si raccoglie sotto il primo
 • Quando più canali parlano della stessa notizia, ogni post mostra chi altro ne ha scritto
+• Ognuna di queste funzioni è facoltativa: attivala in Impostazioni → Feed → Raggruppamento
 
 LEGGI SENZA ACCOUNT
 • La modalità ospite legge i canali pubblici senza accesso e senza numero di telefono

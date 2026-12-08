@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -164,8 +165,10 @@ internal class StorySeenFile(private val file: File) {
  * [STORY_SEEN_SPACING_MS], keeps up to [STORY_SEEN_CAP] ids in [file] (written at most every
  * [STORY_SEEN_SAVE_SPACING_MS]), and asks for each missing id once per session — a post
  * [hydrate] reports gone (deleted, not stored locally, channel unknown) leaves the record.
- * Reads start only once [ready] (TDLib serves local reads for this account). [reset] (logout)
- * forgets everything and deletes the file.
+ * Reads start only once [ready] (TDLib serves local reads for this account). Nothing runs —
+ * no pool sampling, no file write, no read-back — while [enabled] is false (Top stories off:
+ * neither in the feed nor as the away card); the record already on disk is kept for when it
+ * is switched back on. [reset] (logout) forgets everything and deletes the file.
  */
 class StorySeenPosts internal constructor(
     private val live: Flow<List<TimelinePost>>,
@@ -175,6 +178,8 @@ class StorySeenPosts internal constructor(
     private val hydrate: suspend (List<Pair<Long, Long>>) -> Set<Pair<Long, Long>>,
     private val file: StorySeenFile?,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Top stories is switched on (in the feed or as the away card). */
+    private val enabled: Flow<Boolean> = flowOf(true),
 ) {
     constructor(
         live: Flow<List<TimelinePost>>,
@@ -182,7 +187,8 @@ class StorySeenPosts internal constructor(
         ready: Flow<Boolean>,
         hydrate: suspend (List<Pair<Long, Long>>) -> Set<Pair<Long, Long>>,
         file: File?,
-    ) : this(live, excluded, ready, hydrate, file?.let { StorySeenFile(it) })
+        enabled: Flow<Boolean>,
+    ) : this(live, excluded, ready, hydrate, file?.let { StorySeenFile(it) }, enabled = enabled)
 
     private val generation = AtomicLong(0L)
 
@@ -202,8 +208,10 @@ class StorySeenPosts internal constructor(
     fun start(scope: CoroutineScope) {
         scope.launch(Dispatchers.Default) {
             // The feed is collected only while local reads work: before that edge there is
-            // nothing to record (signed out, or the pool not restored yet).
-            ready.distinctUntilChanged()
+            // nothing to record (signed out, or the pool not restored yet). And only while Top
+            // stories is on: switched off, the feature does no work at all.
+            combine(ready, enabled) { isReady, on -> isReady && on }
+                .distinctUntilChanged()
                 .flatMapLatest { isReady -> if (isReady) combine(live, excluded, ::Pair) else emptyFlow() }
                 .conflate()
                 .collect { (posts, ex) ->

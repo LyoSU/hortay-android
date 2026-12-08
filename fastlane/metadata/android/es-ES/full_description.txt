@@ -12,6 +12,7 @@ SIN REPETICIONES NI AVALANCHAS DE PUBLICACIONES
 • Una publicación reenviada por varios de tus canales aparece una sola vez
 • Una ráfaga de publicaciones de un mismo canal se agrupa bajo la primera
 • Cuando varios canales cubren la misma noticia, cada publicación muestra quién más ha escrito sobre ella
+• Cada una de estas funciones es opcional: actívala en Ajustes → Inicio → Agrupación
 
 LEE SIN CUENTA
 • El modo invitado lee canales públicos sin iniciar sesión y sin número de teléfono

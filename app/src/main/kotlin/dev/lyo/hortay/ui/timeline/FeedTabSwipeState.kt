@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -195,8 +197,15 @@ fun FeedTabSwipe(
             state.committing = true
             switch(towardNext)
             // The live content now composes the new tab off screen; two frames later it has
-            // drawn, and it takes the picture's place in one frame.
+            // drawn, and it takes the picture's place in one frame. While the new tab is still
+            // landing on its unread boundary [holdFrame] keeps the layer showing the previous
+            // tab's last frame: bringing the content back then would flash that frame where
+            // the picture was, so the picture stays until the hold lifts (capped, so a hold
+            // that never lifts can't strand the picture on screen).
             repeat(2) { withFrameNanos { } }
+            withTimeoutOrNull(HOLD_RELEASE_TIMEOUT_MS) {
+                snapshotFlow { state.holdFrame }.first { !it }
+            }
             state.offsetPx = 0f
             state.pinned = null
             state.committing = false
@@ -349,6 +358,8 @@ private const val SLOP_MULTIPLIER = 2f
 /** Sideways must beat vertical by this factor (≈ 27° from horizontal at most). */
 private const val DIRECTION_RATIO = 2f
 private const val SCROLL_SETTLE_MS = 250L
+/** Longest a committed swipe keeps the picture on screen waiting for [FeedTabSwipeState.holdFrame]. */
+private const val HOLD_RELEASE_TIMEOUT_MS = 800L
 private const val FLING_MIN_FRACTION = 0.15f
 private val EDGE_MARGIN = 8.dp
 private const val EDGE_RESISTANCE = 0.25f

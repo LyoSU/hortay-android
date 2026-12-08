@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.File
@@ -113,7 +114,9 @@ class SmartFeaturesGraph internal constructor(
     /**
      * The posts "Головне" saw in its 36 h window, read back OFFLINE after a restart into a
      * stories-only side list (`PostsRepository.storyPool`). Eager, so it records while the
-     * tab is closed too; it collects the feed only once local reads work for the session.
+     * tab is closed too; it collects the feed only once local reads work for the session, and
+     * only while Top stories is switched on (in the feed or as the away card — the same
+     * condition `TimelineScreen` uses to collect the digest).
      */
     val storySeenPosts: StorySeenPosts =
         StorySeenPosts(
@@ -124,6 +127,7 @@ class SmartFeaturesGraph internal constructor(
                 postsRepository.hydrateStoryPosts(ids, olderThanMs = System.currentTimeMillis() - STORY_POOL_HORIZON_MS)
             },
             file = File(noBackupDir, "stories/signed_in_seen.txt"),
+            enabled = settingsStore.storiesPrefs.map { it.inFeed || it.awayCard },
         ).also { seen ->
             seen.start(appScope)
             session.onEnd("storySeenPosts") { seen.reset() }

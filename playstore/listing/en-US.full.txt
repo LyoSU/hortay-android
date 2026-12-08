@@ -12,6 +12,7 @@ NO REPEATS, NO POST FLOODS
 • A post forwarded by several of your channels shows once
 • A burst of posts from one channel folds under the first one
 • When several channels cover the same story, each post shows who else wrote about it
+• Each of these is optional: turn it on in Settings → Feed → Grouping
 
 READ WITHOUT AN ACCOUNT
 • Guest mode reads public channels with no sign-in and no phone number

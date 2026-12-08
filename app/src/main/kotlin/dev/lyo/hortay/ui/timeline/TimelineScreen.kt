@@ -70,6 +70,7 @@ import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -571,13 +572,16 @@ fun TimelineScreen(
     // the list shrank and jumped every dwell. Telegram keeps such a chat in the folder while
     // the folder is open; so do we: membership only grows while the tab is shown, and starts
     // over from TDLib's set when the reader comes back to it.
-    val folderSeenChatIds = remember(scope_filter, forYouSelected) { HashSet<Long>() }
+    //
+    // Composition only reads the remembered union; it is written back in a SideEffect, so a
+    // discarded composition never grows it.
+    val folderSeenChatIds = remember(scope_filter, forYouSelected) { mutableStateOf<Set<Long>>(emptySet()) }
     val folderChatIdsForScope: Set<Long>? = (scope_filter as? FilterScope.Folder)
         ?.let { folderChatIdsMap[it.id] }
-        ?.let { live ->
-            if (folderSeenChatIds.containsAll(live) && live.size == folderSeenChatIds.size) live
-            else { folderSeenChatIds.addAll(live); folderSeenChatIds.toSet() }
-        }
+        ?.let { live -> stickyFolderMembership(folderSeenChatIds.value, live) }
+    SideEffect {
+        if (folderChatIdsForScope != null) folderSeenChatIds.value = folderChatIdsForScope
+    }
     LaunchedEffect(scope_filter) {
         val folderScope = scope_filter as? FilterScope.Folder ?: return@LaunchedEffect
         // Suspend-prime the cache so a freshly-selected folder tab gets its membership
@@ -1215,13 +1219,20 @@ fun TimelineScreen(
     val headerVisibleChatIds = remember(posts) {
         posts.asSequence().map { it.chatId }.toSet()
     }
+    //
+    // The folder on screen is judged by its sticky membership ([folderChatIdsForScope]), not
+    // TDLib's live set: in a folder that hides read chats, reading its last unread channel
+    // would otherwise drop the tab — and the fallback below would throw the reader to All
+    // while the content stayed. It goes only after the reader leaves it.
+    val stickyFolderId = (scope_filter as? FilterScope.Folder)?.id
     val headerTabs = remember(
         foldersList, fullFoldersMap, folderChatIdsMap, headerVisibleChatIds, folders, archiveInAllFeed, selectedFolderId,
+        stickyFolderId, folderChatIdsForScope,
     ) {
         val repo = folders
         foldersList.mapNotNull { info ->
             val full = fullFoldersMap[info.id]
-            val ids = folderChatIdsMap[info.id]
+            val ids = if (info.id == stickyFolderId) folderChatIdsForScope else folderChatIdsMap[info.id]
             val keep = when {
                 repo == null -> true
                 full == null || ids == null || headerVisibleChatIds.isEmpty() -> info.id == selectedFolderId
@@ -1272,14 +1283,13 @@ fun TimelineScreen(
     val leavingTab by rememberUpdatedState(currentTab)
     val selectTab: (FilterScope) -> Unit = { sel ->
         val leaving = leavingTab
-        if (sel.sameTabAs(leaving)) {
-            applyTab(sel)
-        } else {
-            scope.launch {
-                tabSwipe.capture(leaving.tabKey())
-                applyTab(sel)
-            }
+        if (!sel.sameTabAs(leaving)) {
+            // Best effort, never in the way of the tap: started undispatched it pictures the
+            // layer as last drawn (the leaving tab) before the switch below recomposes it —
+            // on API 28+ entirely before [applyTab]. A picture that can't be taken is skipped.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { tabSwipe.capture(leaving.tabKey()) }
         }
+        applyTab(sel)
     }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         tabSwipe.clearSnapshots()
@@ -3102,3 +3112,14 @@ private class ForYouCallbacks(
     val onViewed: (TimelinePost) -> Unit,
     val onTapRevisions: (TimelinePost) -> Unit,
 )
+
+/**
+ * A folder's membership for the visit: [seen] (what it held since the reader opened it) grown
+ * by TDLib's [live] set, never shrunk. Returns [live] or [seen] themselves when one already
+ * covers the other, so an unchanged membership keeps its instance. Pure.
+ */
+internal fun stickyFolderMembership(seen: Set<Long>, live: Set<Long>): Set<Long> = when {
+    seen.isEmpty() || live.containsAll(seen) -> live
+    seen.containsAll(live) -> seen
+    else -> seen + live
+}

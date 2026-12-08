@@ -12,6 +12,7 @@ TANPA DUPLIKAT, TANPA BANJIR KIRIMAN
 • Kiriman yang diteruskan beberapa kanalmu hanya muncul sekali
 • Rentetan kiriman dari satu kanal terlipat di bawah kiriman pertamanya
 • Saat beberapa kanal membahas berita yang sama, tiap kiriman menunjukkan siapa lagi yang menulis tentangnya
+• Masing-masing opsional: aktifkan di Setelan → Feed → Pengelompokan
 
 BACA TANPA AKUN
 • Mode tamu membaca kanal publik tanpa masuk dan tanpa nomor telepon

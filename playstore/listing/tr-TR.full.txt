@@ -12,6 +12,7 @@ TEKRAR YOK, GÖNDERİ SELİ YOK
 • Birkaç kanalının ilettiği bir gönderi yalnızca bir kez görünür
 • Bir kanaldan art arda gelen gönderiler ilkinin altında toplanır
 • Birkaç kanal aynı haberi yazdığında her gönderi, konuyu başka kimlerin yazdığını gösterir
+• Bunların her biri isteğe bağlıdır: Ayarlar → Akış → Gruplama bölümünden açılır
 
 HESAPSIZ OKU
 • Misafir modu, herkese açık kanalları giriş yapmadan ve telefon numarası olmadan okur

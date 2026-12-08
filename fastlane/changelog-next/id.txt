@@ -1,4 +1,4 @@
-• Berita yang ditulis beberapa kanalmu digabung jadi satu cerita di feed; “Sorotan” menampilkan semuanya
+• Berita yang ditulis beberapa kanalmu bisa digabung jadi satu cerita, ditampilkan di “Sorotan” — aktifkan di Setelan → Feed
 • Tiga tampilan: kartu, foto besar, dan daftar — ganti dengan cubitan
 • Geser antara “Semua”, folder, dan arsip
 • Cari di kanalmu sendiri atau di seluruh Telegram

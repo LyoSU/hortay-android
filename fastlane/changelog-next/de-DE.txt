@@ -1,8 +1,8 @@
-• Nachrichten, über die mehrere deiner Kanäle berichten, werden im Feed zu einer Story; „Wichtigstes“ zeigt alle
+• Nachrichten mehrerer deiner Kanäle können zu einer Story werden; „Wichtigstes“ zeigt alle. Einschalten: Einstellungen → Feed
 • Drei Feed-Ansichten: Karten, Große Fotos und Liste — per Pinch wechseln
 • Wischen zwischen „Alle“, Ordnern und Archiv
 • Suche in deinen Kanälen oder in ganz Telegram
-• Tab „Für dich“ mit Telegram-Empfehlungen, wo Telegram ihn anbietet
-• Sprachnachrichten und Videonachrichten als Text, auch offline
+• Tab „Für dich“ mit Telegram-Empfehlungen, wo verfügbar
+• Sprach- und Videonachrichten als Text, auch offline
 • Startbildschirm-Widget und Kanal-Shortcuts
 • Viele Korrekturen, schnellerer Start

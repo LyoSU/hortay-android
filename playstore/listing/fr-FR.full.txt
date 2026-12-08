@@ -12,6 +12,7 @@ NI DOUBLONS NI AVALANCHES DE PUBLICATIONS
 • Une publication transférée par plusieurs de tes chaînes n’apparaît qu’une fois
 • Une rafale de publications d’une même chaîne se replie sous la première
 • Quand plusieurs chaînes couvrent le même sujet, chaque publication indique qui d’autre en a parlé
+• Chacune de ces options s’active à ta guise : Paramètres → Fil → Regroupement
 
 LIS SANS COMPTE
 • Le mode invité lit les chaînes publiques sans connexion ni numéro de téléphone

@@ -1,8 +1,8 @@
-• Les infos couvertes par plusieurs de vos chaînes forment un seul sujet dans le fil ; « L’essentiel » les liste toutes
+• Les infos de plusieurs de vos chaînes peuvent former un seul sujet, listé dans « L’essentiel » : à activer dans Paramètres → Fil
 • Trois vues : cartes, grandes photos et liste — d'un pincement
 • Balayez entre « Toutes », vos dossiers et l'archive
 • Cherchez dans vos chaînes ou dans tout Telegram
-• Onglet « Pour toi » avec les recommandations de Telegram, s'il le propose
+• Onglet « Pour toi » : recommandations de Telegram, s'il le propose
 • Vocaux et vidéos rondes en texte, même hors ligne
 • Widget et raccourcis vers les chaînes
 • Corrections et démarrage plus rapide

@@ -12,6 +12,7 @@ SEM REPETIÇÃO, SEM ENXURRADA DE PUBLICAÇÕES
 • Uma publicação encaminhada por vários dos seus canais aparece uma vez só
 • Uma sequência de publicações de um canal fica agrupada sob a primeira
 • Quando vários canais falam da mesma notícia, cada publicação mostra quem mais escreveu sobre ela
+• Cada uma dessas funções é opcional: ative em Configurações → Feed → Agrupamento
 
 LEIA SEM CONTA
 • O modo visitante lê canais públicos sem login e sem número de telefone

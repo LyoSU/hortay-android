@@ -12,6 +12,7 @@ KEINE WIEDERHOLUNGEN, KEINE BEITRAGSFLUT
 • Ein Beitrag, den mehrere deiner Kanäle weiterleiten, erscheint nur einmal
 • Eine Serie von Beiträgen eines Kanals wird unter dem ersten gebündelt
 • Berichten mehrere Kanäle über dieselbe Geschichte, zeigt jeder Beitrag, wer noch darüber geschrieben hat
+• Jede dieser Funktionen ist optional: einschalten unter Einstellungen → Feed → Gruppierung
 
 LESEN OHNE KONTO
 • Der Gastmodus liest öffentliche Kanäle ohne Anmeldung und ohne Telefonnummer

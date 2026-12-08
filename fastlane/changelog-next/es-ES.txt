@@ -1,8 +1,8 @@
-• Las noticias que cubren varios de tus canales se agrupan en una historia en el feed; «Lo principal» las muestra todas
-• Tres vistas: tarjetas, fotos grandes y lista — cambia con un pellizco
+• Las noticias de varios de tus canales pueden agruparse en una historia; «Lo principal» las muestra todas. Actívalo en Ajustes → Inicio
+• Tres vistas: tarjetas, fotos grandes y lista — con un pellizco
 • Desliza entre «Todo», tus carpetas y el archivo
 • Busca en tus canales o en todo Telegram
 • Pestaña «Para ti» con recomendaciones de Telegram, donde la ofrece
 • Notas de voz y videomensajes a texto, incluso sin conexión
 • Widget y accesos directos a canales
-• Muchas correcciones y un inicio más rápido
+• Correcciones e inicio más rápido

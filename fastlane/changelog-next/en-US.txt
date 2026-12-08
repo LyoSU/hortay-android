@@ -1,4 +1,4 @@
-• News several of your channels covered folds into one story in the feed; “Top stories” lists them all
+• News several of your channels covered can fold into one story, listed in “Top stories” — turn on in Settings → Feed
 • Three feed views: Cards, Big photos and List — switch with a pinch
 • Swipe between All, your folders and the archive
 • Search your own channels or all of Telegram

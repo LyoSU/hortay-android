@@ -1,4 +1,4 @@
-• Kanallarından birkaçının yazdığı haber akışta tek bir hikâyede toplanır; “Öne çıkanlar” hepsini listeler
+• Kanallarından birkaçının yazdığı haber tek bir hikâyede toplanabilir, “Öne çıkanlar” hepsini listeler — Ayarlar → Akış'tan aç
 • Üç görünüm: kartlar, büyük fotoğraflar ve liste — kıstırarak değiştir
 • “Tümü”, klasörler ve arşiv arasında kaydır
 • Kendi kanallarında veya tüm Telegram'da ara

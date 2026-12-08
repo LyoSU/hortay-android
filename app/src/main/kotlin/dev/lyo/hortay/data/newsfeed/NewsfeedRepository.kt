@@ -98,6 +98,9 @@ class NewsfeedRepository(
     /** Bumped by [clear]: a load or rollback that started before a logout must not write after it. */
     private val generation = AtomicLong(0L)
 
+    /** Bumped by [clear] only: an option read of the ending account must not apply after it. */
+    private val optionGeneration = AtomicLong(0L)
+
     @Volatile private var loadJob: Job? = null
 
     /** `chatId/messageId` of recommended posts already reported as viewed this session. */
@@ -106,9 +109,21 @@ class NewsfeedRepository(
     init {
         scope.launch {
             td.updates.collect { update ->
-                if (update is TdApi.UpdateOption) onOption(update.name, update.value)
+                when (update) {
+                    is TdApi.UpdateOption -> onOption(update.name, update.value)
+                    // A new sign-in (the next account after a logout included): its instance
+                    // announces the options as updates, the offline read covers any that
+                    // landed before this point. Never re-read from [clear] — the old instance,
+                    // still logging out, could answer and carry its gate to the next account.
+                    is TdApi.UpdateAuthorizationState ->
+                        if (update.authorizationState is TdApi.AuthorizationStateReady) {
+                            scope.launch { readOptions() }
+                        }
+                    else -> Unit
+                }
             }
         }
+        // Process start: the instance may already be Ready before the collector above runs.
         scope.launch { readOptions() }
         scope.launch {
             available.collect { if (!it) dropList() }
@@ -264,11 +279,11 @@ class NewsfeedRepository(
         loadJob = null
         _forYou.value = ForYouState.Idle
         viewed.clear()
+        // Options read for the ending account and still in flight must not land after this.
+        optionGeneration.incrementAndGet()
         optionAvailable.value = false
         optionNeedPremium.value = false
-        // The next account's TDLib instance re-announces its options as updates; the
-        // offline read covers ones that landed before this collector saw them.
-        scope.launch { readOptions() }
+        // No re-read here: the next account's options come with its Ready edge (see init).
     }
 
     private fun dropList() {
@@ -279,11 +294,14 @@ class NewsfeedRepository(
     }
 
     private suspend fun readOptions() {
+        val gen = optionGeneration.get()
         for (name in listOf(OPTION_AVAILABLE, OPTION_NEED_PREMIUM)) {
-            suspendRunCatching { td.send(TdApi.GetOption(name)) }
+            val value = suspendRunCatching { td.send(TdApi.GetOption(name)) }
                 .warnUnlessCancelled(TAG, "getOption($name)")
                 .getOrNull()
-                ?.let { onOption(name, it) }
+                ?: continue
+            if (gen != optionGeneration.get()) return
+            onOption(name, value)
         }
     }
 
