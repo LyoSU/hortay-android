@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Guest Channels tab: the per-row new-post bell. -->
+<!-- Guest Channels tab: row state and long-press menu. -->
 <resources>
-    <string name="web_notify_turn_on_for">Avvisami dei nuovi post di %1$s</string>
-    <string name="web_notify_turn_off_for">Non avvisarmi più dei nuovi post di %1$s</string>
     <string name="web_notify_state_on">Notifiche attive</string>
-    <string name="web_notify_state_off">Notifiche disattivate</string>
+    <string name="web_channels_retry">Riprova</string>
 </resources>

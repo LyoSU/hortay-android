@@ -50,13 +50,8 @@
     <string name="web_search_prompt">Tippe, um Beiträge in deinen abonnierten Kanälen zu suchen</string>
     <string name="web_search_no_results">Nichts für „%1$s"</string>
     <string name="media_open_in_telegram">In Telegram öffnen</string>
-    <string name="web_status_not_found">Kanal nicht gefunden</string>
-    <string name="web_status_private">privater Kanal</string>
     <string name="web_status_rate_limited">Telegram bittet uns, langsamer zu machen</string>
     <string name="web_status_error">Aktualisierung fehlgeschlagen</string>
-    <string name="web_status_parse_failure">Kanalseite konnte nicht gelesen werden, versuche es später</string>
-    <string name="web_status_loading">wird aktualisiert…</string>
-    <string name="web_retry_for">Erneut versuchen für %1$s</string>
     <string name="web_settings_subtitle">Ohne Telegram-Anmeldung</string>
     <string name="web_settings_signin">Bei Telegram anmelden</string>
     <string name="web_settings_signin_helper">Reagieren, abstimmen, kommentieren, private Kanäle öffnen und deinen Lesestand mit Telegram abgleichen. Deine Kanäle bleiben erhalten</string>

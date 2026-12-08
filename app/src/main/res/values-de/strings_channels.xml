@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Aus Zwischenablage einfügen</string>
     <string name="channels_hidden_until">Ausgeblendet bis %1$s</string>
-    <string name="channels_shown_in_feed">Im Feed sichtbar</string>
     <string name="channels_mark_read">Als gelesen markieren</string>
     <string name="channels_tile_mute_telegram">In Telegram stumm</string>
     <string name="channels_tile_unmute_telegram">In Telegram laut</string>

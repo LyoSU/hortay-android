@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">لصق من الحافظة</string>
     <string name="channels_hidden_until">مخفية حتى %1$s</string>
-    <string name="channels_shown_in_feed">معروضة في الخلاصة</string>
     <string name="channels_mark_read">تعليم كمقروء</string>
     <string name="channels_tile_mute_telegram">كتم في تيليجرام</string>
     <string name="channels_tile_unmute_telegram">إلغاء الكتم في تيليجرام</string>

@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Pegar del portapapeles</string>
     <string name="channels_hidden_until">Oculto hasta %1$s</string>
-    <string name="channels_shown_in_feed">Visible en el feed</string>
     <string name="channels_mark_read">Marcar como leído</string>
     <string name="channels_tile_mute_telegram">Silenciar en Telegram</string>
     <string name="channels_tile_unmute_telegram">Activar en Telegram</string>

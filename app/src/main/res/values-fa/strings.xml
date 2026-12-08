@@ -50,13 +50,8 @@
     <string name="web_search_prompt">برای جستجو در پست‌های کانال‌های مشترک‌شده تایپ کنید</string>
     <string name="web_search_no_results">نتیجه‌ای برای «%1$s» یافت نشد</string>
     <string name="media_open_in_telegram">باز کردن در Telegram</string>
-    <string name="web_status_not_found">کانال یافت نشد</string>
-    <string name="web_status_private">کانال خصوصی</string>
     <string name="web_status_rate_limited">Telegram خواسته است سرعت را کم کنیم</string>
     <string name="web_status_error">به‌روزرسانی انجام نشد</string>
-    <string name="web_status_parse_failure">صفحهٔ کانال خوانده نشد، بعداً دوباره امتحان کنید</string>
-    <string name="web_status_loading">در حال به‌روزرسانی…</string>
-    <string name="web_retry_for">تلاش مجدد برای %1$s</string>
     <string name="web_settings_subtitle">بدون ورود به Telegram</string>
     <string name="web_settings_signin">ورود به Telegram</string>
     <string name="web_settings_signin_helper">واکنش، رأی‌دادن، نظر گذاشتن، کانال‌های خصوصی و حفظ وضعیت خوانده‌شده در تلگرام. کانال‌هایتان می‌مانند</string>

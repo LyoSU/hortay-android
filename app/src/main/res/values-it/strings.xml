@@ -50,13 +50,8 @@
     <string name="web_search_prompt">Digita per cercare nei post dei canali a cui sei iscritto</string>
     <string name="web_search_no_results">Niente per "%1$s"</string>
     <string name="media_open_in_telegram">Apri in Telegram</string>
-    <string name="web_status_not_found">canale non trovato</string>
-    <string name="web_status_private">canale privato</string>
     <string name="web_status_rate_limited">Telegram ci ha chiesto di rallentare</string>
     <string name="web_status_error">Aggiornamento non riuscito</string>
-    <string name="web_status_parse_failure">impossibile leggere la pagina del canale, riprova più tardi</string>
-    <string name="web_status_loading">aggiornamento…</string>
-    <string name="web_retry_for">Riprova per %1$s</string>
     <string name="web_settings_subtitle">Senza accesso a Telegram</string>
     <string name="web_settings_signin">Accedi a Telegram</string>
     <string name="web_settings_signin_helper">Reagisci, vota, commenta, apri canali privati e mantieni lo stato di lettura su Telegram. I tuoi canali restano</string>

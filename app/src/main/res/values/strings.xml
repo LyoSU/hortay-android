@@ -53,13 +53,8 @@
     <string name="web_search_prompt">Type to search posts in your subscribed channels</string>
     <string name="web_search_no_results">Nothing for "%1$s"</string>
     <string name="media_open_in_telegram">Open in Telegram</string>
-    <string name="web_status_not_found">channel not found</string>
-    <string name="web_status_private">private channel</string>
     <string name="web_status_rate_limited">Telegram asked us to slow down</string>
     <string name="web_status_error">Couldn\'t update</string>
-    <string name="web_status_parse_failure">couldn\'t read the channel\'s page, try again later</string>
-    <string name="web_status_loading">updating…</string>
-    <string name="web_retry_for">Retry for %1$s</string>
     <string name="web_settings_subtitle">No Telegram sign-in</string>
     <string name="web_settings_signin">Sign in to Telegram</string>
     <string name="web_settings_signin_helper">React, vote, comment, open private channels and keep read status across Telegram. Your channels stay</string>

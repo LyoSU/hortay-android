@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Incolla dagli appunti</string>
     <string name="channels_hidden_until">Nascosto fino a %1$s</string>
-    <string name="channels_shown_in_feed">Visibile nel feed</string>
     <string name="channels_mark_read">Segna come letto</string>
     <string name="channels_tile_mute_telegram">Silenzia su Telegram</string>
     <string name="channels_tile_unmute_telegram">Riattiva su Telegram</string>

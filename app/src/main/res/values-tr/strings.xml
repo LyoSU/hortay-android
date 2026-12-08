@@ -50,13 +50,8 @@
     <string name="web_search_prompt">Abone olduğun kanallardaki gönderilerde aramak için yaz</string>
     <string name="web_search_no_results">"%1$s" için sonuç bulunamadı</string>
     <string name="media_open_in_telegram">Telegram\'da aç</string>
-    <string name="web_status_not_found">kanal bulunamadı</string>
-    <string name="web_status_private">özel kanal</string>
     <string name="web_status_rate_limited">Telegram yavaşlamamızı istedi</string>
     <string name="web_status_error">Güncellenemedi</string>
-    <string name="web_status_parse_failure">kanal sayfası okunamadı, sonra tekrar dene</string>
-    <string name="web_status_loading">güncelleniyor…</string>
-    <string name="web_retry_for">%1$s için yeniden dene</string>
     <string name="web_settings_subtitle">Telegram girişi yok</string>
     <string name="web_settings_signin">Telegram\'a giriş yap</string>
     <string name="web_settings_signin_helper">Tepki ver, oy kullan, yorum yap, özel kanalları aç ve okundu durumunu Telegram\'da koru. Kanalların kalır</string>

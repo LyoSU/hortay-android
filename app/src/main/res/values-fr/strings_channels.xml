@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Coller depuis le presse-papiers</string>
     <string name="channels_hidden_until">Masqué jusqu\'à %1$s</string>
-    <string name="channels_shown_in_feed">Affiché dans le fil</string>
     <string name="channels_mark_read">Marquer comme lu</string>
     <string name="channels_tile_mute_telegram">Muet dans Telegram</string>
     <string name="channels_tile_unmute_telegram">Son dans Telegram</string>

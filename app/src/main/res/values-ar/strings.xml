@@ -54,13 +54,8 @@
     <string name="web_search_prompt">اكتب للبحث في منشورات قنواتك المشترَكة</string>
     <string name="web_search_no_results">لا نتائج لـ "%1$s"</string>
     <string name="media_open_in_telegram">فتح في Telegram</string>
-    <string name="web_status_not_found">القناة غير موجودة</string>
-    <string name="web_status_private">قناة خاصة</string>
     <string name="web_status_rate_limited">طلب Telegram منّا التمهّل</string>
     <string name="web_status_error">تعذّر التحديث</string>
-    <string name="web_status_parse_failure">تعذّرت قراءة صفحة القناة، حاول لاحقًا</string>
-    <string name="web_status_loading">يتم التحديث…</string>
-    <string name="web_retry_for">إعادة المحاولة لـ %1$s</string>
     <string name="web_settings_subtitle">بدون تسجيل دخول إلى Telegram</string>
     <string name="web_settings_signin">تسجيل الدخول إلى Telegram</string>
     <string name="web_settings_signin_helper">التفاعل والتصويت والتعليق وفتح القنوات الخاصة وحفظ حالة القراءة عبر تيليجرام. تبقى قنواتك كما هي</string>

@@ -49,13 +49,8 @@
     <string name="web_search_prompt">Ketik untuk mencari kiriman di kanal yang kamu ikuti</string>
     <string name="web_search_no_results">Tidak ada hasil untuk "%1$s"</string>
     <string name="media_open_in_telegram">Buka di Telegram</string>
-    <string name="web_status_not_found">kanal tidak ditemukan</string>
-    <string name="web_status_private">kanal privat</string>
     <string name="web_status_rate_limited">Telegram meminta kita melambat</string>
     <string name="web_status_error">Gagal memperbarui</string>
-    <string name="web_status_parse_failure">gagal membaca halaman kanal, coba lagi nanti</string>
-    <string name="web_status_loading">memperbarui…</string>
-    <string name="web_retry_for">Coba lagi untuk %1$s</string>
     <string name="web_settings_subtitle">Tanpa masuk Telegram</string>
     <string name="web_settings_signin">Masuk ke Telegram</string>
     <string name="web_settings_signin_helper">Beri reaksi, ikut voting, berkomentar, buka kanal privat, dan simpan status dibaca di Telegram. Kanal-kanalmu tetap ada</string>

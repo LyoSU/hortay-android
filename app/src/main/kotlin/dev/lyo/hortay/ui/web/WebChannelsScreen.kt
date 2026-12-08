@@ -1,6 +1,19 @@
 package dev.lyo.hortay.ui.web
 
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import dev.lyo.hortay.data.web.GuestChannelPreview
+import dev.lyo.hortay.ui.theme.LocalHortayDarkTheme
+import dev.lyo.hortay.ui.theme.tabularFigures
+import dev.lyo.hortay.ui.timeline.formatRelative
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.NonCancellable
 import dev.lyo.hortay.ui.channels.topicTally
 import dev.lyo.hortay.ui.channels.TopicFilterChips
@@ -30,15 +43,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -86,12 +96,10 @@ import kotlinx.coroutines.launch
 /**
  * Subscribed-channels list for guest mode. Mirrors [dev.lyo.hortay.ui.channels.ChannelsScreen]
  * shape: own [Scaffold] + collapsing [HortayTopBar] (Large), Material 3 Expressive
- * [SegmentedListItem] rows with a 48dp [TdAvatar] in the leading slot and a per-channel
- * status indicator folded into the supporting line.
- *
- * Each followed row carries two quiet toggles — the new-post bell and hide-from-feed — so the
- * list shows both states at a glance ([ChannelRow]). Unsubscribe lives in the row's long-press
- * menu (and TalkBack custom action) and in the channel's info card, behind a confirmation.
+ * [SegmentedListItem] rows laid out like the signed-in list ([ChannelRow]): name, newest stored
+ * post, its time and unread count, a small bell for notifications that are on. Row actions
+ * (notifications, hide from feed, try again, topic, unsubscribe) live in the long-press menu
+ * and TalkBack custom actions; the channel's info card keeps them too.
  *
  * Only followed channels are listed ([followedGuestChannels]); one the reader left drops out.
  */
@@ -153,7 +161,11 @@ fun WebChannelsScreen(
         }
     }
     var pendingUnsubscribe by remember { mutableStateOf<ChannelEntry?>(null) }
-    // The row bells share the channel header's toggle (permission request included).
+    // Newest stored post + unread count per channel, one web.db query for every row; collected
+    // only while this tab is on screen.
+    val previewsFlow = remember(graph) { graph.webRepository.observeChannelPreviews() }
+    val previews by previewsFlow.collectAsStateWithLifecycle(initialValue = persistentMapOf())
+    // The row menus share the channel header's toggle (permission request included).
     val setNotify = rememberWebNotifyToggles(graph)
 
     Scaffold(
@@ -175,7 +187,7 @@ fun WebChannelsScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = guestChannelsCanvasColor(),
     ) { padding ->
         if (followed.isEmpty()) {
             // Curated quick-picks now live in the add-channel sheet (grouped, with
@@ -224,6 +236,7 @@ fun WebChannelsScreen(
                 }
                 ChannelRow(
                     entry = entry,
+                    preview = previews[entry.info.username],
                     index = index,
                     count = subscribed.size,
                     isHidden = chatId in hiddenChatIds,
@@ -271,10 +284,8 @@ fun WebChannelsScreen(
 }
 
 /**
- * Friendly empty-state for first-launch / fully-unsubscribed users. Replaces
- * the bare centered string ("Поки немає каналів") with a Material-3-shaped
- * card: a soft tinted icon disc, a title, an explanatory subtitle, and an
- * explicit "Add channel" CTA. The CTA duplicates the [WebModeScaffold] FAB
+ * Empty state for first-launch / fully-unsubscribed users: a soft tinted icon disc, a title
+ * and an explicit "Add channel" CTA — no explanatory subtitle, the button says it. The CTA duplicates the [WebModeScaffold] FAB
  * — both routes work — but having it in the empty state means a user who
  * landed on the Channels tab via the bottom nav doesn't have to discover
  * the FAB to make progress.
@@ -309,13 +320,6 @@ private fun EmptyChannelsState(
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = stringResource(R.string.web_empty_channels_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         Spacer(Modifier.size(20.dp))
         FilledTonalButton(
             onClick = onAddChannel,
@@ -329,19 +333,20 @@ private fun EmptyChannelsState(
 }
 
 /**
- * One followed channel. The trailing toggles are the two states worth scanning a long list
- * for: the new-post bell (filled, accent colour while on — the same setting as the channel
- * header's bell, [rememberWebNotifyToggles]) and hide-from-feed (eye, crossed and accent
- * coloured while hidden; the avatar and title dim with it). A refresh button joins them only
- * while the channel's last fetch failed. Unsubscribing is a deliberate, rarer act, so it left
- * the row: long-press opens the row's menu (Unsubscribe, plus the channel's topic while
- * topics are on), both also offered to screen readers as custom actions; the channel's info
- * card keeps its own Unsubscribe row.
+ * One followed channel, laid out like the signed-in Channels list: avatar, name, the newest
+ * stored post's preview below it, its time and the unread count at the end. A small bell after
+ * the name marks a channel whose new-post notifications are on; a channel hidden from the feed
+ * dims and says so instead of the preview; a failed last fetch shows a short red word there.
+ * The row carries no buttons: long-press opens its menu — notifications (the channel header's
+ * own toggle, [rememberWebNotifyToggles]), hide from / show in feed, try again after a failed
+ * fetch, the topic while topics are on, unsubscribe — every item also offered to screen readers
+ * as a custom action. The channel's info card keeps its own copies of them.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChannelRow(
     entry: ChannelEntry,
+    preview: GuestChannelPreview?,
     index: Int,
     count: Int,
     isHidden: Boolean,
@@ -362,93 +367,103 @@ private fun ChannelRow(
     )
     val title = entry.info.title
     val notifyOn = entry.notify
+    val failed = entry.status.isFailure()
+    val unreadCount = preview?.unreadCount ?: 0
+    val excerpt = preview?.excerpt.orEmpty()
     var menuOpen by remember { mutableStateOf(false) }
     val menuLabel = stringResource(R.string.follow_row_actions)
+    val notifyLabel = stringResource(if (notifyOn) R.string.web_notify_turn_off else R.string.web_notify_turn_on)
+    val hideLabel = stringResource(if (isHidden) R.string.channels_unhide_from_feed else R.string.channels_hide_from_feed)
+    val retryLabel = stringResource(R.string.web_channels_retry)
     val unsubscribeLabel = stringResource(R.string.web_unsubscribe_from, title)
     val unsubscribeMenuLabel = stringResource(R.string.web_unsubscribe_confirm)
     val topicLabel = stringResource(R.string.topic_row, stringResource((topic ?: ChannelTopic.Other).label))
+    val notifyState = stringResource(R.string.web_notify_state_on)
+    val hiddenState = stringResource(R.string.channels_hidden_label)
+    val rowState = listOfNotNull(notifyState.takeIf { notifyOn }, hiddenState.takeIf { isHidden })
+        .joinToString(", ")
     val dim = if (isHidden) 0.5f else 1f
-    Box(
-        modifier = Modifier.semantics {
-            customActions = buildList {
-                if (onTopic != null) add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
-                add(CustomAccessibilityAction(unsubscribeLabel) { onUnsubscribeClick(); true })
-            }
-        },
-    ) {
+    // At large font scale the title and preview may wrap to a second line instead of
+    // truncating after a word or two (the signed-in list's rule).
+    val textLines = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 2 else 1
+    val hasSupportingLine = failed || isHidden || excerpt.isNotBlank()
+    Box {
         SegmentedListItem(
             onClick = onClick,
             onLongClick = { menuOpen = true },
             onLongClickLabel = menuLabel,
             shapes = shapes,
+            colors = ListItemDefaults.colors(containerColor = guestChannelsRowColor()),
+            modifier = Modifier.semantics {
+                if (rowState.isNotEmpty()) stateDescription = rowState
+                customActions = buildList {
+                    add(CustomAccessibilityAction(notifyLabel) { onNotifyToggle(!notifyOn); true })
+                    add(CustomAccessibilityAction(hideLabel) { onHideToggle(); true })
+                    if (failed) add(CustomAccessibilityAction(retryLabel) { onRetryClick(); true })
+                    if (onTopic != null) add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
+                    add(CustomAccessibilityAction(unsubscribeLabel) { onUnsubscribeClick(); true })
+                }
+            },
             leadingContent = {
                 Box(Modifier.alpha(dim)) {
                     ChannelAvatar(name = title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
                 }
             },
-            supportingContent = { ChannelSubtitle(entry = entry) },
-            trailingContent = {
-                // Every button keeps the full 48 dp target; the glyphs stay small and quiet
-                // (muted at rest, accent colour only for a state the reader switched on).
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (entry.status.isRetryable()) {
-                        IconButton(
-                            onClick = onRetryClick,
-                            enabled = entry.status != ChannelFetchStatus.Loading,
-                        ) {
-                            if (entry.status == ChannelFetchStatus.Loading) {
-                                LoadingIndicator(modifier = Modifier.size(20.dp))
-                            } else {
-                                Symbol(
-                                    name = "refresh",
-                                    contentDescription = stringResource(R.string.web_retry_for, title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    size = 20.dp,
-                                )
+            supportingContent = {
+                when {
+                    failed -> Text(
+                        text = stringResource(R.string.web_status_error),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = textLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    isHidden -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Symbol(
+                            name = "visibility_off",
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 14.dp,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = hiddenState,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = textLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    excerpt.isNotBlank() -> Text(
+                        text = excerpt,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = textLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            trailingContent = if (preview == null) {
+                null
+            } else {
+                {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = formatRelative(preview.lastPostMs),
+                            style = MaterialTheme.typography.labelSmall.tabularFigures()
+                                .capFontScale(METADATA_MAX_FONT_SCALE),
+                            maxLines = 1,
+                            color = if (unreadCount > 0 && !isHidden) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        when {
+                            unreadCount > 0 -> {
+                                Spacer(Modifier.height(6.dp))
+                                UnreadBadge(count = unreadCount, muted = isHidden)
                             }
+                            // Keeps the time level with the title on a two-line row.
+                            hasSupportingLine -> Spacer(Modifier.height(26.dp))
                         }
-                    }
-                    // Labels name the action a tap performs; the state rides along as the
-                    // state description, so a screen reader hears both.
-                    val notifyState = stringResource(
-                        if (notifyOn) R.string.web_notify_state_on else R.string.web_notify_state_off,
-                    )
-                    IconToggleButton(
-                        checked = notifyOn,
-                        onCheckedChange = onNotifyToggle,
-                        modifier = Modifier.semantics { stateDescription = notifyState },
-                    ) {
-                        Symbol(
-                            name = "notifications_active",
-                            filled = notifyOn,
-                            contentDescription = stringResource(
-                                if (notifyOn) R.string.web_notify_turn_off_for else R.string.web_notify_turn_on_for,
-                                title,
-                            ),
-                            tint = if (notifyOn) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = 20.dp,
-                        )
-                    }
-                    val visibilityState = stringResource(
-                        if (isHidden) R.string.channels_hidden_label else R.string.channels_shown_in_feed,
-                    )
-                    IconToggleButton(
-                        checked = isHidden,
-                        onCheckedChange = { onHideToggle() },
-                        modifier = Modifier.semantics { stateDescription = visibilityState },
-                    ) {
-                        Symbol(
-                            name = if (isHidden) "visibility_off" else "visibility",
-                            contentDescription = stringResource(
-                                if (isHidden) R.string.channels_unhide_from_feed_for
-                                else R.string.channels_hide_from_feed_for,
-                                title,
-                            ),
-                            tint = if (isHidden) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = 20.dp,
-                        )
                     }
                 }
             },
@@ -458,7 +473,7 @@ private fun ChannelRow(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = textLines,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -470,10 +485,44 @@ private fun ChannelRow(
                             size = 14.dp,
                         )
                     }
+                    if (notifyOn) {
+                        Spacer(Modifier.width(4.dp))
+                        Symbol(
+                            name = "notifications_active",
+                            filled = true,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 15.dp,
+                        )
+                    }
                 }
             },
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(notifyLabel) },
+                leadingIcon = {
+                    Symbol(
+                        name = if (notifyOn) "notifications_off" else "notifications_active",
+                        contentDescription = null,
+                    )
+                },
+                onClick = { menuOpen = false; onNotifyToggle(!notifyOn) },
+            )
+            DropdownMenuItem(
+                text = { Text(hideLabel) },
+                leadingIcon = {
+                    Symbol(name = if (isHidden) "visibility" else "visibility_off", contentDescription = null)
+                },
+                onClick = { menuOpen = false; onHideToggle() },
+            )
+            if (failed) {
+                DropdownMenuItem(
+                    text = { Text(retryLabel) },
+                    leadingIcon = { Symbol(name = "refresh", contentDescription = null) },
+                    onClick = { menuOpen = false; onRetryClick() },
+                )
+            }
             if (onTopic != null) {
                 DropdownMenuItem(
                     text = { Text(topicLabel) },
@@ -491,83 +540,77 @@ private fun ChannelRow(
 }
 
 /**
- * Retryable means "show the refresh affordance on the row". Manual retry now
- * covers every failure state, including [ChannelFetchStatus.NotFound] and
- * [ChannelFetchStatus.Private]: a channel can flip back to public at any time
- * (the original "no amount of client-side retry will change them" assumption
- * stops holding the moment the owner toggles visibility), and the auto-retry
- * skipper still keeps these out of the foreground sweep — only an explicit
- * tap pokes them. One deliberate user tap per channel cannot trigger a
- * FLOOD_WAIT, so the previous "learned helplessness" concern is outweighed by
- * the dead-channel-forever cost.
- *
- * [ChannelFetchStatus.Loading] stays here so the row keeps the same slot for
- * a spinner mid-fetch — flipping the icon between spinner and refresh without
- * removing the trailing IconButton from the layout avoids a width recalc.
+ * The last fetch failed, so the row shows a short red word and its menu offers to try again.
+ * Every failure counts, [ChannelFetchStatus.NotFound] and [ChannelFetchStatus.Private]
+ * included: a channel can turn public again at any time, and one deliberate tap per channel
+ * cannot trigger a rate limit (the foreground sweep still skips these on its own).
  */
-private fun ChannelFetchStatus.isRetryable(): Boolean = when (this) {
+private fun ChannelFetchStatus.isFailure(): Boolean = when (this) {
     ChannelFetchStatus.Error,
     ChannelFetchStatus.RateLimited,
     ChannelFetchStatus.ParseFailure,
     ChannelFetchStatus.NotFound,
-    ChannelFetchStatus.Private,
-    ChannelFetchStatus.Loading -> true
+    ChannelFetchStatus.Private -> true
     ChannelFetchStatus.Idle,
+    ChannelFetchStatus.Loading,
     ChannelFetchStatus.Ok -> false
 }
 
 /**
- * Single-line subtitle that folds the live fetch status into the `@handle ·`
- * line instead of stacking a third row beneath it. The previous design painted
- * a separate [StatusBadge] under the subtitle — visually that read as part of
- * the channel's identifier ("@telegramtips connection error" wrapping as one
- * caption) instead of a transient sync state, and ate vertical space on every
- * row regardless of whether the channel was healthy. Folding gives one line
- * with a clear hierarchy: handle first, then status (when present), then
- * subscriber count (when known and no status is interesting).
- *
- * When the channel has a status worth surfacing AND no subscriber count yet
- * (first-fetch failure), the status replaces what would otherwise be a bare
- * `@handle` line. When subscribers are known from a previous successful fetch,
- * the status STILL wins over them — a stale "11.6M subscribers" sitting next
- * to a fresh "не вдалося оновити" reads as contradictory; the freshness of
- * the failure is what the user needs to act on.
+ * Unread posts stored above the channel's local read cursor, as the signed-in list's pill.
+ * Muted for a channel hidden from the feed.
  */
 @Composable
-private fun ChannelSubtitle(entry: ChannelEntry) {
-    val statusRes = entry.status.subtitleStringRes()
-    val statusLine = statusRes?.let { stringResource(it) }
-    val subscriberLine = entry.info.subscribers?.let {
-        stringResource(R.string.web_subscribers, it)
+private fun UnreadBadge(count: Int, muted: Boolean) {
+    val container = if (muted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary
+    val content = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
+    val description = pluralStringResource(R.plurals.channels_unread_count, count, count)
+    Box(
+        modifier = Modifier
+            .heightIn(min = 20.dp)
+            .widthIn(min = 20.dp)
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 6.dp)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
+            style = MaterialTheme.typography.labelSmall.tabularFigures(),
+            fontWeight = FontWeight.SemiBold,
+            color = content,
+        )
     }
-    val tail = statusLine ?: subscriberLine
-    val isError = statusLine != null && entry.status != ChannelFetchStatus.Loading
-    val text = buildString {
-        append("@${entry.info.username}")
-        if (tail != null) {
-            append(" · ")
-            append(tail)
-        }
-    }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (isError) MaterialTheme.colorScheme.error
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
-private fun ChannelFetchStatus.subtitleStringRes(): Int? = when (this) {
-    ChannelFetchStatus.Idle, ChannelFetchStatus.Ok -> null
-    ChannelFetchStatus.Loading -> R.string.web_status_loading
-    ChannelFetchStatus.Error -> R.string.web_status_error
-    ChannelFetchStatus.RateLimited -> R.string.web_status_rate_limited
-    ChannelFetchStatus.NotFound -> R.string.web_status_not_found
-    ChannelFetchStatus.Private -> R.string.web_status_private
-    ChannelFetchStatus.ParseFailure -> R.string.web_status_parse_failure
+private const val MAX_BADGE = 999
+private const val LARGE_FONT_SCALE = 1.3f
+
+/** The time label stops growing at 1.3× font scale so it can't squeeze the name (signed-in rule). */
+private const val METADATA_MAX_FONT_SCALE = 1.3f
+
+/** Shrinks this style's sp size so its rendered size never exceeds [maxScale] × nominal. */
+@Composable
+private fun TextStyle.capFontScale(maxScale: Float): TextStyle {
+    val fontScale = LocalDensity.current.fontScale
+    if (fontScale <= maxScale || !fontSize.isSp) return this
+    return copy(fontSize = (fontSize.value * maxScale / fontScale).sp)
 }
+
+/**
+ * Canvas and row tiles of the signed-in Channels list: tiles a step lighter than the canvas in
+ * the light theme, a step above it in the dark one.
+ */
+@Composable
+private fun guestChannelsCanvasColor(): Color =
+    if (LocalHortayDarkTheme.current) MaterialTheme.colorScheme.background
+    else MaterialTheme.colorScheme.surfaceContainerLow
+
+@Composable
+private fun guestChannelsRowColor(): Color =
+    if (LocalHortayDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer
+    else MaterialTheme.colorScheme.surfaceContainerLowest
 
 /**
  * A guest channel's avatar: the t.me CDN photo over Telegram's letter avatar, coloured by

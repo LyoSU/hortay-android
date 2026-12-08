@@ -51,13 +51,8 @@
     <string name="web_search_prompt">Digite para pesquisar publicações nos canais que você segue</string>
     <string name="web_search_no_results">Nenhum resultado para "%1$s"</string>
     <string name="media_open_in_telegram">Abrir no Telegram</string>
-    <string name="web_status_not_found">canal não encontrado</string>
-    <string name="web_status_private">canal privado</string>
     <string name="web_status_rate_limited">O Telegram pediu para reduzir o ritmo</string>
     <string name="web_status_error">Não foi possível atualizar</string>
-    <string name="web_status_parse_failure">não foi possível ler a página do canal, tente mais tarde</string>
-    <string name="web_status_loading">atualizando…</string>
-    <string name="web_retry_for">Tentar novamente para %1$s</string>
     <string name="web_settings_subtitle">Sem entrar no Telegram</string>
     <string name="web_settings_signin">Entrar no Telegram</string>
     <string name="web_settings_signin_helper">Reaja, vote, comente, abra canais privados e mantenha o que foi lido em dia no Telegram. Seus canais continuam</string>

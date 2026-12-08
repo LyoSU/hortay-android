@@ -51,13 +51,8 @@
     <string name="web_search_prompt">Tape pour rechercher des publications dans tes chaînes abonnées</string>
     <string name="web_search_no_results">Aucun résultat pour « %1$s »</string>
     <string name="media_open_in_telegram">Ouvrir dans Telegram</string>
-    <string name="web_status_not_found">chaîne introuvable</string>
-    <string name="web_status_private">chaîne privée</string>
     <string name="web_status_rate_limited">Telegram nous a demandé de ralentir</string>
     <string name="web_status_error">Impossible de mettre à jour</string>
-    <string name="web_status_parse_failure">impossible de lire la page de la chaîne, réessaie plus tard</string>
-    <string name="web_status_loading">mise à jour…</string>
-    <string name="web_retry_for">Réessayer pour %1$s</string>
     <string name="web_settings_subtitle">Sans connexion Telegram</string>
     <string name="web_settings_signin">Se connecter à Telegram</string>
     <string name="web_settings_signin_helper">Réagis, vote, commente, ouvre les chaînes privées et garde ton statut de lecture sur Telegram. Tes chaînes restent</string>

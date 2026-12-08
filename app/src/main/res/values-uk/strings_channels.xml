@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Вставити з буфера</string>
     <string name="channels_hidden_until">Приховано до %1$s</string>
-    <string name="channels_shown_in_feed">Показується у стрічці</string>
     <string name="channels_mark_read">Позначити прочитаним</string>
     <string name="channels_tile_mute_telegram">Без звуку в Telegram</string>
     <string name="channels_tile_unmute_telegram">Зі звуком у Telegram</string>

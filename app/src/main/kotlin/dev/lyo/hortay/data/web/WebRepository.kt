@@ -15,6 +15,7 @@ import dev.lyo.hortay.data.web.db.CustomEmojiQueries
 import dev.lyo.hortay.data.web.db.PostQueries
 import dev.lyo.hortay.data.web.db.WebDatabase
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
@@ -206,6 +207,43 @@ class WebRepository(
             .map { rows -> rows.map(::channelEntry).toPersistentList() }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
+
+    /**
+     * Subscribed channel → its newest stored post's date and one-line preview, plus the posts
+     * stored above its local read cursor ([GuestChannelPreview]); the guest Channels tab's rows.
+     * ONE query for every channel ([PostQueries.selectChannelPreviews]), sampled like
+     * [observeAllChannels]. The preview text is stripped from markup only when a channel's
+     * newest post changed: the last result per channel is kept, keyed by its markup,
+     * so a sweep that re-emits 400 rows parses just the channels with a new post.
+     */
+    fun observeChannelPreviews(): Flow<PersistentMap<String, GuestChannelPreview>> {
+        val excerpts = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>()
+        return postQueries
+            .selectChannelPreviews()
+            .asFlow()
+            .sample(FEED_REEMIT_SAMPLE_MS)
+            .mapToList(ioDispatcher)
+            .map { rows ->
+                val out = persistentMapOf<String, GuestChannelPreview>().builder()
+                for (row in rows) {
+                    val cached = excerpts[row.username]
+                    val excerpt = if (cached != null && cached.first == row.text_html) {
+                        cached.second
+                    } else {
+                        WebTextRenderer.toPlainText(row.text_html).take(PREVIEW_EXCERPT_CHARS)
+                            .also { excerpts[row.username] = row.text_html to it }
+                    }
+                    out[row.username] = GuestChannelPreview(
+                        lastPostMs = row.published_at_ms,
+                        excerpt = excerpt,
+                        unreadCount = row.unread_count.toInt(),
+                    )
+                }
+                out.build()
+            }
+            .distinctUntilChanged()
+            .flowOn(ioDispatcher)
+    }
 
     /**
      * Snapshot list (no Flow) of subscribed channel usernames. Used by
@@ -1106,6 +1144,9 @@ class WebRepository(
     // this window still coalesce. Earlier value was a 50ms debounce, but
     // debounce never settled under continuous burst → feed appeared frozen.
     private const val FEED_REEMIT_SAMPLE_MS = 150L
+
+    /** Length of a guest Channels-tab row's post preview, as the signed-in list's excerpt. */
+    private const val PREVIEW_EXCERPT_CHARS = 120
 
         /**
          * Per-channel post-retention cap for the vacuum task. Deliberately generous —

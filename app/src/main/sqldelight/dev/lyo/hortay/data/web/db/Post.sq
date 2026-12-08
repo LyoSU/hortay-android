@@ -344,6 +344,28 @@ CROSS JOIN post ON post.channel_username = channel.username
 WHERE channel.is_subscribed = 1
   AND post.fetched_at_ms < :olderThanMs;
 
+-- Guest Channels tab: per subscribed channel, its newest stored post (date + markup for the
+-- one-line preview) and how many stored posts sit above the channel's local read cursor.
+-- No cursor = nothing unread, the feed's rule (isUnreadAt): `seq > NULL` counts nothing.
+-- Channel-first like selectChannelsWithStaleMedia: one MAX lookup, one primary-key probe
+-- and one (channel_username, seq) range count per subscribed channel — no full post scan,
+-- no window functions (Android 8/9 SQLite). A channel with no stored post has no row.
+selectChannelPreviews:
+SELECT channel.username,
+       post.published_at_ms,
+       post.text_html,
+       (SELECT COUNT(*) FROM post AS p3
+        WHERE p3.channel_username = channel.username
+          AND p3.seq > channel_read_cursor.last_seen_post_seq) AS unread_count
+FROM channel
+CROSS JOIN post ON post.channel_username = channel.username
+  AND post.seq = (
+      SELECT MAX(p2.seq) FROM post AS p2
+      WHERE p2.channel_username = channel.username
+  )
+LEFT JOIN channel_read_cursor ON channel_read_cursor.username = channel.username
+WHERE channel.is_subscribed = 1;
+
 -- Vacuum old posts. Retains the latest :keepCount per channel; called from
 -- WebRepository.vacuum() periodically (Phase 1.5 wires it in WorkManager).
 -- Bookmarks always survive — we never drop something the user explicitly saved.

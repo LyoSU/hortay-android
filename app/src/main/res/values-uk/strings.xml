@@ -52,13 +52,8 @@
     <string name="web_search_prompt">Введи слово або фразу, щоб шукати в постах із твоїх каналів</string>
     <string name="web_search_no_results">За запитом «%1$s» нічого не знайдено</string>
     <string name="media_open_in_telegram">Відкрити в Telegram</string>
-    <string name="web_status_not_found">канал не знайдено</string>
-    <string name="web_status_private">приватний канал</string>
     <string name="web_status_rate_limited">Telegram просить пригальмувати</string>
     <string name="web_status_error">Не вдалося оновити</string>
-    <string name="web_status_parse_failure">не вдалося прочитати сторінку каналу, спробуй пізніше</string>
-    <string name="web_status_loading">оновлюється…</string>
-    <string name="web_retry_for">Повторити для %1$s</string>
     <string name="web_settings_subtitle">Без входу в Telegram</string>
     <string name="web_settings_signin">Увійти в Telegram</string>
     <string name="web_settings_signin_helper">Зможеш реагувати, голосувати, коментувати, читати приватні канали й зберігати позначки прочитаного між Telegram і Hortay. Твої канали залишаться</string>

@@ -3,7 +3,6 @@
 <resources>
     <string name="channels_add_paste_clipboard">Panodan yapıştır</string>
     <string name="channels_hidden_until">Şu zamana kadar gizli: %1$s</string>
-    <string name="channels_shown_in_feed">Akışta gösteriliyor</string>
     <string name="channels_mark_read">Okundu olarak işaretle</string>
     <string name="channels_tile_mute_telegram">Telegram\'da sessize al</string>
     <string name="channels_tile_unmute_telegram">Telegram\'da sesi aç</string>

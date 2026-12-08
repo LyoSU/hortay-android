@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 ### Added
-- In guest mode, each row in the Channels tab has a bell next to the eye, so you see at a glance which channels notify you about new posts; unfollowing moved to the row's long-press menu.
+- In guest mode, Channels tab rows look like the signed-in list — the newest post's text and time, an unread count and a small bell on channels that notify you — and notifications, hiding and unfollowing moved to the row's long-press menu.
 - When Telegram offers its new feed to your account, the feed gets a “For you” tab with posts recommended from channels you don't follow, with “Interesting” / “Not interesting” in the post menu and topics to pick in Settings → Feed.
 - Search has two tabs on a floating switch at the bottom — your channels, and all of Telegram with recommended posts and a search of public channels that uses only Telegram's free daily searches and never spends Stars.
 - Channels joined only for Telegram's feed show up in the feed and the Channels tab right after the app starts, marked “Feed only”, and their card can move them back into your Telegram chats.

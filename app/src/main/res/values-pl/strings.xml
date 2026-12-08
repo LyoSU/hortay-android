@@ -52,13 +52,8 @@
     <string name="web_search_prompt">Wpisz tekst, żeby szukać wpisów w subskrybowanych kanałach</string>
     <string name="web_search_no_results">Brak wyników dla „%1$s"</string>
     <string name="media_open_in_telegram">Otwórz w Telegramie</string>
-    <string name="web_status_not_found">nie znaleziono kanału</string>
-    <string name="web_status_private">prywatny kanał</string>
     <string name="web_status_rate_limited">Telegram poprosił, żeby zwolnić</string>
     <string name="web_status_error">Nie udało się zaktualizować</string>
-    <string name="web_status_parse_failure">nie udało się odczytać strony kanału, spróbuj później</string>
-    <string name="web_status_loading">aktualizowanie…</string>
-    <string name="web_retry_for">Ponów dla %1$s</string>
     <string name="web_settings_subtitle">Bez logowania do Telegrama</string>
     <string name="web_settings_signin">Zaloguj się do Telegrama</string>
     <string name="web_settings_signin_helper">Pozwoli reagować, głosować, komentować, otwierać prywatne kanały i zachowywać stan przeczytania w Telegramie. Twoje kanały zostaną</string>
