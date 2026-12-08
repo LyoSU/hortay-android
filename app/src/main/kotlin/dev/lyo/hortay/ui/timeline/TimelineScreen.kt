@@ -2199,6 +2199,9 @@ fun TimelineScreen(
                     onSwitch = { toNext ->
                         tabOrder.getOrNull(currentTabIndex + if (toNext) 1 else -1)?.let(applyTab)
                     },
+                    isScrolling = {
+                        if (forYouSelected) forYouListState.isScrollInProgress else listState.isScrollInProgress
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                 Column(
