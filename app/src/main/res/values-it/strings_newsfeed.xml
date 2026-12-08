@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Per te</string>
+    <string name="newsfeed_for_you_empty_title">Ancora niente da consigliare</string>
+    <string name="newsfeed_for_you_empty_body">Scegli qualche argomento e trascina in basso per aggiornare.</string>
+    <string name="newsfeed_for_you_error">Impossibile caricare i consigli</string>
+    <string name="newsfeed_retry">Riprova</string>
+    <string name="newsfeed_interested">Mi interessa</string>
+    <string name="newsfeed_not_interested">Non mi interessa</string>
+    <string name="newsfeed_not_interested_done">Vedrai meno post come questo</string>
+    <string name="newsfeed_topics_title">Argomenti di «Per te»</string>
+    <string name="newsfeed_topics_body">Telegram ti consiglia post su questi argomenti da canali che non segui.</string>
+    <string name="newsfeed_topics_done">Fatto</string>
+    <string name="newsfeed_topics_card_title">Scegli cosa ti piacerebbe leggere</string>
+    <string name="newsfeed_topics_card_action">Scegli argomenti</string>
+    <string name="newsfeed_topics_settings_row">Argomenti di «Per te»</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d argomento scelto</item>
+        <item quantity="other">%d argomenti scelti</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Nessun argomento scelto</string>
+    <string name="newsfeed_topics_error">Impossibile salvare gli argomenti</string>
+    <string name="newsfeed_feed_only_label">Solo feed</string>
+    <string name="newsfeed_show_in_chats">Mostra nelle chat di Telegram</string>
+    <string name="newsfeed_show_in_chats_summary">Disattivato: i post arrivano solo nel feed e il canale resta fuori dall\'elenco delle chat.</string>
+    <string name="newsfeed_hidden_toggle_error">Impossibile modificare</string>
+    <string name="newsfeed_for_you_a11y_recommended">Post consigliato</string>
+</resources>

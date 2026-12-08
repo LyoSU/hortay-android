@@ -287,6 +287,13 @@ fun SettingsScreen(
                     onOpenHiddenChannels = { settingsBackStack.add(SettingsNavKey.HiddenChannels) },
                     mutedWords = mutedWords,
                     onOpenMutedWords = { settingsBackStack.add(SettingsNavKey.MutedWords) },
+                    // "For you" topics: signed-in only (the newsfeed needs an account).
+                    newsfeed = if (channelActions != null) {
+                        (androidx.compose.ui.platform.LocalContext.current.applicationContext as? dev.lyo.hortay.HortayApp)
+                            ?.graph?.newsfeedRepository
+                    } else {
+                        null
+                    },
                 )
             }
             entry<SettingsNavKey.Grouping> {

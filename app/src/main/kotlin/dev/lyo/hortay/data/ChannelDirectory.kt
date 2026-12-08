@@ -24,6 +24,12 @@ class ChannelDirectory(
     /** Chats this account is a member of — see [ChatRegistry.memberChatIds]. */
     val memberChatIds: StateFlow<PersistentSet<Long>> get() = registry.memberChatIds
 
+    /**
+     * Channels joined for the Telegram newsfeed only (members that sit in no chat list) —
+     * see [ChatRegistry.hiddenFromChatListIds].
+     */
+    val hiddenFromChatListIds: StateFlow<PersistentSet<Long>> get() = registry.hiddenFromChatListIds
+
     /** Offline fill of [memberChatIds] for unseen supergroups — see [ChatRegistry.resolveMemberships]. */
     suspend fun resolveMemberships(chatIds: Collection<Long>) = registry.resolveMemberships(chatIds)
 

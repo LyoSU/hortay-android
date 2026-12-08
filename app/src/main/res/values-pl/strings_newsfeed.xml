@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Dla Ciebie</string>
+    <string name="newsfeed_for_you_empty_title">Na razie nie ma czego polecić</string>
+    <string name="newsfeed_for_you_empty_body">Wybierz kilka tematów i przeciągnij w dół, aby odświeżyć.</string>
+    <string name="newsfeed_for_you_error">Nie udało się wczytać polecanych</string>
+    <string name="newsfeed_retry">Spróbuj ponownie</string>
+    <string name="newsfeed_interested">Interesujące</string>
+    <string name="newsfeed_not_interested">Nieinteresujące</string>
+    <string name="newsfeed_not_interested_done">Zobaczysz mniej takich postów</string>
+    <string name="newsfeed_topics_title">Tematy dla „Dla Ciebie”</string>
+    <string name="newsfeed_topics_body">Telegram poleca posty na te tematy z kanałów, których nie obserwujesz.</string>
+    <string name="newsfeed_topics_done">Gotowe</string>
+    <string name="newsfeed_topics_card_title">Wybierz, co chcesz czytać</string>
+    <string name="newsfeed_topics_card_action">Wybierz tematy</string>
+    <string name="newsfeed_topics_settings_row">Tematy dla „Dla Ciebie”</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">Wybrano %d temat</item>
+        <item quantity="few">Wybrano %d tematy</item>
+        <item quantity="many">Wybrano %d tematów</item>
+        <item quantity="other">Wybrano %d tematu</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Nie wybrano tematów</string>
+    <string name="newsfeed_topics_error">Nie udało się zapisać tematów</string>
+    <string name="newsfeed_feed_only_label">Tylko feed</string>
+    <string name="newsfeed_show_in_chats">Pokazuj na czatach Telegrama</string>
+    <string name="newsfeed_show_in_chats_summary">Wyłączone: posty trafiają tylko do feedu, a kanału nie ma na liście czatów.</string>
+    <string name="newsfeed_hidden_toggle_error">Nie udało się zmienić</string>
+    <string name="newsfeed_for_you_a11y_recommended">Polecany post</string>
+</resources>

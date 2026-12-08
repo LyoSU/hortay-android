@@ -470,6 +470,32 @@ fun TimelineScreen(
     // list each composition, so a folder removed in another client falls back gracefully.
     var selectedFolderId by rememberSaveable { mutableStateOf<Int?>(null) }
     var archiveSelected by rememberSaveable { mutableStateOf(false) }
+    // "For you" — Telegram's recommended posts — as a tab of the signed-in merged feed, only
+    // while the server allows it ([NewsfeedRepository.available]). A tab selection like
+    // [archiveSelected], never a feed scope: [scope_filter] keeps the feed's own scope, and
+    // the For you list ([ForYouColumn]) never touches the latcher, read cursors, the scope
+    // predicate, the pills or the cold-start anchor. If availability goes away while the tab
+    // is selected (Premium lapsed, server switched it off) the bar falls back to All.
+    val newsfeed: dev.lyo.hortay.data.newsfeed.NewsfeedRepository? = remember(guestMode, tdlibRepo, showOnlyBookmarked) {
+        if (guestMode || tdlibRepo == null || showOnlyBookmarked) null
+        else (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.newsfeedRepository
+    }
+    val forYouAvailable = newsfeed?.available?.collectAsStateWithLifecycle()?.value == true
+    var forYouSelectedSaved by rememberSaveable { mutableStateOf(false) }
+    val forYouSelected = forYouSelectedSaved && forYouAvailable
+    // Availability starts false until the account's options land; only a true → false edge
+    // drops the selection, so a restored selection survives the cold-start options read.
+    var forYouWasAvailable by remember { mutableStateOf(false) }
+    LaunchedEffect(forYouAvailable) {
+        if (forYouAvailable) forYouWasAvailable = true
+        else if (forYouWasAvailable) forYouSelectedSaved = false
+    }
+    val forYouState = newsfeed?.forYou?.collectAsStateWithLifecycle()?.value
+    val forYouListState = remember(newsfeed) { androidx.compose.foundation.lazy.LazyListState() }
+    var forYouTopicsOpen by remember { mutableStateOf(false) }
+    // The feed's viewport effects (read-ack dwell, focus-chat tracking, comments prefetch,
+    // deep-link scroll) pause while For you replaces the feed column, as under an overlay.
+    val feedCovered = coveredByOverlay || forYouSelected
     // "Головне": a story several channels wrote folds into one feed row, and the header's
     // "Головне · N" button opens the list of every story. Not on Saved.
     val storiesPrefs = settings?.storiesPrefs?.collectAsStateWithLifecycle()?.value
@@ -524,6 +550,8 @@ fun TimelineScreen(
         when (val s = scope_filter) {
             FilterScope.All -> if (archiveInAllFeed) FeedViewScope.ALL_WITH_ARCHIVE else FeedViewScope.ALL
             FilterScope.Archive -> FeedViewScope.ARCHIVE
+            // Never the feed's scope (see [forYouSelected]); its column keys its own view.
+            FilterScope.ForYou -> FeedViewScope.FOR_YOU
             is FilterScope.Folder -> FeedViewScope.folder(s.id)
         }
     }
@@ -557,7 +585,7 @@ fun TimelineScreen(
             if (!showOnlyBookmarked && feedExcludedKeys.isNotEmpty() && p.bookmarkKey() in feedExcludedKeys) {
                 false
             } else when (scope_filter) {
-                FilterScope.All -> showOnlyBookmarked || archiveInAllFeed || !isArchived
+                FilterScope.All, FilterScope.ForYou -> showOnlyBookmarked || archiveInAllFeed || !isArchived
                 FilterScope.Archive -> isArchived
                 is FilterScope.Folder -> folderChatIdsForScope?.contains(p.chatId) == true
             }
@@ -1183,6 +1211,8 @@ fun TimelineScreen(
         }
     }
     val hasFolderUi = headerTabs.isNotEmpty() || archivedChatIds.isNotEmpty()
+    // The tab bar also shows when "For you" is its only tab besides All.
+    val showFolderBar = !showOnlyBookmarked && (hasFolderUi || forYouAvailable)
     // The selected folder can drop out of [headerTabs] while selected — every channel in
     // it hidden from the feed, or the "archive in All" toggle making it equivalent to All.
     // Left as is, the feed would scope to an invisible tab (empty feed, nothing
@@ -1236,6 +1266,15 @@ fun TimelineScreen(
         if (homeTapTrigger == 0L) return@LaunchedEffect
         if (homeTapTrigger == lastHandledHomeTap) return@LaunchedEffect
         lastHandledHomeTap = homeTapTrigger
+        if (forYouSelected) {
+            // For you: top of its own list, and a re-tap there asks for a fresh ranking.
+            if (forYouListState.firstVisibleItemIndex == 0 && forYouListState.firstVisibleItemScrollOffset == 0) {
+                newsfeed?.load(refresh = true)
+            } else {
+                forYouListState.animateScrollToItem(0)
+            }
+            return@LaunchedEffect
+        }
         // Mode-aware "Home" target via [homeScrollIndexState]:
         //   - Newest: index 0 (newest content — "show me what's fresh").
         //   - OldestUnreadFirst: first-unread boundary — "take me to where I
@@ -1334,7 +1373,7 @@ fun TimelineScreen(
     // user's deep-link is still pending AND (b) the column is actually mounted,
     // so the resolved index lands on a real row.
     val readyPendingTarget = pendingScrollToMessage
-        ?.takeIf { latchedUiState is TimelineUiState.Ready && !coveredByOverlay }
+        ?.takeIf { latchedUiState is TimelineUiState.Ready && !feedCovered }
     rememberPendingScrollToMessage(
         displayedItems = feedItems,
         pendingTarget = readyPendingTarget,
@@ -1406,7 +1445,7 @@ fun TimelineScreen(
     // storm. commentCount > 0 (not just != null) skips the typical "0 replies
     // forever" case that would otherwise burn 2 wasted RPCs per post on the
     // dominant share of first-launch volume.
-    if (commentsRepo != null && !coveredByOverlay) {
+    if (commentsRepo != null && !feedCovered) {
         rememberCommentsPrefetch(
             listState = listState,
             displayedItems = feedItems,
@@ -1448,7 +1487,7 @@ fun TimelineScreen(
         listState = listState,
         displayedItems = feedItems,
         ackKey = markAsRead,
-        markAsRead = if (coveredByOverlay) null else markAsRead,
+        markAsRead = if (feedCovered) null else markAsRead,
         scope = scope,
         dwellMs = READ_DWELL_MS,
         ackCompanions = clustered.ackCompanions,
@@ -1482,7 +1521,7 @@ fun TimelineScreen(
     // The dedup set is re-created when the mode-specific markAsRead wrapper changes;
     // read it through State so the long-lived focus effect below sees the live set.
     val ackedReadState = rememberUpdatedState(ackedRead)
-    if (tdlibRepo != null && !coveredByOverlay) {
+    if (tdlibRepo != null && !feedCovered) {
         LaunchedEffect(listState, tdlibRepo) {
             var opened: Long? = null
             try {
@@ -1619,9 +1658,16 @@ fun TimelineScreen(
     // [interactions] always sees the current ackedRead reference (which is stable
     // across recomposition, but this keeps the wiring uniform with the rest of the
     // captured-state pattern in this composable).
+    // While For you is shown, a tap on one of its posts reports a recommendation view
+    // (`messageSourceNewsfeed`, no OpenChat) instead of acking a read cursor: the reader
+    // mostly doesn't follow that channel, and the merged feed's ack would mis-source it.
+    val forYouSelectedState = rememberUpdatedState(forYouSelected)
     val markPostReadState = rememberUpdatedState({ post: TimelinePost ->
         val mark = markAsRead
-        if (mark != null) {
+        val forYouRepo = newsfeed
+        if (forYouSelectedState.value && forYouRepo != null) {
+            forYouRepo.markForYouViewed(post)
+        } else if (mark != null) {
             val ids = post.albumMessageIds.ifEmpty { listOf(post.id) }
             val unacked = ids.filter { (post.chatId to it) !in ackedRead }
             // Hidden forward copies of the same original go with the post (see
@@ -1644,6 +1690,7 @@ fun TimelineScreen(
                 scope.launch { mark(ackPosts + companions) }
             }
         }
+        Unit
     })
 
     // Key on every long-lived dependency the lambdas close over. Without these
@@ -1919,6 +1966,44 @@ fun TimelineScreen(
         annotations = feedAnnotations,
     )
 
+    // For you rows reuse the feed's [interactions] (open with comments, media, reactions,
+    // share, report ...); only the feed-only menu entries change: no "Hide channel from
+    // feed" or mark-read (a recommended channel isn't in the feed and has no read cursor),
+    // plus the recommendation signals. Taps report a newsfeed view through
+    // [markPostReadState] while the tab is selected.
+    val forYouBus = LocalUserMessageBus.current
+    val notInterestedText = stringResource(R.string.newsfeed_not_interested_done)
+    val forYouInteractions = remember(interactions, newsfeed, forYouBus, notInterestedText) {
+        val repo = newsfeed
+        if (repo == null) {
+            interactions
+        } else {
+            interactions.copy(
+                onHideChannelClick = null,
+                onMarkRead = {},
+                onInterested = { post -> repo.setInterest(post, interesting = true) },
+                onNotInterested = { post ->
+                    repo.setInterest(post, interesting = false)
+                    forYouBus?.post(text = notInterestedText, severity = UserMessageBus.Severity.Info)
+                },
+            )
+        }
+    }
+    val forYouCallbacks = remember(newsfeed, archiveRepository) {
+        val repo = newsfeed
+        ForYouCallbacks(
+            onLoad = { repo?.load(refresh = false) },
+            onRetry = { repo?.load(refresh = false) },
+            onOpenTopics = { forYouTopicsOpen = true },
+            onViewed = { post -> repo?.markForYouViewed(post) },
+            onTapRevisions = { post -> if (archiveRepository != null) revisionsForPost = post },
+        )
+    }
+    val topicsRepo = newsfeed
+    if (forYouTopicsOpen && topicsRepo != null) {
+        NewsfeedInterestsSheet(repository = topicsRepo, onDismiss = { forYouTopicsOpen = false })
+    }
+
     // B3 chrome separation: while the feed is scrolled past its top, content passes
     // UNDER the header chrome, so the chrome tints to `surfaceContainer` to peel
     // itself off the canvas. Hoisted ABOVE the Scaffold because the tint must cover
@@ -1927,10 +2012,11 @@ fun TimelineScreen(
     // untinted status-bar band above a tinted bar, which read as a seam (owner device
     // report). Crossfades on `fastEffectsSpec`; back to `background` at the top edge
     // so the clean-canvas look is preserved at rest.
-    val headerScrolled by remember(listState) {
+    val headerScrolled by remember(listState, forYouListState, forYouSelected) {
+        val shown = if (forYouSelected) forYouListState else listState
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 ||
-                listState.firstVisibleItemScrollOffset > 0
+            shown.firstVisibleItemIndex > 0 ||
+                shown.firstVisibleItemScrollOffset > 0
         }
     }
     val headerBg by animateColorAsState(
@@ -1969,7 +2055,7 @@ fun TimelineScreen(
         // folder-tabs row adds ≈ 56dp when shown.
         val headerOverlayHeightDp = if (headerFullHeightPx.floatValue > 0f) {
             with(density) { headerFullHeightPx.floatValue.toDp() }
-        } else if (!showOnlyBookmarked && hasFolderUi) {
+        } else if (showFolderBar) {
             112.dp
         } else {
             56.dp
@@ -1991,16 +2077,29 @@ fun TimelineScreen(
             // users have no way to trigger a drag. Exposing the same `onRefresh` body as
             // a custom action surfaces "Refresh feed" in the TalkBack action menu.
             val refreshActionLabel = stringResource(R.string.feed_refresh_action)
+            // One pull container for both lists: under For you it asks the server for a fresh
+            // ranking instead of refreshing the feed, so the indicator and its header offset
+            // stay the feed's (no nested pull-to-refresh).
+            val forYouRefreshing = forYouSelected && (forYouState as? dev.lyo.hortay.data.newsfeed.ForYouState.Ready)?.refreshing == true
+            val pullRefreshing = if (forYouSelected) forYouRefreshing else refreshing
+            val onPullRefresh: () -> Unit = remember(vm, newsfeed, forYouSelected) {
+                val repo = newsfeed
+                if (forYouSelected && repo != null) {
+                    { repo.load(refresh = true) }
+                } else {
+                    vm::refresh
+                }
+            }
             PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = vm::refresh,
+                isRefreshing = pullRefreshing,
+                onRefresh = onPullRefresh,
                 state = pullState,
                 modifier = Modifier
                     .fillMaxSize()
                     .semantics {
                         customActions = listOf(
                             CustomAccessibilityAction(label = refreshActionLabel) {
-                                vm.refresh()
+                                onPullRefresh()
                                 true
                             },
                         )
@@ -2015,7 +2114,7 @@ fun TimelineScreen(
                     // height is correct.
                     FeedPullToRefreshIndicator(
                         state = pullState,
-                        isRefreshing = refreshing,
+                        isRefreshing = pullRefreshing,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = headerOverlayHeightDp),
@@ -2048,7 +2147,24 @@ fun TimelineScreen(
                     //     scroll-gate / prefetch / centered-key / boundary-key
                     //     scaffolding sits inside this branch so observers don't
                     //     attach to a column that isn't mounted.
-                    when (val state = latchedUiState) {
+                    val forYouRepo = newsfeed
+                    if (forYouSelected && forYouRepo != null && forYouState != null) {
+                        ForYouColumn(
+                            state = forYouState,
+                            listState = forYouListState,
+                            interactions = forYouInteractions,
+                            settings = settings,
+                            active = !coveredByOverlay,
+                            topPadding = headerOverlayHeightDp + 8.dp,
+                            bottomPadding = contentPadding.calculateBottomPadding(),
+                            onLoad = forYouCallbacks.onLoad,
+                            onRetry = forYouCallbacks.onRetry,
+                            onOpenTopics = forYouCallbacks.onOpenTopics,
+                            onViewed = forYouCallbacks.onViewed,
+                            onTapRevisions = forYouCallbacks.onTapRevisions,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else when (val state = latchedUiState) {
                         // Both non-list states sit in [PullableFill] so a pull reaches the
                         // pull-to-refresh container — a static column sent it nothing.
                         TimelineUiState.Loading -> {
@@ -2072,10 +2188,12 @@ fun TimelineScreen(
                                     onShowAllScope = {
                                         selectedFolderId = null
                                         archiveSelected = false
+                                        forYouSelectedSaved = false
                                     },
                                     onOpenArchive = {
                                         selectedFolderId = null
                                         archiveSelected = true
+                                        forYouSelectedSaved = false
                                     },
                                     onRetry = vm::refresh,
                                     onShowHiddenChannels = onShowHiddenChannels,
@@ -2350,7 +2468,8 @@ fun TimelineScreen(
 
             // Both halves wait for the feed itself: over the cold-start skeleton a "↓ N"
             // counted posts the reader can't see yet and its tap had nothing to land on.
-            val feedShown = latchedUiState is TimelineUiState.Ready
+            // Hidden under For you too: its list has no unread queue or arrivals.
+            val feedShown = latchedUiState is TimelineUiState.Ready && !forYouSelected
             val arrivalsActive = feedShown && !showOnlyBookmarked &&
                 !refreshing && scopedPendingChannels.isNotEmpty()
             // Collapsed unread only matters in OldestUnreadFirst (Newest has no queue).
@@ -2686,25 +2805,32 @@ fun TimelineScreen(
                     }
                     // Folder tabs below the brand — full width so taps land cleanly, scrolls
                     // horizontally on its own.
-                    if (!showOnlyBookmarked && hasFolderUi) {
+                    if (showFolderBar) {
                         FoldersBar(
                             modifier = Modifier.fillMaxWidth(),
-                            selected = scope_filter,
+                            selected = if (forYouSelected) FilterScope.ForYou else scope_filter,
                             folders = headerTabs,
                             showArchive = archivedChatIds.isNotEmpty(),
+                            showForYou = forYouAvailable,
                             onSelected = { sel ->
                                 when (sel) {
                                     FilterScope.All -> {
                                         selectedFolderId = null
                                         archiveSelected = false
+                                        forYouSelectedSaved = false
                                     }
+                                    // Picking For you keeps the feed's own scope underneath, so
+                                    // leaving it for that tab lands where the reader was.
+                                    FilterScope.ForYou -> forYouSelectedSaved = true
                                     FilterScope.Archive -> {
                                         selectedFolderId = null
                                         archiveSelected = true
+                                        forYouSelectedSaved = false
                                     }
                                     is FilterScope.Folder -> {
                                         selectedFolderId = sel.id
                                         archiveSelected = false
+                                        forYouSelectedSaved = false
                                     }
                                 }
                             },
@@ -2889,4 +3015,14 @@ private fun feedChannelBadge(p: TimelinePost): ChannelBadge = ChannelBadge(
     fileId = p.channelContext?.avatarFileId ?: p.avatarFileId,
     avatarUrl = p.avatarUrl,
     latestPostDate = p.date,
+)
+
+/** The For you column's host callbacks, built once per repository (see [ForYouColumn]). */
+@Immutable
+private class ForYouCallbacks(
+    val onLoad: () -> Unit,
+    val onRetry: () -> Unit,
+    val onOpenTopics: () -> Unit,
+    val onViewed: (TimelinePost) -> Unit,
+    val onTapRevisions: (TimelinePost) -> Unit,
 )

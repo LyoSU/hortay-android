@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">برای شما</string>
+    <string name="newsfeed_for_you_empty_title">هنوز پیشنهادی نیست</string>
+    <string name="newsfeed_for_you_empty_body">چند موضوع انتخاب کنید و برای به‌روزرسانی به پایین بکشید.</string>
+    <string name="newsfeed_for_you_error">بارگیری پیشنهادها ممکن نشد</string>
+    <string name="newsfeed_retry">تلاش دوباره</string>
+    <string name="newsfeed_interested">جالب است</string>
+    <string name="newsfeed_not_interested">جالب نیست</string>
+    <string name="newsfeed_not_interested_done">پست‌های کمتری مثل این خواهید دید</string>
+    <string name="newsfeed_topics_title">موضوع‌های «برای شما»</string>
+    <string name="newsfeed_topics_body">تلگرام پست‌هایی دربارهٔ این موضوع‌ها از کانال‌هایی که عضوشان نیستید پیشنهاد می‌کند.</string>
+    <string name="newsfeed_topics_done">انجام شد</string>
+    <string name="newsfeed_topics_card_title">انتخاب کنید چه چیزی دوست دارید بخوانید</string>
+    <string name="newsfeed_topics_card_action">انتخاب موضوع‌ها</string>
+    <string name="newsfeed_topics_settings_row">موضوع‌های «برای شما»</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d موضوع انتخاب شده</item>
+        <item quantity="other">%d موضوع انتخاب شده</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">موضوعی انتخاب نشده</string>
+    <string name="newsfeed_topics_error">ذخیرهٔ موضوع‌ها ممکن نشد</string>
+    <string name="newsfeed_feed_only_label">فقط فید</string>
+    <string name="newsfeed_show_in_chats">نمایش در گفتگوهای تلگرام</string>
+    <string name="newsfeed_show_in_chats_summary">خاموش: پست‌ها فقط به فید می‌آیند و کانال در فهرست گفتگوهای شما نیست.</string>
+    <string name="newsfeed_hidden_toggle_error">تغییر ممکن نشد</string>
+    <string name="newsfeed_for_you_a11y_recommended">پست پیشنهادی</string>
+</resources>

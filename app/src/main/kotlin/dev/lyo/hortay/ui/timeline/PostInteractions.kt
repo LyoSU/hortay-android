@@ -126,6 +126,14 @@ data class PostInteractions(
      * Default no-op for surfaces without rows that swipe.
      */
     val onMarkRead: (post: TimelinePost) -> Unit = {},
+    /**
+     * "Interesting" in the post menu — the reader's explicit signal to Telegram's
+     * recommendations (`setNewsfeedMessageInterest`). Non-null only on the "For you" list;
+     * null hides the item everywhere else.
+     */
+    val onInterested: ((post: TimelinePost) -> Unit)? = null,
+    /** "Not interesting" in the post menu; same scope as [onInterested]. */
+    val onNotInterested: ((post: TimelinePost) -> Unit)? = null,
 ) {
     companion object {
         val Noop = PostInteractions()

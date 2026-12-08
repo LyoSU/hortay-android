@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">For you</string>
+    <string name="newsfeed_for_you_empty_title">Nothing to recommend yet</string>
+    <string name="newsfeed_for_you_empty_body">Pick a few topics and pull down to refresh.</string>
+    <string name="newsfeed_for_you_error">Couldn\'t load recommendations</string>
+    <string name="newsfeed_retry">Try again</string>
+    <string name="newsfeed_interested">Interesting</string>
+    <string name="newsfeed_not_interested">Not interesting</string>
+    <string name="newsfeed_not_interested_done">You\'ll see fewer posts like this</string>
+    <string name="newsfeed_topics_title">Topics for “For you”</string>
+    <string name="newsfeed_topics_body">Telegram recommends posts from channels you don\'t follow on these topics.</string>
+    <string name="newsfeed_topics_done">Done</string>
+    <string name="newsfeed_topics_card_title">Choose what you\'d like to read</string>
+    <string name="newsfeed_topics_card_action">Choose topics</string>
+    <string name="newsfeed_topics_settings_row">Topics for “For you”</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d topic chosen</item>
+        <item quantity="other">%d topics chosen</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">No topics chosen</string>
+    <string name="newsfeed_topics_error">Couldn\'t save topics</string>
+    <string name="newsfeed_feed_only_label">Feed only</string>
+    <string name="newsfeed_show_in_chats">Show in Telegram chats</string>
+    <string name="newsfeed_show_in_chats_summary">Off: posts come only to the feed and the channel stays out of your chat list.</string>
+    <string name="newsfeed_hidden_toggle_error">Couldn\'t change this</string>
+    <string name="newsfeed_for_you_a11y_recommended">Recommended post</string>
+</resources>

@@ -455,6 +455,9 @@ class PostsRepository(
      */
     private val sessionEpoch = AtomicLong(0L)
 
+    /** Per-session once-flag of [seedNewsfeedChannels]; reset by [clear]. */
+    private val newsfeedSeeded = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /**
      * Observable mirror of [sessionEpoch] for [FeedSource.sessionGeneration], written only
      * in [clear] right after the bump. Kept separate so the write paths keep their
@@ -1453,6 +1456,61 @@ class PostsRepository(
     }
 
     /**
+     * Newsfeed-only channels seed: ONE `GetNewsfeed(chatFolderId = 0, limit =
+     * [NEWSFEED_SEED_LIMIT])` per session, after the chat-list drain. **Narrow exception to
+     * the cold-start contract**, in the spirit of [runFirstSignInBackfill].
+     *
+     * Why it exists: a channel joined "only for the newsfeed" (td_api.tl
+     * `supergroup.is_hidden_from_chat_lists`, set by `toggleChatIsHiddenFromChatLists`) is a
+     * member channel that sits in NO chat list. `LoadChats(Main / Archive)` never announces
+     * it, so the cold-start ingest — one `chat.lastMessage` per `UpdateNewChat` from the
+     * drain — leaves it with no post at all until something new arrives. `getNewsfeed`
+     * covers "all channels joined by the current user, including the channels hidden from
+     * chat lists" in one server call, newest first, which is exactly the missing slice.
+     *
+     * Budget: one call, never paginated, never retried within the session, no per-channel
+     * fetch. Only messages whose chat is NOT already in [_mainChatIds] / [_archivedChatIds]
+     * are ingested — listed channels already got their lead from the drain and the live
+     * stream. They go through [ingest], whose album coalesce is offline only (a networked
+     * surround fetch per album here would be the fan-out this exception must not become).
+     * A failure — FLOOD_WAIT included — is logged and skipped: the posts arrive with the
+     * channels' next messages anyway, and the flood gate already holds every other request.
+     *
+     * The caller ([dev.lyo.hortay.data.newsfeed.NewsfeedRepository]) invokes this only when
+     * `is_newsfeed_available` (and Premium, when the server demands it) holds — the method
+     * itself is gated only on a successful drain ([_initialSyncDone]) and the per-session
+     * flag, which [clear] resets. A call before the drain finished is a no-op that leaves
+     * the flag unset, so the next trigger can still run it.
+     */
+    suspend fun seedNewsfeedChannels() {
+        if (!_initialSyncDone.value) return
+        if (!newsfeedSeeded.compareAndSet(false, true)) return
+        val epoch = sessionEpoch.get()
+        val messages = suspendRunCatching {
+            td.send(
+                TdApi.GetNewsfeed(
+                    /* chatFolderId = */ 0,
+                    /* fromPosition = */ null,
+                    /* fromReadPosition = */ false,
+                    /* offset = */ 0,
+                    /* limit = */ NEWSFEED_SEED_LIMIT,
+                ),
+            )
+        }.onFailure { err ->
+            runCatching { Log.w(TAG, "Newsfeed seed failed (${(err as? TdClient.TdException)?.code}); skipped") }
+        }.getOrNull()?.messages?.toList().orEmpty()
+        if (messages.isEmpty() || sessionEpoch.get() != epoch) return
+        val listed = _mainChatIds.value + _archivedChatIds.value
+        messages.asSequence()
+            .filter { it.chatId !in listed }
+            .groupBy { it.chatId }
+            .forEach { (chatId, chatMessages) ->
+                if (sessionEpoch.get() != epoch) return
+                ingest(chatId, chatMessages)
+            }
+    }
+
+    /**
      * The channel's pinned messages, newest first, for the channel screen's pinned bar.
      * One `SearchChatMessages(filter = Pinned)` per channel open or pin change — an
      * on-demand call like [loadChannelHistory], never a cold-start fan-out. Empty on
@@ -2059,15 +2117,62 @@ class PostsRepository(
             .onFailure { it.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_search_all, connection.value) }
             .getOrNull() ?: return emptyList()
 
-        val out = ArrayList<TimelinePost>(result.messages.size)
-        for ((chatId, messages) in result.messages.orEmpty().groupBy { it.chatId }) {
+        return mapForeignMessages(result.messages.orEmpty().toList(), keepOrder = false)
+    }
+
+    /**
+     * Maps messages from chats that may lie outside the feed pool — search hits, Telegram's
+     * recommended newsfeed — into cards, WITHOUT writing them to [_posts]. Recommended posts
+     * come from channels the account never joined; folding them into the pool would put
+     * them into the merged feed, the snapshot, read cursors and the widget.
+     *
+     * Per chat: the cached chat, else ONE offline `GetChat` (remembered in the registry so
+     * the mapper's lookups hit), then the album coalesce from the local DB only — a list of
+     * up to 50 recommendations or hits from as many channels must never become a networked
+     * `GetChatHistory` per album (the FLOOD_WAIT fan-out the cold-start contract forbids).
+     * Album members passed as several messages, or completed locally, merge into ONE card
+     * ([PostFilterStrategy]); a message listed twice maps once.
+     *
+     * [keepOrder] = `true` keeps the input order — recommendations are ranked, and the rank is
+     * the order: a card sits where its first (lowest-index) message stood. `false` sorts
+     * newest first, as search shows its hits. A chat that can't be resolved drops its
+     * messages; a logout while this suspends returns an empty list.
+     */
+    suspend fun mapForeignMessages(
+        messages: List<TdApi.Message>,
+        keepOrder: Boolean = true,
+    ): List<TimelinePost> {
+        if (messages.isEmpty()) return emptyList()
+        val epoch = sessionEpoch.get()
+        val unique = messages.distinctBy { it.chatId to it.id }
+        val inputIndex = HashMap<Pair<Long, Long>, Int>(unique.size * 2)
+        unique.forEachIndexed { i, m -> inputIndex.putIfAbsent(m.chatId to m.id, i) }
+        val out = ArrayList<TimelinePost>(unique.size)
+        for ((chatId, chatMessages) in unique.groupBy { it.chatId }) {
             val chat = registry.cachedChat(chatId) ?: runCatching { td.send(TdApi.GetChat(chatId)) }
-                .warnUnlessCancelled(TAG, "searchAllChannels/getChat")
+                .warnUnlessCancelled(TAG, "mapForeignMessages/getChat")
                 .getOrNull()?.also(registry::rememberChat) ?: continue
-            albums.coalesce(chatId, messages, onlyLocal = true).mapTo(out) { mapper.toChannelPost(it, chat) }
+            albums.coalesce(chatId, chatMessages, onlyLocal = true)
+                .distinctBy { it.id }
+                .mapTo(out) { mapper.toChannelPost(it, chat) }
         }
-        out.sortWith(compareByDescending<TimelinePost> { it.date }.thenByDescending { it.id })
-        return PostFilterStrategy.apply(out)
+        if (sessionEpoch.get() != epoch) return emptyList()
+        if (!keepOrder) {
+            out.sortWith(compareByDescending<TimelinePost> { it.date }.thenByDescending { it.id })
+            return PostFilterStrategy.apply(out)
+        }
+        val merged = PostFilterStrategy.apply(out)
+        // A card's position is the earliest input index among its own id and its album
+        // members; a sibling the local coalesce added has no index and doesn't count.
+        fun rankOf(post: TimelinePost): Int {
+            var best = inputIndex[post.chatId to post.id] ?: Int.MAX_VALUE
+            for (id in post.albumMessageIds) {
+                val i = inputIndex[post.chatId to id] ?: continue
+                if (i < best) best = i
+            }
+            return best
+        }
+        return merged.sortedBy(::rankOf)
     }
 
     /**
@@ -4081,6 +4186,7 @@ class PostsRepository(
             _richFullFetch.value = persistentMapOf()
             pendingArchiveEdits.clear()
             _initialSyncDone.value = false
+            newsfeedSeeded.set(false)
             // Bump last, inside the mutex: any ingest that captured the old epoch and
             // is parked on a suspend point will see the change and bail before writing.
             // The flow mirror follows, so a consumer reacting to it (TimelineViewModel's
@@ -4444,6 +4550,14 @@ private sealed interface AlbumVerdict {
  *     at 20.
  */
 const val BACKFILL_TOP_K = 20
+
+/**
+ * Messages asked for by [PostsRepository.seedNewsfeedChannels]'s single `GetNewsfeed` — the
+ * method's own maximum (td_api.tl: "can't be greater than 100"). One page is the whole
+ * budget: it covers the recent posts of channels hidden from chat lists among everything
+ * else the account follows; there is no second page.
+ */
+const val NEWSFEED_SEED_LIMIT = 100
 const val BACKFILL_POSTS_PER_CHAT = 10
 const val BACKFILL_THROTTLE_MS = 300L
 

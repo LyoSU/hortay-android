@@ -200,6 +200,9 @@ object FeedViewScope {
     const val ARCHIVE = "archive"
     const val CHANNEL = "channel"
 
+    /** The merged feed's "For you" tab (Telegram's recommended posts). */
+    const val FOR_YOU = "foryou"
+
     fun folder(id: Int): String = "folder:$id"
 }
 

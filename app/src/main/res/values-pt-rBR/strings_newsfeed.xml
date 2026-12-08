@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Para você</string>
+    <string name="newsfeed_for_you_empty_title">Nada para recomendar ainda</string>
+    <string name="newsfeed_for_you_empty_body">Escolha alguns temas e puxe para baixo para atualizar.</string>
+    <string name="newsfeed_for_you_error">Não foi possível carregar as recomendações</string>
+    <string name="newsfeed_retry">Tentar de novo</string>
+    <string name="newsfeed_interested">Interessante</string>
+    <string name="newsfeed_not_interested">Não tenho interesse</string>
+    <string name="newsfeed_not_interested_done">Você verá menos posts como este</string>
+    <string name="newsfeed_topics_title">Temas de “Para você”</string>
+    <string name="newsfeed_topics_body">O Telegram recomenda posts sobre esses temas de canais que você não segue.</string>
+    <string name="newsfeed_topics_done">Concluído</string>
+    <string name="newsfeed_topics_card_title">Escolha o que você gostaria de ler</string>
+    <string name="newsfeed_topics_card_action">Escolher temas</string>
+    <string name="newsfeed_topics_settings_row">Temas de “Para você”</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d tema escolhido</item>
+        <item quantity="many">%d temas escolhidos</item>
+        <item quantity="other">%d temas escolhidos</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Nenhum tema escolhido</string>
+    <string name="newsfeed_topics_error">Não foi possível salvar os temas</string>
+    <string name="newsfeed_feed_only_label">Só no feed</string>
+    <string name="newsfeed_show_in_chats">Mostrar nos chats do Telegram</string>
+    <string name="newsfeed_show_in_chats_summary">Desativado: os posts chegam só ao feed e o canal fica fora da sua lista de chats.</string>
+    <string name="newsfeed_hidden_toggle_error">Não foi possível alterar</string>
+    <string name="newsfeed_for_you_a11y_recommended">Post recomendado</string>
+</resources>

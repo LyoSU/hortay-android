@@ -333,4 +333,27 @@ internal object ChatPresence {
         }.warnUnlessCancelled(TAG, "viewMessages($chatId, n=${messageIds.size}, force=$forceRead)")
             .isSuccess
     }
+
+    /**
+     * The user saw [messageIds] of [chatId] in Telegram's recommended newsfeed ("For you").
+     * Sent with [TdApi.MessageSourceNewsfeed] so the server counts the view where it
+     * happened, and WITHOUT an `OpenChat`: a recommendation list touches dozens of channels
+     * and tdlib/td#2695's "usually at most one chat opened" holds here too.
+     *
+     * `force_read` follows the same rule as the feed
+     * ([dev.lyo.hortay.data.posts.PostsRepository.viewMessages]): `true` for a closed chat —
+     * the documented closed-chat path, which also lets a recommended post of a joined
+     * channel count as read — and `false` when the chat happens to be open (the feed's
+     * focus tracker or a channel screen holds it), where `true` is API misuse.
+     */
+    suspend fun viewNewsfeedMessages(td: TdSender, chatId: Long, messageIds: LongArray): Boolean {
+        if (messageIds.isEmpty()) return true
+        return viewMessages(
+            td = td,
+            chatId = chatId,
+            messageIds = messageIds.toList(),
+            source = TdApi.MessageSourceNewsfeed(),
+            forceRead = !isOpen(chatId),
+        )
+    }
 }

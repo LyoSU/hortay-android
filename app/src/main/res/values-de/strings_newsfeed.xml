@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Für dich</string>
+    <string name="newsfeed_for_you_empty_title">Noch keine Empfehlungen</string>
+    <string name="newsfeed_for_you_empty_body">Wähle ein paar Themen und zieh nach unten, um zu aktualisieren.</string>
+    <string name="newsfeed_for_you_error">Empfehlungen konnten nicht geladen werden</string>
+    <string name="newsfeed_retry">Erneut versuchen</string>
+    <string name="newsfeed_interested">Interessant</string>
+    <string name="newsfeed_not_interested">Nicht interessant</string>
+    <string name="newsfeed_not_interested_done">Du siehst weniger Beiträge wie diesen</string>
+    <string name="newsfeed_topics_title">Themen für „Für dich“</string>
+    <string name="newsfeed_topics_body">Telegram empfiehlt Beiträge zu diesen Themen aus Kanälen, die du nicht abonniert hast.</string>
+    <string name="newsfeed_topics_done">Fertig</string>
+    <string name="newsfeed_topics_card_title">Wähle, was du lesen möchtest</string>
+    <string name="newsfeed_topics_card_action">Themen wählen</string>
+    <string name="newsfeed_topics_settings_row">Themen für „Für dich“</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d Thema gewählt</item>
+        <item quantity="other">%d Themen gewählt</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Keine Themen gewählt</string>
+    <string name="newsfeed_topics_error">Themen konnten nicht gespeichert werden</string>
+    <string name="newsfeed_feed_only_label">Nur Feed</string>
+    <string name="newsfeed_show_in_chats">In Telegram-Chats anzeigen</string>
+    <string name="newsfeed_show_in_chats_summary">Aus: Beiträge kommen nur in den Feed, und der Kanal erscheint nicht in deiner Chatliste.</string>
+    <string name="newsfeed_hidden_toggle_error">Konnte nicht geändert werden</string>
+    <string name="newsfeed_for_you_a11y_recommended">Empfohlener Beitrag</string>
+</resources>

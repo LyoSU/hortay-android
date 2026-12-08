@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Untukmu</string>
+    <string name="newsfeed_for_you_empty_title">Belum ada yang bisa direkomendasikan</string>
+    <string name="newsfeed_for_you_empty_body">Pilih beberapa topik lalu tarik ke bawah untuk memuat ulang.</string>
+    <string name="newsfeed_for_you_error">Gagal memuat rekomendasi</string>
+    <string name="newsfeed_retry">Coba lagi</string>
+    <string name="newsfeed_interested">Menarik</string>
+    <string name="newsfeed_not_interested">Tidak menarik</string>
+    <string name="newsfeed_not_interested_done">Kamu akan melihat lebih sedikit postingan seperti ini</string>
+    <string name="newsfeed_topics_title">Topik untuk “Untukmu”</string>
+    <string name="newsfeed_topics_body">Telegram merekomendasikan postingan tentang topik ini dari saluran yang tidak kamu ikuti.</string>
+    <string name="newsfeed_topics_done">Selesai</string>
+    <string name="newsfeed_topics_card_title">Pilih apa yang ingin kamu baca</string>
+    <string name="newsfeed_topics_card_action">Pilih topik</string>
+    <string name="newsfeed_topics_settings_row">Topik untuk “Untukmu”</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="other">%d topik dipilih</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Belum ada topik yang dipilih</string>
+    <string name="newsfeed_topics_error">Gagal menyimpan topik</string>
+    <string name="newsfeed_feed_only_label">Hanya feed</string>
+    <string name="newsfeed_show_in_chats">Tampilkan di chat Telegram</string>
+    <string name="newsfeed_show_in_chats_summary">Mati: postingan hanya masuk ke feed dan saluran tidak muncul di daftar chat.</string>
+    <string name="newsfeed_hidden_toggle_error">Gagal mengubah</string>
+    <string name="newsfeed_for_you_a11y_recommended">Postingan yang direkomendasikan</string>
+</resources>

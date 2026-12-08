@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Pour toi</string>
+    <string name="newsfeed_for_you_empty_title">Rien à recommander pour l\'instant</string>
+    <string name="newsfeed_for_you_empty_body">Choisis quelques sujets et tire vers le bas pour actualiser.</string>
+    <string name="newsfeed_for_you_error">Impossible de charger les recommandations</string>
+    <string name="newsfeed_retry">Réessayer</string>
+    <string name="newsfeed_interested">Intéressant</string>
+    <string name="newsfeed_not_interested">Pas intéressant</string>
+    <string name="newsfeed_not_interested_done">Tu verras moins de publications comme celle-ci</string>
+    <string name="newsfeed_topics_title">Sujets de « Pour toi »</string>
+    <string name="newsfeed_topics_body">Telegram te recommande des publications sur ces sujets, issues de chaînes que tu ne suis pas.</string>
+    <string name="newsfeed_topics_done">Terminé</string>
+    <string name="newsfeed_topics_card_title">Choisis ce que tu aimerais lire</string>
+    <string name="newsfeed_topics_card_action">Choisir des sujets</string>
+    <string name="newsfeed_topics_settings_row">Sujets de « Pour toi »</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d sujet choisi</item>
+        <item quantity="many">%d sujets choisis</item>
+        <item quantity="other">%d sujets choisis</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Aucun sujet choisi</string>
+    <string name="newsfeed_topics_error">Impossible d\'enregistrer les sujets</string>
+    <string name="newsfeed_feed_only_label">Fil uniquement</string>
+    <string name="newsfeed_show_in_chats">Afficher dans les discussions Telegram</string>
+    <string name="newsfeed_show_in_chats_summary">Désactivé : les publications arrivent seulement dans le fil et la chaîne n\'apparaît pas dans ta liste de discussions.</string>
+    <string name="newsfeed_hidden_toggle_error">Impossible de modifier ce réglage</string>
+    <string name="newsfeed_for_you_a11y_recommended">Publication recommandée</string>
+</resources>

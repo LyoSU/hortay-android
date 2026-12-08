@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">لك</string>
+    <string name="newsfeed_for_you_empty_title">لا توجد اقتراحات بعد</string>
+    <string name="newsfeed_for_you_empty_body">اختر بعض المواضيع واسحب للأسفل للتحديث.</string>
+    <string name="newsfeed_for_you_error">تعذّر تحميل الاقتراحات</string>
+    <string name="newsfeed_retry">إعادة المحاولة</string>
+    <string name="newsfeed_interested">مثير للاهتمام</string>
+    <string name="newsfeed_not_interested">غير مهتم</string>
+    <string name="newsfeed_not_interested_done">سترى منشورات أقل مثل هذا</string>
+    <string name="newsfeed_topics_title">مواضيع «لك»</string>
+    <string name="newsfeed_topics_body">يقترح تيليجرام منشورات عن هذه المواضيع من قنوات لست مشتركًا فيها.</string>
+    <string name="newsfeed_topics_done">تم</string>
+    <string name="newsfeed_topics_card_title">اختر ما تودّ قراءته</string>
+    <string name="newsfeed_topics_card_action">اختيار المواضيع</string>
+    <string name="newsfeed_topics_settings_row">مواضيع «لك»</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="zero">تم اختيار %d موضوع</item>
+        <item quantity="one">تم اختيار موضوع واحد</item>
+        <item quantity="two">تم اختيار موضوعين</item>
+        <item quantity="few">تم اختيار %d مواضيع</item>
+        <item quantity="many">تم اختيار %d موضوعًا</item>
+        <item quantity="other">تم اختيار %d موضوع</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">لم يتم اختيار مواضيع</string>
+    <string name="newsfeed_topics_error">تعذّر حفظ المواضيع</string>
+    <string name="newsfeed_feed_only_label">الخلاصة فقط</string>
+    <string name="newsfeed_show_in_chats">إظهار في محادثات تيليجرام</string>
+    <string name="newsfeed_show_in_chats_summary">متوقف: تصل المنشورات إلى الخلاصة فقط ولا تظهر القناة في قائمة محادثاتك.</string>
+    <string name="newsfeed_hidden_toggle_error">تعذّر التغيير</string>
+    <string name="newsfeed_for_you_a11y_recommended">منشور مقترح</string>
+</resources>

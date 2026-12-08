@@ -21,7 +21,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,12 +47,14 @@ import dev.lyo.hortay.data.embed.EmbedderHolder
 import dev.lyo.hortay.data.embed.EmbeddingModelStore
 import dev.lyo.hortay.data.embed.EmbeddingModels
 import dev.lyo.hortay.data.embed.ModelFileState
+import dev.lyo.hortay.data.newsfeed.NewsfeedRepository
 import dev.lyo.hortay.embed.embedEngineSupported
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.components.labelRes
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.theme.HortaySpacing
+import dev.lyo.hortay.ui.timeline.NewsfeedInterestsSheet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -251,6 +257,11 @@ internal fun FeedSettingsScreen(
     onOpenHiddenChannels: () -> Unit,
     mutedWords: MutedWordsStore?,
     onOpenMutedWords: () -> Unit,
+    /**
+     * Telegram's recommendations ("For you"), signed-in only; null hides the topics row. The
+     * row itself shows only while the server allows the newsfeed.
+     */
+    newsfeed: NewsfeedRepository? = null,
 ) {
     val scope = rememberCoroutineScope()
     val currentFeedOrder by settings.feedOrder.collectAsStateWithLifecycle(FeedOrder.OldestUnreadFirst)
@@ -308,6 +319,7 @@ internal fun FeedSettingsScreen(
                 )
             }
         }
+        if (newsfeed != null) NewsfeedTopicsGroup(newsfeed)
         if (ignoredChannels != null || mutedWords != null) {
             SettingsGroup {
                 if (ignoredChannels != null) {
@@ -352,6 +364,42 @@ internal fun FeedSettingsScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Profile → Feed → "Topics for For you": how many topics the reader picked (read once per
+ * page visit through [NewsfeedRepository.interestCategories]), opening the topics sheet.
+ * Hidden while the server doesn't offer the newsfeed to this account.
+ */
+@Composable
+private fun NewsfeedTopicsGroup(newsfeed: NewsfeedRepository) {
+    val available by newsfeed.available.collectAsStateWithLifecycle()
+    if (!available) return
+    var selectedCount by remember { mutableStateOf<Int?>(null) }
+    var sheetOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(newsfeed) { selectedCount = newsfeed.interestCategories()?.selected?.size }
+    val count = selectedCount
+    SettingsGroup {
+        SettingsRow(
+            symbol = "dynamic_feed",
+            title = stringResource(R.string.newsfeed_topics_settings_row),
+            subtitle = when {
+                count == null -> null
+                count == 0 -> stringResource(R.string.newsfeed_topics_none_selected)
+                else -> pluralStringResource(R.plurals.newsfeed_topics_settings_summary, count, count)
+            },
+            chevron = true,
+            grouped = true,
+            onClick = { sheetOpen = true },
+        )
+    }
+    if (sheetOpen) {
+        NewsfeedInterestsSheet(
+            repository = newsfeed,
+            onDismiss = { sheetOpen = false },
+            onSaved = { ids -> selectedCount = ids.size },
+        )
     }
 }
 

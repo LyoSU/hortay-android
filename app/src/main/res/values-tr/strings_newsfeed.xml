@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Sana özel</string>
+    <string name="newsfeed_for_you_empty_title">Henüz önerilecek bir şey yok</string>
+    <string name="newsfeed_for_you_empty_body">Birkaç konu seç ve yenilemek için aşağı çek.</string>
+    <string name="newsfeed_for_you_error">Öneriler yüklenemedi</string>
+    <string name="newsfeed_retry">Tekrar dene</string>
+    <string name="newsfeed_interested">İlginç</string>
+    <string name="newsfeed_not_interested">İlgimi çekmiyor</string>
+    <string name="newsfeed_not_interested_done">Buna benzer gönderileri daha az göreceksin</string>
+    <string name="newsfeed_topics_title">“Sana özel” konuları</string>
+    <string name="newsfeed_topics_body">Telegram, abone olmadığın kanallardan bu konulardaki gönderileri önerir.</string>
+    <string name="newsfeed_topics_done">Tamam</string>
+    <string name="newsfeed_topics_card_title">Ne okumak istediğini seç</string>
+    <string name="newsfeed_topics_card_action">Konu seç</string>
+    <string name="newsfeed_topics_settings_row">“Sana özel” konuları</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d konu seçildi</item>
+        <item quantity="other">%d konu seçildi</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Konu seçilmedi</string>
+    <string name="newsfeed_topics_error">Konular kaydedilemedi</string>
+    <string name="newsfeed_feed_only_label">Yalnızca akış</string>
+    <string name="newsfeed_show_in_chats">Telegram sohbetlerinde göster</string>
+    <string name="newsfeed_show_in_chats_summary">Kapalı: gönderiler yalnızca akışa gelir ve kanal sohbet listende görünmez.</string>
+    <string name="newsfeed_hidden_toggle_error">Değiştirilemedi</string>
+    <string name="newsfeed_for_you_a11y_recommended">Önerilen gönderi</string>
+</resources>

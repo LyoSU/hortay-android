@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
+    <string name="newsfeed_tab_for_you">Para ti</string>
+    <string name="newsfeed_for_you_empty_title">Aún no hay nada que recomendar</string>
+    <string name="newsfeed_for_you_empty_body">Elige algunos temas y desliza hacia abajo para actualizar.</string>
+    <string name="newsfeed_for_you_error">No se pudieron cargar las recomendaciones</string>
+    <string name="newsfeed_retry">Reintentar</string>
+    <string name="newsfeed_interested">Me interesa</string>
+    <string name="newsfeed_not_interested">No me interesa</string>
+    <string name="newsfeed_not_interested_done">Verás menos publicaciones como esta</string>
+    <string name="newsfeed_topics_title">Temas de «Para ti»</string>
+    <string name="newsfeed_topics_body">Telegram te recomienda publicaciones sobre estos temas de canales que no sigues.</string>
+    <string name="newsfeed_topics_done">Listo</string>
+    <string name="newsfeed_topics_card_title">Elige qué te gustaría leer</string>
+    <string name="newsfeed_topics_card_action">Elegir temas</string>
+    <string name="newsfeed_topics_settings_row">Temas de «Para ti»</string>
+    <plurals name="newsfeed_topics_settings_summary">
+        <item quantity="one">%d tema elegido</item>
+        <item quantity="other">%d temas elegidos</item>
+    </plurals>
+    <string name="newsfeed_topics_none_selected">Ningún tema elegido</string>
+    <string name="newsfeed_topics_error">No se pudieron guardar los temas</string>
+    <string name="newsfeed_feed_only_label">Solo feed</string>
+    <string name="newsfeed_show_in_chats">Mostrar en los chats de Telegram</string>
+    <string name="newsfeed_show_in_chats_summary">Desactivado: las publicaciones llegan solo al feed y el canal no aparece en tu lista de chats.</string>
+    <string name="newsfeed_hidden_toggle_error">No se pudo cambiar</string>
+    <string name="newsfeed_for_you_a11y_recommended">Publicación recomendada</string>
+</resources>

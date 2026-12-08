@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -25,6 +27,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.lyo.hortay.HortayApp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.ChannelActionsRepository
 import dev.lyo.hortay.data.ChannelInfo
@@ -302,6 +306,9 @@ fun ChannelInfoSheet(
             Spacer(Modifier.height(8.dp))
 
             if (topics != null) ChannelTopicInfoRow(topics, chatId, current.title)
+            // Members only: "Show in chats" moves a channel joined for the newsfeed only back
+            // into the chat lists, or the other way round.
+            if (current.isMember) NewsfeedChatListSwitchRow(chatId)
             if (onMarkRead != null) {
                 ChannelInfoActionRow(
                     symbol = "check_circle",
@@ -668,6 +675,98 @@ internal fun ChannelInfoActionRow(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
                 color = tint,
+            )
+        },
+    )
+}
+
+/**
+ * "Show in chats" for a channel the account is a member of: on = the channel sits in the
+ * chat lists, off = joined for Telegram's newsfeed only (`toggleChatIsHiddenFromChatLists`).
+ * Rendered only while the newsfeed is available. The switch flips at once; the call runs in
+ * the session scope so closing the sheet doesn't drop it, and a refusal flips it back with
+ * a snackbar. The pending value yields to the server's once the supergroup update agrees.
+ *
+ * The sheet is signed-in only, so the graph is read from the application here rather than
+ * threaded through every host.
+ */
+@Composable
+private fun NewsfeedChatListSwitchRow(chatId: Long) {
+    val context = LocalContext.current
+    val graph = remember(context) { (context.applicationContext as? HortayApp)?.graph } ?: return
+    val newsfeed = graph.newsfeedRepository
+    val available by newsfeed.available.collectAsStateWithLifecycle()
+    val hiddenIds by graph.channelDirectory.hiddenFromChatListIds.collectAsStateWithLifecycle()
+    if (!available) return
+    val shownOnServer = chatId !in hiddenIds
+    var pending by remember(chatId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(shownOnServer) { if (pending == shownOnServer) pending = null }
+    val errorText = stringResource(R.string.newsfeed_hidden_toggle_error)
+    ChannelInfoSwitchRow(
+        symbol = "forum",
+        title = stringResource(R.string.newsfeed_show_in_chats),
+        summary = stringResource(R.string.newsfeed_show_in_chats_summary),
+        checked = pending ?: shownOnServer,
+        onCheckedChange = { target ->
+            pending = target
+            graph.session.scope.launch {
+                if (!newsfeed.setHiddenFromChatLists(chatId, hidden = !target)) {
+                    pending = null
+                    graph.userMessages.post(errorText)
+                }
+            }
+        },
+    )
+}
+
+/**
+ * [ChannelInfoActionRow]'s switch form: the same tinted disc and insets, a title with one
+ * summary line and a trailing [Switch]. The whole row is the toggle (`Role.Switch`), so the
+ * switch itself takes no clicks of its own and screen readers hear one control.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChannelInfoSwitchRow(
+    symbol: String,
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        modifier = Modifier
+            .padding(horizontal = ROW_INSET)
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Symbol(name = symbol, tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
+            }
+        },
+        supportingContent = {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = null)
+        },
+        content = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         },
     )

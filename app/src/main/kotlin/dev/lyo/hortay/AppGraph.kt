@@ -992,6 +992,25 @@ class AppGraph(context: Context) {
         ).also { repo -> session.onEnd("recommendedChannels") { repo.clear() } }
 
     /**
+     * Telegram's server newsfeed ("For you" recommendations, interest topics, joining a
+     * channel for the newsfeed only). Gated on the account's newsfeed options; requests only
+     * on demand, in [session]'s scope. Recommended posts are mapped outside the feed pool
+     * ([PostsRepository.mapForeignMessages]). Once the gate is open and the chat-list drain
+     * succeeded, it triggers the one-shot newsfeed-only channels seed
+     * ([PostsRepository.seedNewsfeedChannels]).
+     */
+    val newsfeedRepository: dev.lyo.hortay.data.newsfeed.NewsfeedRepository =
+        dev.lyo.hortay.data.newsfeed.NewsfeedRepository(
+            td = tdClient,
+            me = tdClient.me,
+            scope = appScope,
+            sessionScope = { session.scope },
+            mapMessages = { messages -> postsRepository.mapForeignMessages(messages, keepOrder = true) },
+            initialSyncDone = postsRepository.initialSyncDone,
+            seedChannels = { postsRepository.seedNewsfeedChannels() },
+        ).also { repo -> session.onEnd("newsfeed") { repo.clear() } }
+
+    /**
      * Persistent list of channel usernames the user has subscribed to in anonymous
      * mode. Survives across cold starts independently of TDLib's chat list. When a
      * user signs in, Phase 2's migration step uses this set to drive auto-subscribe

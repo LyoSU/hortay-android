@@ -81,6 +81,18 @@ class ChatRegistry(
      */
     val memberChatIds: StateFlow<PersistentSet<Long>> = _memberChatIds.asStateFlow()
 
+    private val _hiddenFromChatListIds = MutableStateFlow<PersistentSet<Long>>(persistentSetOf())
+
+    /**
+     * Chat ids of the channels the account joined "only for the newsfeed" — td_api.tl
+     * `supergroup.is_hidden_from_chat_lists`, toggled by `toggleChatIsHiddenFromChatLists`.
+     * Such a channel is a member ([memberChatIds]) yet sits in no chat list, so the chat-list
+     * sets can't tell it apart from a joined channel whose list entry is merely late; this
+     * set can. Fed by the same supergroup mirror as [memberChatIds] (live on every
+     * `UpdateSupergroup`); wiped by [clear].
+     */
+    val hiddenFromChatListIds: StateFlow<PersistentSet<Long>> = _hiddenFromChatListIds.asStateFlow()
+
     /**
      * Collect user/supergroup updates. Call once at graph build; [clear] runs on logout
      * from `AppGraph.runLogoutCleanup`, AFTER `PostsRepository.clear()` (an in-flight
@@ -106,6 +118,8 @@ class ChatRegistry(
         val chatId = supergroupChatId(group.id)
         val member = isChannelMember(group.status)
         _memberChatIds.update { if (member) it.add(chatId) else it.remove(chatId) }
+        val hidden = group.isChannel && group.isHiddenFromChatLists
+        _hiddenFromChatListIds.update { if (hidden) it.add(chatId) else it.remove(chatId) }
     }
 
     /**
@@ -180,6 +194,7 @@ class ChatRegistry(
         chats.clear()
         knownChatIds.clear()
         _memberChatIds.value = persistentSetOf()
+        _hiddenFromChatListIds.value = persistentSetOf()
     }
 
     internal companion object {

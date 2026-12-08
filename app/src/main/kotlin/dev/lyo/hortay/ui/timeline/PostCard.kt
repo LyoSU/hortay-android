@@ -2828,8 +2828,26 @@ private fun PostContextMenu(
                     )
                 }
                 val onHideChannel = interactions.onHideChannelClick
+                val onInterested = interactions.onInterested
+                val onNotInterested = interactions.onNotInterested
                 val canReport = interactions.canReport(post)
-                if (onHideChannel != null || canReport) ContextMenuDivider()
+                if (onHideChannel != null || onInterested != null || onNotInterested != null || canReport) {
+                    ContextMenuDivider()
+                }
+                if (onInterested != null) {
+                    ContextMenuItem(
+                        symbol = "favorite",
+                        label = stringResource(R.string.newsfeed_interested),
+                        onClick = { close { onInterested(post) } },
+                    )
+                }
+                if (onNotInterested != null) {
+                    ContextMenuItem(
+                        symbol = "block",
+                        label = stringResource(R.string.newsfeed_not_interested),
+                        onClick = { close { onNotInterested(post) } },
+                    )
+                }
                 if (onHideChannel != null) {
                     ContextMenuItem(
                         symbol = "visibility_off",

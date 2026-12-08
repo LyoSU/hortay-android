@@ -59,6 +59,12 @@ sealed interface FilterScope {
     data object All : FilterScope
     data class Folder(val id: Int, val title: String) : FilterScope
     data object Archive : FilterScope
+
+    /**
+     * Telegram's recommended posts ("For you"), right after All. Only a tab selection — never
+     * a feed scope: the merged feed's own filtering never sees it.
+     */
+    data object ForYou : FilterScope
 }
 
 /**
@@ -86,11 +92,16 @@ fun FoldersBar(
     showArchive: Boolean,
     onSelected: (FilterScope) -> Unit,
     modifier: Modifier = Modifier,
+    /** Shows the "For you" tab after All (the server allows Telegram's recommendations). */
+    showForYou: Boolean = false,
 ) {
+    // Tab order: All · For you · folders · Archive; indices follow it.
+    val folderBase = if (showForYou) 2 else 1
     val selectedIndex = when (selected) {
         FilterScope.All -> 0
-        is FilterScope.Folder -> folders.indexOfFirst { it.id == selected.id }.let { if (it < 0) -1 else it + 1 }
-        FilterScope.Archive -> if (showArchive) folders.size + 1 else -1
+        FilterScope.ForYou -> if (showForYou) 1 else -1
+        is FilterScope.Folder -> folders.indexOfFirst { it.id == selected.id }.let { if (it < 0) -1 else it + folderBase }
+        FilterScope.Archive -> if (showArchive) folders.size + folderBase else -1
     }
     val spans = remember { mutableStateMapOf<Int, TabSpan>() }
     val target = spans[selectedIndex]
@@ -157,16 +168,24 @@ fun FoldersBar(
             onClick = { onSelected(FilterScope.All) },
             onSpan = { spans.record(0, it) },
         )
+        if (showForYou) {
+            FolderChip(
+                label = stringResource(R.string.newsfeed_tab_for_you),
+                selected = selectedIndex == 1,
+                onClick = { onSelected(FilterScope.ForYou) },
+                onSpan = { spans.record(1, it) },
+            )
+        }
         folders.forEachIndexed { i, tab ->
             FolderChip(
                 label = tab.title,
-                selected = selectedIndex == i + 1,
+                selected = selectedIndex == i + folderBase,
                 onClick = { onSelected(FilterScope.Folder(tab.id, tab.title)) },
-                onSpan = { spans.record(i + 1, it) },
+                onSpan = { spans.record(i + folderBase, it) },
             )
         }
         if (showArchive) {
-            val archiveIndex = folders.size + 1
+            val archiveIndex = folders.size + folderBase
             FolderChip(
                 label = stringResource(R.string.folder_archive),
                 selected = selectedIndex == archiveIndex,

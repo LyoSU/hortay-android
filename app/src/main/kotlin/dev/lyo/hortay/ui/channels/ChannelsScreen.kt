@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -187,6 +190,10 @@ fun ChannelsScreen(
         }
     }
     val unreadCounts by repo.chatUnreadCounts.collectAsStateWithLifecycle()
+    // Channels joined for Telegram's newsfeed only: members, so they stay under Joined, with
+    // a quiet "feed only" mark — shown only while the newsfeed is available.
+    val newsfeedAvailable by graph.newsfeedRepository.available.collectAsStateWithLifecycle()
+    val feedOnlyIds by graph.channelDirectory.hiddenFromChatListIds.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ChannelsFilter.All) }
     val hiddenChatIds by graph.ignoredChannels.ignored.collectAsStateWithLifecycle(
@@ -573,6 +580,7 @@ fun ChannelsScreen(
                         hiddenUntil = snoozedUntil[ch.chatId],
                         isUnread = isUnread,
                         unreadCount = unreadCount,
+                        feedOnly = newsfeedAvailable && ch.chatId in feedOnlyIds,
                         onClick = onClick,
                         onHideToggle = onHideToggle,
                         rowActions = rowActions,
@@ -651,6 +659,8 @@ private fun ChannelRow(
     topic: ChannelTopic? = null,
     /** Opens the topic picker for this channel. */
     onTopic: () -> Unit = {},
+    /** Joined for Telegram's newsfeed only (in no chat list): the subtitle says so. */
+    feedOnly: Boolean = false,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
@@ -675,7 +685,8 @@ private fun ChannelRow(
     )
     val dim = if (isHidden) 0.5f else 1f
     val unavailable = showsUnavailableLine(channel)
-    val hasSupportingLine = unavailable || isHidden || channel.lastPostExcerpt.isNotBlank()
+    val hasSupportingLine = unavailable || isHidden || feedOnly || channel.lastPostExcerpt.isNotBlank()
+    val feedOnlyLabel = stringResource(R.string.newsfeed_feed_only_label)
     var menuOpen by remember { mutableStateOf(false) }
     val joinLabel = stringResource(R.string.channels_join)
     val followToggleLabel = stringResource(
@@ -785,6 +796,25 @@ private fun ChannelRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                } else if (feedOnly) {
+                    // "Feed only · excerpt": the mark leads, slightly heavier, same quiet tone.
+                    val excerpt = channel.lastPostExcerpt
+                    val text = remember(feedOnlyLabel, excerpt) {
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(feedOnlyLabel) }
+                            if (excerpt.isNotBlank()) {
+                                append(" · ")
+                                append(excerpt)
+                            }
+                        }
+                    }
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = textLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else if (channel.lastPostExcerpt.isNotBlank()) {
                     Text(
                         text = channel.lastPostExcerpt,
