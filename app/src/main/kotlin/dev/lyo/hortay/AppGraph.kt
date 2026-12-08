@@ -1011,6 +1011,16 @@ class AppGraph(context: Context) {
         ).also { repo -> session.onEnd("newsfeed") { repo.clear() } }
 
     /**
+     * Search of public channels beyond the account's own ("All of Telegram" in post search):
+     * free queries only, never Stars — see [dev.lyo.hortay.data.search.PublicPostSearch].
+     */
+    val publicPostSearch: dev.lyo.hortay.data.search.PublicPostSearch =
+        dev.lyo.hortay.data.search.PublicPostSearch(
+            td = tdClient,
+            mapMessages = { messages -> postsRepository.mapForeignMessages(messages, keepOrder = false) },
+        )
+
+    /**
      * Persistent list of channel usernames the user has subscribed to in anonymous
      * mode. Survives across cold starts independently of TDLib's chat list. When a
      * user signs in, Phase 2's migration step uses this set to drive auto-subscribe

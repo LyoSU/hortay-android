@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">Mes chaînes</string>
+    <string name="search_scope_global">Tout Telegram</string>
+    <string name="search_global_hint">Chercher dans tout Telegram</string>
+    <string name="search_global_prompt">Saisis un mot ou une phrase pour chercher dans les publications des chaînes publiques</string>
+    <string name="search_public_action">Chercher dans les chaînes publiques</string>
+    <plurals name="search_public_free_left">
+        <item quantity="one">Il te reste %d recherche gratuite aujourd\'hui</item>
+        <item quantity="many">Il te reste %d recherches gratuites aujourd\'hui</item>
+        <item quantity="other">Il te reste %d recherches gratuites aujourd\'hui</item>
+    </plurals>
+    <string name="search_public_exhausted">Les recherches gratuites du jour sont épuisées. La prochaine dans %1$s.</string>
+    <string name="search_public_exhausted_later">Les recherches gratuites du jour sont épuisées. Réessaie plus tard.</string>
+    <string name="search_public_section">Chaînes publiques</string>
+    <string name="search_public_nothing">Rien trouvé dans les chaînes publiques</string>
+    <string name="search_public_failed">Impossible de chercher dans les chaînes publiques</string>
+</resources>

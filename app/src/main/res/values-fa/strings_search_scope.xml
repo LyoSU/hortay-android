@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">کانال‌های من</string>
+    <string name="search_scope_global">همهٔ تلگرام</string>
+    <string name="search_global_hint">جست‌وجو در همهٔ تلگرام</string>
+    <string name="search_global_prompt">یک کلمه یا عبارت بنویس تا در پست‌های کانال‌های عمومی جست‌وجو شود</string>
+    <string name="search_public_action">جست‌وجو در کانال‌های عمومی</string>
+    <plurals name="search_public_free_left">
+        <item quantity="one">امروز %d جست‌وجوی رایگان باقی مانده</item>
+        <item quantity="other">امروز %d جست‌وجوی رایگان باقی مانده</item>
+    </plurals>
+    <string name="search_public_exhausted">جست‌وجوهای رایگان امروز تمام شد. بعدی تا %1$s دیگر.</string>
+    <string name="search_public_exhausted_later">جست‌وجوهای رایگان امروز تمام شد. بعداً دوباره امتحان کن.</string>
+    <string name="search_public_section">کانال‌های عمومی</string>
+    <string name="search_public_nothing">در کانال‌های عمومی چیزی پیدا نشد</string>
+    <string name="search_public_failed">جست‌وجو در کانال‌های عمومی انجام نشد</string>
+</resources>

@@ -799,6 +799,8 @@ fun MainScaffold(graph: AppGraph) {
                     repo = graph.postsRepository,
                     channels = graph.channelDirectory,
                     bookmarks = graph.bookmarkStore,
+                    newsfeed = graph.newsfeedRepository,
+                    publicSearch = graph.publicPostSearch,
                     // Closes search, opens the channel at the post; Back reopens search.
                     onOpenPost = pushChannelOverSearch,
                     onDismiss = { searchOverlay.close() },

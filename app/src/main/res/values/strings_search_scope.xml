@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">My channels</string>
+    <string name="search_scope_global">All of Telegram</string>
+    <string name="search_global_hint">Search all of Telegram</string>
+    <string name="search_global_prompt">Type a word or phrase to search posts in public channels</string>
+    <string name="search_public_action">Search public channels</string>
+    <plurals name="search_public_free_left">
+        <item quantity="one">%d free search left today</item>
+        <item quantity="other">%d free searches left today</item>
+    </plurals>
+    <string name="search_public_exhausted">Today\'s free searches are used up. The next one in %1$s.</string>
+    <string name="search_public_exhausted_later">Today\'s free searches are used up. Try again later.</string>
+    <string name="search_public_section">Public channels</string>
+    <string name="search_public_nothing">Nothing found in public channels</string>
+    <string name="search_public_failed">Couldn\'t search public channels</string>
+</resources>

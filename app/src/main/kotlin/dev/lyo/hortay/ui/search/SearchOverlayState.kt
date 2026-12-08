@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.search.PublicSearchQuota
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -62,6 +63,12 @@ class SearchOverlayState internal constructor() {
     private var restoredFromResult = false
     private var returnDepth: Int? = null
 
+    /** Which tab the signed-in search shows; kept across reopenings like the query. */
+    var scope: SearchScope by mutableStateOf(SearchScope.Mine)
+
+    /** Scroll position of the "All of Telegram" tab, apart from [listState] (own channels). */
+    val globalListState: LazyListState = LazyListState()
+
     /** Opens the overlay; a non-null [prefill] replaces the query (hashtag taps). */
     fun open(prefill: String? = null) {
         if (prefill != null && prefill != textFieldState.text.toString()) {
@@ -69,6 +76,7 @@ class SearchOverlayState internal constructor() {
         }
         returnDepth = null
         resultsReusable = false
+        if (prefill != null) scope = SearchScope.Mine
         restoredFromResult = false
         isOpen = true
     }
@@ -116,10 +124,65 @@ class SearchOverlayState internal constructor() {
         resultsQuery = query
     }
 
+    /**
+     * Telegram's recommended posts for [recommendedQuery] (signed in, newsfeed available),
+     * shown under the main results. Kept here with them so Back from a result restores both.
+     */
+    var recommended: ImmutableList<TimelinePost> by mutableStateOf(persistentListOf())
+        private set
+    var recommendedQuery: String? by mutableStateOf(null)
+        private set
+
+    /** Stores the recommended posts of [query]; never moves the list (the main results own it). */
+    fun storeRecommended(query: String, list: ImmutableList<TimelinePost>) {
+        recommended = list
+        recommendedQuery = query
+    }
+
+    /** Recommended posts already stored for [query], or null. */
+    fun recommendedFor(query: String): ImmutableList<TimelinePost>? =
+        recommended.takeIf { recommendedQuery == query }
+
     /** Results already stored for [query], or null. */
     fun resultsFor(query: String): ImmutableList<TimelinePost>? =
         results.takeIf { resultsQuery == query }
+
+    /**
+     * Public posts for [publicQuery] — the free `searchPublicPosts` or a tag search. Not
+     * re-asked on a manual reopen: the public search runs only when the reader asks for it,
+     * since each one spends a free daily query.
+     */
+    var publicPosts: ImmutableList<TimelinePost> by mutableStateOf(persistentListOf())
+        private set
+    var publicQuery: String? by mutableStateOf(null)
+        private set
+
+    fun storePublic(query: String, list: ImmutableList<TimelinePost>) {
+        if (query != publicQuery) globalListState.requestScrollToItem(0)
+        publicPosts = list
+        publicQuery = query
+    }
+
+    /** Public posts already stored for [query], or null when that query wasn't searched. */
+    fun publicFor(query: String): ImmutableList<TimelinePost>? =
+        publicPosts.takeIf { publicQuery == query }
+
+    /** Telegram's free quota as it stood for [quotaQuery]; null while unknown. */
+    var quota: PublicSearchQuota? by mutableStateOf(null)
+        private set
+    var quotaQuery: String? by mutableStateOf(null)
+        private set
+
+    fun storeQuota(query: String, value: PublicSearchQuota?) {
+        quota = value
+        quotaQuery = query
+    }
+
+    fun quotaFor(query: String): PublicSearchQuota? = quota.takeIf { quotaQuery == query }
 }
+
+/** The two tabs of the signed-in post search. */
+enum class SearchScope { Mine, Global }
 
 @Composable
 fun rememberSearchOverlayState(): SearchOverlayState = remember { SearchOverlayState() }

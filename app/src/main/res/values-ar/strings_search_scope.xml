@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">قنواتي</string>
+    <string name="search_scope_global">كل تيليجرام</string>
+    <string name="search_global_hint">ابحث في كل تيليجرام</string>
+    <string name="search_global_prompt">اكتب كلمة أو عبارة للبحث في منشورات القنوات العامة</string>
+    <string name="search_public_action">ابحث في القنوات العامة</string>
+    <plurals name="search_public_free_left">
+        <item quantity="zero">لم يتبقَّ لك اليوم أي بحث مجاني</item>
+        <item quantity="one">تبقّى لك اليوم بحث مجاني واحد</item>
+        <item quantity="two">تبقّى لك اليوم بحثان مجانيان</item>
+        <item quantity="few">تبقّت لك اليوم %d عمليات بحث مجانية</item>
+        <item quantity="many">تبقّت لك اليوم %d عملية بحث مجانية</item>
+        <item quantity="other">تبقّت لك اليوم %d عملية بحث مجانية</item>
+    </plurals>
+    <string name="search_public_exhausted">انتهت عمليات البحث المجانية لليوم. التالية بعد %1$s.</string>
+    <string name="search_public_exhausted_later">انتهت عمليات البحث المجانية لليوم. حاول لاحقًا.</string>
+    <string name="search_public_section">القنوات العامة</string>
+    <string name="search_public_nothing">لم يُعثر على شيء في القنوات العامة</string>
+    <string name="search_public_failed">تعذّر البحث في القنوات العامة</string>
+</resources>

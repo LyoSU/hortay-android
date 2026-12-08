@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">Kanallarım</string>
+    <string name="search_scope_global">Tüm Telegram</string>
+    <string name="search_global_hint">Tüm Telegram\'da ara</string>
+    <string name="search_global_prompt">Herkese açık kanalların gönderilerinde aramak için bir kelime veya ifade yaz</string>
+    <string name="search_public_action">Herkese açık kanallarda ara</string>
+    <plurals name="search_public_free_left">
+        <item quantity="one">Bugün %d ücretsiz arama hakkın kaldı</item>
+        <item quantity="other">Bugün %d ücretsiz arama hakkın kaldı</item>
+    </plurals>
+    <string name="search_public_exhausted">Bugünkü ücretsiz aramalar bitti. Sonraki %1$s sonra.</string>
+    <string name="search_public_exhausted_later">Bugünkü ücretsiz aramalar bitti. Daha sonra yeniden dene.</string>
+    <string name="search_public_section">Herkese açık kanallar</string>
+    <string name="search_public_nothing">Herkese açık kanallarda bir şey bulunamadı</string>
+    <string name="search_public_failed">Herkese açık kanallarda arama yapılamadı</string>
+</resources>

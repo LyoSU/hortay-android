@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Post search tabs: own channels and all of Telegram (free public post search, never paid). -->
+    <string name="search_scope_mine">Kanal saya</string>
+    <string name="search_scope_global">Seluruh Telegram</string>
+    <string name="search_global_hint">Cari di seluruh Telegram</string>
+    <string name="search_global_prompt">Ketik kata atau frasa untuk mencari di postingan kanal publik</string>
+    <string name="search_public_action">Cari di kanal publik</string>
+    <plurals name="search_public_free_left">
+        <item quantity="other">Sisa %d pencarian gratis hari ini</item>
+    </plurals>
+    <string name="search_public_exhausted">Pencarian gratis hari ini sudah habis. Berikutnya dalam %1$s.</string>
+    <string name="search_public_exhausted_later">Pencarian gratis hari ini sudah habis. Coba lagi nanti.</string>
+    <string name="search_public_section">Kanal publik</string>
+    <string name="search_public_nothing">Tidak ada yang ditemukan di kanal publik</string>
+    <string name="search_public_failed">Tidak dapat mencari di kanal publik</string>
+</resources>
