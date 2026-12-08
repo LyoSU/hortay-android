@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- When Telegram offers its new feed to your account, the feed gets a “For you” tab with posts recommended from channels you don't follow, with “Interesting” / “Not interesting” in the post menu and topics to pick in Settings → Feed.
+- Search has two tabs on a floating switch at the bottom — your channels, and all of Telegram with recommended posts and a search of public channels that uses only Telegram's free daily searches and never spends Stars.
+- Channels joined only for Telegram's feed show up in the feed and the Channels tab right after the app starts, marked “Feed only”, and their card can move them back into your Telegram chats.
 - Long comment threads load earlier comments as you scroll up, instead of stopping at the newest 200.
 - A comment's long-press menu can select part of its text, translate the comment and report it, and the post above a thread can be translated and reported too.
 - Channels can be marked as read one at a time — from a long-press on their row in the Channels tab or from the channel's info card.
