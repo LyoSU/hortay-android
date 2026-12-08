@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-08
+
 ### Added
 - Pressing and holding the “↓” unread button marks the whole tab read, also without an account.
 - In guest mode, Channels tab rows look like the signed-in list — the newest post's text and time, an unread count and a small bell on channels that notify you — and notifications, hiding and unfollowing moved to the row's long-press menu.
