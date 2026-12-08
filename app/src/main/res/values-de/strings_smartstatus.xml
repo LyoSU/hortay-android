@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">Das alles passiert auf deinem Telefon – Beiträge werden nirgendwohin gesendet.</string>
     <string name="smart_status_coverage_off">„Auch berichtet von“ ist aus, deshalb arbeitet das Modell gerade nicht.</string>
     <string name="smart_status_not_started">Noch nichts – das Modell legt los, sobald du den Feed öffnest.</string>
     <string name="smart_status_working">Gehe neue Beiträge durch…</string>

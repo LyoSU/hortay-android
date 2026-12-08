@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -59,10 +58,8 @@ import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.settings.DownloadStatusLine
 import dev.lyo.hortay.ui.settings.DownloadTrailing
 import dev.lyo.hortay.ui.settings.DownloadUi
-import dev.lyo.hortay.ui.settings.OnDeviceBadge
 import dev.lyo.hortay.ui.settings.SectionLabel
 import dev.lyo.hortay.ui.settings.SettingsGroup
-import dev.lyo.hortay.ui.settings.SettingsIconTile
 import dev.lyo.hortay.ui.settings.SettingsRow
 import dev.lyo.hortay.ui.settings.settingsGroupedShapes
 import dev.lyo.hortay.ui.settings.settingsRowColors
@@ -87,9 +84,10 @@ fun TranscriptionSettingsRow(onClick: () -> Unit, grouped: Boolean = true) {
 }
 
 /**
- * Settings → Voice transcription: one line and an on-device badge, then speech packs for
- * on-device recognition as a compact choice list (download, progress ring, delete, which one to use), the Wi-Fi-only switch, and Telegram's weekly trial when
- * the account has one. Downloads start only from a tap here.
+ * Settings → Voice transcription: one line, then speech packs for on-device recognition as a
+ * compact choice list (download, progress ring, delete, which one to use), and Telegram's weekly
+ * trial when the account has one. Downloads start only from a tap here, on any network — the
+ * size next to the button is what the reader weighs mobile data against.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,7 +100,6 @@ fun TranscriptionSettingsScreen(
     val scope = rememberCoroutineScope()
     val states by models.states.collectAsStateWithLifecycle()
     val scanned by models.scanned.collectAsStateWithLifecycle()
-    val wifiOnly by models.wifiOnly.collectAsStateWithLifecycle(true)
     // The pack in use (the reader's pick, else the app-language / first installed one), so an
     // installed pack the reader never tapped still shows as chosen.
     val selectedId by models.activePackId.collectAsStateWithLifecycle(null)
@@ -142,17 +139,12 @@ fun TranscriptionSettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
+            Text(
+                text = stringResource(R.string.transcribe_intro_short),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.transcribe_intro_short),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OnDeviceBadge(description = stringResource(R.string.transcribe_badge_cd))
-            }
+            )
             if (!transcription.onDeviceSupported) {
                 SettingsRow(
                     symbol = "info",
@@ -174,13 +166,6 @@ fun TranscriptionSettingsScreen(
                             onSelect = { scope.launch { models.setSelectedPack(pack.id) } },
                         )
                     }
-                }
-                Spacer(Modifier.height(4.dp))
-                SettingsGroup {
-                    WifiOnlyRow(
-                        enabled = wifiOnly,
-                        onToggle = { next -> scope.launch { models.setWifiOnly(next) } },
-                    )
                 }
             }
             TelegramTrialSection(transcription)
@@ -210,7 +195,7 @@ fun TranscriptionSettingsScreen(
 /**
  * One speech pack as a choice row, in the same shape as smart grouping's models: radio (enabled
  * once installed), the languages, the size and ONE icon action ([DownloadTrailing]). A failure
- * or the Wi-Fi wait is a glyph-led two-word line; TalkBack reads the full sentence.
+ * is a glyph-led two-word line; TalkBack reads the full sentence.
  */
 @Composable
 private fun PackRow(
@@ -231,13 +216,12 @@ private fun PackRow(
     val size = Formatter.formatShortFileSize(context, if (state is AsrPackState.Installed) state.diskBytes else pack.diskBytes)
     val primaryAction: () -> Unit = when (state) {
         AsrPackState.NotInstalled, is AsrPackState.Failed -> onDownload
-        AsrPackState.WaitingForWifi, is AsrPackState.Downloading -> onCancel
+        is AsrPackState.Downloading -> onCancel
         AsrPackState.Installing -> ({})
         is AsrPackState.Installed -> onSelect
     }
     val ui = when (state) {
         AsrPackState.NotInstalled -> DownloadUi.Absent
-        AsrPackState.WaitingForWifi -> DownloadUi.Waiting
         is AsrPackState.Downloading -> DownloadUi.Downloading(state.progress)
         AsrPackState.Installing -> DownloadUi.Busy
         is AsrPackState.Installed -> DownloadUi.Installed
@@ -257,11 +241,6 @@ private fun PackRow(
         },
         leadingContent = { RadioButton(selected = selected, onClick = null, enabled = installed) },
         supportingContent = when (state) {
-            AsrPackState.WaitingForWifi -> {
-                {
-                    DownloadStatusLine(symbol = "wifi_off", text = stringResource(R.string.transcribe_settings_waiting_wifi))
-                }
-            }
             is AsrPackState.Failed -> {
                 {
                     val (symbol, short, full) = when (state.error) {
@@ -323,24 +302,6 @@ private fun WrappingTitle(text: String) {
             TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = maxSize, stepSize = 1.sp)
         } else {
             null
-        },
-    )
-}
-
-@Composable
-private fun WifiOnlyRow(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = settingsGroupedShapes(),
-        colors = settingsRowColors(),
-        leadingContent = { SettingsIconTile(symbol = "wifi", active = enabled) },
-        trailingContent = { Switch(checked = enabled, onCheckedChange = onToggle) },
-        content = {
-            Text(
-                text = stringResource(R.string.transcribe_settings_wifi_only),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
         },
     )
 }

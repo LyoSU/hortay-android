@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">حوّل الرسائل الصوتية ورسائل الفيديو إلى نص</string>
     <string name="transcribe_settings_unsupported">تحويل الصوت إلى نص دون إنترنت غير مدعوم على هذا الهاتف</string>
     <string name="transcribe_settings_packs">حزم اللغات</string>
-    <string name="transcribe_settings_wifi_only">التنزيل عبر Wi-Fi فقط</string>
     <string name="transcribe_settings_delete">حذف</string>
     <string name="transcribe_settings_cancel">إلغاء</string>
     <string name="transcribe_settings_delete_title">حذف %1$s؟</string>
     <string name="transcribe_settings_delete_body">يمكنك تنزيل الحزمة مجددًا في أي وقت.</string>
-    <string name="transcribe_settings_waiting_wifi">في انتظار Wi-Fi</string>
     <string name="transcribe_settings_installing">جارٍ التثبيت…</string>
     <string name="transcribe_settings_failed_network">تعذّر التنزيل. تحقّق من اتصالك وانقر لإعادة المحاولة</string>
     <string name="transcribe_settings_failed_integrity">كان التنزيل تالفًا وحُذف. انقر لإعادة المحاولة</string>

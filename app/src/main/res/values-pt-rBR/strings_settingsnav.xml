@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">Tamanho: %1$s</string>
+    <string name="settings_value_on">Ativado</string>
+    <string name="settings_value_off">Desativado</string>
+    <string name="settings_value_partial">Em parte</string>
+    <string name="settings_value_none">Nenhum</string>
+    <string name="proxy_row_subtitle_none">Sem proxy</string>
 </resources>

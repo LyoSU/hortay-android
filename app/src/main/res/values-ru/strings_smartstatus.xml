@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">Всё это происходит на телефоне — посты никуда не отправляются.</string>
     <string name="smart_status_coverage_off">«Об этом пишут» выключено, поэтому модель сейчас не работает.</string>
     <string name="smart_status_not_started">Пока ничего — модель возьмётся за работу, как только вы откроете ленту.</string>
     <string name="smart_status_working">Обрабатываю новые посты…</string>

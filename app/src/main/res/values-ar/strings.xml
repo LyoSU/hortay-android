@@ -400,14 +400,12 @@
 
     <!-- الإعدادات -->
     <string name="settings_profile_title">الملف الشخصي</string>
-    <string name="settings_subtitle_auto_download">الصور والفيديوهات وملفات GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">عبر Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">على بيانات الجوال</string>
     <string name="settings_subtitle_auto_download_category_roaming">عند التجوال</string>
     <string name="settings_section_feed">الخلاصة</string>
     <string name="settings_section_appearance">المظهر</string>
     <string name="settings_dynamic_color_title">ألوان الخلفية</string>
-    <string name="settings_dynamic_color_subtitle">يضبط ألوان التطبيق حسب خلفية شاشتك. أوقفه لاستخدام ألوان Hortay الخاصة.</string>
     <string name="settings_feed_order_newest_title">الأحدث في الأعلى</string>
     <string name="settings_feed_order_newest_subtitle">مرر لأسفل لمشاهدة المنشورات القديمة</string>
     <string name="settings_feed_order_oldest_title">الأحدث في الأسفل</string>
@@ -417,21 +415,14 @@
     <string name="settings_snap_scroll_title">التمرير المتقطع</string>
     <string name="settings_snap_scroll_subtitle">كل تمريرة تتوقف عند المنشور التالي</string>
     <string name="settings_archive_in_all_title">القنوات المؤرشفة في «الكل»</string>
-    <string name="settings_archive_in_all_subtitle">يعرض منشورات القنوات المؤرشفة في موجز «الكل» أيضاً</string>
     <string name="settings_group_forwards_title">دمج إعادات التوجيه</string>
-    <string name="settings_group_forwards_subtitle">يظهر المنشور الذي أعادت توجيهه عدة قنوات لديك مرة واحدة، مع «أعاد توجيهه أيضًا…»</string>
+    <string name="settings_group_forwards_subtitle">يظهر المنشور الذي أعادت توجيهه عدة قنوات لديك مرة واحدة</string>
     <string name="settings_group_series_title">طيّ سلاسل المنشورات</string>
-    <string name="settings_group_series_subtitle">تُطوى عدة منشورات متتالية من القناة نفسها تحت أولها</string>
     <string name="settings_group_coverage_title">عرض «كتبت عنه أيضًا»</string>
-    <string name="settings_group_coverage_subtitle">تذكر منشورات القنوات المختلفة عن الخبر نفسه القنوات الأخرى</string>
+    <string name="settings_group_coverage_subtitle">القنوات الأخرى التي كتبت عن الخبر نفسه</string>
     <string name="settings_grouping_title">التجميع والأهم</string>
     <string name="settings_grouping_page_title">التجميع</string>
-    <string name="settings_grouping_summary_all">كل أنواع التجميع مفعّلة</string>
-    <string name="settings_grouping_summary_some">بعض أنواع التجميع مفعّلة</string>
-    <string name="settings_grouping_summary_off">التجميع متوقف</string>
-    <string name="settings_grouping_summary_with_smart">%1$s. التجميع الذكي يعمل</string>
     <string name="settings_quick_reaction_title">تفاعل بالنقر المزدوج</string>
-    <string name="settings_quick_reaction_subtitle">انقر مرتين على المنشور للتفاعل بالرمز المختار. عندها يفتح النقر الواحد المنشور بعد لحظة.</string>
     <string name="feed_also_forwarded_by">أعاد توجيهه أيضًا %1$s</string>
     <string name="feed_also_covered_by">تناوله أيضًا %1$s</string>
     <string name="feed_also_covered_title">تناولوا هذا الخبر أيضًا</string>
@@ -457,10 +448,10 @@
         <item quantity="other">%d منشور آخر في هذه السلسلة</item>
     </plurals>
     <string name="settings_inline_autoplay_title">تشغيل الفيديوهات تلقائياً في الخلاصة</string>
-    <string name="settings_inline_autoplay_subtitle">الفيديوهات القصيرة المنزَّلة تُشغَّل بصمت أثناء التمرير. اضغط لمشاهدتها بملء الشاشة مع الصوت.</string>
+    <string name="settings_inline_autoplay_subtitle">بدون صوت</string>
     <string name="settings_section_privacy">الخصوصية</string>
     <string name="settings_hide_online_title">إخفاء حالة الاتصال</string>
-    <string name="settings_hide_online_subtitle">لا يُظهر لجهات اتصال Telegram أنك متصل أثناء القراءة في Hortay. يحتفظ تطبيق Telegram الرسمي بسلوكه المعتاد.</string>
+    <string name="settings_hide_online_subtitle">أثناء القراءة في Hortay</string>
     <string name="settings_count_web_views_title">احتساب مشاهداتي</string>
     <string name="settings_count_web_views_subtitle">تحتسبك القنوات في عدد المشاهدات، ويرى Telegram المنشورات التي تقرأها.</string>
     <string name="timeline_unread_boundary">غير مقروء</string>
@@ -472,7 +463,7 @@
     <string name="settings_author_source_title">الكود المصدري</string>
     <string name="settings_section_about">حول التطبيق</string>
     <string name="settings_category_data_title">البيانات والتخزين</string>
-    <string name="settings_category_data_subtitle">استخدام البيانات، المساحة على الهاتف، التنزيل التلقائي</string>
+    <string name="settings_category_data_subtitle">المساحة والبيانات</string>
     <string name="settings_hub_group_look">المظهر والقراءة</string>
     <string name="settings_hub_group_data">البيانات والخصوصية</string>
     <string name="settings_hub_group_app">التطبيق</string>
@@ -485,12 +476,11 @@
         <item quantity="other">%d قناة</item>
     </plurals>
     <string name="settings_category_privacy_subtitle">حالة الاتصال، السياسات</string>
-    <string name="settings_category_privacy_subtitle_guest">المشاهدات، البروكسي، السياسات</string>
+    <string name="settings_category_privacy_subtitle_guest">المشاهدات، السياسات</string>
     <string name="settings_language">اللغة</string>
     <string name="settings_language_summary_system">افتراضي النظام</string>
     <string name="settings_language_dialog_title">لغة التطبيق</string>
     <string name="settings_logout_title">تسجيل الخروج</string>
-    <string name="settings_logout_subtitle">تبقى الوسائط على الجهاز</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_logout_dialog_title">تسجيل الخروج من Telegram؟</string>
     <string name="settings_logout_dialog_text">ستحتاج إلى إدخال رقمك ورمز التأكيد مجدداً</string>
@@ -498,23 +488,21 @@
     <string name="settings_logout_cancel">إلغاء</string>
     <string name="settings_traffic_downloaded">تم التنزيل</string>
     <string name="settings_traffic_uploaded">تم الرفع</string>
-    <string name="settings_traffic_helper">إجمالي البيانات المستخدمة منذ أول مرة فتحت فيها Hortay. حذف الوسائط المنزَّلة لا يصفّر هذا العداد.</string>
+    <string name="settings_traffic_helper">منذ أول مرة فتحت فيها Hortay</string>
     <string name="settings_traffic_reset">إعادة ضبط العداد</string>
     <string name="settings_storage_used_by">يستخدمها Hortay على هذا الجهاز</string>
     <string name="settings_storage_clearing">جارٍ المسح…</string>
     <string name="settings_storage_clear">حذف الوسائط المنزَّلة</string>
-    <string name="settings_storage_clear_helper">يحذف الصور والفيديوهات والملفات المنزَّلة لتحرير مساحة؛ وتُنزَّل مجدداً عند الحاجة. يبقى الموجز وتسجيل الدخول، ولا يُمسحان إلا بتسجيل الخروج</string>
+    <string name="settings_storage_clear_helper">ستُنزَّل الصور والفيديوهات مجددًا عند الحاجة.</string>
     <string name="settings_storage_clear_failed">تعذّر حذف الوسائط المنزَّلة. حاول مرة أخرى</string>
     <string name="settings_storage_media">الوسائط</string>
     <string name="settings_storage_db">المنشورات والبيانات</string>
     <string name="settings_storage_models">النماذج المنزّلة</string>
 
     <!-- التنزيل التلقائي للوسائط -->
-    <string name="autodownload_section">التنزيل التلقائي للوسائط</string>
     <string name="autodownload_entry_title">التنزيل التلقائي للوسائط</string>
     <string name="autodownload_entry_subtitle">الصور والفيديوهات وملفات GIF عبر Wi-Fi أو بيانات الجوال أو التجوال</string>
     <string name="autodownload_screen_title">التنزيل التلقائي</string>
-    <string name="autodownload_header_helper">تُحمَّل الصور والفيديوهات الجديدة مسبقًا لتفتح فورًا. اختر ما تريد تنزيله وحد الحجم.</string>
     <string name="autodownload_category_wifi">عبر Wi-Fi</string>
     <string name="autodownload_category_mobile">عبر بيانات الجوال</string>
     <string name="autodownload_category_roaming">عند التجوال</string>
@@ -699,9 +687,7 @@
     <string name="settings_safety_report_title">الإبلاغ عن محتوى</string>
     <string name="settings_safety_report_subtitle">أبلغ مشرفي Telegram عن قناة أو منشور</string>
     <string name="settings_safety_child_policy_title">معايير سلامة الأطفال</string>
-    <string name="settings_safety_child_policy_subtitle">معايير Hortay لسلامة الأطفال</string>
     <string name="settings_safety_privacy_title">سياسة الخصوصية</string>
-    <string name="settings_safety_privacy_subtitle">كيف يتعامل Hortay مع بياناتك</string>
 
     <!-- شاشة الإبلاغ عن محتوى (الإعدادات → الأمان → الإبلاغ عن محتوى) -->
     <string name="report_content_title">الإبلاغ عن محتوى</string>
@@ -802,15 +788,6 @@
 
     <!-- القنوات المخفية (قائمة الاستثناء من الخلاصة) -->
     <string name="settings_hidden_channels_title">القنوات المخفية</string>
-    <string name="settings_hidden_channels_subtitle_empty">إخفاء قنوات محددة من الخلاصة الرئيسية</string>
-    <plurals name="settings_hidden_channels_count">
-        <item quantity="zero">لا توجد قنوات مخفية</item>
-        <item quantity="one">%d قناة مخفية من الخلاصة</item>
-        <item quantity="two">%d قناتان مخفيتان من الخلاصة</item>
-        <item quantity="few">%d قنوات مخفية من الخلاصة</item>
-        <item quantity="many">%d قناة مخفية من الخلاصة</item>
-        <item quantity="other">%d قناة مخفية من الخلاصة</item>
-    </plurals>
     <string name="hidden_channels_title">القنوات المخفية</string>
     <string name="hidden_channels_empty_title">لا يوجد شيء مخفي</string>
     <string name="hidden_channels_empty_body">منشورات القنوات التي تُخفيها هنا لن تظهر في الخلاصة الرئيسية. ستظل تراها حين تفتح القناة مباشرةً.</string>
@@ -833,7 +810,6 @@
     <string name="archive_filter_all">الكل</string>
     <string name="archive_filter_deleted">المحذوفة</string>
     <string name="archive_filter_edited">المعدَّلة</string>
-    <string name="archive_master_subtitle">على هذا الهاتف فقط</string>
     <string name="archive_onboarding_cancel">إلغاء</string>
     <string name="archive_onboarding_enable">تفعيل</string>
     <string name="archive_onboarding_logout">يُمسح تلقائياً عند تسجيل الخروج</string>
@@ -916,8 +892,6 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">بروكسي</string>
-    <string name="proxy_section">الاتصال</string>
-    <string name="proxy_row_subtitle">إذا كانت شبكتك تحجب Telegram</string>
     <string name="proxy_add">إضافة بروكسي</string>
     <string name="proxy_add_from_link">إضافة من رابط</string>
     <string name="proxy_link_label">رابط البروكسي</string>
@@ -929,8 +903,7 @@
     <string name="proxy_field_password">كلمة المرور</string>
     <string name="proxy_field_http_only">HTTP أساسي فقط (لـ Telegram دون معاينات الويب)</string>
     <string name="proxy_use_toggle">استخدام بروكسي</string>
-    <string name="proxy_use_toggle_subtitle">الاتصال عبر البروكسي المحدد أدناه</string>
-    <string name="proxy_empty">لا توجد بروكسيات بعد. أضف واحدًا إذا كان Telegram محجوبًا أو بطيئًا على شبكتك.</string>
+    <string name="proxy_empty">لا توجد بروكسيات بعد</string>
     <string name="proxy_test">اختبار</string>
     <string name="proxy_remove">إزالة</string>
     <string name="proxy_health_unknown">لم يُختبر</string>
@@ -1016,13 +989,9 @@
     <string name="settings_theme_mode_system">النظام</string>
     <string name="settings_theme_mode_light">فاتح</string>
     <string name="settings_theme_mode_dark">داكن</string>
-    <string name="settings_theme_mode_system_subtitle">يتبع الوضع الفاتح أو الداكن للجهاز</string>
-    <string name="settings_theme_mode_light_subtitle">فاتح دائمًا، مهما كان إعداد الجهاز</string>
-    <string name="settings_theme_mode_dark_subtitle">داكن دائمًا، مهما كان إعداد الجهاز</string>
     <string name="settings_emoji_style_title">رموز التفاعلات التعبيرية</string>
     <string name="settings_emoji_style_system">النظام</string>
     <string name="settings_emoji_style_telegram">Telegram</string>
-    <string name="settings_emoji_style_subtitle">مظهر التفاعلات بالرموز التعبيرية أسفل المنشورات والتعليقات</string>
     <string name="settings_pure_black_title">أسود خالص</string>
     <string name="settings_pure_black_subtitle">خلفية سوداء في المظهر الداكن — أفضل لشاشات OLED</string>
     <string name="settings_text_size_title">حجم النص</string>
@@ -1032,7 +1001,6 @@
     <string name="settings_text_size_extra_large">كبير جدًا</string>
     <string name="settings_text_size_glyph">أ</string>
     <string name="settings_text_size_sample">ستظهر المنشورات في الخلاصة والقنوات والتعليقات بهذا الحجم.</string>
-    <string name="settings_category_about_summary">المؤلف، الشيفرة المصدرية، الإصدار</string>
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">سرعة التشغيل %1$s</string>
     <string name="audio_mini_close">إيقاف التشغيل</string>
@@ -1065,7 +1033,7 @@
     <string name="playback_notification_channel">التشغيل</string>
     <string name="settings_section_playback">التشغيل</string>
     <string name="settings_lock_screen_details_title">تفاصيل المقطع على شاشة القفل</string>
-    <string name="settings_lock_screen_details_subtitle">عرض عنوان وغلاف ما يُشغَّل في الإشعار وعلى شاشة القفل.</string>
+    <string name="settings_lock_screen_details_subtitle">العنوان والغلاف في الإشعار وعلى شاشة القفل</string>
     <plurals name="audio_skip_back">
         <item quantity="zero">رجوع %d ثانية</item>
         <item quantity="one">رجوع %d ثانية</item>
@@ -1094,8 +1062,7 @@
     <string name="channels_mark_all_read_confirm">ستُحدَّد كل القنوات كمقروءة، وفي تيليغرام أيضًا. لا يمكن التراجع عن ذلك.</string>
     <string name="channels_mark_all_read_action">تحديد</string>
     <string name="settings_muted_words_title">فلتر الكلمات</string>
-    <string name="settings_muted_words_subtitle_empty">إبعاد المنشورات التي تحتوي كلمات معيّنة عن الخلاصة</string>
-    <string name="muted_words_explainer">المنشورات التي تحتوي إحدى هذه الكلمات أو الوسوم لا تظهر في الخلاصة. ستظل تراها حين تفتح القناة نفسها.</string>
+    <string name="muted_words_explainer">المنشورات التي تحتوي إحدى هذه الكلمات أو الوسوم لا تظهر في الخلاصة.</string>
     <string name="muted_words_hint">كلمة أو #وسم</string>
     <string name="muted_words_add">إضافة</string>
     <string name="muted_words_remove">إزالة %1$s</string>
@@ -1123,7 +1090,7 @@
     <!-- %1$s is the person's name, %2$s the reaction emoji. -->
     <string name="reactions_row_description">%1$s تفاعل بـ %2$s</string>
     <string name="archive_master_toggle">الاحتفاظ بأرشيف المنشورات</string>
-    <string name="archive_master_description">يحتفظ بالنسخ السابقة من المنشورات المعدّلة وبالمنشورات التي تحذفها القنوات. يبقى كل شيء على هذا الجهاز فقط ولا يُرسل إلى أي مكان. يُمسح عند تسجيل الخروج.</string>
+    <string name="archive_master_description">النسخ السابقة والمنشورات المحذوفة. يُمسح عند تسجيل الخروج.</string>
     <string name="archive_capture_edits">التعديلات</string>
     <string name="archive_capture_edits_subtitle">النسخ السابقة من المنشورات التي تغيّرها القناة</string>
     <string name="archive_capture_deletes">المحذوفات</string>

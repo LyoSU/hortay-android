@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">يجمع المنشورات عن خبر واحد ولو بكلمات مختلفة</string>
-    <string name="ondevice_badge">على الجهاز فقط</string>
     <string name="smart_choice_accurate">أكثر دقة</string>
     <string name="smart_choice_fast">أسرع</string>
     <string name="smart_choice_previous">الإصدار السابق</string>
-    <string name="smart_choice_languages">الأفضل بين اللغات</string>
-    <string name="smart_model_terms">%1$s · الشروط</string>
+    <string name="smart_choice_languages">متعدد اللغات</string>
     <string name="dl_cd_download">تنزيل %1$s</string>
     <string name="dl_cd_cancel">إيقاف تنزيل %1$s</string>
     <string name="dl_cd_delete">حذف %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">لا يوجد اتصال</string>
     <string name="dl_err_storage">المساحة غير كافية</string>
     <string name="dl_err_integrity">الملف تالف</string>
-    <string name="dl_err_wifi">يلزم Wi-Fi</string>
     <string name="dl_paused">متوقف مؤقتًا</string>
     <string name="smart_work_waiting">بانتظار الموجز</string>
     <string name="smart_work_coverage_off">«كتبت عنه أيضًا» متوقف</string>
     <string name="smart_work_failed">لم يبدأ</string>
     <string name="transcribe_intro_short">الرسائل الصوتية والمرئية إلى نص</string>
-    <string name="transcribe_badge_cd">يتم التفريغ على هاتفك، ولا يُرسل الصوت إلى أي مكان.</string>
     <plurals name="smart_work_matches">
         <item quantity="zero">%d منشور موجود أيضًا في قنوات أخرى</item>
         <item quantity="one">%d منشور موجود أيضًا في قنوات أخرى</item>

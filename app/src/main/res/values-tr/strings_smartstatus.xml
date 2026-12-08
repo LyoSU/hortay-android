@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">Bunların hepsi telefonunda olur; gönderiler hiçbir yere gönderilmez.</string>
     <string name="smart_status_coverage_off">“Bunu da yazdı” kapalı, bu yüzden model şu an çalışmıyor.</string>
     <string name="smart_status_not_started">Henüz bir şey yok; akışı açtığında model işe koyulur.</string>
     <string name="smart_status_working">Yeni gönderiler inceleniyor…</string>

@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Convertir les messages vocaux et vidéo en texte</string>
     <string name="transcribe_settings_unsupported">La transcription vocale hors ligne n’est pas prise en charge sur ce téléphone</string>
     <string name="transcribe_settings_packs">Packs de langue</string>
-    <string name="transcribe_settings_wifi_only">Télécharger uniquement en Wi-Fi</string>
     <string name="transcribe_settings_delete">Supprimer</string>
     <string name="transcribe_settings_cancel">Annuler</string>
     <string name="transcribe_settings_delete_title">Supprimer %1$s ?</string>
     <string name="transcribe_settings_delete_body">Vous pourrez retélécharger le pack à tout moment.</string>
-    <string name="transcribe_settings_waiting_wifi">En attente du Wi-Fi</string>
     <string name="transcribe_settings_installing">Installation…</string>
     <string name="transcribe_settings_failed_network">Impossible de télécharger. Vérifiez la connexion et touchez pour réessayer</string>
     <string name="transcribe_settings_failed_integrity">Le téléchargement était endommagé et a été supprimé. Touchez pour réessayer</string>

@@ -191,7 +191,6 @@ private fun AutoDownloadListScreen(
         topBar = {
             HortayTopBar(
                 title = { SettingsTopBarTitle(stringResource(R.string.autodownload_screen_title)) },
-                subtitleSlot = { SettingsTopBarSubtitle(stringResource(R.string.settings_subtitle_auto_download)) },
                 size = HortayTopBarSize.Large,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -218,13 +217,6 @@ private fun AutoDownloadListScreen(
                     bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
         ) {
-            Text(
-                text = stringResource(R.string.autodownload_header_helper),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-
             Spacer(Modifier.height(8.dp))
             // Wi-Fi / Mobile / Roaming read as a single grouped block — TG-Android
             // "Auto-Download Media" pattern. SegmentedListItem + segmentedShapes

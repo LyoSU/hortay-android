@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Trasforma messaggi vocali e video in testo</string>
     <string name="transcribe_settings_unsupported">La trascrizione vocale offline non è supportata su questo telefono</string>
     <string name="transcribe_settings_packs">Pacchetti lingua</string>
-    <string name="transcribe_settings_wifi_only">Scarica solo con Wi-Fi</string>
     <string name="transcribe_settings_delete">Elimina</string>
     <string name="transcribe_settings_cancel">Annulla</string>
     <string name="transcribe_settings_delete_title">Eliminare %1$s?</string>
     <string name="transcribe_settings_delete_body">Puoi scaricare di nuovo il pacchetto in qualsiasi momento.</string>
-    <string name="transcribe_settings_waiting_wifi">In attesa del Wi-Fi</string>
     <string name="transcribe_settings_installing">Installazione…</string>
     <string name="transcribe_settings_failed_network">Impossibile scaricare. Controlla la connessione e tocca per riprovare</string>
     <string name="transcribe_settings_failed_integrity">Il download era danneggiato ed è stato eliminato. Tocca per riprovare</string>

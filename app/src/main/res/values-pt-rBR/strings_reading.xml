@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Posts longos ficam recolhidos por volta da metade da tela</string>
     <string name="settings_post_length_full_subtitle">Cada post aparece inteiro, sem “Mostrar mais”</string>
     <string name="settings_quiet_cards_title">Cards discretos</string>
-    <string name="settings_quiet_cards_subtitle">Oculta visualizações, encaminhamentos e reações dos outros nos posts; sua reação continua</string>
+    <string name="settings_quiet_cards_subtitle">Sem visualizações, encaminhamentos e reações de outros</string>
 </resources>

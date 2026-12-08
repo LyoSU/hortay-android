@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">پنهان کردن تبلیغات</string>
-    <string name="settings_hide_ads_subtitle">پست‌هایی که کانال آن‌ها را تبلیغ علامت زده، در فید نمایش داده نمی‌شوند</string>
+    <string name="settings_hide_ads_subtitle">فقط آنچه خود کانال آگهی علامت زده</string>
 </resources>

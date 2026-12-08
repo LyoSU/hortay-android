@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">پست‌های یک خبر را، حتی با واژه‌های دیگر، کنار هم می‌گذارد</string>
-    <string name="ondevice_badge">فقط روی دستگاه</string>
     <string name="smart_choice_accurate">دقیق‌تر</string>
     <string name="smart_choice_fast">سریع‌تر</string>
     <string name="smart_choice_previous">نسخهٔ قبلی</string>
-    <string name="smart_choice_languages">بهترین بین زبان‌ها</string>
-    <string name="smart_model_terms">%1$s · شرایط</string>
+    <string name="smart_choice_languages">چندزبانه</string>
     <string name="dl_cd_download">دانلود %1$s</string>
     <string name="dl_cd_cancel">توقف دانلود %1$s</string>
     <string name="dl_cd_delete">حذف %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">اتصال برقرار نیست</string>
     <string name="dl_err_storage">فضا کافی نیست</string>
     <string name="dl_err_integrity">فایل آسیب دیده</string>
-    <string name="dl_err_wifi">Wi-Fi لازم است</string>
     <string name="dl_paused">متوقف شده</string>
     <string name="smart_work_waiting">در انتظار فید</string>
     <string name="smart_work_coverage_off">«دربارهٔ این هم نوشته‌اند» خاموش است</string>
     <string name="smart_work_failed">اجرا نشد</string>
     <string name="transcribe_intro_short">پیام‌های صوتی و ویدیویی به متن</string>
-    <string name="transcribe_badge_cd">رونویسی روی گوشی‌ات انجام می‌شود و صدا به جایی فرستاده نمی‌شود.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d پست در کانال‌های دیگر هم هست</item>
         <item quantity="other">%d پست در کانال‌های دیگر هم هست</item>

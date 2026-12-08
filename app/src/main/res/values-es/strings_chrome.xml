@@ -5,7 +5,6 @@
     <string name="chrome_clear_media_cache_title">¿Eliminar los archivos descargados?</string>
     <string name="chrome_proxy_remove_title">¿Eliminar proxy?</string>
     <string name="chrome_proxy_remove_body">%1$s se eliminará de tu lista de proxies.</string>
-    <string name="chrome_lock_screen_details_privacy">Desactívalo para que quien vea tu pantalla no sepa qué estás escuchando.</string>
     <string name="chrome_settings_connection_title">Conexión y proxy</string>
     <string name="chrome_proxy_web_hold_title">Las vistas previas y actualizaciones están en pausa</string>
     <string name="chrome_proxy_web_hold_body">Este proxy solo sirve para Telegram, así que las vistas previas, las imágenes y la búsqueda de actualizaciones esperan en lugar de saltárselo. Elige un proxy SOCKS5 o HTTP, toca este para permitir conexiones directas o desactiva el proxy.</string>

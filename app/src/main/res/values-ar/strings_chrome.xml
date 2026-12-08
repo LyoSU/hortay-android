@@ -5,7 +5,6 @@
     <string name="chrome_clear_media_cache_title">حذف الوسائط المنزَّلة؟</string>
     <string name="chrome_proxy_remove_title">إزالة البروكسي؟</string>
     <string name="chrome_proxy_remove_body">ستتم إزالة %1$s من قائمة البروكسي.</string>
-    <string name="chrome_lock_screen_details_privacy">أوقفه حتى لا يعرف من يرى شاشتك ما الذي تستمع إليه.</string>
     <string name="chrome_settings_connection_title">الاتصال والبروكسي</string>
     <string name="chrome_proxy_web_hold_title">المعاينات والتحديثات متوقفة مؤقتًا</string>
     <string name="chrome_proxy_web_hold_body">يعمل هذا البروكسي لتيليجرام فقط، لذا تنتظر المعاينات والصور والتحقق من التحديثات بدلًا من تجاوزه. اختر بروكسي SOCKS5 أو HTTP، أو المس هذا البروكسي للسماح بالاتصال المباشر، أو أوقف البروكسي.</string>

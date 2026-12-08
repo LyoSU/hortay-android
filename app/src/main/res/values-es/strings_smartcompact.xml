@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Agrupa posts sobre lo mismo, aunque cambien las palabras</string>
-    <string name="ondevice_badge">Solo en el móvil</string>
     <string name="smart_choice_accurate">Más preciso</string>
     <string name="smart_choice_fast">Más rápido</string>
     <string name="smart_choice_previous">Versión anterior</string>
-    <string name="smart_choice_languages">El mejor entre idiomas</string>
-    <string name="smart_model_terms">%1$s · términos</string>
+    <string name="smart_choice_languages">Multilingüe</string>
     <string name="dl_cd_download">Descargar %1$s</string>
     <string name="dl_cd_cancel">Detener la descarga de %1$s</string>
     <string name="dl_cd_delete">Eliminar %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">Sin conexión</string>
     <string name="dl_err_storage">Falta espacio</string>
     <string name="dl_err_integrity">Archivo dañado</string>
-    <string name="dl_err_wifi">Requiere wifi</string>
     <string name="dl_paused">En pausa</string>
     <string name="smart_work_waiting">Esperando el feed</string>
     <string name="smart_work_coverage_off">«También lo cuentan» está desactivado</string>
     <string name="smart_work_failed">No se inició</string>
     <string name="transcribe_intro_short">Mensajes de voz y vídeo, a texto</string>
-    <string name="transcribe_badge_cd">La transcripción se hace en tu móvil; el audio no se envía a ningún sitio.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d publicación también en otros canales</item>
         <item quantity="other">%d publicaciones también en otros canales</item>

@@ -1,11 +1,9 @@
 package dev.lyo.hortay.data.embed
 
 import android.content.Context
-import android.net.ConnectivityManager
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -55,9 +53,6 @@ sealed interface ModelFileState {
 }
 
 enum class ModelDownloadError {
-    /** "Wi-Fi only" is on and the active network is metered. Nothing was requested. */
-    WifiRequired,
-
     /** Connection dropped or the server answered with an error; the partial file is kept. */
     Network,
 
@@ -127,9 +122,6 @@ class EmbeddingModelStore(
     val selectedModel: Flow<EmbeddingModel> =
         dataStore.data.map { EmbeddingModels.byId(it[KEY_SELECTED]) ?: EmbeddingModels.default }
 
-    /** Download only on an unmetered network (on by default: these files are 130–330 MB). */
-    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[KEY_WIFI_ONLY] ?: true }
-
     private var downloadJob: Job? = null
     private var downloadingId: String? = null
 
@@ -145,8 +137,6 @@ class EmbeddingModelStore(
         val usable = withContext(Dispatchers.IO) { installedFile(current) != null }
         if (!usable) select(model)
     }
-
-    suspend fun setWifiOnly(enabled: Boolean) = dataStore.edit { it[KEY_WIFI_ONLY] = enabled }
 
     /**
      * The installed file of [model], or null. Size-checked (the hash was checked at install).
@@ -212,11 +202,6 @@ class EmbeddingModelStore(
 
     private suspend fun runDownload(model: EmbeddingModel) {
         try {
-            val wifiOnly = dataStore.data.first()[KEY_WIFI_ONLY] ?: true
-            if (wifiOnly && isMetered()) {
-                setState(model, ModelFileState.Failed(ModelDownloadError.WifiRequired, partBytes(model)))
-                return
-            }
             val error = downloadAndVerify(model)
             setState(model, if (error == null) ModelFileState.Installed else ModelFileState.Failed(error, partBytes(model)))
         } catch (e: CancellationException) {
@@ -337,11 +322,6 @@ class EmbeddingModelStore(
         null
     }
 
-    private fun isMetered(): Boolean {
-        val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return true
-        return connectivity.isActiveNetworkMetered
-    }
-
     private fun initialState(model: EmbeddingModel): ModelFileState = when {
         installedFile(model) != null -> ModelFileState.Installed
         partBytes(model) > 0 -> paused(partBytes(model))
@@ -372,7 +352,6 @@ class EmbeddingModelStore(
         const val READ_TIMEOUT_S = 60L
 
         val KEY_SELECTED = stringPreferencesKey("selected_model")
-        val KEY_WIFI_ONLY = booleanPreferencesKey("wifi_only")
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

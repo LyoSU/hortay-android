@@ -61,6 +61,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.lyo.hortay.BuildConfig
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.AutoDownloadStore
 import dev.lyo.hortay.data.ChannelActionsRepository
@@ -161,7 +162,7 @@ fun SettingsScreen(
      * Proxy support, in both modes: TDLib uses it for MTProto, and the app's own HTTPS (guest
      * mode's `t.me/s/` pages and media) follows it through
      * [dev.lyo.hortay.data.proxy.WebProxyRouting] — SOCKS5 and HTTP-with-CONNECT only, which
-     * the Proxy screen spells out in guest mode. When null the Privacy page hides its proxy row.
+     * the Proxy screen spells out in guest mode. When null the Profile page hides its "Connection & proxy" row.
      */
     proxy: dev.lyo.hortay.data.proxy.ProxyRepository? = null,
     /**
@@ -249,6 +250,7 @@ fun SettingsScreen(
                     onOpenDataStorage = { settingsBackStack.add(SettingsNavKey.DataStorage) },
                     onOpenPrivacy = { settingsBackStack.add(SettingsNavKey.Privacy) },
                     onOpenProxy = proxy?.let { { settingsBackStack.add(SettingsNavKey.Proxy) } },
+                    proxyState = proxy?.state,
                     onOpenAbout = { settingsBackStack.add(SettingsNavKey.About) },
                     me = me,
                     onNavigateToArchiveSettings = onNavigateToArchiveSettings,
@@ -281,7 +283,6 @@ fun SettingsScreen(
                     // Grouping, smart grouping and "Головне" run on the guest feed too.
                     feedGroupingState = feedGroupingState,
                     quickReactionAvailable = channelActions != null,
-                    embeddingModelStore = embeddingModelStore,
                     onOpenGrouping = { settingsBackStack.add(SettingsNavKey.Grouping) },
                     ignoredChannels = ignoredChannels,
                     onOpenHiddenChannels = { settingsBackStack.add(SettingsNavKey.HiddenChannels) },
@@ -376,7 +377,6 @@ fun SettingsScreen(
                     privacyTogglesAvailable = stats != null,
                     // Guest mode is the one with a web cache to clear (see the class KDoc).
                     countViewsAvailable = onClearWebCache != null,
-                    onOpenProxy = proxy?.let { { settingsBackStack.add(SettingsNavKey.Proxy) } },
                     onBack = pop,
                 )
             }
@@ -446,6 +446,8 @@ private fun SettingsMain(
     onOpenPrivacy: () -> Unit,
     /** Opens the proxy page; null (no proxy support) hides the top-level row. */
     onOpenProxy: (() -> Unit)?,
+    /** The proxy pool, for the connection row's current value (the enabled proxy's server). */
+    proxyState: StateFlow<dev.lyo.hortay.data.proxy.ProxyPoolUiState>?,
     onOpenAbout: () -> Unit,
     me: TdApi.User?,
     onNavigateToArchiveSettings: (() -> Unit)? = null,
@@ -612,11 +614,14 @@ private fun SettingsMain(
                         // "history", not "delete_sweep": the archive row is about keeping
                         // edit/delete history, and a trash glyph read as "wipe my data" —
                         // the opposite of what the tap does. That signing out erases it is
-                        // said where it matters: the sign-out dialog (archiveLossOnLogout).
+                        // said where it matters: the sign-out dialog (archiveLossOnLogout),
+                        // which is also the archive's on / off state shown here.
                         SettingsRow(
                             symbol = "history",
                             title = stringResource(R.string.settings_archive_title),
-                            subtitle = stringResource(R.string.archive_master_subtitle),
+                            subtitle = stringResource(
+                                if (archiveLossOnLogout) R.string.settings_value_on else R.string.settings_value_off,
+                            ),
                             chevron = true,
                             grouped = true,
                             hue = SettingsHue.Orange,
@@ -628,7 +633,7 @@ private fun SettingsMain(
                         symbol = "shield",
                         title = stringResource(R.string.settings_section_privacy),
                         // Invisible reading is a signed-in setting; the guest page holds
-                        // "Count my views", the proxy and the policies instead.
+                        // "Count my views" and the policies instead.
                         subtitle = stringResource(
                             if (onSignIn != null) {
                                 R.string.settings_category_privacy_subtitle_guest
@@ -642,14 +647,16 @@ private fun SettingsMain(
                         containerColor = rowColor,
                         onClick = onOpenPrivacy,
                     )
-                    // Top-level as well as under Privacy → Connection: a reader on a network
-                    // that blocks Telegram looks for "proxy" on the main page, not inside
-                    // Privacy. Same destination either way.
+                    // Top-level: a reader on a network that blocks Telegram looks for "proxy" on
+                    // the main page. The subtitle is the current value — the enabled proxy's
+                    // server, or "No proxy" — read from the pool the repository already holds.
                     if (onOpenProxy != null) {
+                        val activeProxy = proxyState?.collectAsStateWithLifecycle()?.value
+                            ?.entries?.firstOrNull { it.isEnabled }
                         SettingsRow(
                             symbol = "vpn_key",
                             title = stringResource(R.string.chrome_settings_connection_title),
-                            subtitle = stringResource(R.string.proxy_row_subtitle),
+                            subtitle = activeProxy?.server ?: stringResource(R.string.proxy_row_subtitle_none),
                             chevron = true,
                             grouped = true,
                             hue = SettingsHue.Violet,
@@ -664,7 +671,7 @@ private fun SettingsMain(
                     SettingsRow(
                         symbol = "info",
                         title = stringResource(R.string.settings_section_about),
-                        subtitle = stringResource(R.string.settings_category_about_summary),
+                        subtitle = BuildConfig.VERSION_NAME,
                         chevron = true,
                         grouped = true,
                         hue = SettingsHue.Slate,
@@ -679,7 +686,6 @@ private fun SettingsMain(
                         SettingsRow(
                             symbol = "logout",
                             title = stringResource(R.string.settings_logout_title),
-                            subtitle = stringResource(R.string.settings_logout_subtitle),
                             tint = MaterialTheme.colorScheme.error,
                             grouped = true,
                             containerColor = rowColor,

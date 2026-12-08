@@ -6,13 +6,10 @@
     <string name="smart_cd_license">Abrir termos de uso</string>
     <string name="smart_state_verifying">Verificando o arquivo…</string>
     <string name="smart_state_paused">Pausado em %1$s de %2$s</string>
-    <string name="smart_error_wifi">Conecte-se ao Wi-Fi ou desative “Baixar só pelo Wi-Fi”</string>
     <string name="smart_error_network">Sem conexão — tente de novo quando voltar a ficar online</string>
     <string name="smart_error_storage">Espaço livre insuficiente</string>
     <string name="smart_error_integrity">O download veio corrompido e foi removido. Tente de novo</string>
     <string name="smart_action_delete">Apagar</string>
-    <string name="smart_wifi_only_title">Baixar só pelo Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Download único de 130–640 MB</string>
     <string name="smart_delete_confirm_title">Apagar %1$s?</string>
     <string name="smart_delete_confirm_body">O agrupamento por assunto fica parado até você baixar uma opção de novo.</string>
 </resources>

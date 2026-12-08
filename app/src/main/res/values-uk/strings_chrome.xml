@@ -5,7 +5,6 @@
     <string name="chrome_clear_media_cache_title">Видалити завантажені медіа?</string>
     <string name="chrome_proxy_remove_title">Видалити проксі?</string>
     <string name="chrome_proxy_remove_body">%1$s зникне з твого списку проксі.</string>
-    <string name="chrome_lock_screen_details_privacy">Вимкни, щоб ті, хто бачить твій екран, не знали, що ти слухаєш.</string>
     <string name="chrome_settings_connection_title">З\'єднання й проксі</string>
     <string name="chrome_proxy_web_hold_title">Прев\'ю й оновлення на паузі</string>
     <string name="chrome_proxy_web_hold_body">Цей проксі працює лише для Telegram, тож прев\'ю, зображення й перевірка оновлень чекають, а не йдуть в обхід нього. Вибери проксі SOCKS5 чи HTTP, торкнися цього, щоб дозволити пряме підключення, або вимкни проксі.</string>

@@ -2,4 +2,10 @@
 <!-- Profile tab: one-line summaries on the category rows. -->
 <resources>
     <string name="settings_reading_summary">Post length: %1$s</string>
+    <!-- Current-value summaries shared by Settings rows (on / off / partly / none, no proxy). -->
+    <string name="settings_value_on">On</string>
+    <string name="settings_value_off">Off</string>
+    <string name="settings_value_partial">Partly on</string>
+    <string name="settings_value_none">None</string>
+    <string name="proxy_row_subtitle_none">No proxy</string>
 </resources>

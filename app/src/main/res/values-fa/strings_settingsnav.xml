@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">طول پست: %1$s</string>
+    <string name="settings_value_on">روشن</string>
+    <string name="settings_value_off">خاموش</string>
+    <string name="settings_value_partial">تا حدی</string>
+    <string name="settings_value_none">هیچ</string>
+    <string name="proxy_row_subtitle_none">بدون پروکسی</string>
 </resources>

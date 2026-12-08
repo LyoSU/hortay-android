@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Sprach- und Videonachrichten in Text umwandeln</string>
     <string name="transcribe_settings_unsupported">Offline-Sprach-zu-Text wird auf diesem Handy nicht unterstützt</string>
     <string name="transcribe_settings_packs">Sprachpakete</string>
-    <string name="transcribe_settings_wifi_only">Nur über WLAN herunterladen</string>
     <string name="transcribe_settings_delete">Löschen</string>
     <string name="transcribe_settings_cancel">Abbrechen</string>
     <string name="transcribe_settings_delete_title">%1$s löschen?</string>
     <string name="transcribe_settings_delete_body">Du kannst das Paket jederzeit erneut herunterladen.</string>
-    <string name="transcribe_settings_waiting_wifi">Warte auf WLAN</string>
     <string name="transcribe_settings_installing">Wird installiert…</string>
     <string name="transcribe_settings_failed_network">Download fehlgeschlagen. Prüfe deine Verbindung und tippe zum Wiederholen</string>
     <string name="transcribe_settings_failed_integrity">Der Download war beschädigt und wurde gelöscht. Tippe zum Wiederholen</string>

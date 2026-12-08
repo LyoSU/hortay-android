@@ -149,61 +149,61 @@ internal fun ProxyScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Master toggle: enabled only when there is at least one proxy to switch on. When on,
-            // the supporting line names the active server so the state is legible at a glance.
-            SegmentedListItem(
-                colors = settingsRowColors(),
-                onClick = {},
-                shapes = ListItemDefaults.segmentedShapes(
-                    index = 0,
-                    count = 1,
-                    defaultShapes = ListItemDefaults.shapes(),
-                ),
-                leadingContent = {
-                    Symbol(
-                        name = "vpn_key",
-                        size = 24.dp,
-                        tint = if (state.useProxy) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                },
-                supportingContent = {
-                    Text(
-                        text = if (active != null) {
-                            stringResource(R.string.proxy_active_summary, "${active.server}:${active.port}")
-                        } else {
-                            stringResource(R.string.proxy_use_toggle_subtitle)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = state.useProxy,
-                        enabled = state.entries.isNotEmpty(),
-                        onCheckedChange = { next ->
-                            scope.launch {
-                                if (next) {
-                                    state.entries.firstOrNull()?.let { repo.enable(it.id) }
-                                } else {
-                                    repo.disableProxy()
+            // Master toggle: shown only once there is a proxy to switch on — over an empty list it
+            // was a dead control. When on, the supporting line names the active server; when off
+            // there is nothing to add under the title.
+            if (state.entries.isNotEmpty()) {
+                SegmentedListItem(
+                    colors = settingsRowColors(),
+                    onClick = {},
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = 0,
+                        count = 1,
+                        defaultShapes = ListItemDefaults.shapes(),
+                    ),
+                    leadingContent = {
+                        Symbol(
+                            name = "vpn_key",
+                            size = 24.dp,
+                            tint = if (state.useProxy) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    },
+                    supportingContent = active?.let {
+                        {
+                            Text(
+                                text = stringResource(R.string.proxy_active_summary, "${it.server}:${it.port}"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = state.useProxy,
+                            onCheckedChange = { next ->
+                                scope.launch {
+                                    if (next) {
+                                        state.entries.firstOrNull()?.let { repo.enable(it.id) }
+                                    } else {
+                                        repo.disableProxy()
+                                    }
                                 }
-                            }
-                        },
-                    )
-                },
-                content = {
-                    Text(
-                        text = stringResource(R.string.proxy_use_toggle),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-            )
+                            },
+                        )
+                    },
+                    content = {
+                        Text(
+                            text = stringResource(R.string.proxy_use_toggle),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                )
+            }
 
             if (state.entries.isEmpty()) {
                 EmptyProxyState(onAdd = { showAdd = true })

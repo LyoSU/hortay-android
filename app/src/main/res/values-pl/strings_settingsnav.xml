@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">Długość postów: %1$s</string>
+    <string name="settings_value_on">Włączone</string>
+    <string name="settings_value_off">Wyłączone</string>
+    <string name="settings_value_partial">Częściowo</string>
+    <string name="settings_value_none">Brak</string>
+    <string name="proxy_row_subtitle_none">Bez proxy</string>
 </resources>

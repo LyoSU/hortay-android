@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Regroupe les posts sur un même sujet, même formulés autrement</string>
-    <string name="ondevice_badge">Sur l’appareil uniquement</string>
     <string name="smart_choice_accurate">Plus précis</string>
     <string name="smart_choice_fast">Plus rapide</string>
     <string name="smart_choice_previous">Version précédente</string>
-    <string name="smart_choice_languages">Le meilleur entre les langues</string>
-    <string name="smart_model_terms">%1$s · conditions</string>
+    <string name="smart_choice_languages">Multilingue</string>
     <string name="dl_cd_download">Télécharger %1$s</string>
     <string name="dl_cd_cancel">Arrêter le téléchargement de %1$s</string>
     <string name="dl_cd_delete">Supprimer %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">Pas de connexion</string>
     <string name="dl_err_storage">Espace insuffisant</string>
     <string name="dl_err_integrity">Fichier endommagé</string>
-    <string name="dl_err_wifi">Wi-Fi requis</string>
     <string name="dl_paused">En pause</string>
     <string name="smart_work_waiting">En attente du fil</string>
     <string name="smart_work_coverage_off">« Aussi couvert par » est désactivé</string>
     <string name="smart_work_failed">N’a pas démarré</string>
     <string name="transcribe_intro_short">Messages vocaux et vidéo en texte</string>
-    <string name="transcribe_badge_cd">La transcription se fait sur ton téléphone ; l’audio n’est envoyé nulle part.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d publication aussi dans d’autres chaînes</item>
         <item quantity="many">%d publications aussi dans d’autres chaînes</item>

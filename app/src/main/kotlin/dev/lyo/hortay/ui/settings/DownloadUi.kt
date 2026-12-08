@@ -13,8 +13,6 @@ internal sealed interface DownloadUi {
     data class Downloading(val fraction: Float) : DownloadUi
     /** Verifying or unpacking a finished download: nothing to tap. */
     data object Busy : DownloadUi
-    /** Queued until an allowed network appears; can be cancelled. */
-    data object Waiting : DownloadUi
     data object Installed : DownloadUi
     /** [partial] = a broken-off download that can resume from [fraction], and be deleted. */
     data class Failed(val partial: Boolean, val fraction: Float = 0f) : DownloadUi

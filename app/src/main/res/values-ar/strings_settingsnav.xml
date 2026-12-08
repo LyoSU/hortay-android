@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">طول المنشور: %1$s</string>
+    <string name="settings_value_on">مفعّل</string>
+    <string name="settings_value_off">متوقف</string>
+    <string name="settings_value_partial">جزئيًا</string>
+    <string name="settings_value_none">لا شيء</string>
+    <string name="proxy_row_subtitle_none">بدون بروكسي</string>
 </resources>

@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Turn voice and video messages into text</string>
     <string name="transcribe_settings_unsupported">Offline voice-to-text isn\'t supported on this phone</string>
     <string name="transcribe_settings_packs">Language packs</string>
-    <string name="transcribe_settings_wifi_only">Download over Wi-Fi only</string>
     <string name="transcribe_settings_delete">Delete</string>
     <string name="transcribe_settings_cancel">Cancel</string>
     <string name="transcribe_settings_delete_title">Delete %1$s?</string>
     <string name="transcribe_settings_delete_body">You can download the pack again at any time.</string>
-    <string name="transcribe_settings_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="transcribe_settings_installing">Installing…</string>
     <string name="transcribe_settings_failed_network">Couldn\'t download. Check your connection and tap to try again</string>
     <string name="transcribe_settings_failed_integrity">The download was damaged and was deleted. Tap to try again</string>

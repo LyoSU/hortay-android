@@ -369,14 +369,12 @@
 
     <!-- Configurações -->
     <string name="settings_profile_title">Perfil</string>
-    <string name="settings_subtitle_auto_download">Fotos, vídeos, GIFs</string>
     <string name="settings_subtitle_auto_download_category_wifi">Via Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Via dados móveis</string>
     <string name="settings_subtitle_auto_download_category_roaming">No roaming</string>
     <string name="settings_section_feed">Feed</string>
     <string name="settings_section_appearance">Aparência</string>
     <string name="settings_dynamic_color_title">Cores do papel de parede</string>
-    <string name="settings_dynamic_color_subtitle">Adapta a paleta do app ao seu papel de parede. Desative para usar as cores do Hortay.</string>
     <string name="settings_feed_order_newest_title">Mais recentes no topo</string>
     <string name="settings_feed_order_newest_subtitle">Role para baixo para ver publicações mais antigas</string>
     <string name="settings_feed_order_oldest_title">Mais recentes no rodapé</string>
@@ -386,21 +384,14 @@
     <string name="settings_snap_scroll_title">Rolagem por encaixe</string>
     <string name="settings_snap_scroll_subtitle">Cada deslize para na próxima publicação</string>
     <string name="settings_archive_in_all_title">Canais arquivados em “Todos”</string>
-    <string name="settings_archive_in_all_subtitle">Mostrar também as publicações dos canais arquivados no feed “Todos”</string>
     <string name="settings_group_forwards_title">Juntar encaminhamentos</string>
-    <string name="settings_group_forwards_subtitle">Um post que vários dos seus canais encaminharam aparece uma vez, com “Também encaminhado por…”</string>
+    <string name="settings_group_forwards_subtitle">Um post que vários dos seus canais encaminharam aparece uma vez</string>
     <string name="settings_group_series_title">Agrupar séries de posts</string>
-    <string name="settings_group_series_subtitle">Vários posts seguidos de um mesmo canal ficam recolhidos sob o primeiro</string>
     <string name="settings_group_coverage_title">Mostrar “Também falam disso”</string>
-    <string name="settings_group_coverage_subtitle">Posts de canais diferentes sobre o mesmo assunto citam os outros canais</string>
+    <string name="settings_group_coverage_subtitle">Quais outros canais escreveram sobre o mesmo assunto</string>
     <string name="settings_grouping_title">Agrupamento e Destaques</string>
     <string name="settings_grouping_page_title">Agrupamento</string>
-    <string name="settings_grouping_summary_all">Todos os agrupamentos ativados</string>
-    <string name="settings_grouping_summary_some">Alguns agrupamentos ativados</string>
-    <string name="settings_grouping_summary_off">Agrupamento desativado</string>
-    <string name="settings_grouping_summary_with_smart">%1$s. Agrupamento inteligente em uso</string>
     <string name="settings_quick_reaction_title">Reação com toque duplo</string>
-    <string name="settings_quick_reaction_subtitle">Toque duas vezes em uma publicação para reagir com o emoji escolhido. Um toque simples a abre um instante depois.</string>
     <string name="feed_also_forwarded_by">Também encaminhado por %1$s</string>
     <string name="feed_also_covered_by">Também noticiado por %1$s</string>
     <string name="feed_also_covered_title">Também noticiaram isto</string>
@@ -420,10 +411,10 @@
         <item quantity="other">Mais %d publicações desta série</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Reprodução automática de vídeos no feed</string>
-    <string name="settings_inline_autoplay_subtitle">Vídeos curtos baixados tocam sem som enquanto você rola. Toque para assistir em tela cheia com som.</string>
+    <string name="settings_inline_autoplay_subtitle">Sem som</string>
     <string name="settings_section_privacy">Privacidade</string>
     <string name="settings_hide_online_title">Ocultar status online</string>
-    <string name="settings_hide_online_subtitle">Não mostra para seus contatos do Telegram que você está online enquanto lê no Hortay. O app oficial do Telegram mantém o comportamento normal.</string>
+    <string name="settings_hide_online_subtitle">Enquanto você lê no Hortay</string>
     <string name="settings_count_web_views_title">Contar minhas visualizações</string>
     <string name="settings_count_web_views_subtitle">Os canais contam você nas visualizações, e o Telegram vê quais posts você lê.</string>
     <string name="timeline_unread_boundary">Não lidas</string>
@@ -435,7 +426,7 @@
     <string name="settings_author_source_title">Código-fonte</string>
     <string name="settings_section_about">Sobre</string>
     <string name="settings_category_data_title">Dados e armazenamento</string>
-    <string name="settings_category_data_subtitle">Uso de dados, espaço no celular, download automático</string>
+    <string name="settings_category_data_subtitle">Espaço e dados</string>
     <string name="settings_hub_group_look">Aparência e leitura</string>
     <string name="settings_hub_group_data">Dados e privacidade</string>
     <string name="settings_hub_group_app">App</string>
@@ -445,12 +436,11 @@
         <item quantity="other">%d canais</item>
     </plurals>
     <string name="settings_category_privacy_subtitle">Status online, políticas</string>
-    <string name="settings_category_privacy_subtitle_guest">Visualizações, proxy, políticas</string>
+    <string name="settings_category_privacy_subtitle_guest">Visualizações, políticas</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_summary_system">Padrão do sistema</string>
     <string name="settings_language_dialog_title">Idioma do app</string>
     <string name="settings_logout_title">Sair</string>
-    <string name="settings_logout_subtitle">As mídias continuam no dispositivo</string>
     <string name="settings_version">Versão</string>
     <string name="settings_logout_dialog_title">Sair do Telegram?</string>
     <string name="settings_logout_dialog_text">Você precisará digitar seu número e o código de confirmação novamente</string>
@@ -458,23 +448,21 @@
     <string name="settings_logout_cancel">Cancelar</string>
     <string name="settings_traffic_downloaded">Baixado</string>
     <string name="settings_traffic_uploaded">Enviado</string>
-    <string name="settings_traffic_helper">Total de dados usados desde que você abriu o Hortay pela primeira vez. Apagar mídias baixadas não zera este contador.</string>
+    <string name="settings_traffic_helper">Desde a primeira vez que você abriu o Hortay</string>
     <string name="settings_traffic_reset">Zerar contador</string>
     <string name="settings_storage_used_by">usado pelo Hortay neste dispositivo</string>
     <string name="settings_storage_clearing">Limpando…</string>
     <string name="settings_storage_clear">Apagar mídias baixadas</string>
-    <string name="settings_storage_clear_helper">Remove fotos, vídeos e arquivos baixados para liberar espaço; eles são baixados de novo quando necessário. O feed e o login são mantidos — só sair da conta limpa esses dados</string>
+    <string name="settings_storage_clear_helper">Fotos e vídeos serão baixados de novo quando forem necessários.</string>
     <string name="settings_storage_clear_failed">Não foi possível apagar as mídias baixadas. Tente novamente</string>
     <string name="settings_storage_media">Mídia</string>
     <string name="settings_storage_db">Publicações e dados</string>
     <string name="settings_storage_models">Modelos baixados</string>
 
     <!-- Download automático de mídia -->
-    <string name="autodownload_section">Download automático de mídia</string>
     <string name="autodownload_entry_title">Download automático de mídia</string>
     <string name="autodownload_entry_subtitle">Fotos, vídeos e GIFs via Wi-Fi, dados móveis ou roaming</string>
     <string name="autodownload_screen_title">Download automático</string>
-    <string name="autodownload_header_helper">Fotos e vídeos novos carregam antes para abrir na hora. Escolha o que baixar e o limite de tamanho.</string>
     <string name="autodownload_category_wifi">Via Wi-Fi</string>
     <string name="autodownload_category_mobile">Via dados móveis</string>
     <string name="autodownload_category_roaming">No roaming</string>
@@ -658,9 +646,7 @@
     <string name="settings_safety_report_title">Denunciar conteúdo</string>
     <string name="settings_safety_report_subtitle">Denunciar um canal ou publicação aos moderadores do Telegram</string>
     <string name="settings_safety_child_policy_title">Padrões de segurança infantil</string>
-    <string name="settings_safety_child_policy_subtitle">Hortay publicou padrões de segurança para crianças</string>
     <string name="settings_safety_privacy_title">Política de privacidade</string>
-    <string name="settings_safety_privacy_subtitle">Como o Hortay trata seus dados</string>
 
     <!-- Tela Denunciar conteúdo (Settings → Segurança → Denunciar conteúdo) -->
     <string name="report_content_title">Denunciar conteúdo</string>
@@ -749,12 +735,6 @@
 
     <!-- Canais ocultos (lista de exclusão do feed) -->
     <string name="settings_hidden_channels_title">Canais ocultos</string>
-    <string name="settings_hidden_channels_subtitle_empty">Ocultar canais específicos do feed principal</string>
-    <plurals name="settings_hidden_channels_count">
-        <item quantity="one">%d canal oculto do feed</item>
-        <item quantity="many">%d canais ocultos do feed</item>
-        <item quantity="other">%d canais ocultos do feed</item>
-    </plurals>
     <string name="hidden_channels_title">Canais ocultos</string>
     <string name="hidden_channels_empty_title">Nada oculto</string>
     <string name="hidden_channels_empty_body">Publicações dos canais que você ocultar aqui não aparecerão no feed principal. Você ainda os verá ao abrir o canal diretamente.</string>
@@ -777,7 +757,6 @@
     <string name="archive_filter_all">Todos</string>
     <string name="archive_filter_deleted">Excluídas</string>
     <string name="archive_filter_edited">Editadas</string>
-    <string name="archive_master_subtitle">Só neste celular</string>
     <string name="archive_onboarding_cancel">Cancelar</string>
     <string name="archive_onboarding_enable">Ativar</string>
     <string name="archive_onboarding_logout">Limpo automaticamente ao sair da conta</string>
@@ -848,8 +827,6 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
-    <string name="proxy_section">Conexão</string>
-    <string name="proxy_row_subtitle">Se sua rede bloqueia o Telegram</string>
     <string name="proxy_add">Adicionar proxy</string>
     <string name="proxy_add_from_link">Adicionar pelo link</string>
     <string name="proxy_link_label">Link do proxy</string>
@@ -861,8 +838,7 @@
     <string name="proxy_field_password">Senha</string>
     <string name="proxy_field_http_only">HTTP básico (para Telegram, sem prévias da web)</string>
     <string name="proxy_use_toggle">Usar proxy</string>
-    <string name="proxy_use_toggle_subtitle">Conectar pelo proxy selecionado abaixo</string>
-    <string name="proxy_empty">Ainda não há proxies. Adicione um se o Telegram estiver bloqueado ou lento na sua rede.</string>
+    <string name="proxy_empty">Ainda não há proxies</string>
     <string name="proxy_test">Testar</string>
     <string name="proxy_remove">Remover</string>
     <string name="proxy_health_unknown">Não testado</string>
@@ -945,13 +921,9 @@
     <string name="settings_theme_mode_system">Sistema</string>
     <string name="settings_theme_mode_light">Claro</string>
     <string name="settings_theme_mode_dark">Escuro</string>
-    <string name="settings_theme_mode_system_subtitle">Segue o modo claro ou escuro do dispositivo</string>
-    <string name="settings_theme_mode_light_subtitle">Sempre claro, independentemente do ajuste do dispositivo</string>
-    <string name="settings_theme_mode_dark_subtitle">Sempre escuro, independentemente do ajuste do dispositivo</string>
     <string name="settings_emoji_style_title">Emojis das reações</string>
     <string name="settings_emoji_style_system">Sistema</string>
     <string name="settings_emoji_style_telegram">Telegram</string>
-    <string name="settings_emoji_style_subtitle">Como as reações com emoji aparecem em posts e comentários</string>
     <string name="settings_pure_black_title">Preto puro</string>
     <string name="settings_pure_black_subtitle">Fundo preto no tema escuro, ideal para telas OLED</string>
     <string name="settings_text_size_title">Tamanho do texto</string>
@@ -961,7 +933,6 @@
     <string name="settings_text_size_extra_large">Extra grande</string>
     <string name="settings_text_size_glyph">A</string>
     <string name="settings_text_size_sample">As publicações no feed, nos canais e nos comentários vão aparecer neste tamanho.</string>
-    <string name="settings_category_about_summary">Autor, código-fonte, versão</string>
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Velocidade de reprodução %1$s</string>
     <string name="audio_mini_close">Parar a reprodução</string>
@@ -991,7 +962,7 @@
     <string name="playback_notification_channel">Reprodução</string>
     <string name="settings_section_playback">Reprodução</string>
     <string name="settings_lock_screen_details_title">Detalhes da faixa na tela de bloqueio</string>
-    <string name="settings_lock_screen_details_subtitle">Mostra o título e a capa do que está tocando na notificação e na tela de bloqueio.</string>
+    <string name="settings_lock_screen_details_subtitle">Título e capa na notificação e na tela de bloqueio</string>
     <plurals name="audio_skip_back">
         <item quantity="one">Voltar %d segundo</item>
         <item quantity="many">Voltar %d segundos</item>
@@ -1014,8 +985,7 @@
     <string name="channels_mark_all_read_confirm">Todos os canais serão marcados como lidos, no Telegram também. Não é possível desfazer.</string>
     <string name="channels_mark_all_read_action">Marcar</string>
     <string name="settings_muted_words_title">Filtro de palavras</string>
-    <string name="settings_muted_words_subtitle_empty">Manter fora do feed as publicações com certas palavras</string>
-    <string name="muted_words_explainer">Publicações com alguma destas palavras ou hashtags não aparecem no feed. Você ainda as verá ao abrir o canal.</string>
+    <string name="muted_words_explainer">Publicações com alguma destas palavras ou hashtags não aparecem no feed.</string>
     <string name="muted_words_hint">Palavra ou #hashtag</string>
     <string name="muted_words_add">Adicionar</string>
     <string name="muted_words_remove">Remover %1$s</string>
@@ -1037,7 +1007,7 @@
     <!-- %1$s is the person's name, %2$s the reaction emoji. -->
     <string name="reactions_row_description">%1$s reagiu com %2$s</string>
     <string name="archive_master_toggle">Manter um arquivo de publicações</string>
-    <string name="archive_master_description">Guarda versões anteriores de publicações editadas e publicações que os canais apagam. Tudo fica só neste aparelho e não é enviado para lugar nenhum. É apagado quando você sai da conta.</string>
+    <string name="archive_master_description">Versões anteriores e publicações apagadas. É apagado quando você sai da conta.</string>
     <string name="archive_capture_edits">Edições</string>
     <string name="archive_capture_edits_subtitle">Versões anteriores das publicações que um canal altera</string>
     <string name="archive_capture_deletes">Exclusões</string>

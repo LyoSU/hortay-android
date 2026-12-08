@@ -6,13 +6,10 @@
     <string name="smart_cd_license">Abrir condiciones de uso</string>
     <string name="smart_state_verifying">Comprobando el archivo…</string>
     <string name="smart_state_paused">En pausa en %1$s de %2$s</string>
-    <string name="smart_error_wifi">Conéctate a una red Wi-Fi o desactiva “Descargar solo con Wi-Fi”</string>
     <string name="smart_error_network">Sin conexión: inténtalo cuando vuelvas a tener internet</string>
     <string name="smart_error_storage">No hay suficiente espacio libre</string>
     <string name="smart_error_integrity">La descarga estaba dañada y se eliminó. Inténtalo de nuevo</string>
     <string name="smart_action_delete">Eliminar</string>
-    <string name="smart_wifi_only_title">Descargar solo con Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Descarga única de 130–640 MB</string>
     <string name="smart_delete_confirm_title">¿Eliminar %1$s?</string>
     <string name="smart_delete_confirm_body">La agrupación por sentido se detiene hasta que vuelvas a descargar una opción.</string>
 </resources>

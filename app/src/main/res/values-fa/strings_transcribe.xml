@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">پیام‌های صوتی و ویدیویی را به متن تبدیل کنید</string>
     <string name="transcribe_settings_unsupported">تبدیل آفلاین صدا به متن در این گوشی پشتیبانی نمی‌شود</string>
     <string name="transcribe_settings_packs">بسته‌های زبان</string>
-    <string name="transcribe_settings_wifi_only">دانلود فقط با Wi-Fi</string>
     <string name="transcribe_settings_delete">حذف</string>
     <string name="transcribe_settings_cancel">لغو</string>
     <string name="transcribe_settings_delete_title">%1$s حذف شود؟</string>
     <string name="transcribe_settings_delete_body">هر زمان بخواهید می‌توانید بسته را دوباره دانلود کنید.</string>
-    <string name="transcribe_settings_waiting_wifi">در انتظار Wi-Fi</string>
     <string name="transcribe_settings_installing">در حال نصب…</string>
     <string name="transcribe_settings_failed_network">دانلود انجام نشد. اتصال را بررسی کنید و برای تلاش دوباره ضربه بزنید</string>
     <string name="transcribe_settings_failed_integrity">فایل دانلودشده خراب بود و حذف شد. برای تلاش دوباره ضربه بزنید</string>

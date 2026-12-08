@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">Довжина постів: %1$s</string>
+    <string name="settings_value_on">Увімкнено</string>
+    <string name="settings_value_off">Вимкнено</string>
+    <string name="settings_value_partial">Частково</string>
+    <string name="settings_value_none">Немає</string>
+    <string name="proxy_row_subtitle_none">Без проксі</string>
 </resources>

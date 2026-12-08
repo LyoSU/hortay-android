@@ -29,7 +29,8 @@ import java.text.NumberFormat
  * Trailing slot of a downloadable choice row: the size (or the progress in per cent) next to ONE
  * icon action — download, cancel ring, delete — so the state reads from the glyph, not a sentence.
  * Every icon is a 48 dp [IconButton] whose label names [itemName]; [busyLabel] is announced for
- * [DownloadUi.Busy].
+ * [DownloadUi.Busy]. With [showSize] off the row shows the size itself (in its supporting line),
+ * so only progress stays here and the slot is one icon wide.
  */
 @Composable
 internal fun DownloadTrailing(
@@ -40,12 +41,13 @@ internal fun DownloadTrailing(
     onDownload: () -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
+    showSize: Boolean = true,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
         when (state) {
             DownloadUi.Absent -> {
-                MetaText(size, muted)
+                if (showSize) MetaText(size, muted)
                 IconButton(onClick = onDownload) {
                     Symbol(name = "download", contentDescription = stringResource(R.string.dl_cd_download, itemName))
                 }
@@ -65,9 +67,6 @@ internal fun DownloadTrailing(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
             }
-            DownloadUi.Waiting -> IconButton(onClick = onCancel) {
-                Symbol(name = "close", contentDescription = stringResource(R.string.dl_cd_cancel, itemName))
-            }
             DownloadUi.Installed -> {
                 val downloaded = stringResource(R.string.dl_cd_downloaded)
                 Row(
@@ -75,8 +74,10 @@ internal fun DownloadTrailing(
                     horizontalArrangement = Arrangement.spacedBy(HortaySpacing.xxs),
                     modifier = Modifier.clearAndSetSemantics { contentDescription = "$downloaded, $size" },
                 ) {
-                    Symbol(name = "check_circle", size = 16.dp, tint = MaterialTheme.colorScheme.primary)
-                    MetaText(size, muted)
+                    if (showSize) {
+                        Symbol(name = "check_circle", size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+                        MetaText(size, muted)
+                    }
                 }
                 IconButton(onClick = onDelete) {
                     Symbol(name = "delete", contentDescription = stringResource(R.string.dl_cd_delete, itemName))
@@ -91,7 +92,7 @@ internal fun DownloadTrailing(
                     Symbol(name = "delete", contentDescription = stringResource(R.string.dl_cd_delete, itemName))
                 }
             } else {
-                MetaText(size, muted)
+                if (showSize) MetaText(size, muted)
                 IconButton(onClick = onDownload) {
                     Symbol(name = "refresh", contentDescription = stringResource(R.string.dl_cd_retry, itemName))
                 }
@@ -137,15 +138,4 @@ internal fun DownloadStatusLine(
         Symbol(name = symbol, size = 16.dp, tint = tint)
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = tint)
     }
-}
-
-/** "On-device only" as a glyph and two words; [description] is the full privacy sentence for TalkBack. */
-@Composable
-internal fun OnDeviceBadge(description: String) {
-    DownloadStatusLine(
-        symbol = "smartphone",
-        text = stringResource(R.string.ondevice_badge),
-        tint = MaterialTheme.colorScheme.primary,
-        fullDescription = description,
-    )
 }

@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Превращать голосовые и видеосообщения в текст</string>
     <string name="transcribe_settings_unsupported">Офлайн-расшифровка голоса не поддерживается на этом телефоне</string>
     <string name="transcribe_settings_packs">Языковые пакеты</string>
-    <string name="transcribe_settings_wifi_only">Скачивать только по Wi-Fi</string>
     <string name="transcribe_settings_delete">Удалить</string>
     <string name="transcribe_settings_cancel">Отмена</string>
     <string name="transcribe_settings_delete_title">Удалить %1$s?</string>
     <string name="transcribe_settings_delete_body">Пакет можно скачать снова в любой момент.</string>
-    <string name="transcribe_settings_waiting_wifi">Ожидание Wi-Fi</string>
     <string name="transcribe_settings_installing">Установка…</string>
     <string name="transcribe_settings_failed_network">Не удалось скачать. Проверьте интернет и нажмите, чтобы повторить</string>
     <string name="transcribe_settings_failed_integrity">Загрузка повреждена и удалена. Нажмите, чтобы повторить</string>

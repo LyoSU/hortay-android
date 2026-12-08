@@ -6,13 +6,10 @@
     <string name="smart_cd_license">Ouvrir les conditions d’utilisation</string>
     <string name="smart_state_verifying">Vérification du fichier…</string>
     <string name="smart_state_paused">En pause à %1$s sur %2$s</string>
-    <string name="smart_error_wifi">Connectez-vous au Wi-Fi ou désactivez « Télécharger uniquement en Wi-Fi »</string>
     <string name="smart_error_network">Pas de connexion — réessayez dès que vous êtes de nouveau en ligne</string>
     <string name="smart_error_storage">Espace libre insuffisant</string>
     <string name="smart_error_integrity">Le téléchargement était endommagé et a été supprimé. Réessayez</string>
     <string name="smart_action_delete">Supprimer</string>
-    <string name="smart_wifi_only_title">Télécharger uniquement en Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Téléchargement unique de 130 à 640 Mo</string>
     <string name="smart_delete_confirm_title">Supprimer %1$s ?</string>
     <string name="smart_delete_confirm_body">Le regroupement par sens s’arrête jusqu’à ce que vous téléchargiez de nouveau une option.</string>
 </resources>

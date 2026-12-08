@@ -147,13 +147,6 @@ internal fun ArchiveInAllFeedRow(
         leadingContent = {
             SettingsIconTile(symbol = "dynamic_feed", active = enabled)
         },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_archive_in_all_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
         trailingContent = {
             Switch(checked = enabled, onCheckedChange = onToggle)
         },
@@ -188,45 +181,42 @@ internal fun QuickReactionRow(
         leadingContent = {
             SettingsIconTile(symbol = "favorite", active = enabled)
         },
-        supportingContent = {
-            Column {
-                Text(
-                    text = stringResource(R.string.settings_quick_reaction_subtitle),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (enabled) {
-                    FlowRow(
-                        modifier = Modifier.padding(top = HortaySpacing.sm),
-                        horizontalArrangement = Arrangement.spacedBy(HortaySpacing.xs),
-                        maxItemsInEachRow = QUICK_REACTION_CHOICES.size / 2,
-                    ) {
-                        QUICK_REACTION_CHOICES.forEach { emoji ->
-                            val selected = emoji == current
-                            Box(
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent,
-                                    )
-                                    .selectable(
-                                        selected = selected,
-                                        role = Role.RadioButton,
-                                        onClick = { if (!selected) onPick(emoji) },
-                                    )
-                                    // The cell grows with the glyph: at font scale 2.0 a fixed
-                                    // 44 dp circle left the emoji touching each other.
-                                    .padding(6.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                ReactionEmojiGlyph(emoji = emoji, style = MaterialTheme.typography.titleLarge)
-                            }
+        // No hint under the title: the reaction picker that shows while it's on says what the
+        // gesture does.
+        supportingContent = if (enabled) {
+            {
+                FlowRow(
+                    modifier = Modifier.padding(top = HortaySpacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(HortaySpacing.xs),
+                    maxItemsInEachRow = QUICK_REACTION_CHOICES.size / 2,
+                ) {
+                    QUICK_REACTION_CHOICES.forEach { emoji ->
+                        val selected = emoji == current
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else Color.Transparent,
+                                )
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { if (!selected) onPick(emoji) },
+                                )
+                                // The cell grows with the glyph: at font scale 2.0 a fixed
+                                // 44 dp circle left the emoji touching each other.
+                                .padding(6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ReactionEmojiGlyph(emoji = emoji, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
             }
+        } else {
+            null
         },
         trailingContent = {
             Switch(
@@ -265,7 +255,7 @@ internal fun FeedGroupingRows(
     SettingsSwitchRow(
         symbol = "dynamic_feed",
         title = stringResource(R.string.settings_group_series_title),
-        subtitle = stringResource(R.string.settings_group_series_subtitle),
+        subtitle = null,
         checked = grouping.series,
         onToggle = onSeries,
     )
@@ -287,8 +277,7 @@ internal fun FeedGroupingRows(
  * Note: autoplay is also gated by "is the file already on disk?" — toggling this
  * row on doesn't override the user's [dev.lyo.hortay.data.AutoDownloadStore] policy;
  * videos that weren't pulled by auto-download still show their static poster +
- * play badge until the user opens them. The row's subtitle calls this out so users
- * don't think the toggle is broken when their videos sit still on a roaming plan.
+ * play badge until the user opens them.
  */
 @Composable
 internal fun InlineAutoplayRow(
@@ -395,13 +384,6 @@ internal fun DynamicColorRow(
         leadingContent = {
             SettingsIconTile(symbol = "palette", active = enabled)
         },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_dynamic_color_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
         trailingContent = {
             Switch(checked = enabled, onCheckedChange = onToggle)
         },
@@ -417,7 +399,7 @@ internal fun DynamicColorRow(
 
 /**
  * Theme-mode preference ([ThemeMode]) in the same card idiom as [FeedOrderRows]: a segmented
- * control (System / Light / Dark) with a one-line explanation of the selected option below it.
+ * control (System / Light / Dark). No line under it — the three labels say it all.
  * A segment tick haptic acknowledges an actual change, as on the feed-order switch.
  */
 @Composable
@@ -442,25 +424,13 @@ internal fun ThemeModeRows(
     ) {
         Column(Modifier.padding(HortaySpacing.md)) {
             SettingsSingleChoice(options = options, selected = current, onSelect = onSelect)
-            Text(
-                text = stringResource(
-                    when (current) {
-                        ThemeMode.System -> R.string.settings_theme_mode_system_subtitle
-                        ThemeMode.Light -> R.string.settings_theme_mode_light_subtitle
-                        ThemeMode.Dark -> R.string.settings_theme_mode_dark_subtitle
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = HortaySpacing.xs, end = HortaySpacing.xs, top = 10.dp),
-            )
         }
     }
 }
 
 /**
- * Reaction emoji style ([EmojiStyle]) in the same card idiom as [ThemeModeRows]: a title, a
- * System / Telegram segmented control, and a one-line explanation. TDLib mode only — guest mode
+ * Reaction emoji style ([EmojiStyle]) in the same card idiom as [ThemeModeRows]: a title and a
+ * System / Telegram segmented control. TDLib mode only — guest mode
  * has no session to resolve Telegram's artwork from, so the caller hides the card there.
  */
 @Composable
@@ -489,12 +459,6 @@ internal fun EmojiStyleRows(
                 modifier = Modifier.padding(start = HortaySpacing.xs, end = HortaySpacing.xs, bottom = 10.dp),
             )
             SettingsSingleChoice(options = options, selected = current, onSelect = onSelect)
-            Text(
-                text = stringResource(R.string.settings_emoji_style_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = HortaySpacing.xs, end = HortaySpacing.xs, top = 10.dp),
-            )
         }
     }
 }
@@ -726,11 +690,8 @@ internal fun LockScreenTrackDetailsRow(
             SettingsIconTile(symbol = "lock", active = enabled)
         },
         supportingContent = {
-            // The second sentence says why the switch lives on the Privacy page: on its own
-            // the first one reads like a playback preference.
             Text(
-                text = stringResource(R.string.settings_lock_screen_details_subtitle) + " " +
-                    stringResource(R.string.chrome_lock_screen_details_privacy),
+                text = stringResource(R.string.settings_lock_screen_details_subtitle),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -749,15 +710,15 @@ internal fun LockScreenTrackDetailsRow(
 }
 
 /**
- * A Settings switch row: icon tile lit while on, title, one supporting line and a trailing
- * [Switch]; tapping anywhere on the row toggles it. The generic form of the single-purpose rows
+ * A Settings switch row: icon tile lit while on, title, an optional supporting line and a
+ * trailing [Switch]; tapping anywhere on the row toggles it. The generic form of the single-purpose rows
  * above, for new switches that need nothing beyond these four slots.
  */
 @Composable
 internal fun SettingsSwitchRow(
     symbol: String,
     title: String,
-    subtitle: String,
+    subtitle: String?,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
@@ -768,12 +729,14 @@ internal fun SettingsSwitchRow(
         leadingContent = {
             SettingsIconTile(symbol = symbol, active = checked)
         },
-        supportingContent = {
-            Text(
-                text = subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        supportingContent = subtitle?.let {
+            {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         },
         trailingContent = {
             Switch(checked = checked, onCheckedChange = onToggle)

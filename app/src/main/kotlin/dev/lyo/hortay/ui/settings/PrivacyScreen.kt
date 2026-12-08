@@ -40,7 +40,8 @@ import kotlinx.coroutines.launch
  * Privacy & safety sub-screen. "Invisible reading" toggle (TDLib mode only), "Count my
  * views for channels" + "What Telegram sees in this mode" (guest mode only), "Track details on the
  * lock screen" (both modes) + the two CSAE policy links (kept discoverable for Play review).
- * Pushed from the Main page.
+ * Pushed from the Main page. The proxy lives on the Main page's own "Connection & proxy" row,
+ * not here — one entry point, not two. No section label repeats the page title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +50,6 @@ internal fun PrivacyScreen(
     contentPadding: PaddingValues,
     privacyTogglesAvailable: Boolean,
     countViewsAvailable: Boolean,
-    onOpenProxy: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -92,7 +92,6 @@ internal fun PrivacyScreen(
         ) {
             if (privacyTogglesAvailable) {
                 val hideOnline by settings.hideOnlineStatus.collectAsStateWithLifecycle(false)
-                SectionLabel(stringResource(R.string.settings_section_privacy))
                 SettingsGroup {
                     HideOnlineStatusRow(
                         enabled = hideOnline,
@@ -103,7 +102,6 @@ internal fun PrivacyScreen(
             }
             if (countViewsAvailable) {
                 val countViews by settings.countWebViews.collectAsStateWithLifecycle(true)
-                SectionLabel(stringResource(R.string.settings_section_privacy))
                 SettingsGroup {
                     CountWebViewsRow(
                         enabled = countViews,
@@ -114,7 +112,6 @@ internal fun PrivacyScreen(
                 // cache it explains; a reader looking for "what does Telegram learn about me"
                 // looks here first, so it is shown on both pages.
                 Spacer(Modifier.height(8.dp))
-                SectionLabel(stringResource(R.string.web_settings_privacy_title))
                 SettingsRow(
                     symbol = "shield",
                     title = stringResource(R.string.web_settings_privacy_title),
@@ -133,25 +130,11 @@ internal fun PrivacyScreen(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            onOpenProxy?.let { open ->
-                SectionLabel(stringResource(R.string.proxy_section))
-                SettingsRow(
-                    symbol = "vpn_key",
-                    title = stringResource(R.string.proxy_title),
-                    subtitle = stringResource(R.string.proxy_row_subtitle),
-                    chevron = true,
-                    // Same destination as the Profile hub's proxy row, so the same tile.
-                    hue = SettingsHue.Violet,
-                    onClick = open,
-                )
-                Spacer(Modifier.height(8.dp))
-            }
             SectionLabel(stringResource(R.string.settings_section_safety))
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 SettingsRow(
                     symbol = "child_care",
                     title = stringResource(R.string.settings_safety_child_policy_title),
-                    subtitle = stringResource(R.string.settings_safety_child_policy_subtitle),
                     chevron = true,
                     index = 0,
                     count = 2,
@@ -160,7 +143,6 @@ internal fun PrivacyScreen(
                 SettingsRow(
                     symbol = "shield",
                     title = stringResource(R.string.settings_safety_privacy_title),
-                    subtitle = stringResource(R.string.settings_safety_privacy_subtitle),
                     chevron = true,
                     index = 1,
                     count = 2,

@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Lange Beiträge werden nach etwa einer halben Bildschirmhöhe eingeklappt</string>
     <string name="settings_post_length_full_subtitle">Jeder Beitrag wird ganz angezeigt, ohne „Mehr anzeigen“</string>
     <string name="settings_quiet_cards_title">Ruhige Karten</string>
-    <string name="settings_quiet_cards_subtitle">Blendet Aufrufe, Weiterleitungen und fremde Reaktionen unter Beiträgen aus – deine eigene Reaktion bleibt</string>
+    <string name="settings_quiet_cards_subtitle">Ohne Aufrufe, Weiterleitungen und fremde Reaktionen</string>
 </resources>

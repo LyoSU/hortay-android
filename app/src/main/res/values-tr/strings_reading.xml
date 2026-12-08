@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Uzun gönderiler yaklaşık yarım ekranda katlanır</string>
     <string name="settings_post_length_full_subtitle">Her gönderi “Daha fazla göster” olmadan tamamen görünür</string>
     <string name="settings_quiet_cards_title">Sade kartlar</string>
-    <string name="settings_quiet_cards_subtitle">Gönderilerin altındaki görüntülenme, iletilme ve başkalarının tepkilerini gizler; kendi tepkin kalır</string>
+    <string name="settings_quiet_cards_subtitle">Görüntülenme, iletme ve başkalarının tepkileri olmadan</string>
 </resources>

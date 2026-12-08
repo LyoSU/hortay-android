@@ -45,10 +45,7 @@ import dev.lyo.hortay.data.ThemeMode
 import dev.lyo.hortay.data.UserMessageBus
 import dev.lyo.hortay.data.embed.EmbedderHolder
 import dev.lyo.hortay.data.embed.EmbeddingModelStore
-import dev.lyo.hortay.data.embed.EmbeddingModels
-import dev.lyo.hortay.data.embed.ModelFileState
 import dev.lyo.hortay.data.newsfeed.NewsfeedRepository
-import dev.lyo.hortay.embed.embedEngineSupported
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.components.labelRes
@@ -251,7 +248,6 @@ internal fun FeedSettingsScreen(
     feedGroupingState: StateFlow<FeedGrouping>?,
     /** TDLib mode only — the double-tap quick reaction row. */
     quickReactionAvailable: Boolean,
-    embeddingModelStore: EmbeddingModelStore?,
     onOpenGrouping: () -> Unit,
     ignoredChannels: IgnoredChannelsStore?,
     onOpenHiddenChannels: () -> Unit,
@@ -307,12 +303,11 @@ internal fun FeedSettingsScreen(
         }
         if (feedGroupingState != null) {
             val grouping by feedGroupingState.collectAsStateWithLifecycle()
-            val smartOn = embeddingModelStore?.let { smartGroupingActive(it) } ?: false
             SettingsGroup {
                 SettingsRow(
                     symbol = "category",
                     title = stringResource(R.string.settings_grouping_title),
-                    subtitle = groupingSummary(grouping, smartOn),
+                    subtitle = groupingSummary(grouping),
                     chevron = true,
                     grouped = true,
                     onClick = onOpenGrouping,
@@ -328,9 +323,9 @@ internal fun FeedSettingsScreen(
                         symbol = "visibility_off",
                         title = stringResource(R.string.settings_hidden_channels_title),
                         subtitle = if (hidden.isEmpty()) {
-                            stringResource(R.string.settings_hidden_channels_subtitle_empty)
+                            stringResource(R.string.settings_value_none)
                         } else {
-                            pluralStringResource(R.plurals.settings_hidden_channels_count, hidden.size, hidden.size)
+                            pluralStringResource(R.plurals.settings_profile_channels_count, hidden.size, hidden.size)
                         },
                         chevron = true,
                         grouped = true,
@@ -353,7 +348,7 @@ internal fun FeedSettingsScreen(
                         symbol = "block",
                         title = stringResource(R.string.settings_muted_words_title),
                         subtitle = if (muted.isEmpty()) {
-                            stringResource(R.string.settings_muted_words_subtitle_empty)
+                            stringResource(R.string.settings_value_none)
                         } else {
                             pluralStringResource(R.plurals.settings_muted_words_count, muted.size, muted.size)
                         },
@@ -452,27 +447,21 @@ internal fun GroupingSettingsScreen(
     }
 }
 
-/** True while the picked smart grouping model is installed and the engine runs on this device. */
+/**
+ * One-word state of the grouping page for its row on the Feed page: on, off, or partly on,
+ * counted over the three grouping switches. Smart grouping isn't reported — it is a refinement
+ * of "Also covered by", not a separate state, and a status line for it read as noise.
+ */
 @Composable
-private fun smartGroupingActive(store: EmbeddingModelStore): Boolean {
-    if (!embedEngineSupported()) return false
-    val states by store.states.collectAsStateWithLifecycle()
-    val selected by store.selectedModel.collectAsStateWithLifecycle(initialValue = EmbeddingModels.default)
-    return states[selected.id] == ModelFileState.Installed
-}
-
-/** One-line state of the grouping page for its row on the Feed page. */
-@Composable
-private fun groupingSummary(grouping: FeedGrouping, smartOn: Boolean): String {
+private fun groupingSummary(grouping: FeedGrouping): String {
     val onCount = listOf(grouping.forwards, grouping.series, grouping.coverage).count { it }
-    val base = stringResource(
+    return stringResource(
         when (onCount) {
-            3 -> R.string.settings_grouping_summary_all
-            0 -> R.string.settings_grouping_summary_off
-            else -> R.string.settings_grouping_summary_some
+            3 -> R.string.settings_value_on
+            0 -> R.string.settings_value_off
+            else -> R.string.settings_value_partial
         },
     )
-    return if (smartOn) stringResource(R.string.settings_grouping_summary_with_smart, base) else base
 }
 
 /** Guest mode: Profile → Notifications ([WebNotifySection]). */

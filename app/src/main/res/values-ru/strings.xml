@@ -380,14 +380,12 @@
 
     <!-- Settings -->
     <string name="settings_profile_title">Профиль</string>
-    <string name="settings_subtitle_auto_download">Фото, видео, GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">Через Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">По мобильным данным</string>
     <string name="settings_subtitle_auto_download_category_roaming">В роуминге</string>
     <string name="settings_section_feed">Лента</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_dynamic_color_title">Цвета из обоев</string>
-    <string name="settings_dynamic_color_subtitle">Подбирает палитру приложения под ваши обои. Выключите, чтобы использовать фирменные цвета Hortay.</string>
     <string name="settings_feed_order_newest_title">Новые сверху</string>
     <string name="settings_feed_order_newest_subtitle">Прокрутите вниз, чтобы увидеть старые</string>
     <string name="settings_feed_order_oldest_title">Новые снизу</string>
@@ -397,21 +395,14 @@
     <string name="settings_snap_scroll_title">Пролистывание с фиксацией</string>
     <string name="settings_snap_scroll_subtitle">Каждый свайп останавливается на следующем посте</string>
     <string name="settings_archive_in_all_title">Архивные каналы во «Все»</string>
-    <string name="settings_archive_in_all_subtitle">Показывать посты из архивированных каналов и в ленте «Все»</string>
     <string name="settings_group_forwards_title">Объединять репосты</string>
-    <string name="settings_group_forwards_subtitle">Пост, который переслали несколько ваших каналов, показывается один раз, с «Также переслали…»</string>
+    <string name="settings_group_forwards_subtitle">Пост, который переслали несколько ваших каналов, — только один раз</string>
     <string name="settings_group_series_title">Сворачивать серии постов</string>
-    <string name="settings_group_series_subtitle">Несколько постов канала подряд сворачиваются под первым</string>
     <string name="settings_group_coverage_title">Показывать «Об этом пишут»</string>
-    <string name="settings_group_coverage_subtitle">Посты разных каналов об одном событии называют другие каналы</string>
+    <string name="settings_group_coverage_subtitle">Какие ещё каналы писали о том же событии</string>
     <string name="settings_grouping_title">Группировка и «Главное»</string>
     <string name="settings_grouping_page_title">Группировка</string>
-    <string name="settings_grouping_summary_all">Все виды группировки включены</string>
-    <string name="settings_grouping_summary_some">Некоторые виды группировки включены</string>
-    <string name="settings_grouping_summary_off">Группировка выключена</string>
-    <string name="settings_grouping_summary_with_smart">%1$s. Умная группировка работает</string>
     <string name="settings_quick_reaction_title">Реакция двойным тапом</string>
-    <string name="settings_quick_reaction_subtitle">Двойной тап по посту ставит выбранную реакцию. Обычный тап тогда открывает пост на мгновение позже.</string>
     <string name="feed_also_forwarded_by">Также переслали %1$s</string>
     <string name="feed_also_covered_by">Об этом также пишут %1$s</string>
     <string name="feed_also_covered_title">Об этом также пишут</string>
@@ -433,10 +424,10 @@
         <item quantity="other">Ещё %d поста этой серии</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Автовоспроизведение видео в ленте</string>
-    <string name="settings_inline_autoplay_subtitle">Короткие загруженные видео проигрываются без звука при прокрутке. Нажмите, чтобы смотреть на весь экран со звуком.</string>
+    <string name="settings_inline_autoplay_subtitle">Без звука</string>
     <string name="settings_section_privacy">Конфиденциальность</string>
     <string name="settings_hide_online_title">Скрыть статус онлайн</string>
-    <string name="settings_hide_online_subtitle">Не показывает контактам Telegram, что вы в сети, пока читаете в Hortay. В официальном Telegram статус работает как обычно.</string>
+    <string name="settings_hide_online_subtitle">Пока вы читаете в Hortay</string>
     <string name="settings_count_web_views_title">Учитывать мои просмотры</string>
     <string name="settings_count_web_views_subtitle">Каналы видят вас в счётчике просмотров, а Telegram — какие посты вы читаете.</string>
     <string name="timeline_unread_boundary">Непрочитанное</string>
@@ -448,7 +439,7 @@
     <string name="settings_author_source_title">Исходный код</string>
     <string name="settings_section_about">О приложении</string>
     <string name="settings_category_data_title">Данные и хранилище</string>
-    <string name="settings_category_data_subtitle">Трафик, место на телефоне, автозагрузка</string>
+    <string name="settings_category_data_subtitle">Память и трафик</string>
     <string name="settings_hub_group_look">Вид и чтение</string>
     <string name="settings_hub_group_data">Данные и конфиденциальность</string>
     <string name="settings_hub_group_app">Приложение</string>
@@ -459,12 +450,11 @@
         <item quantity="other">%d каналов</item>
     </plurals>
     <string name="settings_category_privacy_subtitle">Онлайн-статус, политики</string>
-    <string name="settings_category_privacy_subtitle_guest">Просмотры, прокси, политики</string>
+    <string name="settings_category_privacy_subtitle_guest">Просмотры, политики</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_summary_system">Системный</string>
     <string name="settings_language_dialog_title">Язык приложения</string>
     <string name="settings_logout_title">Выйти из аккаунта</string>
-    <string name="settings_logout_subtitle">Медиа останутся на устройстве</string>
     <string name="settings_version">Версия</string>
     <string name="settings_logout_dialog_title">Выйти из Telegram?</string>
     <string name="settings_logout_dialog_text">Потребуется снова ввести номер и код подтверждения</string>
@@ -472,23 +462,21 @@
     <string name="settings_logout_cancel">Отмена</string>
     <string name="settings_traffic_downloaded">Загружено</string>
     <string name="settings_traffic_uploaded">Отправлено</string>
-    <string name="settings_traffic_helper">Всего с первого запуска Hortay. Удаление загруженных медиа не сбрасывает этот счётчик.</string>
+    <string name="settings_traffic_helper">С первого запуска Hortay</string>
     <string name="settings_traffic_reset">Сбросить счётчик</string>
     <string name="settings_storage_used_by">занимает Hortay на этом устройстве</string>
     <string name="settings_storage_clearing">Очищаем…</string>
     <string name="settings_storage_clear">Удалить загруженные медиа</string>
-    <string name="settings_storage_clear_helper">Удаляет загруженные фото, видео и файлы, чтобы освободить место. При необходимости они загрузятся снова. Лента и вход в аккаунт остаются — их сбрасывает только выход</string>
+    <string name="settings_storage_clear_helper">Фото и видео загрузятся снова, когда понадобятся.</string>
     <string name="settings_storage_clear_failed">Не удалось удалить загруженные медиа. Попробуйте ещё раз</string>
     <string name="settings_storage_media">Медиа</string>
     <string name="settings_storage_db">Посты и данные</string>
     <string name="settings_storage_models">Загруженные модели</string>
 
     <!-- Auto-download media -->
-    <string name="autodownload_section">Автозагрузка медиа</string>
     <string name="autodownload_entry_title">Автозагрузка медиа</string>
     <string name="autodownload_entry_subtitle">Фото, видео и GIF по Wi-Fi, мобильным данным или в роуминге</string>
     <string name="autodownload_screen_title">Автозагрузка</string>
-    <string name="autodownload_header_helper">Новые фото и видео загружаются заранее, чтобы открываться сразу. Выберите, что скачивать и до какого размера.</string>
     <string name="autodownload_category_wifi">Через Wi-Fi</string>
     <string name="autodownload_category_mobile">По мобильным данным</string>
     <string name="autodownload_category_roaming">В роуминге</string>
@@ -670,9 +658,7 @@
     <string name="settings_safety_report_title">Пожаловаться</string>
     <string name="settings_safety_report_subtitle">Сообщить модераторам Telegram о канале или посте</string>
     <string name="settings_safety_child_policy_title">Защита детей</string>
-    <string name="settings_safety_child_policy_subtitle">Стандарты Hortay по защите детей</string>
     <string name="settings_safety_privacy_title">Политика конфиденциальности</string>
-    <string name="settings_safety_privacy_subtitle">Как Hortay обрабатывает ваши данные</string>
 
     <!-- Report content screen (Settings → Safety → Report content) -->
     <string name="report_content_title">Пожаловаться</string>
@@ -765,13 +751,6 @@
 
     <!-- Hidden channels (feed exclusion list) -->
     <string name="settings_hidden_channels_title">Скрытые каналы</string>
-    <string name="settings_hidden_channels_subtitle_empty">Скройте отдельные каналы из главной ленты</string>
-    <plurals name="settings_hidden_channels_count">
-        <item quantity="one">%d канал скрыт из ленты</item>
-        <item quantity="few">%d канала скрыто из ленты</item>
-        <item quantity="many">%d каналов скрыто из ленты</item>
-        <item quantity="other">%d каналов скрыто из ленты</item>
-    </plurals>
     <string name="hidden_channels_title">Скрытые каналы</string>
     <string name="hidden_channels_empty_title">Ничего не скрыто</string>
     <string name="hidden_channels_empty_body">Посты скрытых каналов не показываются в главной ленте. Открыв канал напрямую, вы всё равно их увидите.</string>
@@ -794,7 +773,6 @@
     <string name="archive_filter_all">Все</string>
     <string name="archive_filter_deleted">Удалённые</string>
     <string name="archive_filter_edited">Изменённые</string>
-    <string name="archive_master_subtitle">Только на этом телефоне</string>
     <string name="archive_onboarding_cancel">Отмена</string>
     <string name="archive_onboarding_enable">Включить</string>
     <string name="archive_onboarding_logout">Автоматически очищается при выходе из аккаунта</string>
@@ -869,8 +847,6 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">Прокси</string>
-    <string name="proxy_section">Соединение</string>
-    <string name="proxy_row_subtitle">Если сеть блокирует Telegram</string>
     <string name="proxy_add">Добавить прокси</string>
     <string name="proxy_add_from_link">Добавить из ссылки</string>
     <string name="proxy_link_label">Ссылка на прокси</string>
@@ -882,8 +858,7 @@
     <string name="proxy_field_password">Пароль</string>
     <string name="proxy_field_http_only">Обычный HTTP (для Telegram, без превью веб-страниц)</string>
     <string name="proxy_use_toggle">Использовать прокси</string>
-    <string name="proxy_use_toggle_subtitle">Подключаться через выбранный ниже прокси</string>
-    <string name="proxy_empty">Прокси пока нет. Добавьте один, если Telegram заблокирован или медленно работает в вашей сети.</string>
+    <string name="proxy_empty">Прокси пока нет</string>
     <string name="proxy_test">Проверить</string>
     <string name="proxy_remove">Удалить</string>
     <string name="proxy_health_unknown">Не проверено</string>
@@ -967,13 +942,9 @@
     <string name="settings_theme_mode_system">Системная</string>
     <string name="settings_theme_mode_light">Светлая</string>
     <string name="settings_theme_mode_dark">Тёмная</string>
-    <string name="settings_theme_mode_system_subtitle">Следует светлому или тёмному режиму устройства</string>
-    <string name="settings_theme_mode_light_subtitle">Всегда светлая, независимо от настроек устройства</string>
-    <string name="settings_theme_mode_dark_subtitle">Всегда тёмная, независимо от настроек устройства</string>
     <string name="settings_emoji_style_title">Эмодзи в реакциях</string>
     <string name="settings_emoji_style_system">Системные</string>
     <string name="settings_emoji_style_telegram">Как в Telegram</string>
-    <string name="settings_emoji_style_subtitle">Как выглядят эмодзи-реакции под постами и комментариями</string>
     <string name="settings_pure_black_title">Чисто чёрная</string>
     <string name="settings_pure_black_subtitle">Чёрный фон в тёмной теме — бережнее к OLED-экранам</string>
     <string name="settings_text_size_title">Размер текста</string>
@@ -983,7 +954,6 @@
     <string name="settings_text_size_extra_large">Очень крупный</string>
     <string name="settings_text_size_glyph">А</string>
     <string name="settings_text_size_sample">Такого размера будут посты в ленте, каналах и комментариях.</string>
-    <string name="settings_category_about_summary">Автор, исходный код, версия</string>
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Скорость воспроизведения %1$s</string>
     <string name="audio_mini_close">Остановить воспроизведение</string>
@@ -1014,7 +984,7 @@
     <string name="playback_notification_channel">Воспроизведение</string>
     <string name="settings_section_playback">Воспроизведение</string>
     <string name="settings_lock_screen_details_title">Сведения о треке на экране блокировки</string>
-    <string name="settings_lock_screen_details_subtitle">Показывать название и обложку того, что играет, в уведомлении и на экране блокировки.</string>
+    <string name="settings_lock_screen_details_subtitle">Название и обложка в уведомлении и на экране блокировки</string>
     <plurals name="audio_skip_back">
         <item quantity="one">Назад на %d секунду</item>
         <item quantity="few">Назад на %d секунды</item>
@@ -1039,8 +1009,7 @@
     <string name="channels_mark_all_read_confirm">Все каналы будут отмечены прочитанными, в Telegram тоже. Отменить это не получится.</string>
     <string name="channels_mark_all_read_action">Отметить</string>
     <string name="settings_muted_words_title">Фильтр слов</string>
-    <string name="settings_muted_words_subtitle_empty">Не показывать в ленте посты с определёнными словами</string>
-    <string name="muted_words_explainer">Посты с этими словами или хештегами не попадают в ленту. Открыв сам канал, вы всё равно их увидите.</string>
+    <string name="muted_words_explainer">Посты с этими словами или хештегами не попадают в ленту.</string>
     <string name="muted_words_hint">Слово или #хештег</string>
     <string name="muted_words_add">Добавить</string>
     <string name="muted_words_remove">Убрать «%1$s»</string>
@@ -1064,7 +1033,7 @@
     <!-- %1$s is the person's name, %2$s the reaction emoji. -->
     <string name="reactions_row_description">%1$s, реакция %2$s</string>
     <string name="archive_master_toggle">Вести архив постов</string>
-    <string name="archive_master_description">Сохраняет прежние версии отредактированных постов и посты, которые каналы удалили. Всё остаётся только на этом устройстве и никуда не отправляется. Стирается при выходе из аккаунта.</string>
+    <string name="archive_master_description">Прежние версии и удалённые посты. Стирается при выходе из аккаунта.</string>
     <string name="archive_capture_edits">Правки</string>
     <string name="archive_capture_edits_subtitle">Прежние версии постов, которые изменил канал</string>
     <string name="archive_capture_deletes">Удаления</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">يحدث كل هذا على هاتفك، ولا تُرسَل المنشورات إلى أي مكان.</string>
     <string name="smart_status_coverage_off">«كتبت عنه أيضًا» متوقف، لذا لا يعمل النموذج الآن.</string>
     <string name="smart_status_not_started">لا شيء بعد؛ يبدأ النموذج العمل بمجرد فتح الخلاصة.</string>
     <string name="smart_status_working">جارٍ فحص المنشورات الجديدة…</string>

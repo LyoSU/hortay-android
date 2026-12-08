@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Łączy posty o jednym temacie, nawet innymi słowami</string>
-    <string name="ondevice_badge">Tylko na telefonie</string>
     <string name="smart_choice_accurate">Dokładniejszy</string>
     <string name="smart_choice_fast">Szybszy</string>
     <string name="smart_choice_previous">Poprzednia wersja</string>
-    <string name="smart_choice_languages">Najlepszy między językami</string>
-    <string name="smart_model_terms">%1$s · warunki</string>
+    <string name="smart_choice_languages">Wielojęzyczny</string>
     <string name="dl_cd_download">Pobierz %1$s</string>
     <string name="dl_cd_cancel">Zatrzymaj pobieranie %1$s</string>
     <string name="dl_cd_delete">Usuń %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">Brak połączenia</string>
     <string name="dl_err_storage">Za mało miejsca</string>
     <string name="dl_err_integrity">Plik uszkodzony</string>
-    <string name="dl_err_wifi">Wymaga Wi-Fi</string>
     <string name="dl_paused">Wstrzymano</string>
     <string name="smart_work_waiting">Czeka na kanał</string>
     <string name="smart_work_coverage_off">„Piszą o tym też” jest wyłączone</string>
     <string name="smart_work_failed">Nie uruchomiono</string>
     <string name="transcribe_intro_short">Wiadomości głosowe i wideo na tekst</string>
-    <string name="transcribe_badge_cd">Transkrypcja działa na telefonie, dźwięk nie jest nigdzie wysyłany.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d post jest też w innych kanałach</item>
         <item quantity="few">%d posty są też w innych kanałach</item>

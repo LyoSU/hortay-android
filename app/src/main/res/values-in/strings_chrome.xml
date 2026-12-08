@@ -5,7 +5,6 @@
     <string name="chrome_clear_media_cache_title">Hapus media yang diunduh?</string>
     <string name="chrome_proxy_remove_title">Hapus proxy?</string>
     <string name="chrome_proxy_remove_body">%1$s akan dihapus dari daftar proxy Anda.</string>
-    <string name="chrome_lock_screen_details_privacy">Matikan agar orang yang melihat layar Anda tidak tahu apa yang sedang Anda dengarkan.</string>
     <string name="chrome_settings_connection_title">Koneksi &amp; proxy</string>
     <string name="chrome_proxy_web_hold_title">Pratinjau dan pembaruan dijeda</string>
     <string name="chrome_proxy_web_hold_body">Proxy ini hanya berfungsi untuk Telegram, jadi pratinjau, gambar, dan pemeriksaan pembaruan menunggu alih-alih melewatinya. Pilih proxy SOCKS5 atau HTTP, ketuk yang ini agar mengizinkan koneksi langsung, atau matikan proxy.</string>

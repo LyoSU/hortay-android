@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Long posts fold after about half a screen</string>
     <string name="settings_post_length_full_subtitle">Every post shows in full, with no “Show more”</string>
     <string name="settings_quiet_cards_title">Quiet cards</string>
-    <string name="settings_quiet_cards_subtitle">Hide views, forwards and other people\'s reactions under posts — your own reaction stays</string>
+    <string name="settings_quiet_cards_subtitle">No views, forwards or other people\'s reactions</string>
 </resources>

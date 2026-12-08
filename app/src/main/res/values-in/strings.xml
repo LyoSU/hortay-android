@@ -345,14 +345,12 @@
 
     <!-- Pengaturan -->
     <string name="settings_profile_title">Profil</string>
-    <string name="settings_subtitle_auto_download">Foto, video, GIF</string>
     <string name="settings_subtitle_auto_download_category_wifi">Lewat Wi-Fi</string>
     <string name="settings_subtitle_auto_download_category_mobile">Lewat data seluler</string>
     <string name="settings_subtitle_auto_download_category_roaming">Saat roaming</string>
     <string name="settings_section_feed">Feed</string>
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_dynamic_color_title">Warna wallpaper</string>
-    <string name="settings_dynamic_color_subtitle">Menyesuaikan palet aplikasi dengan wallpaper Anda. Matikan untuk memakai warna khas Hortay.</string>
     <string name="settings_feed_order_newest_title">Terbaru di atas</string>
     <string name="settings_feed_order_newest_subtitle">Gulir ke bawah untuk kiriman lama</string>
     <string name="settings_feed_order_oldest_title">Terbaru di bawah</string>
@@ -362,21 +360,14 @@
     <string name="settings_snap_scroll_title">Snap scroll</string>
     <string name="settings_snap_scroll_subtitle">Setiap gesekan berhenti di kiriman berikutnya</string>
     <string name="settings_archive_in_all_title">Kanal yang diarsipkan di “Semua”</string>
-    <string name="settings_archive_in_all_subtitle">Tampilkan juga postingan dari kanal yang diarsipkan di feed “Semua”</string>
     <string name="settings_group_forwards_title">Gabungkan teruskan</string>
-    <string name="settings_group_forwards_subtitle">Postingan yang diteruskan beberapa saluranmu tampil sekali, dengan “Juga diteruskan oleh…”</string>
+    <string name="settings_group_forwards_subtitle">Postingan yang diteruskan beberapa kanalmu tampil sekali</string>
     <string name="settings_group_series_title">Lipat rangkaian postingan</string>
-    <string name="settings_group_series_subtitle">Beberapa postingan beruntun dari satu kanal dilipat di bawah yang pertama</string>
     <string name="settings_group_coverage_title">Tampilkan “Juga dibahas oleh”</string>
-    <string name="settings_group_coverage_subtitle">Postingan dari saluran berbeda tentang satu berita menyebut saluran lainnya</string>
+    <string name="settings_group_coverage_subtitle">Kanal lain yang menulis berita yang sama</string>
     <string name="settings_grouping_title">Pengelompokan dan Sorotan</string>
     <string name="settings_grouping_page_title">Pengelompokan</string>
-    <string name="settings_grouping_summary_all">Semua pengelompokan aktif</string>
-    <string name="settings_grouping_summary_some">Sebagian pengelompokan aktif</string>
-    <string name="settings_grouping_summary_off">Pengelompokan nonaktif</string>
-    <string name="settings_grouping_summary_with_smart">%1$s. Pengelompokan pintar dipakai</string>
     <string name="settings_quick_reaction_title">Reaksi ketuk dua kali</string>
-    <string name="settings_quick_reaction_subtitle">Ketuk postingan dua kali untuk bereaksi dengan emoji pilihan. Ketukan tunggal lalu membuka postingan sesaat lebih lambat.</string>
     <string name="feed_also_forwarded_by">Juga diteruskan oleh %1$s</string>
     <string name="feed_also_covered_by">Juga diberitakan oleh %1$s</string>
     <string name="feed_also_covered_title">Juga memberitakan kabar ini</string>
@@ -392,10 +383,10 @@
         <item quantity="other">%d postingan lagi dalam seri ini</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Putar otomatis video di feed</string>
-    <string name="settings_inline_autoplay_subtitle">Video pendek yang sudah diunduh diputar tanpa suara saat digulir. Ketuk untuk menonton layar penuh dengan suara.</string>
+    <string name="settings_inline_autoplay_subtitle">Tanpa suara</string>
     <string name="settings_section_privacy">Privasi</string>
     <string name="settings_hide_online_title">Sembunyikan status online</string>
-    <string name="settings_hide_online_subtitle">Jangan tampilkan ke kontak Telegram bahwa kamu online saat membaca di Hortay. Aplikasi Telegram resmi tetap tampil seperti biasa.</string>
+    <string name="settings_hide_online_subtitle">Saat membaca di Hortay</string>
     <string name="settings_count_web_views_title">Hitung tayangan saya</string>
     <string name="settings_count_web_views_subtitle">Kanal menghitungmu dalam jumlah tayangan, dan Telegram melihat postingan mana yang kamu baca.</string>
     <string name="timeline_unread_boundary">Belum dibaca</string>
@@ -407,7 +398,7 @@
     <string name="settings_author_source_title">Kode sumber</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_category_data_title">Data dan penyimpanan</string>
-    <string name="settings_category_data_subtitle">Penggunaan data, ruang di ponsel, unduh otomatis</string>
+    <string name="settings_category_data_subtitle">Penyimpanan dan data</string>
     <string name="settings_hub_group_look">Tampilan dan membaca</string>
     <string name="settings_hub_group_data">Data dan privasi</string>
     <string name="settings_hub_group_app">Aplikasi</string>
@@ -415,12 +406,11 @@
         <item quantity="other">%d kanal</item>
     </plurals>
     <string name="settings_category_privacy_subtitle">Status online, kebijakan</string>
-    <string name="settings_category_privacy_subtitle_guest">Tayangan, proxy, kebijakan</string>
+    <string name="settings_category_privacy_subtitle_guest">Tayangan, kebijakan</string>
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_summary_system">Default sistem</string>
     <string name="settings_language_dialog_title">Bahasa aplikasi</string>
     <string name="settings_logout_title">Keluar</string>
-    <string name="settings_logout_subtitle">Media tetap ada di perangkat</string>
     <string name="settings_version">Versi</string>
     <string name="settings_logout_dialog_title">Keluar dari Telegram?</string>
     <string name="settings_logout_dialog_text">Kamu perlu memasukkan nomor dan kode konfirmasi lagi</string>
@@ -428,23 +418,21 @@
     <string name="settings_logout_cancel">Batal</string>
     <string name="settings_traffic_downloaded">Diunduh</string>
     <string name="settings_traffic_uploaded">Diunggah</string>
-    <string name="settings_traffic_helper">Total data terpakai sejak pertama kali kamu membuka Hortay. Menghapus media yang diunduh tidak mereset penghitung ini.</string>
+    <string name="settings_traffic_helper">Sejak pertama kali kamu membuka Hortay</string>
     <string name="settings_traffic_reset">Reset penghitung</string>
     <string name="settings_storage_used_by">digunakan Hortay di perangkat ini</string>
     <string name="settings_storage_clearing">Menghapus…</string>
     <string name="settings_storage_clear">Hapus media yang diunduh</string>
-    <string name="settings_storage_clear_helper">Menghapus foto, video, dan file yang diunduh untuk mengosongkan ruang; akan diunduh lagi saat dibutuhkan. Feed dan sesi masuk tetap ada, hanya dihapus saat keluar</string>
+    <string name="settings_storage_clear_helper">Foto dan video akan diunduh lagi saat diperlukan.</string>
     <string name="settings_storage_clear_failed">Gagal menghapus media yang diunduh. Coba lagi</string>
     <string name="settings_storage_media">Media</string>
     <string name="settings_storage_db">Kiriman dan data</string>
     <string name="settings_storage_models">Model yang diunduh</string>
 
     <!-- Unduhan otomatis media -->
-    <string name="autodownload_section">Unduhan otomatis media</string>
     <string name="autodownload_entry_title">Unduhan otomatis media</string>
     <string name="autodownload_entry_subtitle">Foto, video, dan GIF lewat Wi-Fi, data seluler, atau roaming</string>
     <string name="autodownload_screen_title">Unduhan otomatis</string>
-    <string name="autodownload_header_helper">Foto dan video baru dimuat lebih dulu agar langsung terbuka. Pilih apa yang diunduh dan batas ukurannya.</string>
     <string name="autodownload_category_wifi">Lewat Wi-Fi</string>
     <string name="autodownload_category_mobile">Lewat data seluler</string>
     <string name="autodownload_category_roaming">Saat roaming</string>
@@ -622,9 +610,7 @@
     <string name="settings_safety_report_title">Laporkan konten</string>
     <string name="settings_safety_report_subtitle">Laporkan kanal atau kiriman ke moderator Telegram</string>
     <string name="settings_safety_child_policy_title">Standar keamanan anak</string>
-    <string name="settings_safety_child_policy_subtitle">Hortay mempublikasikan standar keamanan anak</string>
     <string name="settings_safety_privacy_title">Kebijakan privasi</string>
-    <string name="settings_safety_privacy_subtitle">Bagaimana Hortay menangani datamu</string>
 
     <!-- Layar Laporkan konten (Pengaturan → Keamanan → Laporkan konten) -->
     <string name="report_content_title">Laporkan konten</string>
@@ -705,10 +691,6 @@
 
     <!-- Kanal tersembunyi (daftar pengecualian dari feed) -->
     <string name="settings_hidden_channels_title">Kanal tersembunyi</string>
-    <string name="settings_hidden_channels_subtitle_empty">Sembunyikan kanal tertentu dari feed utama</string>
-    <plurals name="settings_hidden_channels_count">
-        <item quantity="other">%d kanal disembunyikan dari feed</item>
-    </plurals>
     <string name="hidden_channels_title">Kanal tersembunyi</string>
     <string name="hidden_channels_empty_title">Tidak ada yang disembunyikan</string>
     <string name="hidden_channels_empty_body">Kiriman dari kanal yang kamu sembunyikan tidak akan muncul di feed utama. Kamu tetap bisa melihatnya saat membuka kanal secara langsung.</string>
@@ -731,7 +713,6 @@
     <string name="archive_filter_all">Semua</string>
     <string name="archive_filter_deleted">Dihapus</string>
     <string name="archive_filter_edited">Diedit</string>
-    <string name="archive_master_subtitle">Hanya di ponsel ini</string>
     <string name="archive_onboarding_cancel">Batal</string>
     <string name="archive_onboarding_enable">Aktifkan</string>
     <string name="archive_onboarding_logout">Dihapus otomatis saat kamu keluar</string>
@@ -794,8 +775,6 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
-    <string name="proxy_section">Koneksi</string>
-    <string name="proxy_row_subtitle">Jika jaringanmu memblokir Telegram</string>
     <string name="proxy_add">Tambah proxy</string>
     <string name="proxy_add_from_link">Tambah dari tautan</string>
     <string name="proxy_link_label">Tautan proxy</string>
@@ -807,8 +786,7 @@
     <string name="proxy_field_password">Kata sandi</string>
     <string name="proxy_field_http_only">HTTP dasar saja (untuk Telegram, tanpa pratinjau web)</string>
     <string name="proxy_use_toggle">Gunakan proxy</string>
-    <string name="proxy_use_toggle_subtitle">Terhubung melalui proxy yang dipilih di bawah</string>
-    <string name="proxy_empty">Belum ada proxy. Tambahkan satu jika Telegram diblokir atau lambat di jaringanmu.</string>
+    <string name="proxy_empty">Belum ada proxy</string>
     <string name="proxy_test">Uji</string>
     <string name="proxy_remove">Hapus</string>
     <string name="proxy_health_unknown">Belum diuji</string>
@@ -889,13 +867,9 @@
     <string name="settings_theme_mode_system">Sistem</string>
     <string name="settings_theme_mode_light">Terang</string>
     <string name="settings_theme_mode_dark">Gelap</string>
-    <string name="settings_theme_mode_system_subtitle">Mengikuti mode terang atau gelap perangkat</string>
-    <string name="settings_theme_mode_light_subtitle">Selalu terang, apa pun pengaturan perangkat</string>
-    <string name="settings_theme_mode_dark_subtitle">Selalu gelap, apa pun pengaturan perangkat</string>
     <string name="settings_emoji_style_title">Emoji reaksi</string>
     <string name="settings_emoji_style_system">Sistem</string>
     <string name="settings_emoji_style_telegram">Telegram</string>
-    <string name="settings_emoji_style_subtitle">Tampilan reaksi emoji di bawah postingan dan komentar</string>
     <string name="settings_pure_black_title">Hitam pekat</string>
     <string name="settings_pure_black_subtitle">Latar hitam di tema gelap — lebih nyaman untuk layar OLED</string>
     <string name="settings_text_size_title">Ukuran teks</string>
@@ -905,7 +879,6 @@
     <string name="settings_text_size_extra_large">Sangat besar</string>
     <string name="settings_text_size_glyph">A</string>
     <string name="settings_text_size_sample">Kiriman di feed, kanal, dan komentar akan tampil dengan ukuran ini.</string>
-    <string name="settings_category_about_summary">Penulis, kode sumber, versi</string>
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Kecepatan pemutaran %1$s</string>
     <string name="audio_mini_close">Hentikan pemutaran</string>
@@ -933,7 +906,7 @@
     <string name="playback_notification_channel">Pemutaran</string>
     <string name="settings_section_playback">Pemutaran</string>
     <string name="settings_lock_screen_details_title">Detail trek di layar kunci</string>
-    <string name="settings_lock_screen_details_subtitle">Tampilkan judul dan sampul yang sedang diputar di notifikasi dan layar kunci.</string>
+    <string name="settings_lock_screen_details_subtitle">Judul dan sampul di notifikasi dan layar kunci</string>
     <plurals name="audio_skip_back">
         <item quantity="other">Mundur %d detik</item>
     </plurals>
@@ -952,8 +925,7 @@
     <string name="channels_mark_all_read_confirm">Semua kanal akan ditandai sudah dibaca, juga di Telegram. Tindakan ini tidak bisa diurungkan.</string>
     <string name="channels_mark_all_read_action">Tandai</string>
     <string name="settings_muted_words_title">Filter kata</string>
-    <string name="settings_muted_words_subtitle_empty">Jangan tampilkan kiriman dengan kata tertentu di feed</string>
-    <string name="muted_words_explainer">Kiriman yang memuat salah satu kata atau tagar ini tidak muncul di feed. Kamu tetap bisa melihatnya saat membuka kanalnya.</string>
+    <string name="muted_words_explainer">Kiriman yang memuat salah satu kata atau tagar ini tidak muncul di feed.</string>
     <string name="muted_words_hint">Kata atau #tagar</string>
     <string name="muted_words_add">Tambah</string>
     <string name="muted_words_remove">Hapus %1$s</string>
@@ -971,7 +943,7 @@
     <!-- %1$s is the person's name, %2$s the reaction emoji. -->
     <string name="reactions_row_description">%1$s bereaksi dengan %2$s</string>
     <string name="archive_master_toggle">Simpan arsip kiriman</string>
-    <string name="archive_master_description">Menyimpan versi lama kiriman yang diedit dan kiriman yang dihapus kanal. Semuanya hanya ada di perangkat ini dan tidak dikirim ke mana pun. Dihapus saat kamu keluar dari akun.</string>
+    <string name="archive_master_description">Versi lama dan kiriman yang dihapus. Dihapus saat kamu keluar dari akun.</string>
     <string name="archive_capture_edits">Editan</string>
     <string name="archive_capture_edits_subtitle">Versi lama kiriman yang diubah kanal</string>
     <string name="archive_capture_deletes">Penghapusan</string>

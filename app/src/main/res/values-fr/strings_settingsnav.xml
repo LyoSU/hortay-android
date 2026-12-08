@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_reading_summary">Longueur : %1$s</string>
+    <string name="settings_value_on">Activé</string>
+    <string name="settings_value_off">Désactivé</string>
+    <string name="settings_value_partial">En partie</string>
+    <string name="settings_value_none">Aucun</string>
+    <string name="proxy_row_subtitle_none">Aucun proxy</string>
 </resources>

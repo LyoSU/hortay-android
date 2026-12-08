@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">Ocultar anúncios</string>
-    <string name="settings_hide_ads_subtitle">Posts que o canal marcou como publicidade não aparecem no feed</string>
+    <string name="settings_hide_ads_subtitle">Só o que o próprio canal marcou como anúncio</string>
 </resources>

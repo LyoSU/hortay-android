@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Długie posty zwijają się mniej więcej w połowie ekranu</string>
     <string name="settings_post_length_full_subtitle">Każdy post widać w całości, bez „Pokaż więcej”</string>
     <string name="settings_quiet_cards_title">Ciche karty</string>
-    <string name="settings_quiet_cards_subtitle">Ukrywa wyświetlenia, przekazania i cudze reakcje pod postami — twoja reakcja zostaje</string>
+    <string name="settings_quiet_cards_subtitle">Bez wyświetleń, przekazań i cudzych reakcji</string>
 </resources>

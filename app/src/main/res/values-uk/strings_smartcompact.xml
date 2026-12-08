@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Об’єднує пости про одне, навіть різними словами</string>
-    <string name="ondevice_badge">Лише на телефоні</string>
     <string name="smart_choice_accurate">Точніший</string>
     <string name="smart_choice_fast">Швидший</string>
     <string name="smart_choice_previous">Попередня версія</string>
-    <string name="smart_choice_languages">Найкращий для різних мов</string>
-    <string name="smart_model_terms">%1$s · умови</string>
+    <string name="smart_choice_languages">Багатомовний</string>
     <string name="dl_cd_download">Завантажити «%1$s»</string>
     <string name="dl_cd_cancel">Зупинити завантаження «%1$s»</string>
     <string name="dl_cd_delete">Видалити «%1$s»</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">Немає з’єднання</string>
     <string name="dl_err_storage">Бракує місця</string>
     <string name="dl_err_integrity">Файл пошкоджено</string>
-    <string name="dl_err_wifi">Потрібен Wi-Fi</string>
     <string name="dl_paused">На паузі</string>
     <string name="smart_work_waiting">Чекає на стрічку</string>
     <string name="smart_work_coverage_off">«Про це також пишуть» вимкнено</string>
     <string name="smart_work_failed">Не запустилась</string>
     <string name="transcribe_intro_short">Голосові й відеоповідомлення — в текст</string>
-    <string name="transcribe_badge_cd">Розшифровка йде на телефоні, аудіо нікуди не надсилається.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d пост є і в інших каналах</item>
         <item quantity="few">%d пости є і в інших каналах</item>

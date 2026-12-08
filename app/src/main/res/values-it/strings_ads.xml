@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">Nascondi pubblicità</string>
-    <string name="settings_hide_ads_subtitle">I post che il canale ha segnato come pubblicità non compaiono nel feed</string>
+    <string name="settings_hide_ads_subtitle">Solo ciò che il canale stesso ha segnato come pubblicità</string>
 </resources>

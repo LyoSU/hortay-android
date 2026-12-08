@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">Todo esto ocurre en tu teléfono: las publicaciones no se envían a ninguna parte.</string>
     <string name="smart_status_coverage_off">«También lo cuentan» está desactivado, así que el modelo no está funcionando.</string>
     <string name="smart_status_not_started">Nada todavía: el modelo se pone a trabajar en cuanto abres el feed.</string>
     <string name="smart_status_working">Revisando publicaciones nuevas…</string>

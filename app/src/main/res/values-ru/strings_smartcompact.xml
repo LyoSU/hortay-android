@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Объединяет посты об одном, даже другими словами</string>
-    <string name="ondevice_badge">Только на телефоне</string>
     <string name="smart_choice_accurate">Точнее</string>
     <string name="smart_choice_fast">Быстрее</string>
     <string name="smart_choice_previous">Предыдущая версия</string>
-    <string name="smart_choice_languages">Лучший для разных языков</string>
-    <string name="smart_model_terms">%1$s · условия</string>
+    <string name="smart_choice_languages">Многоязычный</string>
     <string name="dl_cd_download">Скачать «%1$s»</string>
     <string name="dl_cd_cancel">Остановить загрузку «%1$s»</string>
     <string name="dl_cd_delete">Удалить «%1$s»</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">Нет соединения</string>
     <string name="dl_err_storage">Мало места</string>
     <string name="dl_err_integrity">Файл повреждён</string>
-    <string name="dl_err_wifi">Нужен Wi-Fi</string>
     <string name="dl_paused">На паузе</string>
     <string name="smart_work_waiting">Ждёт ленту</string>
     <string name="smart_work_coverage_off">«Об этом пишут» выключено</string>
     <string name="smart_work_failed">Не запустилась</string>
     <string name="transcribe_intro_short">Голосовые и видеосообщения — в текст</string>
-    <string name="transcribe_badge_cd">Расшифровка идёт на телефоне, аудио никуда не отправляется.</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d пост есть и в других каналах</item>
         <item quantity="few">%d поста есть и в других каналах</item>

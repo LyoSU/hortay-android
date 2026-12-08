@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">إخفاء الإعلانات</string>
-    <string name="settings_hide_ads_subtitle">لن تظهر في الخلاصة المنشورات التي وسمتها القناة كإعلان</string>
+    <string name="settings_hide_ads_subtitle">فقط ما وسمته القناة نفسها كإعلان</string>
 </resources>

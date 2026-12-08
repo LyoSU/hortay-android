@@ -43,6 +43,8 @@
 - An empty feed suggests a few channels — the ones your channels recommend, or Telegram's picks for a new account.
 
 ### Changed
+- Settings pages are shorter and calmer: rows show their current value — the theme, the proxy in use, how many channels are hidden — instead of a sentence explaining them.
+- Downloading a smart-grouping model or a speech pack starts on any network when you tap Download, and the separate “Wi-Fi only” switches are gone.
 - The Profile tab is a short list of sections — Appearance, Reading, Feed, Language, Data and storage, Privacy and more — each opening its own page as in Telegram, with the current choice shown under its name.
 - Profile opens with a card of your photo, name and channel count, and its sections sit in three labelled groups with coloured icons.
 - Merging reposts, folding series, smart grouping and Top stories share one Grouping page under Settings → Feed.

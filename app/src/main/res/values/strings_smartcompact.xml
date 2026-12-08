@@ -2,12 +2,10 @@
 <!-- Compact Settings rows for downloadable on-device models (smart grouping, speech packs). See ui/settings/DownloadableChoice.kt. -->
 <resources>
     <string name="smart_intro_short">Groups posts on one story, even in other words</string>
-    <string name="ondevice_badge">On-device only</string>
     <string name="smart_choice_accurate">More accurate</string>
     <string name="smart_choice_fast">Faster</string>
     <string name="smart_choice_previous">Previous version</string>
-    <string name="smart_choice_languages">Best across languages</string>
-    <string name="smart_model_terms">%1$s · terms</string>
+    <string name="smart_choice_languages">Multilingual</string>
     <string name="dl_cd_download">Download %1$s</string>
     <string name="dl_cd_cancel">Stop downloading %1$s</string>
     <string name="dl_cd_delete">Delete %1$s</string>
@@ -17,13 +15,11 @@
     <string name="dl_err_network">No connection</string>
     <string name="dl_err_storage">Not enough space</string>
     <string name="dl_err_integrity">File damaged</string>
-    <string name="dl_err_wifi">Needs Wi-Fi</string>
     <string name="dl_paused">Paused</string>
     <string name="smart_work_waiting">Waiting for the feed</string>
     <string name="smart_work_coverage_off">“Also covered by” is off</string>
     <string name="smart_work_failed">Didn’t start</string>
     <string name="transcribe_intro_short">Voice and video messages as text</string>
-    <string name="transcribe_badge_cd">Transcription runs on your phone; audio isn’t sent anywhere.</string>
     <string name="smart_work_progress" translatable="false">%1$d / %2$d</string>
     <plurals name="smart_work_matches">
         <item quantity="one">%d post also in other channels</item>

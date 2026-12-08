@@ -10,8 +10,6 @@
     <string name="chrome_proxy_remove_title">Remove proxy?</string>
     <!-- Body of the proxy removal confirmation. %1$s is server:port. -->
     <string name="chrome_proxy_remove_body">%1$s will be removed from your proxy list.</string>
-    <!-- Second sentence of the Privacy → Track details on the lock screen subtitle, appended after settings_lock_screen_details_subtitle. -->
-    <string name="chrome_lock_screen_details_privacy">Turn it off so people who can see your screen can\'t tell what you\'re listening to.</string>
     <!-- Top-level Settings row that opens the proxy page. -->
     <string name="chrome_settings_connection_title">Connection &amp; proxy</string>
     <!-- Proxy page, on the row of the proxy an automatic switch left the app's own web traffic paused on (MTProto / HTTP-only can't carry it): the state. -->

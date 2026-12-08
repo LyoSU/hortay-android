@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Ubah pesan suara dan video menjadi teks</string>
     <string name="transcribe_settings_unsupported">Pengubahan suara ke teks secara offline tidak didukung di ponsel ini</string>
     <string name="transcribe_settings_packs">Paket bahasa</string>
-    <string name="transcribe_settings_wifi_only">Unduh hanya lewat Wi-Fi</string>
     <string name="transcribe_settings_delete">Hapus</string>
     <string name="transcribe_settings_cancel">Batal</string>
     <string name="transcribe_settings_delete_title">Hapus %1$s?</string>
     <string name="transcribe_settings_delete_body">Kamu dapat mengunduh paket ini lagi kapan saja.</string>
-    <string name="transcribe_settings_waiting_wifi">Menunggu Wi-Fi</string>
     <string name="transcribe_settings_installing">Memasang…</string>
     <string name="transcribe_settings_failed_network">Tidak dapat mengunduh. Periksa koneksimu lalu ketuk untuk mencoba lagi</string>
     <string name="transcribe_settings_failed_integrity">Unduhan rusak dan telah dihapus. Ketuk untuk mencoba lagi</string>

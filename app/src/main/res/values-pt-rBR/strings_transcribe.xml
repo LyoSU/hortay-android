@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Transforme mensagens de voz e de vídeo em texto</string>
     <string name="transcribe_settings_unsupported">A transcrição de voz offline não é compatível com este celular</string>
     <string name="transcribe_settings_packs">Pacotes de idioma</string>
-    <string name="transcribe_settings_wifi_only">Baixar só no Wi-Fi</string>
     <string name="transcribe_settings_delete">Excluir</string>
     <string name="transcribe_settings_cancel">Cancelar</string>
     <string name="transcribe_settings_delete_title">Excluir %1$s?</string>
     <string name="transcribe_settings_delete_body">Você pode baixar o pacote de novo quando quiser.</string>
-    <string name="transcribe_settings_waiting_wifi">Aguardando Wi-Fi</string>
     <string name="transcribe_settings_installing">Instalando…</string>
     <string name="transcribe_settings_failed_network">Não foi possível baixar. Verifique sua conexão e toque para tentar de novo</string>
     <string name="transcribe_settings_failed_integrity">O download estava corrompido e foi excluído. Toque para tentar de novo</string>

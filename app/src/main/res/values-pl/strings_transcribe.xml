@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Zamieniaj wiadomości głosowe i wideo na tekst</string>
     <string name="transcribe_settings_unsupported">Zamiana mowy na tekst offline nie działa na tym telefonie</string>
     <string name="transcribe_settings_packs">Pakiety językowe</string>
-    <string name="transcribe_settings_wifi_only">Pobieraj tylko przez Wi-Fi</string>
     <string name="transcribe_settings_delete">Usuń</string>
     <string name="transcribe_settings_cancel">Anuluj</string>
     <string name="transcribe_settings_delete_title">Usunąć %1$s?</string>
     <string name="transcribe_settings_delete_body">Pakiet możesz pobrać ponownie w każdej chwili.</string>
-    <string name="transcribe_settings_waiting_wifi">Czekam na Wi-Fi</string>
     <string name="transcribe_settings_installing">Instaluję…</string>
     <string name="transcribe_settings_failed_network">Nie udało się pobrać. Sprawdź połączenie i dotknij, aby ponowić</string>
     <string name="transcribe_settings_failed_integrity">Pobrany plik był uszkodzony i został usunięty. Dotknij, aby ponowić</string>

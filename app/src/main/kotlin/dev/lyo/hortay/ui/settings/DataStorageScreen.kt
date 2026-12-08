@@ -129,7 +129,6 @@ internal fun DataStorageScreen(
                 )
                 if (autoDownloadAvailable) {
                     Spacer(Modifier.height(8.dp))
-                    SectionLabel(stringResource(R.string.autodownload_section))
                     SettingsRow(
                         symbol = "download_for_offline",
                         title = stringResource(R.string.autodownload_entry_title),
@@ -140,7 +139,6 @@ internal fun DataStorageScreen(
                 }
             }
             if (onClearWebCache != null) {
-                SectionLabel(stringResource(R.string.web_settings_clear_cache))
                 SettingsRow(
                     symbol = "delete",
                     title = stringResource(
@@ -150,7 +148,6 @@ internal fun DataStorageScreen(
                     onClick = { if (!clearing) confirmClearWebCache = true },
                 )
                 Spacer(Modifier.height(8.dp))
-                SectionLabel(stringResource(R.string.web_settings_privacy_title))
                 SettingsRow(
                     symbol = "shield",
                     title = stringResource(R.string.web_settings_privacy_title),
@@ -158,7 +155,7 @@ internal fun DataStorageScreen(
                 )
             }
             if (onOpenTranscription != null) {
-                SectionLabel(stringResource(R.string.transcribe_settings_title))
+                Spacer(Modifier.height(8.dp))
                 TranscriptionSettingsRow(onClick = onOpenTranscription, grouped = false)
             }
         }

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings → Smart grouping: what the on-device model is doing (data/embed/SmartWorkStatus.kt). -->
 <resources>
-    <string name="smart_status_explainer">همهٔ این کارها روی گوشی شما انجام می‌شود؛ پست‌ها به هیچ جایی فرستاده نمی‌شوند.</string>
     <string name="smart_status_coverage_off">«دربارهٔ این هم نوشته‌اند» خاموش است، پس مدل الان کار نمی‌کند.</string>
     <string name="smart_status_not_started">هنوز چیزی نیست؛ مدل به‌محض باز کردن فید شروع به کار می‌کند.</string>
     <string name="smart_status_working">در حال بررسی پست‌های تازه…</string>

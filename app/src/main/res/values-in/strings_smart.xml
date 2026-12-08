@@ -6,13 +6,10 @@
     <string name="smart_cd_license">Buka ketentuan penggunaan</string>
     <string name="smart_state_verifying">Memeriksa file…</string>
     <string name="smart_state_paused">Dijeda di %1$s dari %2$s</string>
-    <string name="smart_error_wifi">Sambungkan ke Wi-Fi atau matikan “Unduh hanya lewat Wi-Fi”</string>
     <string name="smart_error_network">Tidak ada koneksi — coba lagi saat Anda kembali online</string>
     <string name="smart_error_storage">Ruang kosong tidak cukup</string>
     <string name="smart_error_integrity">Unduhan rusak dan telah dihapus. Coba lagi</string>
     <string name="smart_action_delete">Hapus</string>
-    <string name="smart_wifi_only_title">Unduh hanya lewat Wi-Fi</string>
-    <string name="smart_wifi_only_subtitle">Unduhan sekali saja sebesar 130–640 MB</string>
     <string name="smart_delete_confirm_title">Hapus %1$s?</string>
     <string name="smart_delete_confirm_body">Pencocokan berita berdasarkan makna berhenti sampai Anda mengunduh salah satu opsi lagi.</string>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">Sembunyikan iklan</string>
-    <string name="settings_hide_ads_subtitle">Postingan yang ditandai kanal sebagai iklan tidak muncul di feed</string>
+    <string name="settings_hide_ads_subtitle">Hanya yang ditandai kanal sendiri sebagai iklan</string>
 </resources>

@@ -6,13 +6,10 @@
     <string name="smart_cd_license">فتح شروط الاستخدام</string>
     <string name="smart_state_verifying">جارٍ التحقق من الملف…</string>
     <string name="smart_state_paused">متوقف مؤقتًا عند %1$s من %2$s</string>
-    <string name="smart_error_wifi">اتصل بشبكة Wi-Fi أو أوقف «التنزيل عبر Wi-Fi فقط»</string>
     <string name="smart_error_network">لا يوجد اتصال — أعد المحاولة عند عودتك إلى الإنترنت</string>
     <string name="smart_error_storage">لا توجد مساحة فارغة كافية</string>
     <string name="smart_error_integrity">كان الملف المنزَّل تالفًا وحُذف. أعد المحاولة</string>
     <string name="smart_action_delete">حذف</string>
-    <string name="smart_wifi_only_title">التنزيل عبر Wi-Fi فقط</string>
-    <string name="smart_wifi_only_subtitle">تنزيل لمرة واحدة بحجم 130–640 ميغابايت</string>
     <string name="smart_delete_confirm_title">هل تريد حذف %1$s؟</string>
     <string name="smart_delete_confirm_body">تتوقف مطابقة الأخبار حسب المعنى إلى أن تنزّل أحد الخيارات مرة أخرى.</string>
 </resources>

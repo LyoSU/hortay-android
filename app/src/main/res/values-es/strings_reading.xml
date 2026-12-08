@@ -8,5 +8,5 @@
     <string name="settings_post_length_medium_subtitle">Las publicaciones largas se pliegan a media pantalla</string>
     <string name="settings_post_length_full_subtitle">Cada publicación se ve completa, sin «Mostrar más»</string>
     <string name="settings_quiet_cards_title">Tarjetas tranquilas</string>
-    <string name="settings_quiet_cards_subtitle">Oculta vistas, reenvíos y reacciones ajenas bajo las publicaciones; tu reacción se mantiene</string>
+    <string name="settings_quiet_cards_subtitle">Sin vistas, reenvíos ni reacciones ajenas</string>
 </resources>

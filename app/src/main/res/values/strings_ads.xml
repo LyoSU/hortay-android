@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_hide_ads_title">Hide ads</string>
-    <string name="settings_hide_ads_subtitle">Posts the channel marked as advertising stay out of the feed</string>
+    <string name="settings_hide_ads_subtitle">Only what the channel itself marked as an ad</string>
 </resources>

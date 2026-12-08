@@ -18,12 +18,10 @@
     <string name="transcribe_settings_row_subtitle">Convierte mensajes de voz y videomensajes en texto</string>
     <string name="transcribe_settings_unsupported">La conversión de voz a texto sin conexión no es compatible con este teléfono</string>
     <string name="transcribe_settings_packs">Paquetes de idioma</string>
-    <string name="transcribe_settings_wifi_only">Descargar solo con Wi-Fi</string>
     <string name="transcribe_settings_delete">Eliminar</string>
     <string name="transcribe_settings_cancel">Cancelar</string>
     <string name="transcribe_settings_delete_title">¿Eliminar %1$s?</string>
     <string name="transcribe_settings_delete_body">Puedes volver a descargar el paquete cuando quieras.</string>
-    <string name="transcribe_settings_waiting_wifi">Esperando Wi-Fi</string>
     <string name="transcribe_settings_installing">Instalando…</string>
     <string name="transcribe_settings_failed_network">No se pudo descargar. Revisa tu conexión y toca para reintentar</string>
     <string name="transcribe_settings_failed_integrity">La descarga estaba dañada y se eliminó. Toca para reintentar</string>

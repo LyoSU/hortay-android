@@ -37,7 +37,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
@@ -51,16 +51,17 @@ import dev.lyo.hortay.data.embed.SmartWorkState
 import dev.lyo.hortay.embed.embedEngineSupported
 import dev.lyo.hortay.ui.stories.SEPARATOR
 import dev.lyo.hortay.ui.stories.storyClock
+import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import kotlinx.coroutines.launch
 
 /**
- * Settings → "Smart grouping (on-device model)": one line on what the optional model does with
- * an on-device badge, the curated models as a compact choice list (size, terms link, one icon
- * action: download / cancel ring / delete — see [DownloadTrailing]), and "Download over Wi-Fi
- * only". State is told by glyphs; the long sentences live on as TalkBack labels. Picking a model selects it; nothing downloads until the
- * reader taps Download ([EmbeddingModelStore] contract: huggingface.co is contacted only
- * then). Not shown at all on devices without the native engine (32-bit ABIs), decided without
+ * Settings → "Smart grouping (on-device model)": one line on what the optional model does, and
+ * the curated models as a compact choice list (size, terms link, one icon action: download /
+ * cancel ring / delete — see [DownloadTrailing]). State is told by glyphs; the long sentences
+ * live on as TalkBack labels. Picking a model selects it; nothing downloads until the reader
+ * taps Download ([EmbeddingModelStore] contract: huggingface.co is contacted only then), on
+ * any network — the size next to the button is what the reader weighs mobile data against. Not shown at all on devices without the native engine (32-bit ABIs), decided without
  * loading the library on the main thread ([embedEngineSupported]).
  */
 @Composable
@@ -75,7 +76,6 @@ internal fun SmartGroupingSettings(
     val scope = rememberCoroutineScope()
     val states by store.states.collectAsStateWithLifecycle()
     val selected by store.selectedModel.collectAsStateWithLifecycle(initialValue = EmbeddingModels.default)
-    val wifiOnly by store.wifiOnly.collectAsStateWithLifecycle(initialValue = true)
     var confirmDelete by remember { mutableStateOf<EmbeddingModel?>(null) }
 
     Spacer(Modifier.height(HortaySpacing.xs))
@@ -106,13 +106,6 @@ internal fun SmartGroupingSettings(
                 onDelete = { confirmDelete = model },
             )
         }
-        SettingsSwitchRow(
-            symbol = "wifi",
-            title = stringResource(R.string.smart_wifi_only_title),
-            subtitle = stringResource(R.string.smart_wifi_only_subtitle),
-            checked = wifiOnly,
-            onToggle = { next -> if (next != wifiOnly) scope.launch { store.setWifiOnly(next) } },
-        )
     }
 
     confirmDelete?.let { model ->
@@ -137,10 +130,7 @@ internal fun SmartGroupingSettings(
     }
 }
 
-/**
- * What the feature does in one line, plus the on-device badge. The full privacy sentence is the
- * badge's TalkBack label, so the screen says it in two words and a screen reader in full.
- */
+/** What the feature does, in one line. */
 @Composable
 private fun IntroRow() {
     SegmentedListItem(
@@ -149,14 +139,11 @@ private fun IntroRow() {
         colors = settingsRowColors(),
         leadingContent = { SettingsIconTile(symbol = "lightbulb") },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(HortaySpacing.xs)) {
-                Text(
-                    text = stringResource(R.string.smart_intro_short),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OnDeviceBadge(description = stringResource(R.string.smart_status_explainer))
-            }
+            Text(
+                text = stringResource(R.string.smart_intro_short),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         },
         content = {
             Text(
@@ -170,7 +157,7 @@ private fun IntroRow() {
 
 /**
  * One model as a plain choice: "More accurate" / "Faster", the technical name only inside the
- * terms link, the size and ONE icon action at the end (download, cancel ring, delete). Being in
+ * name and size on one quiet line that opens its terms, and ONE icon action at the end (download, cancel ring, delete). Being in
  * use is the radio itself. Under the selected, installed model: one line on what it is doing.
  */
 @Composable
@@ -217,24 +204,38 @@ private fun ModelRow(
                 onDownload = onDownload,
                 onCancel = onCancel,
                 onDelete = onDelete,
+                showSize = false,
             )
         },
         supportingContent = {
             Column {
-                Box(
-                    contentAlignment = Alignment.CenterStart,
+                // Name and size on one quiet line; a tap opens the model's terms (the arrow says so).
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(HortaySpacing.xxs),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.smart_cd_license)) {
                             uriHandler.openUri(model.license.url)
                         },
                 ) {
+                    // The name gives way first; the size always stays readable.
                     Text(
-                        text = stringResource(R.string.smart_model_terms, model.displayName),
+                        text = model.displayName,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    Text(
+                        text = "· $size",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Symbol(name = "open_in_new", size = 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 FileStatusLine(state = state, total = model.sizeBytes)
                 if (selected && state == ModelFileState.Installed) {
@@ -247,6 +248,8 @@ private fun ModelRow(
                 text = choice,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
     )
@@ -270,13 +273,6 @@ private fun FileStatusLine(state: ModelFileState, total: Long) {
     val context = LocalContext.current
     val error = MaterialTheme.colorScheme.error
     when (state.reason) {
-        ModelDownloadError.WifiRequired -> DownloadStatusLine(
-            symbol = "wifi_off",
-            text = stringResource(R.string.dl_err_wifi),
-            tint = error,
-            fullDescription = stringResource(R.string.smart_error_wifi),
-            announce = true,
-        )
         ModelDownloadError.Network -> if (state.downloadedBytes > 0) {
             DownloadStatusLine(
                 symbol = "pause",

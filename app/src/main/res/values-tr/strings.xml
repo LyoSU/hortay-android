@@ -358,14 +358,12 @@
 
     <!-- Ayarlar -->
     <string name="settings_profile_title">Profil</string>
-    <string name="settings_subtitle_auto_download">Fotoğraflar, videolar, GIF\'ler</string>
     <string name="settings_subtitle_auto_download_category_wifi">Wi-Fi üzerinden</string>
     <string name="settings_subtitle_auto_download_category_mobile">Mobil veriyle</string>
     <string name="settings_subtitle_auto_download_category_roaming">Dolaşımda</string>
     <string name="settings_section_feed">Akış</string>
     <string name="settings_section_appearance">Görünüm</string>
     <string name="settings_dynamic_color_title">Duvar kâğıdı renkleri</string>
-    <string name="settings_dynamic_color_subtitle">Uygulama paletini duvar kâğıdına göre ayarlar. Hortay\'ın kendi renkleri için kapatın.</string>
     <string name="settings_feed_order_newest_title">En yeni üstte</string>
     <string name="settings_feed_order_newest_subtitle">Eski gönderiler için aşağı kaydır</string>
     <string name="settings_feed_order_oldest_title">En yeni altta</string>
@@ -375,21 +373,14 @@
     <string name="settings_snap_scroll_title">Tutturmalı kaydırma</string>
     <string name="settings_snap_scroll_subtitle">Her kaydırma bir sonraki gönderide durur</string>
     <string name="settings_archive_in_all_title">Arşivlenmiş kanallar “Tümü” akışında</string>
-    <string name="settings_archive_in_all_subtitle">Arşivlenmiş kanalların gönderilerini “Tümü” akışında da göster</string>
     <string name="settings_group_forwards_title">İletilenleri birleştir</string>
-    <string name="settings_group_forwards_subtitle">Birkaç kanalının ilettiği bir gönderi, “Şunlar da iletti…” ile bir kez görünür</string>
+    <string name="settings_group_forwards_subtitle">Birkaç kanalının ilettiği bir gönderi bir kez görünür</string>
     <string name="settings_group_series_title">Gönderi serilerini katla</string>
-    <string name="settings_group_series_subtitle">Bir kanalın art arda gelen gönderileri ilkinin altına katlanır</string>
     <string name="settings_group_coverage_title">“Bunu da yazdı” göster</string>
-    <string name="settings_group_coverage_subtitle">Farklı kanalların aynı haberle ilgili gönderileri diğer kanalları listeler</string>
+    <string name="settings_group_coverage_subtitle">Aynı haberi başka hangi kanalların yazdığı</string>
     <string name="settings_grouping_title">Gruplama ve Öne çıkanlar</string>
     <string name="settings_grouping_page_title">Gruplama</string>
-    <string name="settings_grouping_summary_all">Tüm gruplamalar açık</string>
-    <string name="settings_grouping_summary_some">Bazı gruplamalar açık</string>
-    <string name="settings_grouping_summary_off">Gruplama kapalı</string>
-    <string name="settings_grouping_summary_with_smart">%1$s. Akıllı gruplama kullanılıyor</string>
     <string name="settings_quick_reaction_title">Çift dokunuşla tepki</string>
-    <string name="settings_quick_reaction_subtitle">Seçilen emojiyle tepki vermek için gönderiye iki kez dokun. Tek dokunuş gönderiyi o zaman bir an sonra açar.</string>
     <string name="feed_also_forwarded_by">Ayrıca iletenler: %1$s</string>
     <string name="feed_also_covered_by">Aynı haberi verenler: %1$s</string>
     <string name="feed_also_covered_title">Aynı haberi verenler</string>
@@ -407,10 +398,10 @@
         <item quantity="other">Bu seriden %d gönderi daha</item>
     </plurals>
     <string name="settings_inline_autoplay_title">Akışta videoları otomatik oynat</string>
-    <string name="settings_inline_autoplay_subtitle">İndirilen kısa videolar kaydırırken sessiz oynar. Sesli tam ekran izlemek için dokun.</string>
+    <string name="settings_inline_autoplay_subtitle">Sessiz</string>
     <string name="settings_section_privacy">Gizlilik</string>
     <string name="settings_hide_online_title">Çevrimiçi durumunu gizle</string>
-    <string name="settings_hide_online_subtitle">Hortay\'da okurken Telegram kişilerine çevrimiçi görünmezsin. Resmi Telegram uygulaması her zamanki gibi çalışır.</string>
+    <string name="settings_hide_online_subtitle">Hortay\'da okurken</string>
     <string name="settings_count_web_views_title">Görüntülemelerimi say</string>
     <string name="settings_count_web_views_subtitle">Kanallar seni görüntülenme sayısına katar, Telegram da hangi gönderileri okuduğunu görür.</string>
     <string name="timeline_unread_boundary">Okunmamış</string>
@@ -422,7 +413,7 @@
     <string name="settings_author_source_title">Kaynak kodu</string>
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_category_data_title">Veri ve depolama</string>
-    <string name="settings_category_data_subtitle">Veri kullanımı, telefondaki alan, otomatik indirme</string>
+    <string name="settings_category_data_subtitle">Depolama ve veri</string>
     <string name="settings_hub_group_look">Görünüm ve okuma</string>
     <string name="settings_hub_group_data">Veri ve gizlilik</string>
     <string name="settings_hub_group_app">Uygulama</string>
@@ -431,12 +422,11 @@
         <item quantity="other">%d kanal</item>
     </plurals>
     <string name="settings_category_privacy_subtitle">Çevrimiçi durumu, ilkeler</string>
-    <string name="settings_category_privacy_subtitle_guest">Görüntülemeler, proxy, ilkeler</string>
+    <string name="settings_category_privacy_subtitle_guest">Görüntülemeler, ilkeler</string>
     <string name="settings_language">Dil</string>
     <string name="settings_language_summary_system">Sistem varsayılanı</string>
     <string name="settings_language_dialog_title">Uygulama dili</string>
     <string name="settings_logout_title">Çıkış yap</string>
-    <string name="settings_logout_subtitle">Medya cihazında kalır</string>
     <string name="settings_version">Sürüm</string>
     <string name="settings_logout_dialog_title">Telegram\'dan çıkış yapılsın mı?</string>
     <string name="settings_logout_dialog_text">Numaran ve doğrulama kodunu yeniden girmek gerekecek</string>
@@ -444,23 +434,21 @@
     <string name="settings_logout_cancel">İptal</string>
     <string name="settings_traffic_downloaded">İndirildi</string>
     <string name="settings_traffic_uploaded">Yüklendi</string>
-    <string name="settings_traffic_helper">Hortay\'ı ilk açtığından beri kullanılan toplam veri. İndirilen medyaları silmek bu sayacı sıfırlamaz.</string>
+    <string name="settings_traffic_helper">Hortay\'ı ilk açtığından beri</string>
     <string name="settings_traffic_reset">Sayacı sıfırla</string>
     <string name="settings_storage_used_by">bu cihazda Hortay tarafından kullanılıyor</string>
     <string name="settings_storage_clearing">Temizleniyor…</string>
     <string name="settings_storage_clear">İndirilen medyaları temizle</string>
-    <string name="settings_storage_clear_helper">Yer açmak için indirilen fotoğraf, video ve dosyaları siler; gerektiğinde yeniden indirilir. Akış ve oturum korunur; bunları yalnızca çıkış yapmak siler</string>
+    <string name="settings_storage_clear_helper">Fotoğraf ve videolar gerektiğinde yeniden indirilir.</string>
     <string name="settings_storage_clear_failed">İndirilen medyalar silinemedi. Tekrar dene</string>
     <string name="settings_storage_media">Medya</string>
     <string name="settings_storage_db">Gönderiler ve veriler</string>
     <string name="settings_storage_models">İndirilen modeller</string>
 
     <!-- Medyayı otomatik indir -->
-    <string name="autodownload_section">Medyayı otomatik indir</string>
     <string name="autodownload_entry_title">Medyayı otomatik indir</string>
     <string name="autodownload_entry_subtitle">Wi-Fi, mobil veri veya dolaşımda fotoğraf, video ve GIF\'ler</string>
     <string name="autodownload_screen_title">Otomatik indirme</string>
-    <string name="autodownload_header_helper">Yeni fotoğraf ve videolar hemen açılmaları için önceden yüklenir. Nelerin indirileceğini ve boyut sınırını seç.</string>
     <string name="autodownload_category_wifi">Wi-Fi üzerinden</string>
     <string name="autodownload_category_mobile">Mobil veri üzerinden</string>
     <string name="autodownload_category_roaming">Dolaşımda</string>
@@ -636,9 +624,7 @@
     <string name="settings_safety_report_title">İçerik bildir</string>
     <string name="settings_safety_report_subtitle">Telegram moderatörlerine kanal veya gönderi bildir</string>
     <string name="settings_safety_child_policy_title">Çocuk güvenliği standartları</string>
-    <string name="settings_safety_child_policy_subtitle">Hortay\'ın çocuk güvenliği standartları yayımlandı</string>
     <string name="settings_safety_privacy_title">Gizlilik politikası</string>
-    <string name="settings_safety_privacy_subtitle">Hortay verilerini nasıl işliyor</string>
 
     <!-- İçerik bildir ekranı (Ayarlar → Güvenlik → İçerik bildir) -->
     <string name="report_content_title">İçerik bildir</string>
@@ -723,11 +709,6 @@
 
     <!-- Gizli kanallar (akış dışlama listesi) -->
     <string name="settings_hidden_channels_title">Gizli kanallar</string>
-    <string name="settings_hidden_channels_subtitle_empty">Belirli kanalları ana akıştan gizle</string>
-    <plurals name="settings_hidden_channels_count">
-        <item quantity="one">%d kanal akıştan gizlendi</item>
-        <item quantity="other">%d kanal akıştan gizlendi</item>
-    </plurals>
     <string name="hidden_channels_title">Gizli kanallar</string>
     <string name="hidden_channels_empty_title">Gizlenen yok</string>
     <string name="hidden_channels_empty_body">Buradan gizlediğin kanalların gönderileri ana akışta görünmez. Kanalı doğrudan açtığında yine de görürsün.</string>
@@ -750,7 +731,6 @@
     <string name="archive_filter_all">Tümü</string>
     <string name="archive_filter_deleted">Silinmiş</string>
     <string name="archive_filter_edited">Düzenlenmiş</string>
-    <string name="archive_master_subtitle">Yalnızca bu telefonda</string>
     <string name="archive_onboarding_cancel">İptal</string>
     <string name="archive_onboarding_enable">Etkinleştir</string>
     <string name="archive_onboarding_logout">Çıkış yapınca otomatik olarak temizlenir</string>
@@ -817,8 +797,6 @@
     </plurals>
     <!-- Proxy -->
     <string name="proxy_title">Proxy</string>
-    <string name="proxy_section">Bağlantı</string>
-    <string name="proxy_row_subtitle">Ağın Telegram\'ı engelliyorsa</string>
     <string name="proxy_add">Proxy ekle</string>
     <string name="proxy_add_from_link">Bağlantıdan ekle</string>
     <string name="proxy_link_label">Proxy bağlantısı</string>
@@ -830,8 +808,7 @@
     <string name="proxy_field_password">Parola</string>
     <string name="proxy_field_http_only">Yalnızca temel HTTP (Telegram için, web önizlemeleri hariç)</string>
     <string name="proxy_use_toggle">Proxy kullan</string>
-    <string name="proxy_use_toggle_subtitle">Aşağıda seçilen proxy ile bağlan</string>
-    <string name="proxy_empty">Henüz proxy yok. Ağında Telegram engelliyse veya yavaşsa bir tane ekle.</string>
+    <string name="proxy_empty">Henüz proxy yok</string>
     <string name="proxy_test">Test et</string>
     <string name="proxy_remove">Kaldır</string>
     <string name="proxy_health_unknown">Test edilmedi</string>
@@ -913,13 +890,9 @@
     <string name="settings_theme_mode_system">Sistem</string>
     <string name="settings_theme_mode_light">Açık</string>
     <string name="settings_theme_mode_dark">Koyu</string>
-    <string name="settings_theme_mode_system_subtitle">Cihazın açık veya koyu moduna uyar</string>
-    <string name="settings_theme_mode_light_subtitle">Cihaz ayarından bağımsız olarak hep açık</string>
-    <string name="settings_theme_mode_dark_subtitle">Cihaz ayarından bağımsız olarak hep koyu</string>
     <string name="settings_emoji_style_title">Tepki emojileri</string>
     <string name="settings_emoji_style_system">Sistem</string>
     <string name="settings_emoji_style_telegram">Telegram</string>
-    <string name="settings_emoji_style_subtitle">Gönderi ve yorumlardaki emoji tepkilerinin görünümü</string>
     <string name="settings_pure_black_title">Saf siyah</string>
     <string name="settings_pure_black_subtitle">Koyu temada siyah arka plan — OLED ekranlar için daha iyi</string>
     <string name="settings_text_size_title">Metin boyutu</string>
@@ -929,7 +902,6 @@
     <string name="settings_text_size_extra_large">Çok büyük</string>
     <string name="settings_text_size_glyph">A</string>
     <string name="settings_text_size_sample">Akıştaki, kanallardaki ve yorumlardaki gönderiler bu boyutta görünecek.</string>
-    <string name="settings_category_about_summary">Yazar, kaynak kodu, sürüm</string>
     <string name="audio_speed_value">%1$s×</string>
     <string name="audio_speed_cd">Oynatma hızı %1$s</string>
     <string name="audio_mini_close">Oynatmayı durdur</string>
@@ -958,7 +930,7 @@
     <string name="playback_notification_channel">Oynatma</string>
     <string name="settings_section_playback">Oynatma</string>
     <string name="settings_lock_screen_details_title">Kilit ekranında parça bilgileri</string>
-    <string name="settings_lock_screen_details_subtitle">Çalan içeriğin adını ve kapağını bildirimde ve kilit ekranında göster.</string>
+    <string name="settings_lock_screen_details_subtitle">Bildirimde ve kilit ekranında ad ve kapak</string>
     <plurals name="audio_skip_back">
         <item quantity="one">%d saniye geri</item>
         <item quantity="other">%d saniye geri</item>
@@ -979,8 +951,7 @@
     <string name="channels_mark_all_read_confirm">Tüm kanallar Telegram\'da da okundu olarak işaretlenecek. Bu işlem geri alınamaz.</string>
     <string name="channels_mark_all_read_action">İşaretle</string>
     <string name="settings_muted_words_title">Kelime filtresi</string>
-    <string name="settings_muted_words_subtitle_empty">Belirli kelimeleri içeren gönderileri akışta gösterme</string>
-    <string name="muted_words_explainer">Bu kelimelerden veya etiketlerden birini içeren gönderiler akışta görünmez. Kanalın kendisini açtığında yine de görürsün.</string>
+    <string name="muted_words_explainer">Bu kelimelerden veya etiketlerden birini içeren gönderiler akışta görünmez.</string>
     <string name="muted_words_hint">Kelime veya #etiket</string>
     <string name="muted_words_add">Ekle</string>
     <string name="muted_words_remove">%1$s kelimesini kaldır</string>
@@ -1000,7 +971,7 @@
     <!-- %1$s is the person's name, %2$s the reaction emoji. -->
     <string name="reactions_row_description">%1$s, %2$s ile tepki verdi</string>
     <string name="archive_master_toggle">Gönderi arşivi tut</string>
-    <string name="archive_master_description">Düzenlenen gönderilerin önceki sürümlerini ve kanalların sildiği gönderileri saklar. Her şey yalnızca bu cihazda kalır, hiçbir yere gönderilmez. Oturumu kapattığında silinir.</string>
+    <string name="archive_master_description">Önceki sürümler ve silinen gönderiler. Oturumu kapattığında silinir.</string>
     <string name="archive_capture_edits">Düzenlemeler</string>
     <string name="archive_capture_edits_subtitle">Kanalın değiştirdiği gönderilerin önceki sürümleri</string>
     <string name="archive_capture_deletes">Silmeler</string>

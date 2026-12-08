@@ -1,13 +1,8 @@
 package dev.lyo.hortay.data.transcribe
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.util.Log
 import androidx.compose.runtime.Immutable
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -50,8 +45,6 @@ import java.util.zip.GZIPInputStream
 @Immutable
 sealed interface AsrPackState {
     data object NotInstalled : AsrPackState
-    /** Asked for on a metered network with "Wi-Fi only" on; starts when an unmetered one appears. */
-    data object WaitingForWifi : AsrPackState
     data class Downloading(val progress: Float, val bytes: Long, val totalBytes: Long) : AsrPackState
     /** Verifying and unpacking a finished download. */
     data object Installing : AsrPackState
@@ -70,8 +63,8 @@ enum class AsrDownloadError { Network, Integrity, Storage }
  * Network rules: packs come only from `raw.githubusercontent.com` at the pinned tinyasr commit
  * ([AsrPacks.BASE_URL]) through [httpClient], which must be `AppGraph.webMediaHttpClient` (derived
  * from `webHttpClient`, so it follows the reader's proxy and the web hold — ARCHITECTURE.md
- * "Web proxy routing"). Downloads run only after a tap in Settings; "Wi-Fi only" (default on)
- * parks a request on a metered network until an unmetered one appears while the process lives.
+ * "Web proxy routing"). Downloads run only after a tap in Settings, on any network:
+ * the reader sees the pack's size next to the button and decides about mobile data there.
  * No background work, no prefetch. One download at a time ([downloadLock]).
  *
  * Integrity: size + git blob SHA-1 of the `.gz` (+ SHA-256 when [AsrModelFile.sha256] is set)
@@ -87,7 +80,6 @@ class AsrModelStore(
 ) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.asrDataStore
-    private val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
 
     /**
      * Resolved on first use, off the main thread: `Context.filesDir` stats (and may create) the
@@ -107,8 +99,6 @@ class AsrModelStore(
     private val _scanned = MutableStateFlow(false)
     val scanned: StateFlow<Boolean> = _scanned.asStateFlow()
 
-    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[KEY_WIFI_ONLY] ?: true }.distinctUntilChanged()
-
     /** The pack the reader picked; null = follow the app language ([preferredPack]). */
     val selectedPackId: Flow<String?> = dataStore.data.map { it[KEY_SELECTED] }.distinctUntilChanged()
 
@@ -124,7 +114,6 @@ class AsrModelStore(
         }.distinctUntilChanged().flowOn(ioDispatcher)
 
     private val jobs = ConcurrentHashMap<String, Job>()
-    private val wifiWaits = ConcurrentHashMap<String, ConnectivityManager.NetworkCallback>()
     private val downloadLock = Mutex()
 
     init {
@@ -154,14 +143,6 @@ class AsrModelStore(
     /** The app language as the transcriber sees it (SmartFeaturesGraph passes the same). */
     private fun appLanguage(): String = LocaleStore.read(appContext) ?: Locale.getDefault().toLanguageTag()
 
-    suspend fun setWifiOnly(value: Boolean) {
-        dataStore.edit { it[KEY_WIFI_ONLY] = value }
-        if (!value) {
-            // Parked requests may go now.
-            wifiWaits.keys.toList().forEach { id -> AsrPacks.byId(id)?.let(::download) }
-        }
-    }
-
     suspend fun setSelectedPack(id: String?) {
         dataStore.edit { prefs -> if (id == null) prefs.remove(KEY_SELECTED) else prefs[KEY_SELECTED] = id }
     }
@@ -170,24 +151,17 @@ class AsrModelStore(
     fun download(pack: AsrPack) {
         if (isInstalled(pack)) return
         if (jobs[pack.id]?.isActive == true) return
-        clearWifiWait(pack.id)
         val job = scope.launch(ioDispatcher) {
             scanned.first { it }
             if (isInstalled(pack)) return@launch
-            if (wifiOnly.first() && connectivity?.isActiveNetworkMetered != false) {
-                setState(pack.id, AsrPackState.WaitingForWifi)
-                awaitUnmetered(pack)
-                return@launch
-            }
             downloadLock.withLock { runDownload(pack) }
         }
         jobs[pack.id] = job
         job.invokeOnCompletion { jobs.remove(pack.id, job) }
     }
 
-    /** Stops a running or parked download; the partial file is kept for a later resume. */
+    /** Stops a running download; the partial file is kept for a later resume. */
     fun cancel(pack: AsrPack) {
-        clearWifiWait(pack.id)
         jobs.remove(pack.id)?.cancel()
         if (!isInstalled(pack)) setState(pack.id, AsrPackState.NotInstalled)
     }
@@ -413,33 +387,6 @@ class AsrModelStore(
         }
     }
 
-    private fun awaitUnmetered(pack: AsrPack) {
-        val cm = connectivity ?: return
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                if (wifiWaits.remove(pack.id, this)) {
-                    runCatching { cm.unregisterNetworkCallback(this) }
-                    scope.launch(ioDispatcher) { downloadLock.withLock { runDownload(pack) } }
-                        .also { job -> jobs[pack.id] = job; job.invokeOnCompletion { jobs.remove(pack.id, job) } }
-                }
-            }
-        }
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            .build()
-        wifiWaits[pack.id] = callback
-        runCatching { cm.registerNetworkCallback(request, callback) }.onFailure {
-            wifiWaits.remove(pack.id)
-            setState(pack.id, AsrPackState.Failed(AsrDownloadError.Network))
-        }
-    }
-
-    private fun clearWifiWait(id: String) {
-        val callback = wifiWaits.remove(id) ?: return
-        runCatching { connectivity?.unregisterNetworkCallback(callback) }
-    }
-
     private fun setState(id: String, state: AsrPackState) {
         _states.update { it.put(id, state) }
     }
@@ -455,7 +402,6 @@ class AsrModelStore(
         const val HTTP_RANGE_NOT_SATISFIABLE = 416
         /** No pack unpacks anywhere near this; a bigger stream is not a tinyasr model. */
         const val MAX_UNPACKED_BYTES = 256L * 1024 * 1024
-        val KEY_WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val KEY_SELECTED = stringPreferencesKey("selected_pack")
     }
 }
