@@ -1,7 +1,8 @@
-• Birkaç kanalınızın yazdığı haberler akışta tek hikâyede toplanır; “Öne çıkanlar” hepsini gösterir
-• Üç akış görünümü: kartlar, büyük fotoğraflar ve liste — iki parmakla değiştirin
-• Sesli ve görüntülü mesajlar metne çevrilebilir, internetsiz bile
-• Ana ekran widget'ı ve sevdiğiniz kanallara kısayollar
-• Uzun gönderiler doğrudan akışta açılır
-• Kanal adları ve avatarları Telegram renklerinde
-• Birçok düzeltme, daha akıcı kaydırma ve daha hızlı açılış
+• Kanallarından birkaçının yazdığı haber akışta tek bir hikâyede toplanır; “Öne çıkanlar” hepsini listeler
+• Üç görünüm: kartlar, büyük fotoğraflar ve liste — kıstırarak değiştir
+• “Tümü”, klasörler ve arşiv arasında kaydır
+• Kendi kanallarında veya tüm Telegram'da ara
+• Telegram sunduğunda önerileriyle “Sana özel” sekmesi
+• Sesli ve görüntülü mesajlar metne dönüşür, çevrimdışı da
+• Ana ekran widget'ı ve kanal kısayolları
+• Birçok düzeltme ve daha hızlı açılış

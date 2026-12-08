@@ -1,7 +1,8 @@
-• Wiadomości, o których pisze kilka twoich kanałów, łączą się w jeden temat prosto w kanale; „Najważniejsze” pokazuje wszystkie
-• Trzy widoki kanału: karty, duże zdjęcia i lista — przełączaj szczypnięciem
-• Wiadomości głosowe i wideo można zamienić na tekst, nawet offline
-• Widżet na ekran główny i skróty do ulubionych kanałów
-• Długie posty rozwijają się od razu w kanale
-• Nazwy i awatary kanałów w kolorach Telegrama
-• Wiele poprawek, płynniejsze przewijanie i szybszy start
+• Wiadomości, o których pisze kilka twoich kanałów, łączą się w jeden temat w kanale; „Najważniejsze” pokazuje wszystkie
+• Trzy widoki: karty, duże zdjęcia i lista — zmieniaj uszczypnięciem
+• Przesuwaj między „Wszystkie”, folderami i archiwum
+• Szukaj w swoich kanałach lub w całym Telegramie
+• Karta „Dla Ciebie” z poleceniami Telegrama, gdzie ją oferuje
+• Głosówki i wiadomości wideo jako tekst, także offline
+• Widżet i skróty do kanałów
+• Wiele poprawek i szybszy start

@@ -1,7 +1,8 @@
-• Nachrichten mehrerer deiner Kanäle werden direkt im Feed zu einer Story; „Wichtigstes“ zeigt alle
-• Drei Feed-Ansichten: Karten, große Fotos und Liste – per Zwei-Finger-Geste wechseln
-• Sprach- und Videonachrichten lassen sich in Text umwandeln, auch offline
-• Widget für den Startbildschirm und Verknüpfungen zu Lieblingskanälen
-• Lange Beiträge klappen direkt im Feed auf
-• Kanalnamen und Avatare in Telegram-Farben
-• Viele Fehlerbehebungen, flüssigeres Scrollen, schnellerer Start
+• Nachrichten, über die mehrere deiner Kanäle berichten, werden im Feed zu einer Story; „Wichtigstes“ zeigt alle
+• Drei Feed-Ansichten: Karten, Große Fotos und Liste — per Pinch wechseln
+• Wischen zwischen „Alle“, Ordnern und Archiv
+• Suche in deinen Kanälen oder in ganz Telegram
+• Tab „Für dich“ mit Telegram-Empfehlungen, wo Telegram ihn anbietet
+• Sprachnachrichten und Videonachrichten als Text, auch offline
+• Startbildschirm-Widget und Kanal-Shortcuts
+• Viele Korrekturen, schnellerer Start

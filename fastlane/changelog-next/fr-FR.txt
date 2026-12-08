@@ -1,7 +1,8 @@
-• Les infos couvertes par plusieurs de vos chaînes se regroupent en un sujet dans le fil ; « L’essentiel » les liste toutes
-• Trois vues du fil : cartes, grandes photos et liste — changez en pinçant
-• Les messages vocaux et vidéo peuvent être transcrits, même hors ligne
-• Widget d'écran d'accueil et raccourcis vers vos chaînes préférées
-• Les longs messages s'ouvrent directement dans le fil
-• Noms et avatars des chaînes aux couleurs de Telegram
-• Nombreuses corrections et démarrage plus rapide
+• Les infos couvertes par plusieurs de vos chaînes forment un seul sujet dans le fil ; « L’essentiel » les liste toutes
+• Trois vues : cartes, grandes photos et liste — d'un pincement
+• Balayez entre « Toutes », vos dossiers et l'archive
+• Cherchez dans vos chaînes ou dans tout Telegram
+• Onglet « Pour toi » avec les recommandations de Telegram, s'il le propose
+• Vocaux et vidéos rondes en texte, même hors ligne
+• Widget et raccourcis vers les chaînes
+• Corrections et démarrage plus rapide
