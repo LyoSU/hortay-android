@@ -97,7 +97,7 @@ Android 8.0 or newer, arm64 devices.
 
 ## Building
 
-Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, `gperf`, `php-cli`, `cmake` and `ninja` for the TDLib build, and [rustup](https://rustup.rs) for the speech recognizer. Linux x86_64 or macOS: the NDK ships no other host toolchains.
+Requirements: JDK 17, the Android SDK with NDK `27.2.12479018`, `gperf`, `cmake` and `ninja` for the TDLib build, and [rustup](https://rustup.rs) for the speech recognizer. Linux x86_64 or macOS: the NDK ships no other host toolchains.
 
 1. Get an `api_id` and `api_hash` at <https://my.telegram.org> → API development tools.
 2. Copy `local.properties.example` to `local.properties` and fill them in.

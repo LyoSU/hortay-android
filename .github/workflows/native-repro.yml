@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
           sudo apt-get update -q >/dev/null
-          sudo apt-get install -y -q --no-install-recommends gperf php-cli ninja-build cmake >/dev/null
+          sudo apt-get install -y -q --no-install-recommends gperf ninja-build cmake >/dev/null
           { yes || :; } | sdkmanager --install "ndk;$ndk" >/dev/null
           export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ndk"
           rust=$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)
@@ -111,7 +111,7 @@ jobs:
         run: |
           set -eu
           apt-get update -q >/dev/null
-          apt-get install -y -q --no-install-recommends build-essential gperf php-cli ninja-build \
+          apt-get install -y -q --no-install-recommends build-essential gperf ninja-build \
             cmake perl unzip git ca-certificates curl openjdk-21-jdk-headless >/dev/null
 
       # A different checkout path than the runner job, and the submodules checked out by git

@@ -25,10 +25,24 @@ if [ "$ANDROID_STL" != "c++_static" ] && [ "$ANDROID_STL" != "c++_shared" ] ; th
   exit 1
 fi
 
-# Caller is expected to have already chdir'd into the upstream
-# example/android dir (where check-environment.sh lives).
-# shellcheck disable=SC1091
-source ./check-environment.sh
+# Upstream's check-environment.sh is not sourced: it insists on php (and wget/curl, javadoc,
+# unzip), which only its AddIntDef.php step and its download paths need. That step
+# adds `@IntDef` annotations to TdApi.java that nothing in the app reads, so it is skipped
+# and the build needs no php. The host triple below is what the rest of this script uses.
+if [[ "$OSTYPE" == "linux"* ]] ; then
+  HOST_ARCH="linux-x86_64"
+elif [[ "$OSTYPE" == "darwin"* ]] ; then
+  HOST_ARCH="darwin-x86_64"
+else
+  echo "Error: this script supports only Bash on Linux or macOS."
+  exit 1
+fi
+for TOOL_NAME in gperf jar java make perl sed tar ; do
+  if ! command -v "$TOOL_NAME" >/dev/null 2>&1 ; then
+    echo "Error: this script requires $TOOL_NAME tool installed."
+    exit 1
+  fi
+done
 
 if [ ! -d "$ANDROID_SDK_ROOT" ] ; then
   echo "Error: \"$ANDROID_SDK_ROOT\" doesn't exist."
@@ -52,7 +66,6 @@ rm -rf tdlib
 
 echo "==> Generating Java sources (Java interface)..."
 cmake --build build-native-Java --target tl_generate_java
-php AddIntDef.php org/drinkless/tdlib/TdApi.java
 mkdir -p tdlib/java/org/drinkless/tdlib
 cp -p ../java/org/drinkless/tdlib/Client.java tdlib/java/org/drinkless/tdlib/Client.java
 mv org/drinkless/tdlib/TdApi.java tdlib/java/org/drinkless/tdlib/TdApi.java

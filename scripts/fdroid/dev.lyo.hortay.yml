@@ -73,7 +73,7 @@ Builds:
     submodules: true
     sudo:
       - apt-get update
-      - apt-get install -y --no-install-recommends build-essential gperf php-cli ninja-build
+      - apt-get install -y --no-install-recommends build-essential gperf ninja-build
         cmake perl unzip curl
     gradle:
       - yes

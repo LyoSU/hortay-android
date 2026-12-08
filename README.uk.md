@@ -94,7 +94,7 @@ Android 8.0 або новіший, пристрої на arm64.
 
 ## Збірка
 
-Потрібні JDK 17, Android SDK з NDK `27.2.12479018`, для збірки TDLib ще `gperf`, `php-cli`, `cmake` і `ninja`, а для розпізнавача мовлення — [rustup](https://rustup.rs). Linux x86_64 або macOS: інших хост-тулчейнів NDK не має.
+Потрібні JDK 17, Android SDK з NDK `27.2.12479018`, для збірки TDLib ще `gperf`, `cmake` і `ninja`, а для розпізнавача мовлення — [rustup](https://rustup.rs). Linux x86_64 або macOS: інших хост-тулчейнів NDK не має.
 
 1. Отримай `api_id` і `api_hash` на <https://my.telegram.org> → API development tools.
 2. Скопіюй `local.properties.example` у `local.properties` і впиши їх.

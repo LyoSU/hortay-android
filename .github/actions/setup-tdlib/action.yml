@@ -44,7 +44,7 @@ runs:
         set -euo pipefail
         ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
         sudo apt-get update -q >/dev/null
-        sudo apt-get install -y -q --no-install-recommends gperf php-cli ninja-build cmake >/dev/null
+        sudo apt-get install -y -q --no-install-recommends gperf ninja-build cmake >/dev/null
         { yes || :; } | sdkmanager --install "ndk;$ndk" >/dev/null
         echo "::group::build-tdlib-host.sh (ABIS=$ABIS, NDK $ndk)"
         ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ndk" ./scripts/build-tdlib-host.sh

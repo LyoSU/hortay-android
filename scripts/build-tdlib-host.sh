@@ -12,7 +12,7 @@
 # must be OPENSSL_SHA from the pin, and the build reads it through `git archive`, so both get
 # the same files as OpenSSL's release tarball. Nothing else is downloaded.
 #
-# Needs (Debian/Ubuntu): build-essential cmake ninja-build gperf php-cli perl default-jdk-headless
+# Needs (Debian/Ubuntu): build-essential cmake ninja-build gperf perl default-jdk-headless
 # git unzip curl. Linux x86_64 or macOS — the NDK ships no other host toolchains.
 # Takes ~30-60 min: OpenSSL, then TDLib, for each ABI in the pin (arm64-v8a).
 #
