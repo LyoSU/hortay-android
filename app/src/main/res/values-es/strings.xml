@@ -218,7 +218,8 @@
     <!-- Post card -->
     <string name="post_translated_chip">Traducido · Ver original</string>
     <string name="post_forwarded_from">Reenviado de %1$s</string>
-    <string name="post_forwarded">Reenviado de una fuente desconocida</string>
+    <string name="post_forwarded_unknown">Fuente desconocida</string>
+    <string name="cd_post_forwarded_unknown">Reenviado de una fuente desconocida</string>
     <string name="post_show_original">Ver original</string>
     <string name="post_translate">Traducir</string>
     <string name="post_save">Guardar publicación</string>
@@ -1132,4 +1133,5 @@
         <item quantity="one">Activado en %d canal</item>
         <item quantity="other">Activado en %d canales</item>
     </plurals>
+    <string name="feed_all_read">Todo leído</string>
 </resources>

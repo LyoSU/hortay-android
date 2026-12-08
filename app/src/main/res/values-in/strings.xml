@@ -207,7 +207,8 @@
     <!-- Kartu kiriman -->
     <string name="post_translated_chip">Diterjemahkan · Tampilkan asli</string>
     <string name="post_forwarded_from">Diteruskan dari %1$s</string>
-    <string name="post_forwarded">Diteruskan dari sumber tidak dikenal</string>
+    <string name="post_forwarded_unknown">Sumber tidak dikenal</string>
+    <string name="cd_post_forwarded_unknown">Diteruskan dari sumber tidak dikenal</string>
     <string name="post_show_original">Tampilkan asli</string>
     <string name="post_translate">Terjemahkan</string>
     <string name="post_save">Simpan kiriman</string>
@@ -1065,4 +1066,5 @@
     <plurals name="settings_web_notify_count">
         <item quantity="other">Aktif untuk %d kanal</item>
     </plurals>
+    <string name="feed_all_read">Semua sudah dibaca</string>
 </resources>

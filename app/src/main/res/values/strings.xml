@@ -215,7 +215,8 @@
     <!-- Post card -->
     <string name="post_translated_chip">Translated · Show original</string>
     <string name="post_forwarded_from">Forwarded from %1$s</string>
-    <string name="post_forwarded">Forwarded from an unknown source</string>
+    <string name="post_forwarded_unknown">Unknown source</string>
+    <string name="cd_post_forwarded_unknown">Forwarded from an unknown source</string>
     <string name="post_show_original">Show original</string>
     <string name="post_translate">Translate</string>
     <string name="post_save">Save post</string>
@@ -1151,4 +1152,6 @@
         <item quantity="one">On for %d channel</item>
         <item quantity="other">On for %d channels</item>
     </plurals>
+    <!-- Message after a long press on the feed's "↓ N" button marked every channel of the tab read. -->
+    <string name="feed_all_read">All read</string>
 </resources>

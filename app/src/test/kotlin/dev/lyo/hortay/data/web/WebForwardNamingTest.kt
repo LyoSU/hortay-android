@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -107,5 +108,35 @@ class WebForwardNamingTest {
         assertEquals(listOf("chan" to 1L), fetched)
         assertEquals(named, repo.forwardSource("chan", 1))
         resolverJob.cancel()
+    }
+
+    @Test
+    fun `mark all read moves cursors to the newest post and undo restores them`() = runTest {
+        val repo = newRepo()
+        val id = WebPostAdapter.stableChatId("chan")
+        repo.subscribe("chan")
+        repo.ingestPage(page(post(1, null), post(2, null), post(3, null)), null, null, fetchedAtMs = 1_000L)
+        repo.markChannelRead("chan", 1)
+
+        val changed = repo.markChannelsReadToNewest(listOf("chan", "missing"))
+        assertEquals(mapOf("chan" to (1L to 3L)), changed)
+        assertEquals(3L, repo.observeReadCursors().first()[id])
+
+        repo.restoreReadCursors(changed)
+        assertEquals(1L, repo.observeReadCursors().first()[id])
+    }
+
+    @Test
+    fun `undo keeps a cursor the reader moved after the bulk mark`() = runTest {
+        val repo = newRepo()
+        val id = WebPostAdapter.stableChatId("chan")
+        repo.subscribe("chan")
+        repo.ingestPage(page(post(1, null), post(2, null)), null, null, fetchedAtMs = 1_000L)
+        val changed = repo.markChannelsReadToNewest(listOf("chan"))
+        repo.ingestPage(page(post(1, null), post(2, null), post(3, null)), null, null, fetchedAtMs = 2_000L)
+        repo.markChannelRead("chan", 3)
+
+        repo.restoreReadCursors(changed)
+        assertEquals(3L, repo.observeReadCursors().first()[id])
     }
 }

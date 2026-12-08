@@ -214,7 +214,8 @@
     <!-- Gönderi kartı -->
     <string name="post_translated_chip">Çevrildi · Orijinali göster</string>
     <string name="post_forwarded_from">%1$s\'dan iletildi</string>
-    <string name="post_forwarded">Bilinmeyen bir kaynaktan iletildi</string>
+    <string name="post_forwarded_unknown">Bilinmeyen kaynak</string>
+    <string name="cd_post_forwarded_unknown">Bilinmeyen bir kaynaktan iletildi</string>
     <string name="post_show_original">Orijinali göster</string>
     <string name="post_translate">Çevir</string>
     <string name="post_save">Gönderiyi kaydet</string>
@@ -1108,4 +1109,5 @@
         <item quantity="one">%d kanal için açık</item>
         <item quantity="other">%d kanal için açık</item>
     </plurals>
+    <string name="feed_all_read">Hepsi okundu</string>
 </resources>

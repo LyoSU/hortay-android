@@ -219,7 +219,8 @@
     <!-- Card de publicação -->
     <string name="post_translated_chip">Traduzido · Ver original</string>
     <string name="post_forwarded_from">Encaminhado de %1$s</string>
-    <string name="post_forwarded">Encaminhado de uma fonte desconhecida</string>
+    <string name="post_forwarded_unknown">Fonte desconhecida</string>
+    <string name="cd_post_forwarded_unknown">Encaminhado de uma fonte desconhecida</string>
     <string name="post_show_original">Ver original</string>
     <string name="post_translate">Traduzir</string>
     <string name="post_save">Salvar publicação</string>
@@ -1159,4 +1160,5 @@
         <item quantity="many">Ativado em %d de canais</item>
         <item quantity="other">Ativado em %d canais</item>
     </plurals>
+    <string name="feed_all_read">Tudo lido</string>
 </resources>

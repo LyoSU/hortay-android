@@ -214,7 +214,8 @@
     <!-- Beitragskarte -->
     <string name="post_translated_chip">Übersetzt · Original anzeigen</string>
     <string name="post_forwarded_from">Weitergeleitet von %1$s</string>
-    <string name="post_forwarded">Weitergeleitet aus unbekannter Quelle</string>
+    <string name="post_forwarded_unknown">Unbekannte Quelle</string>
+    <string name="cd_post_forwarded_unknown">Weitergeleitet aus unbekannter Quelle</string>
     <string name="post_show_original">Original anzeigen</string>
     <string name="post_translate">Übersetzen</string>
     <string name="post_save">Beitrag speichern</string>
@@ -1113,4 +1114,5 @@
         <item quantity="one">Für %d Kanal aktiv</item>
         <item quantity="other">Für %d Kanäle aktiv</item>
     </plurals>
+    <string name="feed_all_read">Alles gelesen</string>
 </resources>

@@ -10,7 +10,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -18,26 +20,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -46,14 +48,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.icons.Symbol
-import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.theme.CappedFontScale
-import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.HortayMotion
-import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.tabularFigures
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The floating feed cluster: the arrivals ALERT (former `NewPostsPill`) and the
@@ -79,18 +76,27 @@ import kotlinx.collections.immutable.toImmutableList
  *     centred under the header.
  *  6. The arrivals segment used to read "↓ N" too, so in "Newest at the bottom" the
  *     two halves were "↓ 24 | ↓ 93" — two identical-looking counts with different
- *     meanings. Arrivals now read "+N" (new on top of what you have) next to the
- *     avatars, unread keeps "↓ N" (that many below you). No extra words, so
- *     nothing grows at long locales; the spoken labels are unchanged.
+ *     meanings. Arrivals now read "+N" (new on top of what you have), unread keeps
+ *     "↓ N" (that many below you). No extra words, so nothing grows at long
+ *     locales; the spoken labels are unchanged.
+ *  7. The arrivals half carried two 32 dp channel avatars and both halves sat at
+ *     44 dp with roomy padding; on device the pair spanned well over half the width
+ *     and covered the text and reactions of the post under it. The avatars are gone
+ *     (the count is the signal; the channels are one tap away) and the capsule is
+ *     [SEGMENT_HEIGHT] tall with tight padding — about a third of a phone's width at
+ *     four-digit counts. Touch targets stay 48 dp through
+ *     `minimumInteractiveComponentSize`, which pads outside the visible capsule.
  *
  * Elevation is 2 dp on both halves: the control floats right above the frosted nav
  * bar, and the former 6 dp shadow stacked a second dark band onto the bar's own.
  *
- *  - [pendingCount] > 0 → arrivals stadium: avatar stack + "+N". [arrowGlyph]
+ *  - [pendingCount] > 0 → arrivals stadium: "+N". [arrowGlyph]
  *    still decides placement (upward = newest-on-top, centred). Tap = [onArrivalsClick] (the proven arrivals-commit path:
  *    `acceptIds → awaitRowsCommitted → smartScrollTo`).
  *  - [unreadCount] > 0 → circular "↓ N". Tap = [onUnreadClick] (scroll to the
- *    live read→unread boundary). A plain circle with a pressed-scale cue — the
+ *    live read→unread boundary); a long press = [onUnreadLongClick] (mark the whole
+ *    scope read), offered to screen readers as the long-click action. A plain
+ *    stadium with a pressed-scale cue — the
  *    earlier Circle→Burst press morph deformed the silhouette and the owner
  *    read it as a defect, not expressiveness; interactive surfaces stay
  *    regular shapes (circle/stadium), shape-morph stays loading-only.
@@ -118,12 +124,13 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun FeedFloatingControl(
     pendingCount: Int,
-    pendingChannels: ImmutableList<ChannelBadge>,
     unreadCount: Int,
     arrowGlyph: String,
     onArrivalsClick: () -> Unit,
     onUnreadClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Long press on the "↓ N" half; null leaves it a plain button. */
+    onUnreadLongClick: (() -> Unit)? = null,
 ) {
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -159,7 +166,6 @@ fun FeedFloatingControl(
                         scaleOut(spatialSpec, targetScale = 0.85f) + fadeOut(effectsSpec),
                 ) {
                     ArrivalsSegment(
-                        channels = pendingChannels,
                         count = counts[0],
                         joinedToUnread = showUnread,
                         onClick = onArrivalsClick,
@@ -176,6 +182,7 @@ fun FeedFloatingControl(
                         count = counts[1],
                         joinedToArrivals = showArrivals,
                         onClick = onUnreadClick,
+                        onLongClick = onUnreadLongClick,
                     )
                 }
             }
@@ -201,7 +208,6 @@ private fun segmentShape(roundStart: Boolean, roundEnd: Boolean): Shape {
 
 @Composable
 private fun ArrivalsSegment(
-    channels: ImmutableList<ChannelBadge>,
     count: Int,
     joinedToUnread: Boolean,
     onClick: () -> Unit,
@@ -217,7 +223,7 @@ private fun ArrivalsSegment(
         // very appearance IS the "new posts arrived" announcement — TalkBack users get
         // the same signal sighted users get from it sliding into view.
         // heightIn, not height: the count is text and must not clip at font scale 2.0.
-        // Both halves share the same single-line labelLarge, so they grow in step.
+        // Both halves share the same single-line label style, so they grow in step.
         modifier = Modifier
             .heightIn(min = SEGMENT_HEIGHT)
             .semantics(mergeDescendants = true) {
@@ -226,13 +232,9 @@ private fun ArrivalsSegment(
             },
     ) {
         Row(
-            modifier = Modifier.padding(start = if (channels.isNotEmpty()) 6.dp else 16.dp, end = 16.dp),
+            modifier = Modifier.padding(horizontal = SEGMENT_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (channels.isNotEmpty()) {
-                AvatarStack(channels = channels.take(MAX_AVATARS).toImmutableList())
-                Spacer(Modifier.width(8.dp))
-            }
             Text(
                 text = arrivalsCountText(count),
                 style = MaterialTheme.typography.labelLarge.tabularFigures(),
@@ -242,11 +244,13 @@ private fun ArrivalsSegment(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UnreadSegment(
     count: Int,
     joinedToArrivals: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -260,57 +264,44 @@ private fun UnreadSegment(
         label = "feed-unread-press",
     )
     val label = LocalContext.current.resources.getQuantityString(R.plurals.feed_unread_action, count, count)
+    val longClickLabel = stringResource(R.string.channels_mark_all_read)
+    // No `onClick` on the Surface: M3's clickable Surface has no long press. The click
+    // lives on the content row instead, inside the Surface's shape clip so the ripple
+    // keeps the capsule's outline, and `minimumInteractiveComponentSize` restores the
+    // 48 dp touch target a clickable Surface would have given.
     Surface(
-        onClick = onClick,
         shape = segmentShape(roundStart = !joinedToArrivals, roundEnd = true),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         shadowElevation = SEGMENT_ELEVATION,
-        interactionSource = interactionSource,
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .heightIn(min = SEGMENT_HEIGHT)
-            .scale(pressScale)
-            .semantics(mergeDescendants = true) { contentDescription = label },
+            .scale(pressScale),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier
+                .heightIn(min = SEGMENT_HEIGHT)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onLongClickLabel = if (onLongClick != null) longClickLabel else null,
+                    onLongClick = onLongClick,
+                )
+                .semantics { contentDescription = label }
+                .padding(horizontal = SEGMENT_PADDING),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Symbol(name = "arrow_downward", size = 18.dp, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
+            Symbol(name = "arrow_downward", size = ICON_SIZE, contentDescription = null)
+            Spacer(Modifier.width(2.dp))
             Text(
                 text = countText(count),
                 style = MaterialTheme.typography.labelLarge.tabularFigures(),
                 fontWeight = FontWeight.SemiBold,
             )
-        }
-    }
-}
-
-@Composable
-private fun AvatarStack(channels: ImmutableList<ChannelBadge>) {
-    val borderColor = MaterialTheme.colorScheme.primary
-    val avatarShape = HortayExpressive.Avatar.asComposeShape()
-    Box(modifier = Modifier.height(AVATAR_SIZE)) {
-        channels.forEachIndexed { idx, ch ->
-            Box(
-                modifier = Modifier
-                    .padding(start = (idx * AVATAR_OFFSET.value).dp)
-                    .size(AVATAR_SIZE)
-                    .clip(avatarShape)
-                    .border(2.dp, borderColor, avatarShape),
-            ) {
-                TdAvatar(
-                    name = ch.title,
-                    thumb = ch.thumb,
-                    fileId = ch.fileId,
-                    remoteUrl = ch.avatarUrl,
-                    size = AVATAR_SIZE,
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    peerId = ch.chatId,
-                )
-            }
         }
     }
 }
@@ -329,10 +320,9 @@ private fun countText(n: Int): String = formatViews(n)
  */
 private fun arrivalsCountText(n: Int): String = "\u200E+" + formatViews(n)
 
-private val AVATAR_SIZE = 32.dp
-private val AVATAR_OFFSET = 20.dp
-private const val MAX_AVATARS = 2
-private val SEGMENT_HEIGHT = 44.dp
+private val SEGMENT_HEIGHT = 36.dp
+private val SEGMENT_PADDING = 12.dp
+private val ICON_SIZE = 16.dp
 private val INNER_CORNER = 6.dp
 private val SEGMENT_GAP = 2.dp
 private val SEGMENT_ELEVATION = 2.dp

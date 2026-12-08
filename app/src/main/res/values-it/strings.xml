@@ -218,7 +218,8 @@
     <!-- Scheda post -->
     <string name="post_translated_chip">Tradotto · Mostra originale</string>
     <string name="post_forwarded_from">Inoltrato da %1$s</string>
-    <string name="post_forwarded">Inoltrato da una fonte sconosciuta</string>
+    <string name="post_forwarded_unknown">Fonte sconosciuta</string>
+    <string name="cd_post_forwarded_unknown">Inoltrato da una fonte sconosciuta</string>
     <string name="post_show_original">Mostra originale</string>
     <string name="post_translate">Traduci</string>
     <string name="post_save">Salva post</string>
@@ -1130,4 +1131,5 @@
         <item quantity="one">Attive per %d canale</item>
         <item quantity="other">Attive per %d canali</item>
     </plurals>
+    <string name="feed_all_read">Tutto letto</string>
 </resources>

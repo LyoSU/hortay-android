@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- Pressing and holding the “↓” unread button marks the whole tab read, also without an account.
 - In guest mode, Channels tab rows look like the signed-in list — the newest post's text and time, an unread count and a small bell on channels that notify you — and notifications, hiding and unfollowing moved to the row's long-press menu.
 - When Telegram offers its new feed to your account, the feed gets a “For you” tab with posts recommended from channels you don't follow, with “Interesting” / “Not interesting” in the post menu and topics to pick in Settings → Feed.
 - Search has two tabs on a floating switch at the bottom — your channels, and all of Telegram with recommended posts and a search of public channels that uses only Telegram's free daily searches and never spends Stars.
@@ -44,6 +45,7 @@
 - An empty feed suggests a few channels — the ones your channels recommend, or Telegram's picks for a new account.
 
 ### Changed
+- The new-posts and unread buttons over the feed are smaller and no longer cover posts, and the guest Channels tab has the same compact header as when signed in.
 - Top stories, grouping, hiding ads, double-tap reactions and channel topics start switched off and can be turned on in Settings, so a fresh feed is plain and does no extra work.
 - Settings pages are shorter and calmer: rows show their current value — the theme, the proxy in use, how many channels are hidden — instead of a sentence explaining them.
 - Downloading a smart-grouping model or a speech pack starts on any network when you tap Download, and the separate “Wi-Fi only” switches are gone.

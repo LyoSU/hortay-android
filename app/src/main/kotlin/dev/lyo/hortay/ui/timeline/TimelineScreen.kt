@@ -1491,31 +1491,6 @@ fun TimelineScreen(
     val scopedPendingNew = remember(pendingNew, scopePredicate) {
         pendingNew.filter(scopePredicate)
     }
-    val scopedPendingChannels = remember(scopedPendingNew) {
-        scopedPendingNew
-            .groupBy { it.chatId }
-            .map { (chatId, group) ->
-                val anchor = group.maxBy { it.date }
-                // Personal-author posts have the admin in senderName/avatar; the channel's
-                // own identity lives in channelContext. Pick the first post in the group
-                // that has a channelContext (= it's a personal-author post and the channel
-                // info is right there) and otherwise fall back to anchor's own fields.
-                val canonical = group.firstNotNullOfOrNull { it.channelContext }
-                ChannelBadge(
-                    chatId = chatId,
-                    title = canonical?.name ?: anchor.senderName,
-                    thumb = canonical?.avatarThumb ?: anchor.avatarThumb,
-                    fileId = canonical?.avatarFileId ?: anchor.avatarFileId,
-                    // Guest mode posts carry CDN avatar URLs; TDLib posts
-                    // leave this null and use fileId/thumb.
-                    avatarUrl = anchor.avatarUrl,
-                    latestPostDate = anchor.date,
-                )
-            }
-            .sortedByDescending { it.latestPostDate }
-            .take(MAX_PILL_BADGES)
-            .toPersistentList()
-    }
 
     // Warm the discussion-thread cache for posts that linger in the viewport.
     // Extracted to [rememberCommentsPrefetch] — shared with [ChannelScreen]. Cold
@@ -2245,6 +2220,7 @@ fun TimelineScreen(
                     //     attach to a column that isn't mounted.
                     val forYouRepo = newsfeed
                     if (forYouSelected && forYouRepo != null && forYouState != null) {
+                        SideEffect { tabSwipe.heldListOrder = null }
                         ForYouColumn(
                             state = forYouState,
                             listState = forYouListState,
@@ -2264,9 +2240,12 @@ fun TimelineScreen(
                         // Both non-list states sit in [PullableFill] so a pull reaches the
                         // pull-to-refresh container — a static column sent it nothing.
                         TimelineUiState.Loading -> {
+                            // Not a frame [tabSwipe] may hold (see the Ready branch).
+                            SideEffect { tabSwipe.heldListOrder = null }
                             PullableFill { SkeletonFeed(modifier = Modifier.fillMaxSize()) }
                         }
                         TimelineUiState.Empty -> {
+                            SideEffect { tabSwipe.heldListOrder = null }
                             PullableFill {
                                 FeedEmptyState(
                                     feed = feed,
@@ -2510,8 +2489,19 @@ fun TimelineScreen(
                                 }
                                 // A tab switch lands here too: the swipe container keeps the
                                 // previous frame on screen until the reveal is done, so the
-                                // skeleton above only ever shows on a cold start.
-                                SideEffect { tabSwipe.holdFrame = !boundaryRevealed }
+                                // skeleton above only ever shows on a cold start. Only when that
+                                // previous frame was this list, revealed, in the same order: on a
+                                // cold start the last frame is the Loading skeleton, whose nodes
+                                // are already disposed — holding its recording left a blank feed
+                                // with only the unread divider showing ([FeedTabSwipeState.holdFrame]).
+                                SideEffect {
+                                    if (boundaryRevealed) {
+                                        tabSwipe.holdFrame = false
+                                        tabSwipe.heldListOrder = feedOrder
+                                    } else {
+                                        tabSwipe.holdFrame = tabSwipe.heldListOrder == feedOrder
+                                    }
+                                }
                                 DisposableEffect(Unit) { onDispose { tabSwipe.holdFrame = false } }
                                 FeedViewOverlays(
                                     controller = feedView,
@@ -2577,7 +2567,7 @@ fun TimelineScreen(
             // Hidden under For you too: its list has no unread queue or arrivals.
             val feedShown = latchedUiState is TimelineUiState.Ready && !forYouSelected
             val arrivalsActive = feedShown && !showOnlyBookmarked &&
-                !refreshing && scopedPendingChannels.isNotEmpty()
+                !refreshing && scopedPendingNew.isNotEmpty()
             // Collapsed unread only matters in OldestUnreadFirst (Newest has no queue).
             val unreadActive = feedShown && !pillAtTop && !showOnlyBookmarked && unreadRemaining > 0
             val controlVisible = arrivalsActive || unreadActive
@@ -2745,6 +2735,37 @@ fun TimelineScreen(
                 }
             }
 
+            // "Mark all read" — a long press on the "↓ N" half. Covers every channel of the
+            // tab (the scope-filtered pool, so posts folded into a story row from another
+            // channel count too). Runs in the session scope: signed in, the acks trickle out
+            // to Telegram over a few seconds and must survive a tab switch, not a logout; they
+            // can't be taken back, so the message comes at once and carries no Undo. Guest
+            // mode moves local cursors in one transaction and returns an undo, so its message
+            // waits for that (milliseconds) and offers Undo ([FeedSource.markAllRead]).
+            val markAllBus = LocalUserMessageBus.current
+            val allReadText = stringResource(R.string.feed_all_read)
+            val allReadUndo = stringResource(R.string.action_undo)
+            val onUnreadLongPress: () -> Unit = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val chatIds = filteredPosts.mapTo(HashSet()) { it.chatId }
+                val runScope = (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.session?.scope ?: scope
+                if (guestMode) {
+                    runScope.launch {
+                        val undo = feed.markAllRead(chatIds)
+                        markAllBus?.post(
+                            text = allReadText,
+                            severity = UserMessageBus.Severity.Info,
+                            action = undo?.let { restore ->
+                                UserMessageBus.Action.Undo(allReadUndo) { runScope.launch { restore() } }
+                            },
+                        )
+                    }
+                } else {
+                    runScope.launch { feed.markAllRead(chatIds) }
+                    markAllBus?.post(text = allReadText, severity = UserMessageBus.Severity.Info)
+                }
+            }
+
             AnimatedVisibility(
                 visible = controlVisible,
                 // Slide from the same edge the control is anchored to — top slides
@@ -2790,7 +2811,6 @@ fun TimelineScreen(
             ) {
                 FeedFloatingControl(
                     pendingCount = controlPendingCount,
-                    pendingChannels = scopedPendingChannels,
                     unreadCount = if (unreadActive) unreadRemaining else 0,
                     arrowGlyph = if (pillAtTop) "arrow_upward" else "arrow_downward",
                     onArrivalsClick = {
@@ -2801,6 +2821,7 @@ fun TimelineScreen(
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onUnreadTap()
                     },
+                    onUnreadLongClick = onUnreadLongPress,
                 )
             }
 
@@ -3009,9 +3030,6 @@ private const val EMPTY_FEED_SYNC_MAX_WAIT_MS = 15_000L
  * read-edge for display, not the landing target.
  */
 private const val BOUNDARY_RECENCY_WINDOW_MS = 7L * 24L * 60L * 60L * 1000L
-
-/** Avatars in the "X нових постів" pill — same cap as the original VM-side limit. */
-private const val MAX_PILL_BADGES = 3
 
 /**
  * Viewport-stable dwell required before a post counts as "read". Triggers

@@ -1630,10 +1630,14 @@ private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
     val nameColor = MaterialTheme.colorScheme.onSurface
     // A source can come without any name (a guest page that omits it and whose embed page
     // didn't name it either, a hidden sender without a name): say so, not a bare "Forwarded"
-    // under the forwarding channel, which read as if the post had no source at all.
+    // under the forwarding channel, which read as if the post had no source at all. The
+    // forward glyph already says "forwarded", so the line is just "Unknown source"; screen
+    // readers, which skip the glyph, get the full sentence.
     val source = forwardLabel(origin)
-    val label = if (source.isBlank()) stringResource(R.string.post_forwarded)
+    val unknown = source.isBlank()
+    val label = if (unknown) stringResource(R.string.post_forwarded_unknown)
     else stringResource(R.string.post_forwarded_from, source)
+    val unknownDescription = if (unknown) stringResource(R.string.cd_post_forwarded_unknown) else null
     val text = remember(label, source, onClick != null, nameColor) {
         buildAnnotatedString {
             append(label)
@@ -1657,6 +1661,9 @@ private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
+            modifier = if (unknownDescription != null) {
+                Modifier.clearAndSetSemantics { contentDescription = unknownDescription }
+            } else Modifier,
             style = MaterialTheme.typography.labelMedium,
             color = quiet,
             maxLines = 1,

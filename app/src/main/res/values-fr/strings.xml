@@ -219,7 +219,8 @@
     <!-- Carte de publication -->
     <string name="post_translated_chip">Traduit · Voir l\'original</string>
     <string name="post_forwarded_from">Transféré depuis %1$s</string>
-    <string name="post_forwarded">Transféré depuis une source inconnue</string>
+    <string name="post_forwarded_unknown">Source inconnue</string>
+    <string name="cd_post_forwarded_unknown">Transféré depuis une source inconnue</string>
     <string name="post_show_original">Voir l\'original</string>
     <string name="post_translate">Traduire</string>
     <string name="post_save">Enregistrer la publication</string>
@@ -1156,4 +1157,5 @@
         <item quantity="many">Activé pour %d de chaînes</item>
         <item quantity="other">Activé pour %d chaînes</item>
     </plurals>
+    <string name="feed_all_read">Tout est lu</string>
 </resources>

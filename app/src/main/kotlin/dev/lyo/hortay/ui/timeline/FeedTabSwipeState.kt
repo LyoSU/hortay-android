@@ -79,9 +79,22 @@ class FeedTabSwipeState internal constructor() {
      * Keeps the last drawn frame on screen instead of the live content. Set while a newly
      * selected tab lands on its unread boundary (one or two layout passes), so the switch
      * shows the previous frame for those milliseconds instead of a skeleton flash. Has no
-     * effect before anything was drawn (cold start keeps its skeleton).
+     * effect before anything was drawn.
+     *
+     * Only ever set over a frame of the feed list itself ([heldListOrder]): the held
+     * picture is a recording that references the drawn nodes' own layers, so it is only
+     * sound while those nodes are still alive. Holding the cold-start skeleton (the Loading
+     * branch, disposed the moment the list mounts) showed a broken picture — on device, a
+     * blank feed with only the unread divider — and hid the reveal's own skeleton cover.
      */
     var holdFrame by mutableStateOf(false)
+
+    /**
+     * The feed order of the list the layer last recorded after its boundary reveal; null
+     * while anything else (the skeleton, the empty state, For you) was last on screen. A tab
+     * switch may hold [holdFrame] only while this matches the order it is landing in.
+     */
+    var heldListOrder: Any? = null
 
     /** True once the content was drawn at least once into [layer]. */
     internal var hasFrame = false

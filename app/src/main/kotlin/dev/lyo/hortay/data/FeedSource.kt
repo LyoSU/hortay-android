@@ -104,6 +104,16 @@ interface FeedSource {
      * session for the whole process (guest mode has no account to sign out of).
      */
     val sessionGeneration: StateFlow<Long> get() = SINGLE_SESSION
+
+    /**
+     * Marks every channel in [chatIds] read up to its newest post — the feed's "mark all
+     * read" (a long press on the "↓ N" button). TDLib mode acks each channel with Telegram
+     * (`PostsRepository.markChannelsRead`: spaced, may take seconds, so run it in the session
+     * scope) and can't take it back. Guest mode moves each channel's local read cursor to its
+     * newest stored post in one transaction, with no view report, and returns the undo.
+     * Returns null when there is nothing to undo. Default: no read state, nothing to mark.
+     */
+    suspend fun markAllRead(chatIds: Collection<Long>): (suspend () -> Unit)? = null
 }
 
 private val ALWAYS_SETTLED: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()

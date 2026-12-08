@@ -847,6 +847,47 @@ class WebRepository(
     }
 
     /**
+     * "Mark all read" for guest mode: moves each of [usernames]' read cursors to its newest
+     * stored post, in ONE transaction so the cursor flow re-emits once rather than per
+     * channel. MAX-clamped like [markChannelRead]; a channel with no stored posts, or already
+     * read to its newest post, is left alone. Local only — no view report (see `WebReadAck`).
+     *
+     * Returns what changed, for [restoreReadCursors]: per channel, the cursor before (null =
+     * no cursor yet) and the newest seq it was moved to.
+     */
+    suspend fun markChannelsReadToNewest(usernames: Collection<String>): Map<String, Pair<Long?, Long>> =
+        withContext(ioDispatcher) {
+            db.transactionWithResult {
+                val changed = HashMap<String, Pair<Long?, Long>>()
+                for (username in usernames) {
+                    val newest = postQueries.selectMaxSeq(username).executeAsOneOrNull()?.max_seq
+                    val before = readCursorQueries.selectByUsername(username).executeAsOneOrNull()
+                    if (newest == null || (before != null && before >= newest)) continue
+                    readCursorQueries.markReadInsert(username, newest)
+                    readCursorQueries.markReadUpdate(newest, username)
+                    changed[username] = before to newest
+                }
+                changed
+            }
+        }
+
+    /**
+     * Undo of [markChannelsReadToNewest]: puts each channel's cursor back where it was — but
+     * only while it still sits where the bulk mark left it, so a post the reader dwelt on in
+     * the meantime keeps its read state. One transaction.
+     */
+    suspend fun restoreReadCursors(changed: Map<String, Pair<Long?, Long>>) = withContext(ioDispatcher) {
+        db.transaction {
+            for ((username, move) in changed) {
+                val (before, setTo) = move
+                if (readCursorQueries.selectByUsername(username).executeAsOneOrNull() != setTo) continue
+                readCursorQueries.deleteByUsername(username)
+                if (before != null) readCursorQueries.markReadInsert(username, before)
+            }
+        }
+    }
+
+    /**
      * Snapshot of every channel's read cursor as a [ReadCursors] map, keyed by
      * the synthetic chat id [dev.lyo.hortay.data.web.WebPostAdapter.stableChatId]
      * uses for [TimelinePost.chatId]. The conversion happens inside the Flow

@@ -212,7 +212,8 @@
     <!-- کارت پست -->
     <string name="post_translated_chip">ترجمه‌شده · نمایش اصل</string>
     <string name="post_forwarded_from">فوروارد از %1$s</string>
-    <string name="post_forwarded">هدایت‌شده از منبعی نامشخص</string>
+    <string name="post_forwarded_unknown">منبع نامشخص</string>
+    <string name="cd_post_forwarded_unknown">هدایت‌شده از منبعی نامشخص</string>
     <string name="post_show_original">نمایش متن اصلی</string>
     <string name="post_translate">ترجمه</string>
     <string name="post_save">ذخیره پست</string>
@@ -1107,4 +1108,5 @@
         <item quantity="one">روشن برای %d کانال</item>
         <item quantity="other">روشن برای %d کانال</item>
     </plurals>
+    <string name="feed_all_read">همه خوانده شد</string>
 </resources>

@@ -2332,6 +2332,12 @@ class PostsRepository(
         }
     }
 
+    /** [FeedSource.markAllRead]: [markChannelsRead]; Telegram's acks have no undo. */
+    override suspend fun markAllRead(chatIds: Collection<Long>): (suspend () -> Unit)? {
+        markChannelsRead(chatIds)
+        return null
+    }
+
     /**
      * [markChannelsRead] for ONE channel the reader acted on: outside the bulk run's
      * single-flight lock, so a swipe during a "mark all read" run (or behind a slow

@@ -53,8 +53,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +65,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -79,13 +76,14 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.subscriptions.TransferMode
 import dev.lyo.hortay.ui.channels.ChannelListTransferMenu
+import dev.lyo.hortay.ui.channels.ChannelsHeader
+import dev.lyo.hortay.ui.channels.channelsCanvasColor
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.lyo.hortay.data.web.ChannelEntry
 import dev.lyo.hortay.data.web.ChannelFetchStatus
 import dev.lyo.hortay.data.web.WebPostAdapter
-import dev.lyo.hortay.ui.components.HortayTopBar
 import kotlinx.collections.immutable.persistentSetOf
-import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.main.LocalTabReselect
@@ -95,7 +93,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Subscribed-channels list for guest mode. Mirrors [dev.lyo.hortay.ui.channels.ChannelsScreen]
- * shape: own [Scaffold] + collapsing [HortayTopBar] (Large), Material 3 Expressive
+ * shape: own [Scaffold] + the same compact [ChannelsHeader], Material 3 Expressive
  * [SegmentedListItem] rows laid out like the signed-in list ([ChannelRow]): name, newest stored
  * post, its time and unread count, a small bell for notifications that are on. Row actions
  * (notifications, hide from feed, try again, topic, unsubscribe) live in the long-press menu
@@ -120,9 +118,6 @@ fun WebChannelsScreen(
         initialValue = persistentSetOf(),
     )
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        rememberTopAppBarState(),
-    )
 
     // Followed channels only: rows web.db keeps after an unsubscribe (or from a forward or a
     // link) are not the reader's channels and aren't listed or counted.
@@ -151,12 +146,11 @@ fun WebChannelsScreen(
         }
     }
     val listState = rememberLazyListState()
-    // Re-tapping the active Channels tab scrolls back to the top and re-expands the large
-    // title (a programmatic scroll never reaches the top bar's nested-scroll connection).
+    val scrolledAway by remember { derivedStateOf { listState.canScrollBackward } }
+    // Re-tapping the active Channels tab scrolls back to the top.
     val reselect = LocalTabReselect.current
     LaunchedEffect(reselect, listState) {
         reselect?.events?.filter { it == NavTab.Channels }?.collect {
-            scrollBehavior.state.heightOffset = 0f
             listState.animateScrollToItem(0)
         }
     }
@@ -169,13 +163,11 @@ fun WebChannelsScreen(
     val setNotify = rememberWebNotifyToggles(graph)
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            HortayTopBar(
+            ChannelsHeader(
                 title = stringResource(R.string.web_channels_title),
-                size = HortayTopBarSize.Large,
+                scrolled = scrolledAway,
                 actions = {
                     ChannelListTransferMenu(
                         transfer = graph.subscriptionTransfer,
@@ -184,10 +176,9 @@ fun WebChannelsScreen(
                         userMessages = graph.userMessages,
                     )
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
-        containerColor = guestChannelsCanvasColor(),
+        containerColor = channelsCanvasColor(),
     ) { padding ->
         if (followed.isEmpty()) {
             // Curated quick-picks now live in the add-channel sheet (grouped, with
@@ -602,11 +593,6 @@ private fun TextStyle.capFontScale(maxScale: Float): TextStyle {
  * Canvas and row tiles of the signed-in Channels list: tiles a step lighter than the canvas in
  * the light theme, a step above it in the dark one.
  */
-@Composable
-private fun guestChannelsCanvasColor(): Color =
-    if (LocalHortayDarkTheme.current) MaterialTheme.colorScheme.background
-    else MaterialTheme.colorScheme.surfaceContainerLow
-
 @Composable
 private fun guestChannelsRowColor(): Color =
     if (LocalHortayDarkTheme.current) MaterialTheme.colorScheme.surfaceContainer

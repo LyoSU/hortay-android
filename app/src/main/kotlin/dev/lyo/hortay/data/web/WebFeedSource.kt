@@ -415,6 +415,23 @@ class WebFeedSource(
      */
     override suspend fun refreshIfStale() = doRefresh(force = false)
 
+    /**
+     * FeedSource: "mark all read" over the feed's channels. Web posts carry a synthetic chat
+     * id ([WebPostAdapter.stableChatId]), so the followed handles are mapped back through it;
+     * the cursors move to each channel's newest STORED post in one transaction. No view
+     * report — the reader did not see those posts. The undo restores the previous cursors.
+     */
+    override suspend fun markAllRead(chatIds: Collection<Long>): (suspend () -> Unit)? {
+        if (chatIds.isEmpty()) return null
+        val wanted = chatIds.toHashSet()
+        val usernames = subscriptions.subscriptions.first()
+            .map { it.lowercase() }
+            .filter { WebPostAdapter.stableChatId(it) in wanted }
+        val changed = repository.markChannelsReadToNewest(usernames)
+        if (changed.isEmpty()) return null
+        return { repository.restoreReadCursors(changed) }
+    }
+
     /** Backwards-compatible Job-returning entry point used by external callers. */
     fun refreshAsync(force: Boolean = false): Job = scope.launch { doRefresh(force) }
 

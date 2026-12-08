@@ -222,7 +222,8 @@
     <!-- Karta wpisu -->
     <string name="post_translated_chip">Przetłumaczono · Pokaż oryginał</string>
     <string name="post_forwarded_from">Przekazano od %1$s</string>
-    <string name="post_forwarded">Przekazano z nieznanego źródła</string>
+    <string name="post_forwarded_unknown">Nieznane źródło</string>
+    <string name="cd_post_forwarded_unknown">Przekazano z nieznanego źródła</string>
     <string name="post_show_original">Pokaż oryginał</string>
     <string name="post_translate">Przetłumacz</string>
     <string name="post_save">Zapisz wpis</string>
@@ -1198,4 +1199,5 @@
         <item quantity="many">Włączone dla %d kanałów</item>
         <item quantity="other">Włączone dla %d kanału</item>
     </plurals>
+    <string name="feed_all_read">Wszystko przeczytane</string>
 </resources>
