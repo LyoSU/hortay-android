@@ -46,7 +46,7 @@ class EmbeddingException(message: String) : Exception(message)
  *
  * Input: [EmbeddingInput.clean] (links, mentions, hashtags, emoji out), then at most
  * [EmbeddingModel.maxTokens] tokens. Before each batch the [gate] may pause (device hot) or
- * refuse (battery saver).
+ * refuse (battery saver), and [EmbedPacer] spaces the batches of a long stretch of work.
  *
  * Memory: the weights are memory-mapped (page cache, not the Java heap); the context adds a
  * few tens of MB of scratch, plus ggml's repacked weight copies where the model allows them
@@ -71,7 +71,11 @@ class LlamaTextEmbedder private constructor(
         // NonCancellable: the native call can't be interrupted anyway, and a cancelled pass
         // that still got its vectors hands them to the cache (and to the passes awaiting
         // them, see embedMissing) instead of throwing a finished batch away.
-        return withContext(NonCancellable + dispatcher) {
+        return pacer.paced { runBatch(texts, inputs) }
+    }
+
+    private suspend fun runBatch(texts: List<String>, inputs: Array<String>): List<FloatArray> =
+        withContext(NonCancellable + dispatcher) {
             val h = handle
             if (h == 0L || closed.get()) throw EmbeddingException("embedder closed")
             val started = System.nanoTime()
@@ -84,7 +88,13 @@ class LlamaTextEmbedder private constructor(
             }
             vectors.asList()
         }
-    }
+
+    private val pacer = EmbedPacer(
+        now = android.os.SystemClock::elapsedRealtime,
+        onRest = { busyMs ->
+            if (BuildConfig.DEBUG) Log.d(LOG_TAG, "${model.id}: ${busyMs / 1000} s of work, pacing batches at half duty")
+        },
+    )
 
     private val closed = AtomicBoolean(false)
 

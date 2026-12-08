@@ -3,6 +3,8 @@ package dev.lyo.hortay.data.embed
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.util.Log
+import dev.lyo.hortay.BuildConfig
 import kotlinx.coroutines.delay
 
 /**
@@ -24,7 +26,7 @@ fun interface EmbedGate {
  * [THERMAL_CHECK_MS], as the platform rate-limits it) above [THERMAL_PAUSE_HEADROOM]: wait in
  * [THERMAL_CHECK_MS] steps until it cools — the work keeps its place and nothing heats the
  * phone into throttling the UI. Older releases, or a headroom the device can't forecast
- * (NaN), don't pause.
+ * (NaN), don't pause. Debug builds log a pause, its end and a battery-saver refusal.
  */
 class DeviceEmbedGate(context: Context) : EmbedGate {
     private val power = context.applicationContext.getSystemService(PowerManager::class.java)
@@ -34,9 +36,23 @@ class DeviceEmbedGate(context: Context) : EmbedGate {
 
     override suspend fun awaitAllowed() {
         val pm = power ?: return
+        var pausedAt = 0L
         while (true) {
-            if (pm.isPowerSaveMode) throw EmbeddingException("battery saver is on")
-            if (!tooHot(pm)) return
+            if (pm.isPowerSaveMode) {
+                if (BuildConfig.DEBUG) Log.d(LOG_TAG, "battery saver on: no inference, the pass groups by words")
+                throw EmbeddingException("battery saver is on")
+            }
+            if (!tooHot(pm)) {
+                if (pausedAt != 0L && BuildConfig.DEBUG) {
+                    val s = (android.os.SystemClock.elapsedRealtime() - pausedAt) / 1000
+                    Log.d(LOG_TAG, "cooled down after $s s (headroom $lastHeadroom), resuming")
+                }
+                return
+            }
+            if (pausedAt == 0L) {
+                pausedAt = android.os.SystemClock.elapsedRealtime()
+                if (BuildConfig.DEBUG) Log.d(LOG_TAG, "device hot (headroom $lastHeadroom > $THERMAL_PAUSE_HEADROOM), pausing")
+            }
             delay(THERMAL_CHECK_MS)
         }
     }
@@ -56,5 +72,8 @@ class DeviceEmbedGate(context: Context) : EmbedGate {
         const val THERMAL_CHECK_MS = 10_000L
         const val THERMAL_FORECAST_S = 10
         const val THERMAL_PAUSE_HEADROOM = 0.85f
+
+        /** Same tag as the engine's own lines: `adb logcat -s Embed` shows passes and pauses together. */
+        const val LOG_TAG = "Embed"
     }
 }

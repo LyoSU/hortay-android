@@ -124,7 +124,7 @@
 - After signing out, the next account sees the explanation of how reports work on its first report.
 
 ### Performance
-- Smart grouping is several times faster and lighter on memory, keeps its saved work in a quarter of the space, works only on the last day's posts, newest first, pauses while the phone is hot or in battery saver, and keeps its work and Top stories across restarts and updates.
+- Smart grouping is several times faster and lighter on memory, keeps its saved work in a quarter of the space, works only on the last day's posts, newest first, spreads a long catch-up out instead of running the phone hot, pauses while the phone is hot or in battery saver, and keeps its work and Top stories across restarts and updates.
 - The app opens faster: Telegram's engine loads in the background instead of holding up the first screen, and rarely used parts start only when first needed.
 - Scrolling the feed and channels is smoother: view and reaction updates no longer rebuild whole posts, reaction chips and text with links take less work to draw, and feed filtering runs off the main thread.
 - Animated stickers and custom emoji redraw only as often as their own frames change, which saves battery on high-refresh-rate screens.
