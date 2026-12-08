@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Guest Channels tab: the per-row new-post bell. -->
+<resources>
+    <string name="web_notify_turn_on_for">%1$s kanalının yeni gönderilerini bildir</string>
+    <string name="web_notify_turn_off_for">%1$s kanalının yeni gönderilerini bildirmeyi durdur</string>
+    <string name="web_notify_state_on">Bildirimler açık</string>
+    <string name="web_notify_state_off">Bildirimler kapalı</string>
+</resources>

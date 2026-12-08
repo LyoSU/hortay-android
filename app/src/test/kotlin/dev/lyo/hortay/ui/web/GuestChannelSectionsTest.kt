@@ -18,11 +18,10 @@ class GuestChannelSectionsTest {
     )
 
     @Test
-    fun `subscribed rows are following, the rest other, order kept`() {
-        val sections = partitionGuestChannels(
+    fun `only followed rows are listed, order kept`() {
+        val followed = followedGuestChannels(
             listOf(entry("a", true), entry("b", false), entry("c", true), entry("d", false)),
         )
-        assertEquals(listOf("a", "c"), sections.following.map { it.info.username })
-        assertEquals(listOf("b", "d"), sections.other.map { it.info.username })
+        assertEquals(listOf("a", "c"), followed.map { it.info.username })
     }
 }

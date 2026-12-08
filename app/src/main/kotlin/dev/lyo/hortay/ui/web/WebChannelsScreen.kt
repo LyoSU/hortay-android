@@ -5,6 +5,7 @@ import kotlinx.coroutines.NonCancellable
 import dev.lyo.hortay.ui.channels.topicTally
 import dev.lyo.hortay.ui.channels.TopicFilterChips
 import dev.lyo.hortay.ui.channels.ChannelTopicPicker
+import dev.lyo.hortay.ui.channels.label
 import dev.lyo.hortay.data.topics.ChannelTopic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +69,6 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.subscriptions.TransferMode
 import dev.lyo.hortay.ui.channels.ChannelListTransferMenu
-import dev.lyo.hortay.ui.channels.ChannelSectionHeader
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.lyo.hortay.data.web.ChannelEntry
 import dev.lyo.hortay.data.web.ChannelFetchStatus
@@ -83,11 +89,11 @@ import kotlinx.coroutines.launch
  * [SegmentedListItem] rows with a 48dp [TdAvatar] in the leading slot and a per-channel
  * status indicator folded into the supporting line.
  *
- * Unsubscribe affordance: explicit trailing `close` icon button on each row, plus
- * a confirmation dialog. Long-press alone was discoverability-hostile. *
- * Sections ([partitionGuestChannels]): followed channels, then "Other" — channels left
- * after unsubscribing or only seen through a forward or a link — collapsed by default,
- * each with a single "subscribe again" action.
+ * Each followed row carries two quiet toggles — the new-post bell and hide-from-feed — so the
+ * list shows both states at a glance ([ChannelRow]). Unsubscribe lives in the row's long-press
+ * menu (and TalkBack custom action) and in the channel's info card, behind a confirmation.
+ *
+ * Only followed channels are listed ([followedGuestChannels]); one the reader left drops out.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -110,9 +116,9 @@ fun WebChannelsScreen(
         rememberTopAppBarState(),
     )
 
-    // Followed channels first; "Other" holds the rest of web.db's channel table (left after
-    // unsubscribing, or only seen through a forward or a link), collapsed by default.
-    val sections = remember(channels) { partitionGuestChannels(channels) }
+    // Followed channels only: rows web.db keeps after an unsubscribe (or from a forward or a
+    // link) are not the reader's channels and aren't listed or counted.
+    val followed = remember(channels) { followedGuestChannels(channels) }
     // Topics: opt-in (Settings → Feed), classified offline from web.db while this tab is on
     // screen (ChannelTopicsHolder). Off: no chips and no long-press picker.
     val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
@@ -121,24 +127,21 @@ fun WebChannelsScreen(
     val storedTopicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
     val topicAssignments = if (topicsEnabled) storedTopicAssignments else emptyMap()
     var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Topics sort the followed channels only, so a chip's count is the rows its list shows;
-    // the "Other" section (not followed) is hidden while a topic is picked.
-    val topicTally = remember(sections, topicAssignments) {
-        topicTally(sections.following.map { WebPostAdapter.stableChatId(it.info.username) }, topicAssignments)
+    // A chip's count is the rows its list shows.
+    val topicTally = remember(followed, topicAssignments) {
+        topicTally(followed.map { WebPostAdapter.stableChatId(it.info.username) }, topicAssignments)
     }
     val activeTopic = topicTally.active(topicFilterId?.let(ChannelTopic::fromId))
     var topicPickFor by remember { mutableStateOf<ChannelEntry?>(null) }
-    val subscribed = remember(sections, activeTopic, topicAssignments) {
+    val subscribed = remember(followed, activeTopic, topicAssignments) {
         if (activeTopic == null) {
-            sections.following
+            followed
         } else {
-            sections.following.filter {
+            followed.filter {
                 topicAssignments[WebPostAdapter.stableChatId(it.info.username)]?.topics?.contains(activeTopic) == true
             }
         }
     }
-    val others = if (activeTopic == null) sections.other else emptyList()
-    var otherExpanded by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     // Re-tapping the active Channels tab scrolls back to the top and re-expands the large
     // title (a programmatic scroll never reaches the top bar's nested-scroll connection).
@@ -150,6 +153,8 @@ fun WebChannelsScreen(
         }
     }
     var pendingUnsubscribe by remember { mutableStateOf<ChannelEntry?>(null) }
+    // The row bells share the channel header's toggle (permission request included).
+    val setNotify = rememberWebNotifyToggles(graph)
 
     Scaffold(
         modifier = Modifier
@@ -172,7 +177,7 @@ fun WebChannelsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        if (subscribed.isEmpty() && others.isEmpty()) {
+        if (followed.isEmpty()) {
             // Curated quick-picks now live in the add-channel sheet (grouped, with
             // live avatars + subscriber counts), so the empty state just routes the
             // user there via the CTA.
@@ -213,16 +218,6 @@ fun WebChannelsScreen(
                     )
                 }
             }
-            // Headers only when there is an "Other" section to tell apart.
-            if (others.isNotEmpty() && subscribed.isNotEmpty()) {
-                item(key = "section_following", contentType = "section_header") {
-                    ChannelSectionHeader(
-                        title = stringResource(R.string.web_channels_section_following),
-                        count = subscribed.size,
-                        modifier = Modifier.animateItem(),
-                    )
-                }
-            }
             itemsIndexed(subscribed, key = { _, it -> it.info.username }) { index, entry ->
                 val chatId = remember(entry.info.username) {
                     WebPostAdapter.stableChatId(entry.info.username)
@@ -235,40 +230,15 @@ fun WebChannelsScreen(
                     onClick = { onChannelClick(entry.info.username) },
                     onRetryClick = { graph.webFeedSource.retry(entry.info.username) },
                     onHideToggle = { scope.launch { graph.ignoredChannels.toggle(chatId) } },
+                    onNotifyToggle = { on -> setNotify(entry.info.username, on) },
                     onUnsubscribeClick = { pendingUnsubscribe = entry },
-                    onLongClick = if (topicsEnabled) {
+                    topic = topicAssignments[chatId]?.primary,
+                    onTopic = if (topicsEnabled) {
                         { topicPickFor = entry }
                     } else {
                         null
                     },
                 )
-            }
-            if (others.isNotEmpty()) {
-                item(key = "section_other", contentType = "section_header") {
-                    ChannelSectionHeader(
-                        title = stringResource(R.string.channels_section_other),
-                        count = others.size,
-                        expanded = otherExpanded,
-                        onToggle = { otherExpanded = !otherExpanded },
-                        modifier = Modifier.animateItem().padding(top = 8.dp),
-                    )
-                }
-                if (otherExpanded) {
-                    itemsIndexed(others, key = { _, other -> "other_${other.info.username}" }) { index, entry ->
-                        OtherChannelRow(
-                            entry = entry,
-                            index = index,
-                            count = others.size,
-                            onClick = { onChannelClick(entry.info.username) },
-                            onSubscribeClick = {
-                                scope.launch {
-                                    graph.webFeedSource.subscribeAndRefresh(entry.info.username, entry.info.title)
-                                }
-                            },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                }
             }
         }
         }
@@ -358,6 +328,16 @@ private fun EmptyChannelsState(
     }
 }
 
+/**
+ * One followed channel. The trailing toggles are the two states worth scanning a long list
+ * for: the new-post bell (filled, accent colour while on — the same setting as the channel
+ * header's bell, [rememberWebNotifyToggles]) and hide-from-feed (eye, crossed and accent
+ * coloured while hidden; the avatar and title dim with it). A refresh button joins them only
+ * while the channel's last fetch failed. Unsubscribing is a deliberate, rarer act, so it left
+ * the row: long-press opens the row's menu (Unsubscribe, plus the channel's topic while
+ * topics are on), both also offered to screen readers as custom actions; the channel's info
+ * card keeps its own Unsubscribe row.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChannelRow(
@@ -368,181 +348,146 @@ private fun ChannelRow(
     onClick: () -> Unit,
     onRetryClick: () -> Unit,
     onHideToggle: () -> Unit,
+    onNotifyToggle: (Boolean) -> Unit,
     onUnsubscribeClick: () -> Unit,
-    /** Long-press: pick the channel's topic; null while channel topics are off. */
-    onLongClick: (() -> Unit)? = null,
+    /** The channel's topic, named in the long-press menu; null before it is classified. */
+    topic: ChannelTopic? = null,
+    /** Opens the topic picker; null while channel topics are off. */
+    onTopic: (() -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
         count = count,
         defaultShapes = ListItemDefaults.shapes(),
     )
-    SegmentedListItem(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onLongClickLabel = if (onLongClick != null) stringResource(R.string.topic_pick_action) else null,
-        shapes = shapes,
-        leadingContent = {
-            ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
+    val title = entry.info.title
+    val notifyOn = entry.notify
+    var menuOpen by remember { mutableStateOf(false) }
+    val menuLabel = stringResource(R.string.follow_row_actions)
+    val unsubscribeLabel = stringResource(R.string.web_unsubscribe_from, title)
+    val unsubscribeMenuLabel = stringResource(R.string.web_unsubscribe_confirm)
+    val topicLabel = stringResource(R.string.topic_row, stringResource((topic ?: ChannelTopic.Other).label))
+    val dim = if (isHidden) 0.5f else 1f
+    Box(
+        modifier = Modifier.semantics {
+            customActions = buildList {
+                if (onTopic != null) add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
+                add(CustomAccessibilityAction(unsubscribeLabel) { onUnsubscribeClick(); true })
+            }
         },
-        supportingContent = { ChannelSubtitle(entry = entry) },
-        trailingContent = {
-            // Two icon buttons live in a Row inside the trailing slot. Retry
-            // sits BEFORE close so the eye lands on "recover" before "remove"
-            // for a row that's currently failing. While the fetch is in flight
-            // (Loading) we swap the icon for a small spinner — same slot,
-            // no layout shift. Tap target stays the full IconButton 48 dp so
-            // the user doesn't have to aim at the 20 dp glyph.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (entry.status.isRetryable()) {
-                    IconButton(
-                        onClick = onRetryClick,
-                        enabled = entry.status != ChannelFetchStatus.Loading,
-                    ) {
-                        if (entry.status == ChannelFetchStatus.Loading) {
-                            LoadingIndicator(modifier = Modifier.size(20.dp))
-                        } else {
-                            Symbol(
-                                name = "refresh",
-                                contentDescription = stringResource(
-                                    R.string.web_retry_for,
-                                    entry.info.title,
-                                ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                size = 20.dp,
-                            )
+    ) {
+        SegmentedListItem(
+            onClick = onClick,
+            onLongClick = { menuOpen = true },
+            onLongClickLabel = menuLabel,
+            shapes = shapes,
+            leadingContent = {
+                Box(Modifier.alpha(dim)) {
+                    ChannelAvatar(name = title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
+                }
+            },
+            supportingContent = { ChannelSubtitle(entry = entry) },
+            trailingContent = {
+                // Every button keeps the full 48 dp target; the glyphs stay small and quiet
+                // (muted at rest, accent colour only for a state the reader switched on).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (entry.status.isRetryable()) {
+                        IconButton(
+                            onClick = onRetryClick,
+                            enabled = entry.status != ChannelFetchStatus.Loading,
+                        ) {
+                            if (entry.status == ChannelFetchStatus.Loading) {
+                                LoadingIndicator(modifier = Modifier.size(20.dp))
+                            } else {
+                                Symbol(
+                                    name = "refresh",
+                                    contentDescription = stringResource(R.string.web_retry_for, title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    size = 20.dp,
+                                )
+                            }
                         }
                     }
-                }
-                // The label names the action a tap performs; the state rides along as
-                // the state description, so a screen reader hears both ("Show X in
-                // feed, Hidden from feed") instead of inferring one from the other.
-                val visibilityState = stringResource(
-                    if (isHidden) R.string.channels_hidden_label else R.string.channels_shown_in_feed,
-                )
-                IconButton(
-                    onClick = onHideToggle,
-                    modifier = Modifier.semantics { stateDescription = visibilityState },
-                ) {
-                    // Hide-from-feed toggle. Tinted primary when active so the
-                    // user can scan a long list and see at a glance which
-                    // channels they've muted out of the merged feed.
-                    Symbol(
-                        name = if (isHidden) "visibility_off" else "visibility",
-                        contentDescription = stringResource(
-                            if (isHidden) R.string.channels_unhide_from_feed_for
-                            else R.string.channels_hide_from_feed_for,
-                            entry.info.title,
-                        ),
-                        tint = if (isHidden) MaterialTheme.colorScheme.primary
+                    // Labels name the action a tap performs; the state rides along as the
+                    // state description, so a screen reader hears both.
+                    val notifyState = stringResource(
+                        if (notifyOn) R.string.web_notify_state_on else R.string.web_notify_state_off,
+                    )
+                    IconToggleButton(
+                        checked = notifyOn,
+                        onCheckedChange = onNotifyToggle,
+                        modifier = Modifier.semantics { stateDescription = notifyState },
+                    ) {
+                        Symbol(
+                            name = "notifications_active",
+                            filled = notifyOn,
+                            contentDescription = stringResource(
+                                if (notifyOn) R.string.web_notify_turn_off_for else R.string.web_notify_turn_on_for,
+                                title,
+                            ),
+                            tint = if (notifyOn) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 20.dp,
+                            size = 20.dp,
+                        )
+                    }
+                    val visibilityState = stringResource(
+                        if (isHidden) R.string.channels_hidden_label else R.string.channels_shown_in_feed,
                     )
+                    IconToggleButton(
+                        checked = isHidden,
+                        onCheckedChange = { onHideToggle() },
+                        modifier = Modifier.semantics { stateDescription = visibilityState },
+                    ) {
+                        Symbol(
+                            name = if (isHidden) "visibility_off" else "visibility",
+                            contentDescription = stringResource(
+                                if (isHidden) R.string.channels_unhide_from_feed_for
+                                else R.string.channels_hide_from_feed_for,
+                                title,
+                            ),
+                            tint = if (isHidden) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            size = 20.dp,
+                        )
+                    }
                 }
-                IconButton(onClick = onUnsubscribeClick) {
-                    // Channel-aware Talkback label. "Unsubscribe" alone gave a
-                    // user with N rows N identical-sounding buttons in row order
-                    // — they had to land focus elsewhere first to discover which
-                    // channel each one targeted. Now reads "Unsubscribe from <name>".
-                    Symbol(
-                        name = "close",
-                        contentDescription = stringResource(
-                            R.string.web_unsubscribe_from,
-                            entry.info.title,
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 20.dp,
+            },
+            content = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(dim)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (entry.info.isVerified) {
+                        Spacer(Modifier.width(4.dp))
+                        Symbol(
+                            name = "verified",
+                            tint = MaterialTheme.colorScheme.primary,
+                            size = 14.dp,
+                        )
+                    }
                 }
-            }
-        },
-        content = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = entry.info.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (entry.info.isVerified) {
-                    Spacer(Modifier.width(4.dp))
-                    Symbol(
-                        name = "verified",
-                        tint = MaterialTheme.colorScheme.primary,
-                        size = 14.dp,
-                    )
-                }
-                if (isHidden) {
-                    // Inline "hidden from feed" marker next to the title, matching the
-                    // authed channels list (WS-F2). The trailing eye-off toggle already
-                    // colours primary when hidden, but a list scanned top-to-bottom reads
-                    // the title row first — the marker there makes the state glanceable
-                    // without parsing the action column.
-                    Spacer(Modifier.width(6.dp))
-                    Symbol(
-                        name = "visibility_off",
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = 14.dp,
-                    )
-                }
-            }
-        },
-    )
-}
-
-/**
- * A channel in "Other": seen or once followed, not followed now. Plain row with one trailing
- * action — follow it again; no hide toggle (it isn't in the feed) and no unsubscribe.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun OtherChannelRow(
-    entry: ChannelEntry,
-    index: Int,
-    count: Int,
-    onClick: () -> Unit,
-    onSubscribeClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count, defaultShapes = ListItemDefaults.shapes()),
-        modifier = modifier,
-        leadingContent = {
-            ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)
-        },
-        supportingContent = {
-            Text(
-                text = "@${entry.info.username}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        trailingContent = {
-            IconButton(onClick = onSubscribeClick) {
-                Symbol(
-                    name = "add",
-                    contentDescription = stringResource(R.string.web_subscribe_to, entry.info.title),
-                    tint = MaterialTheme.colorScheme.primary,
-                    size = 22.dp,
+            },
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onTopic != null) {
+                DropdownMenuItem(
+                    text = { Text(topicLabel) },
+                    leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
+                    onClick = { menuOpen = false; onTopic() },
                 )
             }
-        },
-        content = {
-            Text(
-                text = entry.info.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            DropdownMenuItem(
+                text = { Text(unsubscribeMenuLabel) },
+                leadingIcon = { Symbol(name = "logout", contentDescription = null) },
+                onClick = { menuOpen = false; onUnsubscribeClick() },
             )
-        },
-    )
+        }
+    }
 }
 
 /**

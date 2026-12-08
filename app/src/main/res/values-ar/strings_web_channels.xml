@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Guest Channels tab: the per-row new-post bell. -->
+<resources>
+    <string name="web_notify_turn_on_for">الإشعار بالمنشورات الجديدة من %1$s</string>
+    <string name="web_notify_turn_off_for">إيقاف الإشعار بالمنشورات الجديدة من %1$s</string>
+    <string name="web_notify_state_on">الإشعارات مفعّلة</string>
+    <string name="web_notify_state_off">الإشعارات متوقفة</string>
+</resources>

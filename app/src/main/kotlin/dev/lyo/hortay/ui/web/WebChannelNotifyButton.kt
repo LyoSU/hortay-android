@@ -10,9 +10,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
@@ -55,12 +59,24 @@ internal fun WebChannelNotifyButton(
  */
 @Composable
 internal fun rememberWebNotifyToggle(username: String, graph: AppGraph): (Boolean) -> Unit {
+    val toggle = rememberWebNotifyToggles(graph)
+    return remember(username, toggle) { { on -> toggle(username, on) } }
+}
+
+/**
+ * [rememberWebNotifyToggle] for a list of channels (the guest Channels tab's row bells): one
+ * permission launcher for the whole list, the channel waiting on the permission answer kept
+ * in saved state so a recreated activity still turns the right bell on.
+ */
+@Composable
+internal fun rememberWebNotifyToggles(graph: AppGraph): (username: String, on: Boolean) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val enabledText = stringResource(R.string.web_notify_enabled)
     val blockedText = stringResource(R.string.web_notify_permission_denied)
     val settingsLabel = stringResource(R.string.web_notify_open_settings)
-    val turnOn = rememberUpdatedState {
+    var pendingUsername by rememberSaveable { mutableStateOf<String?>(null) }
+    val turnOn = rememberUpdatedState { username: String ->
         scope.launch { graph.webNotifyCoordinator.setNotify(username, on = true) }
         graph.userMessages.post(text = enabledText, severity = UserMessageBus.Severity.Info)
     }
@@ -74,19 +90,24 @@ internal fun rememberWebNotifyToggle(username: String, graph: AppGraph): (Boolea
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-            turnOn.value()
-        } else {
-            explainBlocked()
+        val username = pendingUsername
+        pendingUsername = null
+        when {
+            username == null -> Unit
+            granted && NotificationManagerCompat.from(context).areNotificationsEnabled() -> turnOn.value(username)
+            else -> explainBlocked()
         }
     }
-    return remember(username, context, scope, explainBlocked, permissionLauncher) {
-        { on ->
+    return remember(context, scope, explainBlocked, permissionLauncher) {
+        { username, on ->
             when {
                 !on -> scope.launch { graph.webNotifyCoordinator.setNotify(username, on = false) }
-                needsPermissionRequest(context) -> permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                needsPermissionRequest(context) -> {
+                    pendingUsername = username
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 !NotificationManagerCompat.from(context).areNotificationsEnabled() -> explainBlocked()
-                else -> turnOn.value()
+                else -> turnOn.value(username)
             }
         }
     }

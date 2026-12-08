@@ -148,10 +148,10 @@ import java.util.TimeZone
  *   no unread count for a non-member. A long-press offers Join and Stop reading; the
  *   subtitle changes only for an Unavailable channel.
  * - **Sections** ([partitionChannels]) — Joined (a member by TDLib's supergroup status, or in
- *   the main / archive chat list — [joinedChatIds]), Not joined (the followed store) and Other: channels the slice only carries because an update brought
- *   them in (a forward, an opened preview). Other comes last, collapsed, and its rows offer
- *   Join / Read without joining. The filter chips and the search narrow every section; bulk
- *   actions never touch Other — it isn't in the feed.
+ *   the main / archive chat list — [joinedChatIds]) and Not joined (the followed store). The
+ *   slice also carries channels the merged feed never shows — ones the account left, opened
+ *   previews, drills into a forward's source; they are not listed and no chip counts them
+ *   ([listedChannels]). The filter chips and the search narrow both sections.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -180,7 +180,7 @@ fun ChannelsScreen(
     val followedPhotos by produceState(emptyMap<Long, Pair<Int?, ByteArray?>>(), photoless) {
         value = photoless.mapNotNull { id -> graph.channelDirectory.chatAvatar(id)?.let { id to it } }.toMap()
     }
-    val channels = remember(baseChannels, followedPhotos) {
+    val knownChannels = remember(baseChannels, followedPhotos) {
         if (followedPhotos.isEmpty()) {
             baseChannels
         } else {
@@ -188,6 +188,25 @@ fun ChannelsScreen(
                 followedPhotos[ch.chatId]?.let { (fileId, thumb) -> ch.copy(avatarFileId = fileId, avatarThumb = thumb) } ?: ch
             }
         }
+    }
+    // "Joined" is TDLib's member status (update-fed, offline), unioned with the chat lists.
+    val memberIds by graph.channelDirectory.memberChatIds.collectAsStateWithLifecycle()
+    val mainIds by repo.mainChatIds.collectAsStateWithLifecycle()
+    val archivedIds by repo.archivedChatIds.collectAsStateWithLifecycle()
+    val joinedIds = remember(memberIds, mainIds, archivedIds) { joinedChatIds(memberIds, mainIds, archivedIds) }
+    // Only channels in the feed — joined or read without joining. The slice also holds
+    // channels the account left and previews it opened; the feed's gate drops them and so
+    // does this tab, its chips and its counts. Before the first chat-list drain with both
+    // lists still empty, everything is listed — the same bypass as the feed's
+    // (`FeedMembership.bypass`), so the tab doesn't flash empty at launch.
+    // Meanwhile every row that isn't followed counts as joined.
+    val initialSyncDone by repo.initialSyncDone.collectAsStateWithLifecycle()
+    val membershipPending = !initialSyncDone && mainIds.isEmpty() && archivedIds.isEmpty()
+    val listedJoinedIds = remember(joinedIds, membershipPending, knownChannels, followed) {
+        if (membershipPending) joinedIds + knownChannels.map { it.chatId }.filter { it !in followed.keys } else joinedIds
+    }
+    val channels = remember(knownChannels, listedJoinedIds, followed) {
+        listedChannels(knownChannels, listedJoinedIds, followed.keys)
     }
     val unreadCounts by repo.chatUnreadCounts.collectAsStateWithLifecycle()
     // Channels joined for Telegram's newsfeed only: members, so they stay under Joined, with
@@ -251,13 +270,7 @@ fun ChannelsScreen(
             }
         }
     }
-    // Joined / Not joined / Other. The filters and the search apply across all three;
-    // "Other" (channels only met through updates) starts collapsed.
-    // "Joined" is TDLib's member status (update-fed, offline), unioned with the chat lists.
-    val memberIds by graph.channelDirectory.memberChatIds.collectAsStateWithLifecycle()
-    val mainIds by repo.mainChatIds.collectAsStateWithLifecycle()
-    val archivedIds by repo.archivedChatIds.collectAsStateWithLifecycle()
-    val joinedIds = remember(memberIds, mainIds, archivedIds) { joinedChatIds(memberIds, mainIds, archivedIds) }
+    // Joined / Not joined. The filters and the search apply across both.
     // Topics: opt-in (Settings → Feed), classified offline while this tab is on screen (see
     // ChannelTopicsHolder). Off: no chips, no picker, no topic in the row menu.
     val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
@@ -266,12 +279,9 @@ fun ChannelsScreen(
     val storedTopicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
     val topicAssignments = if (topicsEnabled) storedTopicAssignments else emptyMap()
     var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Topics sort the channels in the feed — Joined and Not joined — under the selected quick
-    // filter, so a chip's count is exactly the rows its list shows (before a search). The
-    // "Other" section (not in the feed) has no topic chips and is hidden while one is picked.
-    val topicBase = remember(buckets, activeFilter, joinedIds, followed) {
-        buckets[activeFilter].orEmpty().filter { channelSection(it.chatId, joinedIds, followed.keys) != ChannelSection.Other }
-    }
+    // Topics sort the listed channels under the selected quick filter, so a chip's count is
+    // exactly the rows its list shows (before a search).
+    val topicBase = remember(buckets, activeFilter) { buckets[activeFilter].orEmpty() }
     val topicTally = remember(topicBase, topicAssignments) { topicTally(topicBase.map { it.chatId }, topicAssignments) }
     // A topic that emptied out (its last channel moved) simply stops filtering.
     val activeTopic = topicTally.active(topicFilterId?.let(ChannelTopic::fromId))
@@ -287,14 +297,14 @@ fun ChannelsScreen(
     }
     // A row whose supergroup update predates the registry's collector has no status yet:
     // read it once from TDLib's local store (offline GetSupergroup, no network).
-    val unresolvedIds = remember(channels, joinedIds, followed) {
-        channels.asSequence().map { it.chatId }.filter { it !in joinedIds && it !in followed.keys }.toSet()
+    // Unlisted rows are the candidates: a member channel without a status yet isn't listed.
+    val unresolvedIds = remember(knownChannels, joinedIds, followed) {
+        knownChannels.asSequence().map { it.chatId }.filter { it !in joinedIds && it !in followed.keys }.toSet()
     }
     LaunchedEffect(unresolvedIds) {
         if (unresolvedIds.isNotEmpty()) graph.channelDirectory.resolveMemberships(unresolvedIds)
     }
-    val sections = remember(shown, joinedIds, followed) { partitionChannels(shown, joinedIds, followed.keys) }
-    var otherExpanded by rememberSaveable { mutableStateOf(false) }
+    val sections = remember(shown, listedJoinedIds, followed) { partitionChannels(shown, listedJoinedIds, followed.keys) }
     // Headers only when the list really is split; a single section needs no label.
     val showHeaders = sections.count { it.value.isNotEmpty() } > 1
     val listState = rememberLazyListState()
@@ -332,12 +342,9 @@ fun ChannelsScreen(
     // Followed (read-without-joining) channels are included because their posts reach the
     // same merged feed: "Hide all" leaving them visible, or "Mark all read" leaving their
     // unread strips, would read as the bulk action having failed.
-    // Never the "Other" section: those channels are not in the feed.
+    // Never a channel the tab doesn't list: those are not in the feed.
     val bulkScope = {
-        repo.feedChannelIds().ifEmpty {
-            channels.filter { channelSection(it.chatId, joinedIds, followed.keys) != ChannelSection.Other }
-                .mapTo(HashSet()) { it.chatId }
-        }
+        repo.feedChannelIds().ifEmpty { channels.mapTo(HashSet()) { it.chatId } }
     }
 
     bulkConfirm?.let { action ->
@@ -513,23 +520,15 @@ fun ChannelsScreen(
                     }
                 }
                 for ((section, rows) in sections.filterValues { it.isNotEmpty() }) {
-                    val collapsed = section == ChannelSection.Other && !otherExpanded
                     if (showHeaders) {
                         item(key = "section_${section.name}", contentType = "section_header") {
                             ChannelSectionHeader(
                                 title = stringResource(section.title),
                                 count = rows.size,
-                                expanded = !collapsed,
-                                onToggle = if (section == ChannelSection.Other) {
-                                    { otherExpanded = !otherExpanded }
-                                } else {
-                                    null
-                                },
                                 modifier = Modifier.animateItem().padding(top = 8.dp),
                             )
                         }
                     }
-                    if (showHeaders && collapsed) continue
                     itemsIndexed(items = rows, key = { _, it -> it.chatId }) { index, ch ->
                     val isHidden = ch.chatId in hiddenChatIds
                     // Honest per-post unread, identical rule to PostCard's strip:
@@ -555,23 +554,19 @@ fun ChannelsScreen(
                     // Per-channel "Mark as read": the same acks as the bulk action, for one
                     // chat, in the session scope so they outlive a tab switch. Offered only
                     // when there is a count to clear (markChannelRead skips the rest).
-                    val onMarkRead: (() -> Unit)? = if (unreadCount > 0 && section != ChannelSection.Other) {
+                    val onMarkRead: (() -> Unit)? = if (unreadCount > 0) {
                         remember(ch.chatId) {
                             { graph.session.scope.launch { repo.markChannelRead(ch.chatId) }; Unit }
                         }
                     } else {
                         null
                     }
-                    // Not joined: Join / Stop reading. Other: Join / Read without joining.
-                    val rowActions = if (section != ChannelSection.Joined && follow != null) {
-                        val followedRow = section == ChannelSection.NotJoined
-                        remember(ch.chatId, ch.title, follow, followedRow) {
+                    // Not joined: Join / Stop reading.
+                    val rowActions = if (section == ChannelSection.NotJoined && follow != null) {
+                        remember(ch.chatId, ch.title, follow) {
                             ChannelRowActions(
-                                isFollowed = followedRow,
                                 onJoin = { graph.session.scope.launch { graph.channelActions.joinChat(ch.chatId) } },
-                                onFollowToggle = {
-                                    if (followedRow) follow.stopReading(ch.chatId, ch.title) else follow.follow(ch.chatId)
-                                },
+                                onStopReading = { follow.stopReading(ch.chatId, ch.title) },
                             )
                         }
                     } else {
@@ -640,7 +635,7 @@ private fun Long.isUnreadAgainst(cursor: Long?): Boolean = cursor != null && thi
  * carries the recency and TDLib's real unread count as a badge (a dot when the count is
  * unknown but the slice proves the channel has unread). A timed hide says when it ends
  * ([hiddenUntil]). Long-press opens the row's menu — Mark as read for a row with unread
- * posts, Join / Read without joining for one not joined — also offered as custom actions.
+ * posts, Join / Stop reading for one read without joining — also offered as custom actions.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -656,7 +651,7 @@ private fun ChannelRow(
     modifier: Modifier = Modifier,
     /** Wall-clock end of a timed hide; null for a permanent hide or a visible channel. */
     hiddenUntil: Long? = null,
-    /** Long-press actions of a row not joined (read without joining, or "Other"); null for joined rows. */
+    /** Long-press actions of a row read without joining; null for joined rows. */
     rowActions: ChannelRowActions? = null,
     /** Marks this channel read; null when there is nothing to mark. */
     onMarkRead: (() -> Unit)? = null,
@@ -694,9 +689,7 @@ private fun ChannelRow(
     val feedOnlyLabel = stringResource(R.string.newsfeed_feed_only_label)
     var menuOpen by remember { mutableStateOf(false) }
     val joinLabel = stringResource(R.string.channels_join)
-    val followToggleLabel = stringResource(
-        if (rowActions?.isFollowed == false) R.string.follow_read_without_joining else R.string.follow_stop_reading,
-    )
+    val followToggleLabel = stringResource(R.string.follow_stop_reading)
     val menuLabel = stringResource(R.string.follow_row_actions)
     val markReadLabel = stringResource(R.string.channels_mark_read)
     val topicLabel = stringResource(R.string.topic_row, stringResource((topic ?: ChannelTopic.Other).label))
@@ -716,7 +709,7 @@ private fun ChannelRow(
                 }
                 if (rowActions != null) {
                     add(CustomAccessibilityAction(joinLabel) { rowActions.onJoin(); true })
-                    add(CustomAccessibilityAction(followToggleLabel) { rowActions.onFollowToggle(); true })
+                    add(CustomAccessibilityAction(followToggleLabel) { rowActions.onStopReading(); true })
                 }
             }
         },
@@ -909,10 +902,8 @@ private fun ChannelRow(
                 )
                 DropdownMenuItem(
                     text = { Text(followToggleLabel) },
-                    leadingIcon = {
-                        Symbol(name = if (rowActions.isFollowed) "close" else "rss_feed", contentDescription = null)
-                    },
-                    onClick = { menuOpen = false; rowActions.onFollowToggle() },
+                    leadingIcon = { Symbol(name = "close", contentDescription = null) },
+                    onClick = { menuOpen = false; rowActions.onStopReading() },
                 )
             }
         }
@@ -920,18 +911,14 @@ private fun ChannelRow(
     }
 }
 
-/**
- * Long-press actions of a row the account hasn't joined: Join, and Stop reading for a
- * followed channel ([isFollowed]) or Read without joining for one in "Other".
- */
+/** Long-press actions of a channel read without joining: Join and Stop reading. */
 @Immutable
-internal class ChannelRowActions(val isFollowed: Boolean, val onJoin: () -> Unit, val onFollowToggle: () -> Unit)
+internal class ChannelRowActions(val onJoin: () -> Unit, val onStopReading: () -> Unit)
 
 private val ChannelSection.title: Int
     get() = when (this) {
         ChannelSection.Joined -> R.string.channels_section_joined
         ChannelSection.NotJoined -> R.string.follow_not_joined
-        ChannelSection.Other -> R.string.channels_section_other
     }
 
 /**

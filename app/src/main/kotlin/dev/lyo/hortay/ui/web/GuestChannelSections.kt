@@ -3,13 +3,10 @@ package dev.lyo.hortay.ui.web
 import dev.lyo.hortay.data.web.ChannelEntry
 
 /**
- * Guest Channels tab split: channels the reader follows (`is_subscribed = 1`) and the rest
- * of `web.db`'s channel table — channels left after unsubscribing, or only seen through a
- * forward or a link. Order within each list is kept.
+ * The guest Channels tab lists only channels the reader follows (`is_subscribed = 1`), in
+ * order. The rest of `web.db`'s channel table — channels left after unsubscribing, or only
+ * seen through a forward or a link — is not listed: a channel the reader left is gone from
+ * the tab, as on the signed-in tab (see [dev.lyo.hortay.ui.channels.ChannelSection]).
  */
-internal data class GuestChannelSections(val following: List<ChannelEntry>, val other: List<ChannelEntry>)
-
-internal fun partitionGuestChannels(entries: List<ChannelEntry>): GuestChannelSections {
-    val (following, other) = entries.partition { it.isSubscribed }
-    return GuestChannelSections(following, other)
-}
+internal fun followedGuestChannels(entries: List<ChannelEntry>): List<ChannelEntry> =
+    entries.filter { it.isSubscribed }

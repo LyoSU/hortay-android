@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Guest Channels tab: the per-row new-post bell. -->
+<resources>
+    <string name="web_notify_turn_on_for">Me prévenir des nouvelles publications de %1$s</string>
+    <string name="web_notify_turn_off_for">Ne plus me prévenir des nouvelles publications de %1$s</string>
+    <string name="web_notify_state_on">Notifications activées</string>
+    <string name="web_notify_state_off">Notifications désactivées</string>
+</resources>
