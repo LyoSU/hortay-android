@@ -391,13 +391,15 @@ class SettingsStore(context: Context) {
      *
      * A setting and not a fixed behaviour because the gesture is not free: with a double
      * tap to wait for, a single tap on a post opens it a beat later (the card cannot know
-     * a second tap is not coming). Off restores the instant open. Default on with
-     * [DEFAULT_QUICK_REACTION] — the one-gesture "like" readers know from other feeds.
-     * The emoji and the off switch are stored apart, so switching the gesture off and
-     * back on returns the reaction the reader had picked instead of the default.
+     * a second tap is not coming). Off restores the instant open. Default off, like every
+     * feature beyond plain reading: an absent `quick_reaction_off` means off, and turning
+     * the switch on (or picking a reaction) stores `false`, which reacts with the picked
+     * emoji or [DEFAULT_QUICK_REACTION]. The emoji and the off switch are stored apart, so
+     * switching the gesture off and back on returns the reaction the reader had picked
+     * instead of the default.
      */
     val quickReaction: Flow<String?> = dataStore.data.map { prefs ->
-        if (prefs[KEY_QUICK_REACTION_OFF] == true) {
+        if (prefs[KEY_QUICK_REACTION_OFF] ?: true) {
             null
         } else {
             prefs[KEY_QUICK_REACTION]?.takeIf { it.isNotEmpty() } ?: DEFAULT_QUICK_REACTION
@@ -408,7 +410,7 @@ class SettingsStore(context: Context) {
     val quickReactionState: StateFlow<String?> = quickReaction.stateIn(
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         SharingStarted.Eagerly,
-        DEFAULT_QUICK_REACTION,
+        null,
     )
 
     /** Picks the reaction; picking one also switches the gesture on. */
@@ -535,11 +537,11 @@ class SettingsStore(context: Context) {
      * See `ui/timeline/FeedClustering.kt`.
      *
      * Each switch falls back to the former single `group_feed` switch, so a reader who
-     * turned grouping off before the split keeps all three off. Default true — every folded
-     * post is one tap away.
+     * turned grouping off (or on) before the split keeps that choice for all three. Default
+     * false, like every feature beyond plain reading — the feed shows every post as it came.
      */
     val feedGrouping: Flow<FeedGrouping> = dataStore.data.map { prefs ->
-        val legacy = prefs[KEY_GROUP_FEED] ?: true
+        val legacy = prefs[KEY_GROUP_FEED] ?: false
         FeedGrouping(
             forwards = prefs[KEY_GROUP_FORWARDS] ?: legacy,
             series = prefs[KEY_GROUP_SERIES] ?: legacy,
@@ -557,6 +559,20 @@ class SettingsStore(context: Context) {
 
     suspend fun setGroupCoverage(enabled: Boolean) {
         dataStore.edit { it[KEY_GROUP_COVERAGE] = enabled }
+    }
+
+    /**
+     * Settings → Feed → Channel topics: the Channels tab sorts channels by topic (chips, the
+     * row menu's and the info card's "Topic" entry). Off by default, like every feature beyond
+     * plain reading; off, [dev.lyo.hortay.data.topics.ChannelTopicsHolder] classifies nothing.
+     * Both modes.
+     */
+    val channelTopics: Flow<Boolean> = dataStore.data
+        .map { it[KEY_CHANNEL_TOPICS] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setChannelTopics(enabled: Boolean) {
+        dataStore.edit { it[KEY_CHANNEL_TOPICS] = enabled }
     }
 
     /**
@@ -696,8 +712,8 @@ class SettingsStore(context: Context) {
      */
     val storiesPrefs: StateFlow<StoriesPrefs> = dataStore.data.map { prefs ->
         StoriesPrefs(
-            inFeed = prefs[KEY_STORIES_TAB] ?: true,
-            awayCard = prefs[KEY_STORIES_AWAY_CARD] ?: true,
+            inFeed = prefs[KEY_STORIES_TAB] ?: false,
+            awayCard = prefs[KEY_STORIES_AWAY_CARD] ?: false,
             minSources = storyMinSourcesFromStored(prefs[KEY_STORIES_MIN_SOURCES]),
             minSourcesChosen = prefs[KEY_STORIES_MIN_SOURCES] != null,
             order = StoryOrder.fromStored(prefs[KEY_STORIES_ORDER]),
@@ -781,6 +797,7 @@ class SettingsStore(context: Context) {
         val KEY_GROUP_FORWARDS = booleanPreferencesKey("group_forwards")
         val KEY_GROUP_SERIES = booleanPreferencesKey("group_series")
         val KEY_GROUP_COVERAGE = booleanPreferencesKey("group_coverage")
+        val KEY_CHANNEL_TOPICS = booleanPreferencesKey("channel_topics")
         val KEY_QUICK_REACTION_OFF = booleanPreferencesKey("quick_reaction_off")
         val KEY_INLINE_VIDEO_AUTOPLAY = booleanPreferencesKey("inline_video_autoplay")
         val KEY_HIDE_ONLINE_STATUS = booleanPreferencesKey("hide_online_status")
@@ -819,7 +836,7 @@ val QUICK_REACTION_CHOICES: List<String> =
 /** Which of the merged feed's declutter features are on; see [SettingsStore.feedGrouping]. */
 @androidx.compose.runtime.Immutable
 data class FeedGrouping(
-    val forwards: Boolean = true,
-    val series: Boolean = true,
-    val coverage: Boolean = true,
+    val forwards: Boolean = false,
+    val series: Boolean = false,
+    val coverage: Boolean = false,
 )

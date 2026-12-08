@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.lyo.hortay.AppGraph
 import dev.lyo.hortay.data.FeedOrder
@@ -69,6 +70,9 @@ internal fun RenderNavKey(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    // Channel topics are opt-in (Settings → Feed); off, the info card has no "Topic" row.
+    val channelTopicsOn = graph.settingsStore.channelTopics
+        .collectAsStateWithLifecycle(initialValue = false).value
     when (key) {
         is ChannelKey -> ChannelScreen(
             chatId = key.chatId,
@@ -80,7 +84,7 @@ internal fun RenderNavKey(
             translations = graph.translations,
             channelActions = graph.channelActions,
             ignoredChannels = graph.ignoredChannels,
-            channelTopics = graph.channelTopics.account,
+            channelTopics = if (channelTopicsOn) graph.channelTopics.account else null,
             discovery = graph.channelDiscovery,
             contentPadding = padding,
             onBack = onPopNav,

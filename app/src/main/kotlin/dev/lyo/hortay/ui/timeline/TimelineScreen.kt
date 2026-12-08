@@ -497,9 +497,12 @@ fun TimelineScreen(
     // deep-link scroll) pause while For you replaces the feed column, as under an overlay.
     val feedCovered = coveredByOverlay || forYouSelected
     // "Головне": a story several channels wrote folds into one feed row, and the header's
-    // "Головне · N" button opens the list of every story. Not on Saved.
+    // "Головне · N" button opens the list of every story. Not on Saved. Off by default: with
+    // both the in-feed rows and the away card off nothing collects the digest, and its
+    // `WhileSubscribed` flow runs no pass at all.
     val storiesPrefs = settings?.storiesPrefs?.collectAsStateWithLifecycle()?.value
-    val storiesDigest = stories?.digest?.collectAsStateWithLifecycle()?.value
+    val storiesWanted = storiesPrefs != null && (storiesPrefs.inFeed || storiesPrefs.awayCard)
+    val storiesDigest = if (storiesWanted) stories?.digest?.collectAsStateWithLifecycle()?.value else null
     val storiesInFeed = stories != null && !showOnlyBookmarked && storiesPrefs?.inFeed == true
     val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) {
         when {

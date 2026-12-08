@@ -28,4 +28,5 @@
     <string name="topic_automatic">Automatic: %1$s</string>
     <string name="topic_row">Topic: %1$s</string>
     <string name="topic_pick_action">Choose topic</string>
+    <string name="settings_channel_topics_title">Channel topics</string>
 </resources>

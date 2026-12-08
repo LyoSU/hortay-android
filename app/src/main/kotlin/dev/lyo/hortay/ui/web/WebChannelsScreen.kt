@@ -113,10 +113,13 @@ fun WebChannelsScreen(
     // Followed channels first; "Other" holds the rest of web.db's channel table (left after
     // unsubscribing, or only seen through a forward or a link), collapsed by default.
     val sections = remember(channels) { partitionGuestChannels(channels) }
-    // Topics: classified offline from web.db while this tab is on screen (ChannelTopicsHolder).
+    // Topics: opt-in (Settings → Feed), classified offline from web.db while this tab is on
+    // screen (ChannelTopicsHolder). Off: no chips and no long-press picker.
+    val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(graph) { graph.channelTopics.watchGuest() }
     val topicStore = graph.channelTopics.guest
-    val topicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    val storedTopicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    val topicAssignments = if (topicsEnabled) storedTopicAssignments else emptyMap()
     var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
     // Topics sort the followed channels only, so a chip's count is the rows its list shows;
     // the "Other" section (not followed) is hidden while a topic is picked.
@@ -200,7 +203,7 @@ fun WebChannelsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            if (topicTally.ready) {
+            if (topicsEnabled && topicTally.ready) {
                 item(key = "topics", contentType = "topics") {
                     TopicFilterChips(
                         tally = topicTally,
@@ -233,7 +236,11 @@ fun WebChannelsScreen(
                     onRetryClick = { graph.webFeedSource.retry(entry.info.username) },
                     onHideToggle = { scope.launch { graph.ignoredChannels.toggle(chatId) } },
                     onUnsubscribeClick = { pendingUnsubscribe = entry },
-                    onLongClick = { topicPickFor = entry },
+                    onLongClick = if (topicsEnabled) {
+                        { topicPickFor = entry }
+                    } else {
+                        null
+                    },
                 )
             }
             if (others.isNotEmpty()) {
@@ -267,7 +274,7 @@ fun WebChannelsScreen(
         }
     }
 
-    topicPickFor?.let { entry ->
+    topicPickFor?.takeIf { topicsEnabled }?.let { entry ->
         val chatId = WebPostAdapter.stableChatId(entry.info.username)
         ChannelTopicPicker(
             channelName = entry.info.title,
@@ -362,8 +369,8 @@ private fun ChannelRow(
     onRetryClick: () -> Unit,
     onHideToggle: () -> Unit,
     onUnsubscribeClick: () -> Unit,
-    /** Long-press: pick the channel's topic. */
-    onLongClick: () -> Unit = {},
+    /** Long-press: pick the channel's topic; null while channel topics are off. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(
         index = index,
@@ -373,7 +380,7 @@ private fun ChannelRow(
     SegmentedListItem(
         onClick = onClick,
         onLongClick = onLongClick,
-        onLongClickLabel = stringResource(R.string.topic_pick_action),
+        onLongClickLabel = if (onLongClick != null) stringResource(R.string.topic_pick_action) else null,
         shapes = shapes,
         leadingContent = {
             ChannelAvatar(name = entry.info.title, avatarUrl = entry.info.avatarUrl, channelId = entry.channelId)

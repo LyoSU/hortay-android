@@ -1072,7 +1072,8 @@ class AppGraph(context: Context) {
 
     /** Channel topics for the Channels tab, both modes; offline. See [dev.lyo.hortay.data.topics.ChannelTopicsHolder]. */
     val channelTopics: dev.lyo.hortay.data.topics.ChannelTopicsHolder = dev.lyo.hortay.data.topics.ChannelTopicsHolder(
-        File(context.noBackupFilesDir, "topics"), session, { postsRepository.posts }, { followedChannelsStore.channels },
+        File(context.noBackupFilesDir, "topics"), session, settingsStore.channelTopics,
+        { postsRepository.posts }, { followedChannelsStore.channels },
         channelDirectory::publicUsername, { webFeedSource.posts }, { webFeedSource.channels },
     )
 

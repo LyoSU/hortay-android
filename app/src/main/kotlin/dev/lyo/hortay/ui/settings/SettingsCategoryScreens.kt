@@ -314,6 +314,17 @@ internal fun FeedSettingsScreen(
                 )
             }
         }
+        // Channel topics sort the Channels tab (both modes); off by default.
+        SettingsGroup {
+            val channelTopics by settings.channelTopics.collectAsStateWithLifecycle(initialValue = false)
+            SettingsSwitchRow(
+                symbol = "newspaper",
+                title = stringResource(R.string.settings_channel_topics_title),
+                subtitle = null,
+                checked = channelTopics,
+                onToggle = { next -> scope.launch { settings.setChannelTopics(next) } },
+            )
+        }
         if (newsfeed != null) NewsfeedTopicsGroup(newsfeed)
         if (ignoredChannels != null || mutedWords != null) {
             SettingsGroup {

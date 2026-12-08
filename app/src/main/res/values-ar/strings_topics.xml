@@ -27,4 +27,5 @@
     <string name="topic_automatic">تلقائي: %1$s</string>
     <string name="topic_row">الموضوع: %1$s</string>
     <string name="topic_pick_action">اختيار موضوع</string>
+    <string name="settings_channel_topics_title">مواضيع القنوات</string>
 </resources>

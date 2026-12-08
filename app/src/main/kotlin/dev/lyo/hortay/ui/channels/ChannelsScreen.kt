@@ -258,10 +258,13 @@ fun ChannelsScreen(
     val mainIds by repo.mainChatIds.collectAsStateWithLifecycle()
     val archivedIds by repo.archivedChatIds.collectAsStateWithLifecycle()
     val joinedIds = remember(memberIds, mainIds, archivedIds) { joinedChatIds(memberIds, mainIds, archivedIds) }
-    // Topics: classified offline while this tab is on screen (see ChannelTopicsHolder).
+    // Topics: opt-in (Settings → Feed), classified offline while this tab is on screen (see
+    // ChannelTopicsHolder). Off: no chips, no picker, no topic in the row menu.
+    val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(graph) { graph.channelTopics.watchAccount() }
     val topicStore = graph.channelTopics.account
-    val topicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    val storedTopicAssignments by topicStore.assignments.collectAsStateWithLifecycle()
+    val topicAssignments = if (topicsEnabled) storedTopicAssignments else emptyMap()
     var topicFilterId by rememberSaveable { mutableStateOf<String?>(null) }
     // Topics sort the channels in the feed — Joined and Not joined — under the selected quick
     // filter, so a chip's count is exactly the rows its list shows (before a search). The
@@ -486,12 +489,14 @@ fun ChannelsScreen(
                             },
                             modifier = Modifier.padding(top = 10.dp),
                         )
-                        TopicFilterChips(
-                            tally = topicTally,
-                            selected = activeTopic,
-                            onSelect = { topicFilterId = it?.id },
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
+                        if (topicsEnabled) {
+                            TopicFilterChips(
+                                tally = topicTally,
+                                selected = activeTopic,
+                                onSelect = { topicFilterId = it?.id },
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
                         // Teach the swipe once: a dismissible hint until the user has either
                         // closed it or used the gesture.
                         if (!swipeHintSeen && query.isBlank() && activeFilter == ChannelsFilter.All) {
@@ -586,7 +591,7 @@ fun ChannelsScreen(
                         rowActions = rowActions,
                         onMarkRead = onMarkRead,
                         topic = topicAssignments[ch.chatId]?.primary,
-                        onTopic = remember(ch) { { topicPickFor = ch } },
+                        onTopic = if (topicsEnabled) remember(ch) { { topicPickFor = ch } } else null,
                         modifier = Modifier.animateItem(),
                     )
                     }
@@ -596,7 +601,7 @@ fun ChannelsScreen(
         }
     }
 
-    topicPickFor?.let { ch ->
+    topicPickFor?.takeIf { topicsEnabled }?.let { ch ->
         ChannelTopicPicker(
             channelName = ch.title,
             assignment = topicAssignments[ch.chatId],
@@ -657,8 +662,8 @@ private fun ChannelRow(
     onMarkRead: (() -> Unit)? = null,
     /** The channel's topic, named in the long-press menu; null before it is classified. */
     topic: ChannelTopic? = null,
-    /** Opens the topic picker for this channel. */
-    onTopic: () -> Unit = {},
+    /** Opens the topic picker for this channel; null while channel topics are off. */
+    onTopic: (() -> Unit)? = null,
     /** Joined for Telegram's newsfeed only (in no chat list): the subtitle says so. */
     feedOnly: Boolean = false,
 ) {
@@ -706,7 +711,9 @@ private fun ChannelRow(
                 if (onMarkRead != null) {
                     add(CustomAccessibilityAction(markReadLabel) { onMarkRead(); true })
                 }
-                add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
+                if (onTopic != null) {
+                    add(CustomAccessibilityAction(topicLabel) { onTopic(); true })
+                }
                 if (rowActions != null) {
                     add(CustomAccessibilityAction(joinLabel) { rowActions.onJoin(); true })
                     add(CustomAccessibilityAction(followToggleLabel) { rowActions.onFollowToggle(); true })
@@ -748,10 +755,11 @@ private fun ChannelRow(
         SegmentedListItem(
             onClick = onClick,
             // Long-press opens the row's menu: Mark as read (rows with unread posts), the
-            // channel's topic (every row) and, for rows not joined, Join / Stop reading (or
-            // Read without joining); all of them are also offered to screen readers as
-            // custom actions above.
-            onLongClick = { menuOpen = true },
+            // channel's topic (every row, while channel topics are on) and, for rows not
+            // joined, Join / Stop reading (or Read without joining); all of them are also
+            // offered to screen readers as custom actions above. A row with none of them
+            // opens nothing.
+            onLongClick = { if (onMarkRead != null || onTopic != null || rowActions != null) menuOpen = true },
             onLongClickLabel = menuLabel,
             shapes = shapes,
             colors = ListItemDefaults.colors(containerColor = channelsRowColor()),
@@ -886,11 +894,13 @@ private fun ChannelRow(
                     onClick = { menuOpen = false; onMarkRead() },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(topicLabel) },
-                leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
-                onClick = { menuOpen = false; onTopic() },
-            )
+            if (onTopic != null) {
+                DropdownMenuItem(
+                    text = { Text(topicLabel) },
+                    leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
+                    onClick = { menuOpen = false; onTopic() },
+                )
+            }
             if (rowActions != null) {
                 DropdownMenuItem(
                     text = { Text(joinLabel) },

@@ -88,6 +88,7 @@ internal fun WebChannelInfoSheet(
     val title = info?.title?.takeIf { it.isNotBlank() } ?: "@$username"
     val chatId = remember(username) { WebPostAdapter.stableChatId(username) }
     val ignored by graph.ignoredChannels.ignored.collectAsStateWithLifecycle(initialValue = persistentSetOf())
+    val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
     val isIgnored = chatId in ignored
     val isSubscribed = entry?.isSubscribed == true
     val setNotify = rememberWebNotifyToggle(username, graph)
@@ -191,7 +192,7 @@ internal fun WebChannelInfoSheet(
             )
             Spacer(Modifier.height(8.dp))
 
-            if (isSubscribed) ChannelTopicInfoRow(graph.channelTopics.guest, chatId, title)
+            if (isSubscribed && topicsEnabled) ChannelTopicInfoRow(graph.channelTopics.guest, chatId, title)
             if (link != null) {
                 ChannelInfoActionRow(
                     symbol = "share",

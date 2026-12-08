@@ -27,4 +27,5 @@
     <string name="topic_automatic">Automatisch: %1$s</string>
     <string name="topic_row">Thema: %1$s</string>
     <string name="topic_pick_action">Thema wählen</string>
+    <string name="settings_channel_topics_title">Kanalthemen</string>
 </resources>

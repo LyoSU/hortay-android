@@ -28,11 +28,14 @@ enum class StoryOrder {
  * @property reprintsOneSource forwards, near-identical copies and channels that forward each
  *   other count as one source.
  * @property pictureEvidence the same photograph links two posts whose texts alone fall short.
+ *
+ * [inFeed] and [awayCard] are off by default, like every feature beyond plain reading; with
+ * both off the feed doesn't collect the digest, so no pass runs.
  */
 @Immutable
 data class StoriesPrefs(
-    val inFeed: Boolean = true,
-    val awayCard: Boolean = true,
+    val inFeed: Boolean = false,
+    val awayCard: Boolean = false,
     val minSources: Int = DEFAULT_STORY_MIN_SOURCES,
     val minSourcesChosen: Boolean = false,
     val order: StoryOrder = StoryOrder.Importance,

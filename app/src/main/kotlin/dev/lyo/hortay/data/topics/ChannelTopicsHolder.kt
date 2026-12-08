@@ -7,9 +7,12 @@ import dev.lyo.hortay.data.web.ChannelEntry
 import dev.lyo.hortay.data.web.WebPostAdapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Optional
@@ -22,6 +25,10 @@ import java.util.concurrent.ConcurrentHashMap
  * channel titles, @usernames from TDLib's local store (offline `GetChat` / `GetSupergroup`)
  * and, in guest mode, the about text read off the channel page. No request of its own, and
  * no embedding pass: see [ChannelTopicClassifier].
+ *
+ * Opt-in: [enabled] is Settings → Feed → Channel topics, off by default. While it is off,
+ * [watchAccount] / [watchGuest] load nothing and classify nothing; turning it on starts the
+ * pass, turning it off cancels the running one.
  *
  * [watchAccount] / [watchGuest] run while the Channels tab is on screen; the store skips
  * channels whose result is still fresh, so a pass over an unchanged pool is a grouping and a
@@ -38,6 +45,7 @@ import java.util.concurrent.ConcurrentHashMap
 class ChannelTopicsHolder(
     dir: File,
     session: AccountSession,
+    private val enabled: Flow<Boolean>,
     private val accountPosts: () -> StateFlow<List<TimelinePost>>,
     private val followed: () -> StateFlow<Map<Long, FollowedChannel>>,
     private val publicUsername: suspend (Long) -> String?,
@@ -57,8 +65,12 @@ class ChannelTopicsHolder(
         }
     }
 
-    /** Keeps [account] up to date with the pool while the caller's scope lives. */
+    /** Keeps [account] up to date with the pool while the caller's scope lives and [enabled] is on. */
     suspend fun watchAccount() {
+        enabled.distinctUntilChanged().collectLatest { on -> if (on) runAccount() }
+    }
+
+    private suspend fun runAccount() {
         account.load()
         // The wipe generation is read when the pool emits, before the pass is built: a
         // logout while the pass waits in the conflated buffer or builds drops it.
@@ -70,8 +82,12 @@ class ChannelTopicsHolder(
             }
     }
 
-    /** Keeps [guest] up to date with `web.db`'s channels and posts while the caller's scope lives. */
+    /** Keeps [guest] up to date with `web.db`'s channels and posts while the caller's scope lives and [enabled] is on. */
     suspend fun watchGuest() {
+        enabled.distinctUntilChanged().collectLatest { on -> if (on) runGuest() }
+    }
+
+    private suspend fun runGuest() {
         guest.load()
         combine(guestPosts(), guestChannels()) { posts, channels -> posts to channels }
             .conflate()

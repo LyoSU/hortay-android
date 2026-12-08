@@ -33,16 +33,17 @@
 - Switching between Cards, Big photos and List, or opening a post in List or Big photos, smoothly morphs the post instead of swapping it.
 - Posts that three or more of your channels wrote on their own about the same news fold into one story row in the feed, with its channels, a photo and the latest new detail, and a “Top stories” button above the feed lists every story — also without an account.
 - A story's screen shows how it developed: who reported first, which posts brought something new, and how many only repeated or reprinted it.
-- After a break of four hours or more, the All feed opens with the top three stories from while you were away.
+- After a break of four hours or more, the All feed can open with the top three stories from while you were away.
 - Settings → Feed → Grouping → Top stories sets how many independent channels make a story, the order — by importance (how many channels, how much faster than usual they are read, how fresh) or by time — and whether reprints and identical photos count as evidence.
 - In guest mode, tapping a channel's name opens its info card — description, subscriber and media counts, a grid of its saved photos and videos, notifications, link, share, hide, unsubscribe and report.
-- The Channels tab sorts channels by topic — news, tech, sport, food and more — with a chip per topic to filter the list, and a channel's topic can be changed from its long-press menu or info card, also without an account.
-- Settings → Feed has “Hide ads”, on by default, which keeps posts their channel marked as advertising out of the feed and Top stories in every language, also without an account.
+- The Channels tab can sort channels by topic — news, tech, sport, food and more — with a chip per topic to filter the list, and a channel's topic can be changed from its long-press menu or info card, also without an account.
+- Settings → Feed has “Hide ads”, which keeps posts their channel marked as advertising out of the feed and Top stories in every language, also without an account.
 - When a bot changes a post just for you after you tap one of its buttons, the post says “Only you can see this” and “Show original” brings back what the channel posted.
 - After you join a channel or start reading it without joining, a low row of compact similar-channel cards takes the button's place, each with one-tap Join.
 - An empty feed suggests a few channels — the ones your channels recommend, or Telegram's picks for a new account.
 
 ### Changed
+- Top stories, grouping, hiding ads, double-tap reactions and channel topics start switched off and can be turned on in Settings, so a fresh feed is plain and does no extra work.
 - Settings pages are shorter and calmer: rows show their current value — the theme, the proxy in use, how many channels are hidden — instead of a sentence explaining them.
 - Downloading a smart-grouping model or a speech pack starts on any network when you tap Download, and the separate “Wi-Fi only” switches are gone.
 - The Profile tab is a short list of sections — Appearance, Reading, Feed, Language, Data and storage, Privacy and more — each opening its own page as in Telegram, with the current choice shown under its name.

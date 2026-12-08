@@ -27,4 +27,5 @@
     <string name="topic_automatic">Otomatis: %1$s</string>
     <string name="topic_row">Topik: %1$s</string>
     <string name="topic_pick_action">Pilih topik</string>
+    <string name="settings_channel_topics_title">Topik saluran</string>
 </resources>

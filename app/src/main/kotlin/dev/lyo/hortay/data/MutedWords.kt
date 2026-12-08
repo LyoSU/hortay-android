@@ -39,7 +39,7 @@ class MutedWordsStore(context: Context) {
         .map { prefs -> prefs[KEY_WORDS]?.toPersistentSet() ?: persistentSetOf() }
         .distinctUntilChanged()
 
-    /** “Hide ads” in Settings → Feed; on unless the reader turned it off. */
+    /** “Hide ads” in Settings → Feed; off unless the reader turned it on. */
     val hideAds: Flow<Boolean> = dataStore.data
         .map { prefs -> prefs[KEY_HIDE_ADS] ?: DEFAULT_HIDE_ADS }
         .distinctUntilChanged()
@@ -68,10 +68,11 @@ class MutedWordsStore(context: Context) {
         private val KEY_HIDE_ADS = booleanPreferencesKey("hide_ads")
 
         /**
-         * On by default: measured on 2 571 posts from 41 channels in ten languages, the
-         * [AdDetector] rules hid no post that wasn't marked as advertising.
+         * Off by default, like every feature beyond plain reading — the reader opts in.
+         * Measured on 2 571 posts from 41 channels in ten languages, the [AdDetector]
+         * rules hid no post that wasn't marked as advertising, so turning it on is safe.
          */
-        const val DEFAULT_HIDE_ADS = true
+        const val DEFAULT_HIDE_ADS = false
 
         /** Shortest entry accepted: a single letter would match nearly every post. */
         const val MIN_WORD_LENGTH = 2
