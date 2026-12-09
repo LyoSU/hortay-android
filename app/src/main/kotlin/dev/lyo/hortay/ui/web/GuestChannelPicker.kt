@@ -6,13 +6,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,12 +51,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -64,9 +67,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -78,7 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.R
@@ -92,6 +98,12 @@ import dev.lyo.hortay.ui.discover.LocalSubscribeInFlightLabel
 import dev.lyo.hortay.ui.discover.discoverSuggestions
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
+import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
+import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
+import dev.lyo.hortay.ui.theme.GlassPillElevation
+import dev.lyo.hortay.ui.theme.GlassPillMaxWidth
+import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
 import dev.lyo.hortay.ui.timeline.READING_WIDTH_CAP
 import dev.lyo.hortay.ui.timeline.RollingCount
 import dev.lyo.hortay.ui.timeline.popIn
@@ -120,9 +132,10 @@ import kotlinx.coroutines.sync.withPermit
  * feed; the followed channels are fetched meanwhile, so the feed is usually ready by then.
  *
  * Intensity budget: everything here is quiet / clear except "Start reading", the one
- * expressive moment — it rises in on the default spatial spring with the first follow and
- * carries a rolling count. Followed rows take a soft tonal tint; the picked tray stacks
- * their avatars. Under reduced motion every animation is a plain fade or an instant change.
+ * expressive moment — its floating island rises in on the default spatial spring with the
+ * first follow and the button carries a rolling count. Followed rows take a soft tonal tint;
+ * the island's quiet avatar stack shows who was picked ([PickerBottomArea]). Under reduced
+ * motion every animation is a plain fade or an instant change.
  */
 @Composable
 internal fun GuestChannelPicker(
@@ -276,7 +289,7 @@ internal fun GuestChannelPicker(
 
             // Status-bar scrim: rows scroll up under the status bar, so this full-width strip
             // (outside the width-capped list, not clickable, so touches below it reach the
-            // list) covers them, taking the same scroll-under tint as the bottom area.
+            // list) covers them, taking a scroll-under tint while rows pass beneath it.
             val scrimColor by animateColorAsState(
                 targetValue = if (listState.canScrollBackward) {
                     MaterialTheme.colorScheme.surfaceContainer
@@ -296,7 +309,6 @@ internal fun GuestChannelPicker(
 
             PickerBottomArea(
                 picked = picked,
-                scrolledUnder = listState.canScrollForward,
                 reducedMotion = reducedMotion,
                 bottomPadding = contentPadding,
                 onStartReading = onStartReading,
@@ -354,119 +366,225 @@ private fun PickerIntro(onFindChannel: () -> Unit, modifier: Modifier = Modifier
 }
 
 /**
- * The pinned bottom of the picker: the picked tray and "Start reading", on a plain surface
- * that takes the scroll-under tint while rows pass beneath it. Reaches down behind the
- * floating nav bar ([bottomPadding] is the home scaffold's bottom chrome) so no row shows
- * between the button and the bar. With nothing followed it holds only that clearance.
+ * The pinned bottom of the picker: ONE floating island — the picked avatars and "Start
+ * reading" in a capsule — over the list, just above the floating nav bar ([bottomPadding] is
+ * the home scaffold's bottom chrome). No band behind it: rows scroll under the island and
+ * show around it, as they do around the nav bar. With nothing followed there is no island and
+ * the area holds only that clearance; its measured height is the list's bottom padding.
+ *
+ * Material: the nav bar's pill — same gutters, [GlassPillMaxWidth] cap, softened shadow and
+ * hairline — on the nav bar's opaque fallback (`surfaceContainer`). It cannot take the nav
+ * bar's glass: the picker is drawn inside the tab content that [LocalGlassBackdrop] captures,
+ * and a second haze source nested inside that one (the list, blurred by the island, recorded
+ * again into the outer source) is not something Haze documents as supported.
+ *
+ * Only the island takes touches; the transparent area around it lets scrolls and taps
+ * through to the rows under it.
  */
 @Composable
 private fun PickerBottomArea(
     picked: ImmutableList<PickedChannel>,
-    scrolledUnder: Boolean,
     reducedMotion: Boolean,
     bottomPadding: PaddingValues,
     onStartReading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val tintSpec = if (reducedMotion) snap<Color>() else MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-    val background by animateColorAsState(
-        targetValue = if (scrolledUnder && picked.isNotEmpty()) colors.surfaceContainer else colors.surface,
-        animationSpec = tintSpec,
-        label = "picker-bottom-tint",
-    )
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val spatialSize = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(background)
             .padding(bottom = bottomPadding.calculateBottomPadding())
             .consumeWindowInsets(bottomPadding)
             .imePadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         AnimatedVisibility(
             visible = picked.isNotEmpty(),
             enter = if (reducedMotion) {
                 fadeIn(effects)
             } else {
-                expandVertically(spatialSize, expandFrom = Alignment.Top) +
-                    slideInVertically(spatial) { it / 2 } +
-                    fadeIn(effects)
+                slideInVertically(spatial) { it } + fadeIn(effects)
             },
             exit = if (reducedMotion) {
                 fadeOut(effects)
             } else {
-                shrinkVertically(spatialSize, shrinkTowards = Alignment.Top) +
-                    slideOutVertically(spatial) { it / 2 } +
-                    fadeOut(effects)
+                slideOutVertically(spatial) { it } + fadeOut(effects)
             },
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = READING_WIDTH_CAP)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PickedTray(picked = picked)
-                Button(
-                    onClick = onStartReading,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.web_picker_start),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    // The count as its own token beside the label (no concatenation; the Row
-                    // mirrors in RTL), rolling with the app's counter idiom.
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(LocalContentColor.current.copy(alpha = COUNT_PILL_ALPHA))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        RollingCount(
-                            value = picked.size,
-                            text = picked.size.toString(),
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                            color = LocalContentColor.current,
-                        )
-                    }
-                }
+            // While the island leaves (the last pick undone) it keeps showing the last picks
+            // instead of a "0" and an empty stack.
+            val lastPicked = remember { mutableStateOf(picked) }
+            SideEffect { if (picked.isNotEmpty()) lastPicked.value = picked }
+            PickerIsland(
+                picked = if (picked.isNotEmpty()) picked else lastPicked.value,
+                onStartReading = onStartReading,
+            )
+        }
+    }
+}
+
+/**
+ * The island's capsule and its one row: the avatar stack at the start, "Start reading" with
+ * its rolling count taking the rest (the row mirrors in RTL).
+ *
+ * Width rule: the button is the point of the screen, so it is measured first, at its
+ * single-line width (a probe of the same button with a plain count, never placed), and the
+ * stack only gets what is left of the inner width — and never more than
+ * 1 − [ISLAND_BUTTON_MIN_SHARE] of it, so the button stays the dominant element. [fitTray]
+ * turns that leftover into a number of avatars and a "+N" chip; with no room for one avatar
+ * there is no stack, the button's count already says how many. A label too long for the
+ * whole island (very large font scales) wraps to two centred lines instead of ellipsizing.
+ * The probe measures the label, not the count's roll: the count uses tabular figures, so a
+ * roll never changes its width.
+ */
+@Composable
+private fun PickerIsland(picked: ImmutableList<PickedChannel>, onStartReading: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val surface = colors.surfaceContainer
+    // M3's ColorScheme has no shadow role; the platform shadow is black, softened by alpha.
+    val shadowTint = Color.Black
+    val hairline = colors.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
+    val label = stringResource(R.string.web_picker_start)
+    val count = picked.size
+    SubcomposeLayout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+            .padding(horizontal = 16.dp)
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = GlassPillMaxWidth)
+            .fillMaxWidth()
+            .shadow(
+                elevation = GlassPillElevation,
+                shape = CircleShape,
+                clip = false,
+                ambientColor = shadowTint.copy(alpha = GLASS_SHADOW_AMBIENT_ALPHA),
+                spotColor = shadowTint.copy(alpha = GLASS_SHADOW_SPOT_ALPHA),
+            )
+            .clip(CircleShape)
+            .background(surface)
+            .border(width = 0.5.dp, color = hairline, shape = CircleShape)
+            // The island's own surface keeps touches from reaching the rows under it (the
+            // gaps around the stack included); the area outside the capsule does not.
+            .pointerInput(Unit) {}
+            .padding(ISLAND_INSET),
+    ) { constraints ->
+        val inner = constraints.maxWidth
+        val gap = ISLAND_GAP.roundToPx()
+        val stackLead = TRAY_LEAD.roundToPx()
+        val probe = subcompose(IslandSlot.Probe) {
+            StartReadingButton(label = label, count = count, singleLine = true, onClick = {}, rolling = false)
+        }.first().measure(Constraints())
+        val budget = minOf(
+            inner - probe.width,
+            (inner * (1f - ISLAND_BUTTON_MIN_SHARE)).toInt(),
+        ) - gap - stackLead
+        val fit = fitTray(
+            available = budget,
+            picked = count,
+            avatar = (TRAY_AVATAR + TRAY_RING * 2).roundToPx(),
+            step = TRAY_STEP.roundToPx(),
+            cap = TRAY_MAX_AVATARS,
+        )
+        val stack = if (fit.slots > 0) {
+            subcompose(IslandSlot.Stack) {
+                PickedTray(picked = picked, fit = fit, ringColor = surface, modifier = Modifier.padding(start = TRAY_LEAD))
+            }.first().measure(Constraints(maxWidth = inner))
+        } else {
+            null
+        }
+        val buttonWidth = if (stack != null) (inner - stack.width - gap).coerceAtLeast(0) else inner
+        val button = subcompose(IslandSlot.Button) {
+            StartReadingButton(label = label, count = count, singleLine = false, onClick = onStartReading, rolling = true)
+        }.first().measure(Constraints.fixedWidth(buttonWidth))
+        val height = maxOf(button.height, stack?.height ?: 0)
+        layout(inner, height) {
+            stack?.placeRelative(0, (height - stack.height) / 2)
+            button.placeRelative(inner - button.width, (height - button.height) / 2)
+        }
+    }
+}
+
+private enum class IslandSlot { Probe, Stack, Button }
+
+/**
+ * "Start reading" with the picked count as its own token beside the label (no
+ * concatenation; the row mirrors in RTL), rolling with the app's counter idiom. [singleLine]
+ * and a plain count are the width probe of [PickerIsland]; the probe is never placed and is
+ * hidden from accessibility.
+ */
+@Composable
+private fun StartReadingButton(
+    label: String,
+    count: Int,
+    singleLine: Boolean,
+    rolling: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .heightIn(min = ISLAND_BUTTON_MIN_HEIGHT)
+            .then(if (rolling) Modifier else Modifier.clearAndSetSemantics { }),
+    ) {
+        Text(
+            text = label,
+            maxLines = if (singleLine) 1 else 2,
+            softWrap = !singleLine,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = if (singleLine) Modifier else Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.size(8.dp))
+        val countStyle = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(LocalContentColor.current.copy(alpha = COUNT_PILL_ALPHA))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        ) {
+            if (rolling) {
+                RollingCount(
+                    value = count,
+                    text = count.toString(),
+                    style = countStyle,
+                    color = LocalContentColor.current,
+                )
+            } else {
+                Text(text = count.toString(), style = countStyle, maxLines = 1)
             }
         }
     }
 }
 
 /**
- * "Your picks": the followed channels' avatars as an overlapping stack, at most
- * [TRAY_MAX_AVATARS] and a "+N". A new pick pops in ([popIn], quiet fast spatial; off under
- * reduced motion); avatars there when the tray first composes are simply drawn. Decorative
- * for screen readers — the button beside it already says how many were picked.
+ * "Your picks": the followed channels' avatars as an overlapping stack, as many as [fit]
+ * gives (see [fitTray]), then a "+N" chip for the rest. A new pick pops in ([popIn], quiet
+ * fast spatial; off under reduced motion); avatars there when the tray first composes are
+ * simply drawn. Each circle is ringed in [ringColor], the island's surface, so the overlaps
+ * read as cut-outs. Decorative for screen readers — the button beside it already says how
+ * many were picked.
  */
 @Composable
-private fun PickedTray(picked: ImmutableList<PickedChannel>) {
+private fun PickedTray(
+    picked: ImmutableList<PickedChannel>,
+    fit: TrayFit,
+    ringColor: Color,
+    modifier: Modifier = Modifier,
+) {
     val initial = remember { picked.map { it.username }.toSet() }
-    val shown = picked.take(TRAY_MAX_AVATARS)
+    val shown = picked.take(fit.avatars)
     val extra = picked.size - shown.size
-    Box(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+    Box(modifier = modifier.clearAndSetSemantics { }) {
         shown.forEachIndexed { index, channel ->
             key(channel.username) {
                 Box(
                     modifier = Modifier
                         .padding(start = TRAY_STEP * index)
                         .popIn(animate = channel.username !in initial)
-                        .background(MaterialTheme.colorScheme.surface, CircleShape)
-                        .padding(2.dp),
+                        .background(ringColor, CircleShape)
+                        .padding(TRAY_RING),
                 ) {
                     TdAvatar(
                         name = channel.name.removePrefix("@"),
@@ -479,12 +597,12 @@ private fun PickedTray(picked: ImmutableList<PickedChannel>) {
                 }
             }
         }
-        if (extra > 0) {
+        if (fit.more && extra > 0) {
             Box(
                 modifier = Modifier
                     .padding(start = TRAY_STEP * shown.size)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .padding(2.dp)
+                    .background(ringColor, CircleShape)
+                    .padding(TRAY_RING)
                     .size(TRAY_AVATAR)
                     .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
@@ -552,7 +670,32 @@ internal fun LaunchedGuestCatalogHydration(
 /** Concurrent t.me/s card fetches across catalog and search hydration (sheet and picker). */
 internal const val GUEST_HYDRATE_CONCURRENCY = 4
 
-private const val TRAY_MAX_AVATARS = 5
-private val TRAY_AVATAR = 28.dp
-private val TRAY_STEP = 22.dp
+/**
+ * Most avatars the island's stack shows before the "+N" chip. Four avatars and the chip are
+ * five circles (132 dp); on a 360 dp phone the [ISLAND_BUTTON_MIN_SHARE] rule already stops
+ * the stack at four circles, so the cap matters on wider windows.
+ */
+private const val TRAY_MAX_AVATARS = 4
+private val TRAY_AVATAR = 32.dp
+
+/** The island-surface ring around each circle of the stack. */
+private val TRAY_RING = 2.dp
+
+/** Offset between neighbouring circles of the stack (each circle is 36 dp with its ring). */
+private val TRAY_STEP = 24.dp
+
+/** Room between the island's capsule end and the first avatar, so it clears the curve. */
+private val TRAY_LEAD = 4.dp
+
+/** Padding inside the island's capsule, around the row. */
+private val ISLAND_INSET = 6.dp
+
+/** Gap between the avatar stack and the button. */
+private val ISLAND_GAP = 8.dp
+
+/** "Start reading"'s minimum height: with [ISLAND_INSET] the island matches the nav bar's 62 dp. */
+private val ISLAND_BUTTON_MIN_HEIGHT = 50.dp
+
+/** The button never gets less than this share of the island's inner width while a stack shows. */
+private const val ISLAND_BUTTON_MIN_SHARE = 0.55f
 private const val COUNT_PILL_ALPHA = 0.18f
