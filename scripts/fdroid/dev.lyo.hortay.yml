@@ -86,13 +86,9 @@ Builds:
       - mkdir -p ../build/ffmpeg-src
       - cp -a $$FFmpeg$$ ../build/ffmpeg-src/ffmpeg
       - cp -a $$libvpx$$ ../build/ffmpeg-src/libvpx
+      - printf 'version = 4\n\n[[package]]\nname = "tinyasr"\nversion = "0.1.0"\n'
+        > ../third_party/tinyasr/Cargo.lock
     scandelete:
-      - third_party/llama.cpp/models
-      - third_party/llama.cpp/examples
-      - third_party/llama.cpp/docs
-      - third_party/llama.cpp/media
-      - third_party/llama.cpp/tools
-      - third_party/llama.cpp/ui
       - third_party/tinyasr/models
       - third_party/tinyasr/web
     build:
