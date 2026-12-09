@@ -6,6 +6,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 
 /*
  * Critical user journeys that need no Telegram account, shared by BaselineProfileGenerator
@@ -19,6 +20,10 @@ import androidx.test.uiautomator.Until
  * timeout and returns `false` instead of failing, and callers skip the rest of the journey.
  * The profile then covers what was reached; a run that fails outright would cover nothing.
  *
+ * A fresh guest lands on the Feed tab's channel picker: its search row opens the same
+ * add-channel sheet as the Channels tab's button, and "Start reading" leaves it for the feed.
+ * The feed-order prompt shows only on a later launch day, so a first run usually skips it.
+ *
  * Selectors are the app's English UI texts and content descriptions (forceEnglishUi pins
  * the app's locale to English on API 33+). They break when a label is reworded; the
  * app exposes no test tags yet.
@@ -29,16 +34,18 @@ internal const val TARGET_PACKAGE = "dev.lyo.hortay"
 // English labels, mirroring app/src/main/res/values/strings.xml.
 private const val READ_WITHOUT_ACCOUNT = "Read without an account" // auth_continue_without_login
 private const val ADD_CHANNEL = "Add channel" // web_add_channel
+private const val PICKER_FIND = "Find by name or link" // web_picker_find
+private const val PICKER_START = "Start reading" // web_picker_start
 private const val FIND = "Find" // web_add_lookup
 private const val ADD = "Add" // web_add_confirm
 private const val FEED_ORDER_CONTINUE = "Continue" // onboarding_feed_order_confirm
 private const val GOT_IT = "Got it" // onboarding_got_it
 private const val NAV_FEED = "Feed" // nav_feed
 private const val NAV_CHANNELS = "Channels" // nav_channels
-// The Share button under every post card. Its description is "Share", or "Share, Forwarded
-// N times" when the post has forwards, hence a prefix match. (The header's "More actions"
-// button this used to find is gone: a post's actions are long-press only now.)
-private const val POST_SHARE = "Share" // post_share
+// The view count at the end of the row under a post card, described "%d view" / "%d views"
+// with the raw number ("302000 views", not "302K"). It is on every post with a view count,
+// guest posts included; the Share arrow this used to find shows only on forwarded posts.
+private val POST_VIEWS: Pattern = Pattern.compile("\\d+ views?") // post_views_count
 private const val PHOTO = "Photo" // media_desc_photo
 
 /** Well-known public channels with steady, media-rich posts. */
@@ -64,6 +71,8 @@ internal fun MacrobenchmarkScope.reachGuestFeed(): Boolean {
     findOrNull(By.text(READ_WITHOUT_ACCOUNT), UI_WAIT_MS)?.let { safeClick(it) }
     dismissOnboarding()
     if (!hasFeedContent(SHORT_WAIT_MS)) addChannels()
+    // The picker's button may carry a count beside its label, hence a prefix match.
+    findOrNull(By.textStartsWith(PICKER_START), SHORT_WAIT_MS)?.let { safeClick(it) }
     dismissOnboarding()
     return hasFeedContent(NETWORK_WAIT_MS)
 }
@@ -108,13 +117,13 @@ internal fun MacrobenchmarkScope.openChannelAndBack() {
 }
 
 /**
- * Opens a post (its comments screen) by tapping just above a post's Share button, where the
- * post body ends, then goes back. On a post whose body ends with a picture the tap opens
+ * Opens a post (its comments screen) by tapping just above the view count under a post, where
+ * the post body ends, then goes back. On a post whose body ends with a picture the tap opens
  * the media viewer instead — both are journeys worth profiling.
  */
 internal fun MacrobenchmarkScope.openPostAndBack() {
-    val share = findOrNull(By.descStartsWith(POST_SHARE), UI_WAIT_MS) ?: return
-    val bounds = runCatching { share.visibleBounds }.getOrNull() ?: return
+    val views = findOrNull(By.desc(POST_VIEWS), UI_WAIT_MS) ?: return
+    val bounds = runCatching { views.visibleBounds }.getOrNull() ?: return
     val y = bounds.top - bounds.height()
     if (y <= device.displayHeight / 10) return
     device.click(device.displayWidth / 2, y)
@@ -135,7 +144,10 @@ internal fun MacrobenchmarkScope.openMediaViewerAndBack() {
 
 private fun MacrobenchmarkScope.addChannels() {
     for (username in CHANNELS) {
-        val open = findOrNull(By.text(ADD_CHANNEL), UI_WAIT_MS) ?: findOrNull(By.desc(ADD_CHANNEL), SHORT_WAIT_MS)
+        // The Channels tab's button, else the first-run picker's search row on the Feed tab.
+        val open = findOrNull(By.text(ADD_CHANNEL), UI_WAIT_MS)
+            ?: findOrNull(By.desc(ADD_CHANNEL), SHORT_WAIT_MS)
+            ?: findOrNull(By.text(PICKER_FIND), SHORT_WAIT_MS)
         if (open == null || !safeClick(open)) return
         val field = findOrNull(By.clazz("android.widget.EditText"), UI_WAIT_MS)
         if (field == null || runCatching { field.text = username }.isFailure) {
@@ -148,12 +160,16 @@ private fun MacrobenchmarkScope.addChannels() {
             findOrNull(By.text(ADD), SHORT_WAIT_MS)?.let { safeClick(it) }
             device.waitForIdle()
         }
-        // Close the keyboard, then the sheet (whichever is still up).
-        device.pressBack()
-        device.waitForIdle()
-        if (device.hasObject(By.clazz("android.widget.EditText"))) {
-            device.pressBack()
-            device.waitForIdle()
+        // The sheet closes by itself after a successful Add; a back press on the screen
+        // under it would leave the app. So wait for it to go, then press back only while
+        // its field is still on screen: the keyboard first, then the sheet.
+        val sheetField = By.clazz("android.widget.EditText")
+        runCatching { device.wait(Until.gone(sheetField), SHORT_WAIT_MS) }
+        repeat(2) {
+            if (device.hasObject(sheetField)) {
+                device.pressBack()
+                device.waitForIdle()
+            }
         }
     }
 }
@@ -165,7 +181,7 @@ private fun MacrobenchmarkScope.dismissOnboarding() {
 }
 
 private fun MacrobenchmarkScope.hasFeedContent(timeoutMs: Long): Boolean =
-    findOrNull(By.descStartsWith(POST_SHARE), timeoutMs) != null
+    findOrNull(By.desc(POST_VIEWS), timeoutMs) != null
 
 private fun MacrobenchmarkScope.findOrNull(selector: BySelector, timeoutMs: Long): UiObject2? =
     runCatching { device.wait(Until.findObject(selector), timeoutMs) }.getOrNull()
