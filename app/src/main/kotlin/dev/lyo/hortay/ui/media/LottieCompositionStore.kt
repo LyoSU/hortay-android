@@ -103,6 +103,17 @@ internal object LottieCompositionStore {
     }
 
     /**
+     * Drop the cached parsed compositions only — the memory-pressure / UI-hidden path
+     * (`HortayApp.trimHiddenUiCaches`). Unlike [clear], it keeps [generation], [inFlight] and
+     * [failedPaths]: running parses still publish, and broken files stay suppressed. Consumers
+     * on screen keep the composition they already hold; anything else re-parses on its next
+     * [load].
+     */
+    fun trim() {
+        synchronized(lru) { lru.clear() }
+    }
+
+    /**
      * Returns the parsed composition for [path] (a .tgs file on disk), parsing it on
      * first access. Subsequent calls hit the LRU. The decompression and parse run on
      * [Dispatchers.IO] — never block the Compose thread. Concurrent callers for the

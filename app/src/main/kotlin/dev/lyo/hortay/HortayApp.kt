@@ -15,10 +15,12 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
+import coil3.memoryCacheMaxSizePercentWhileInBackground
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import dev.lyo.hortay.data.LocaleStore
 import dev.lyo.hortay.data.media.WebmFrameCache
+import dev.lyo.hortay.ui.media.LottieCompositionStore
 
 class HortayApp : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
@@ -63,25 +65,41 @@ class HortayApp : Application(), SingletonImageLoader.Factory, Configuration.Pro
                 // the first inline video mounts (see ExoPlayerPool.prewarmWhenIdle).
                 pool.prewarmWhenIdle { processLifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
             }
-            override fun onStop(owner: LifecycleOwner) = audio.onAppBackgrounded()
+            override fun onStop(owner: LifecycleOwner) {
+                audio.onAppBackgrounded()
+                // No UI visible. Same trim as onTrimMemory(UI_HIDDEN), which never arrives
+                // while PlaybackService (background audio) runs as a foreground service.
+                trimHiddenUiCaches()
+            }
         })
     }
 
     // Drop idle pooled ExoPlayers under memory pressure — each pins MediaCodec decoders.
     // Players in use are untouched; the pool refills on the next acquire.
     //
-    // From UI_HIDDEN up (nothing of ours on screen) the decoded WebM loops and idle custom-emoji
-    // entries go too: both are pure caches, rebuilt when a sticker is drawn again. Not at the
-    // RUNNING_* levels — the app is still visible there, and evicting on-screen WebM loops would
-    // blank them until they re-decode. The animator trim keeps entries with a mounted consumer.
+    // From UI_HIDDEN up (nothing of ours on screen) the UI caches go too ([trimHiddenUiCaches]):
+    // all pure caches, rebuilt when a sticker is drawn again. Not at the RUNNING_* levels — the
+    // app is still visible there, and evicting on-screen WebM loops would blank them until they
+    // re-decode. The same trim also runs on process ON_STOP: while a foreground service runs
+    // (PlaybackService, background audio) the system delivers neither UI_HIDDEN nor BACKGROUND,
+    // so a trim gated on this callback alone would never happen then.
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!::graph.isInitialized) return
         graph.exoPlayerPool.drainIdle()
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
-            graph.webmFrameCache.trim()
-            graph.customEmojiAnimator.trim()
-        }
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) trimHiddenUiCaches()
+    }
+
+    // Decoded WebM loops, idle custom-emoji entries and compositions parsed from local TGS files.
+    // Main thread (both callers are), as customEmojiAnimator.trim() requires; the animator keeps
+    // entries with a mounted consumer, and each entry's drawable holds its own composition, so
+    // dropping the store's compositions never blanks an emoji already drawn. LottieUrlStore
+    // (guest mode) is left alone: its compositions come from t.me, and re-reading one would be
+    // a network request every time the app came back.
+    private fun trimHiddenUiCaches() {
+        graph.webmFrameCache.trim()
+        graph.customEmojiAnimator.trim()
+        LottieCompositionStore.trim()
     }
 
     // Catch accidental main-thread disk/network I/O and leaked Closeables/registrations
@@ -122,6 +140,11 @@ class HortayApp : Application(), SingletonImageLoader.Factory, Configuration.Pro
                 .maxSizePercent(context, percent = 0.10)
                 .build()
         }
+        // Drop the memory cache's strong references whenever no UI is visible (process below
+        // STARTED). Images a mounted AsyncImage still holds stay reachable through the cache's
+        // weak references, so nothing on screen reloads. Driven by the process lifecycle, not by
+        // trim callbacks, which a foreground service (background audio) suppresses.
+        .memoryCacheMaxSizePercentWhileInBackground(0.0)
         .diskCache {
             // 2% of free disk on a typical mid-range phone (32-128 GB) lands in the
             // 50-250 MB range, which fits well alongside TDLib's 500 MB media cap.
