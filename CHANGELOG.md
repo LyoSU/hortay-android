@@ -7,6 +7,7 @@
 ### Changed
 - Without an account and with no channels yet, the feed opens on a list of public channels to choose from — one tap adds a channel, a second tap removes it, nothing is added for you, and “Start reading” opens the feed when you are ready.
 - The question about feed order no longer covers your first posts: it waits until you open the app on another day.
+- Suggested channels are a refreshed set of active, well-read channels that open without an account, with new Business and Sport sections.
 
 ### Fixed
 - Opening the app no longer briefly shows an empty feed — without an account, “Your channels are archived” — before your posts appear.
