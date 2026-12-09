@@ -1,6 +1,12 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.data.ExpiredKind
+import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.testutil.testPost
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class FeedEmptyKindTest {
@@ -91,5 +97,27 @@ class FeedEmptyKindTest {
     fun `guest mode falls back to the chats that have posts`() {
         assertEquals(EmptyKind.AllHidden, resolve(feedChannelIds = null, hidden = setOf(5L), postChatIds = setOf(5L)))
         assertEquals(EmptyKind.Default, resolve(feedChannelIds = null))
+    }
+
+    @Test
+    fun `a post the tab accepts is not outside the tab`() {
+        // The latch's lagging frame and guest mode's "All": posts are in the feed and the tab
+        // takes them, so nothing is "outside" — never "everything is archived".
+        val posts = listOf(testPost(id = 1L, chatId = 5L))
+        assertFalse(hasPostsOutsideScope(posts, emptySet()) { true })
+    }
+
+    @Test
+    fun `a readable post the tab rejects is outside the tab`() {
+        val archived = testPost(id = 1L, chatId = 5L)
+        val inAll = testPost(id = 2L, chatId = 6L)
+        assertTrue(hasPostsOutsideScope(listOf(archived, inAll), emptySet()) { it.chatId != 5L })
+    }
+
+    @Test
+    fun `excluded keys and unreadable posts never count as outside the tab`() {
+        val savedOnly = testPost(id = 1L, chatId = 5L)
+        val expired = testPost(id = 2L, chatId = 5L, content = PostContent.ExpiredMedia(ExpiredKind.Photo))
+        assertFalse(hasPostsOutsideScope(listOf(savedOnly, expired), setOf(savedOnly.bookmarkKey())) { false })
     }
 }

@@ -116,9 +116,18 @@ class TimelineViewModel(
     // user's pending. New chatIds (`mark == null`) are visible by default; they're auto-
     // seeded immediately after first sighting (see init block) so subsequent UpdateNewMessage
     // events on that channel are correctly pending.
-    val posts: StateFlow<PersistentList<TimelinePost>> =
-        combine(livePosts, seenHighWater, bootstrapped) { live, hw, ready ->
-            if (!ready) live
+    //
+    // Null until this pipeline has produced its first result from LOADED source posts
+    // ([FeedSource.loadedSubscribedPosts]): the source's placeholder and the `stateIn`
+    // hand-off from [Dispatchers.Default] both used to read as an empty list, which the
+    // screen painted as an empty state — a guest cold start showed "Your channels are
+    // archived" for a second before its stored posts arrived. The initial value is the
+    // source's posts when they are already in memory (pre-bootstrap the feed is exactly
+    // `live`), so a feed built over loaded data paints on its first frame.
+    val posts: StateFlow<PersistentList<TimelinePost>?> =
+        combine(repo.loadedSubscribedPosts, seenHighWater, bootstrapped) { live, hw, ready ->
+            if (live == null) null
+            else if (!ready) live
             else {
                 // Stale arrivals (post.date > hw but older than the recency
                 // window) skip pendingNew and land directly in `posts` — see
@@ -138,7 +147,11 @@ class TimelineViewModel(
             // feed re-emits several times a second during a burst. Both are pure functions
             // of their inputs; only the `stateIn` hand-off lands on the VM scope.
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                repo.currentLoadedSubscribedPosts(),
+            )
 
     val pendingNew: StateFlow<PersistentList<TimelinePost>> =
         combine(livePosts, seenHighWater, bootstrapped) { live, hw, ready ->
@@ -357,7 +370,7 @@ class TimelineViewModel(
     @OptIn(FlowPreview::class)
     val storyPeers: StateFlow<ImmutableMap<String, ImmutableList<StoryPeer>>> =
         combine(
-            combine(posts, storyCoverageEnabled) { feed, enabled -> if (enabled) storyInputOf(feed.feedOnly()) else null }
+            combine(posts, storyCoverageEnabled) { feed, enabled -> if (enabled && feed != null) storyInputOf(feed.feedOnly()) else null }
                 .distinctUntilChanged()
                 .combine(storyGeneration) { input, generation -> input to generation }
                 .debounce(STORY_DEBOUNCE_MS)

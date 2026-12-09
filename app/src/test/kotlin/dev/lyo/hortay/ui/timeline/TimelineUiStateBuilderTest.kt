@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -234,5 +235,58 @@ class TimelineUiStateBuilderTest {
         assertTrue(s is TimelineUiState.Ready)
         s as TimelineUiState.Ready
         assertEquals(2, s.initialIndex) // FeedItem.Boundary row, NOT the boundary post (index 1)
+    }
+
+    @Test
+    fun `posts not loaded yet read as Loading, not Empty, on every route`() {
+        // Guest cold start: web.db hadn't answered yet and the empty placeholder painted an
+        // empty state ("Your channels are archived") for a second.
+        for (saved in listOf(false, true)) {
+            val pending = feedContentPending(
+                postsLoaded = false,
+                showOnlyBookmarked = saved,
+                syncDone = true,
+                syncWaitExpired = true,
+                firstFetchPending = false,
+            )
+            assertTrue(pending)
+            val s = buildTimelineUiState(
+                items = persistentListOf(),
+                cursorsLanded = true,
+                frozenCursors = EmptyReadCursors,
+                feedOrder = FeedOrder.Newest,
+                refreshing = false,
+                contentPending = pending,
+            )
+            assertEquals(TimelineUiState.Loading, s)
+        }
+    }
+
+    @Test
+    fun `loaded posts with nothing in flight may be Empty`() {
+        assertFalse(
+            feedContentPending(
+                postsLoaded = true,
+                showOnlyBookmarked = false,
+                syncDone = true,
+                syncWaitExpired = false,
+                firstFetchPending = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `the session sync and a first fetch hold the merged feed but not Saved`() {
+        fun pending(saved: Boolean, syncDone: Boolean = true, firstFetch: Boolean = false) = feedContentPending(
+            postsLoaded = true,
+            showOnlyBookmarked = saved,
+            syncDone = syncDone,
+            syncWaitExpired = false,
+            firstFetchPending = firstFetch,
+        )
+        assertTrue(pending(saved = false, syncDone = false))
+        assertTrue(pending(saved = false, firstFetch = true))
+        assertFalse(pending(saved = true, syncDone = false))
+        assertFalse(pending(saved = true, firstFetch = true))
     }
 }

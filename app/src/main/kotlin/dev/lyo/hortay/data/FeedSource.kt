@@ -47,6 +47,23 @@ interface FeedSource {
     val subscribedPosts: StateFlow<PersistentList<TimelinePost>> get() = posts
 
     /**
+     * [subscribedPosts], or null while the source has not read its posts yet — so a
+     * consumer can tell "not loaded" from "loaded, nothing there". Guest mode's feed comes
+     * from a web.db query that answers a moment after the first subscription; until then
+     * its [posts] is an empty placeholder, and the feed painted that placeholder as an empty
+     * state. Default: the source's posts are in memory from the start, never null.
+     */
+    val loadedSubscribedPosts: StateFlow<PersistentList<TimelinePost>?> get() = subscribedPosts
+
+    /**
+     * The current value of [loadedSubscribedPosts], read synchronously even while nothing
+     * collects it (a `stateIn` keeps its placeholder until subscribed). Seeds a newly built
+     * feed so posts already in memory paint on its first frame. Default:
+     * `subscribedPosts.value`.
+     */
+    fun currentLoadedSubscribedPosts(): PersistentList<TimelinePost>? = subscribedPosts.value
+
+    /**
      * Live, permanent deletions of whole rows, each emitted BEFORE [posts] drops those rows
      * (see [LiveDeletion]). A cosmetic hint for the dissolve effect; null for impls without
      * live deletes (guest mode), so their rows skip the effect's per-row layer entirely.

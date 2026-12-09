@@ -138,6 +138,25 @@ fun buildTimelineUiState(
 }
 
 /**
+ * The `contentPending` input of [buildTimelineUiState]: an empty list means "not here yet"
+ * rather than "nothing to read".
+ *
+ *  - [postsLoaded] false — the feed's posts haven't been read yet (TimelineViewModel's
+ *    `posts` still null). Pending on every route, Saved included.
+ *  - The session-start sync is running ([syncDone] false) and its wait hasn't run out
+ *    ([syncWaitExpired]), or a just-added guest channel is on its first fetch
+ *    ([firstFetchPending]) — the merged feed only; an empty Saved list is never loading.
+ */
+internal fun feedContentPending(
+    postsLoaded: Boolean,
+    showOnlyBookmarked: Boolean,
+    syncDone: Boolean,
+    syncWaitExpired: Boolean,
+    firstFetchPending: Boolean,
+): Boolean = !postsLoaded ||
+    (!showOnlyBookmarked && ((!syncDone && !syncWaitExpired) || firstFetchPending))
+
+/**
  * Pure reducer: one-shot latching for [TimelineUiState.Ready.initialIndex] and
  * re-latching of [TimelineUiState.Ready.frozenCursors] at PTR completion.
  *

@@ -69,6 +69,8 @@ import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
@@ -386,7 +388,10 @@ fun TimelineScreen(
     // Posts deleted live while on screen dissolve (see [DissolveController]).
     val dissolve = dev.lyo.hortay.ui.media.rememberDissolveController(feed.liveDeletions)
 
-    val posts by vm.posts.collectAsStateWithLifecycle()
+    // Null = the feed's posts aren't loaded yet ([TimelineViewModel.posts]); the empty
+    // list then stands in for every list computation, and [contentPending] holds Loading.
+    val loadedPosts by vm.posts.collectAsStateWithLifecycle()
+    val posts: PersistentList<TimelinePost> = loadedPosts ?: persistentListOf()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val bookmarkedKeys by vm.bookmarkedKeys.collectAsStateWithLifecycle()
     val pendingNew by vm.pendingNew.collectAsStateWithLifecycle()
@@ -1000,8 +1005,13 @@ fun TimelineScreen(
         kotlinx.coroutines.delay(EMPTY_FEED_SYNC_MAX_WAIT_MS)
         syncWaitExpired = true
     }
-    val contentPending = !showOnlyBookmarked &&
-        ((!syncDone && !syncWaitExpired) || firstFetchPending)
+    val contentPending = feedContentPending(
+        postsLoaded = loadedPosts != null,
+        showOnlyBookmarked = showOnlyBookmarked,
+        syncDone = syncDone,
+        syncWaitExpired = syncWaitExpired,
+        firstFetchPending = firstFetchPending,
+    )
     // Scene-level identity. Includes [scopeKey] so a scope swap (Archive ↔
     // All ↔ Folder) re-keys the latcher, the VM pinned-anchor map, AND the
     // LazyListState saver bundle in one shot. The LazyColumn then mounts
@@ -2244,7 +2254,15 @@ fun TimelineScreen(
                             SideEffect { tabSwipe.heldListOrder = null }
                             PullableFill { SkeletonFeed(modifier = Modifier.fillMaxSize()) }
                         }
-                        TimelineUiState.Empty -> {
+                        // The latch commits a new candidate one frame late (see
+                        // [rememberLatchedTimelineUiState]); on that frame posts that just
+                        // arrived would be read against an empty tab and named a wrong
+                        // reason, so a latched Empty whose candidate moved on draws the
+                        // skeleton instead.
+                        TimelineUiState.Empty -> if (candidateUiState != TimelineUiState.Empty) {
+                            SideEffect { tabSwipe.heldListOrder = null }
+                            PullableFill { SkeletonFeed(modifier = Modifier.fillMaxSize()) }
+                        } else {
                             SideEffect { tabSwipe.heldListOrder = null }
                             PullableFill {
                                 FeedEmptyState(

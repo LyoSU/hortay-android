@@ -157,7 +157,9 @@ class WebFeedSource(
      */
     private val mutedWordsFilter = dev.lyo.hortay.data.MutedWordsFilter()
 
-    private val composition: StateFlow<FeedComposition> =
+    // Null until the first web.db answer: "not read yet" must not look like an empty feed
+    // (see [FeedSource.loadedSubscribedPosts]).
+    private val composition: StateFlow<FeedComposition?> =
         combine(
             repository.observeFeed(),
             repository.observeBookmarked(),
@@ -181,7 +183,7 @@ class WebFeedSource(
             // TDLib-mode SharedFlow / StateFlow lifecycle (CommentsRepository,
             // PostsRepository) so a brief tab-switch doesn't tear down and
             // re-establish the SQLDelight subscription.
-            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), FeedComposition.EMPTY)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Feed window ∪ bookmarked posts. Bookmarked posts are merged in so the Saved tab
@@ -193,8 +195,14 @@ class WebFeedSource(
      * and hide it. The ordinary Feed route must therefore drop [savedOnlyKeys].
      */
     override val posts: StateFlow<PersistentList<TimelinePost>> =
-        composition.map { it.posts }
+        composition.map { it?.posts ?: kotlinx.collections.immutable.persistentListOf() }
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), kotlinx.collections.immutable.persistentListOf())
+
+    override val loadedSubscribedPosts: StateFlow<PersistentList<TimelinePost>?> =
+        composition.map { it?.posts }
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+
+    override fun currentLoadedSubscribedPosts(): PersistentList<TimelinePost>? = composition.value?.posts
 
     /**
      * [TimelinePost.bookmarkKey]s of the rows in [posts] that are there ONLY because
@@ -205,7 +213,7 @@ class WebFeedSource(
      * neither list.
      */
     val savedOnlyKeys: StateFlow<ImmutableSet<String>> =
-        composition.map { it.savedOnlyKeys }
+        composition.map { it?.savedOnlyKeys ?: persistentSetOf() }
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), persistentSetOf())
 
     /** All known channels, with subscription + fetch status for UI affordances. */
@@ -1180,11 +1188,7 @@ class WebFeedSource(
     internal data class FeedComposition(
         val posts: PersistentList<TimelinePost>,
         val savedOnlyKeys: PersistentSet<String>,
-    ) {
-        companion object {
-            val EMPTY = FeedComposition(kotlinx.collections.immutable.persistentListOf(), persistentSetOf())
-        }
-    }
+    )
 
     /**
      * One channel of a sweep ([planSweep]). [fullPage] false: the budget is spent, take the

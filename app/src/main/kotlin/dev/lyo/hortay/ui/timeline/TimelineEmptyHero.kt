@@ -85,8 +85,8 @@ internal enum class EmptyKind { Default, Saved, CaughtUp, AllHidden, Filtered, S
  * precedence below is unit-tested:
  *
  *  1. [savedOnly] → [EmptyKind.Saved].
- *  2. Posts exist in the feed but none in the selected tab ([postsOutsideScope]) — the tab
- *     is the filter: [EmptyKind.AllArchived] on "All" (archived chats are the only thing
+ *  2. Posts exist in the feed that the selected tab's predicate rejects
+ *     ([postsOutsideScope]) — the tab is the filter: [EmptyKind.AllArchived] on "All" (archived chats are the only thing
  *     "All" leaves out), [EmptyKind.ScopeEmpty] on a folder or the Archive tab.
  *  3. Posts in scope wait behind the arrivals pill ([pendingInScope]) → [EmptyKind.CaughtUp].
  *  4. Every channel is hidden → [EmptyKind.AllHidden]. [feedChannelIds] is the account's
@@ -343,9 +343,7 @@ internal fun FeedEmptyState(
         resolveFeedEmptyKind(
             savedOnly = false,
             scopeIsAll = scopeIsAll,
-            // The tab's own list is empty, so any readable post the feed keeps is one the
-            // tab leaves out.
-            postsOutsideScope = posts.any { it.isReadableInFeed() && it.bookmarkKey() !in feedExcludedKeys },
+            postsOutsideScope = hasPostsOutsideScope(posts, feedExcludedKeys, scopePredicate),
             pendingInScope = pendingNew.any { it.isReadableInFeed() && scopePredicate(it) },
             syncDone = syncDone,
             feedChannelIds = feedChannelIds,
@@ -378,6 +376,21 @@ internal fun FeedEmptyState(
         }
     }
     EmptyState(kind, guestMode = guestMode, onAddChannel = onAddChannel, onAction = onAction, footer = footer)
+}
+
+/**
+ * Whether the feed keeps a readable post that the selected tab's [scopePredicate] rejects —
+ * the input behind [EmptyKind.AllArchived] / [EmptyKind.ScopeEmpty]. Not merely "any post":
+ * a post the tab accepts means its list isn't really empty (the rows are still on their
+ * way), which must not be named "outside this tab". In guest mode "All" rejects nothing but
+ * [feedExcludedKeys], so "everything is archived" can't come up there.
+ */
+internal fun hasPostsOutsideScope(
+    posts: List<TimelinePost>,
+    feedExcludedKeys: Set<String>,
+    scopePredicate: (TimelinePost) -> Boolean,
+): Boolean = posts.any {
+    it.isReadableInFeed() && it.bookmarkKey() !in feedExcludedKeys && !scopePredicate(it)
 }
 
 /** Posts the feed can show at all: service notices and expired media never reach it. */
