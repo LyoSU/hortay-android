@@ -195,7 +195,7 @@ CHANGELOG.md is release notes for a user, not a PR description. Rationale lives 
 adb logcat -s TdClient MediaCache PostsRepository ChatPresence
 ```
 
-Toolchain: JDK 17, Gradle 9.9.2, AGP 9.5.3, Kotlin 2.4.21 (K2) — `gradle/libs.versions.toml` and the wrapper are the source of truth. Compose Compiler via `org.jetbrains.kotlin.plugin.compose`.
+Toolchain: JDK 17, Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21 (K2) — `gradle/libs.versions.toml` and the wrapper are the source of truth. Compose Compiler via `org.jetbrains.kotlin.plugin.compose`.
 
 ### Verifying rules
 
