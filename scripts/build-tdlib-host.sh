@@ -121,12 +121,21 @@ rm -rf ./openssl-$OPENSSL_VERSION || exit 1
 tar xzf $OPENSSL_VERSION.tar.gz || exit 1
 rm $OPENSSL_VERSION.tar.gz || exit 1
 LINES
+  # Upstream's check-environment.sh insists on php (and javadoc, unzip, wget/curl), which an
+  # OpenSSL build never runs; F-Droid's buildserver image has no php, so sourcing it failed
+  # there. The copy sets the two variables the OpenSSL script reads from it instead.
+  env_line='source ./check-environment.sh || exit 1'
+  grep -qxF "$env_line" "$ANDROID_DIR/build-openssl.sh" \
+    || die "build-openssl.sh changed upstream: check-environment.sh line not found"
+  env_inline='case "$OSTYPE" in linux*) OS_NAME=linux; HOST_ARCH=linux-x86_64 ;; darwin*) OS_NAME=mac; HOST_ARCH=darwin-x86_64 ;; *) echo "Error: Linux or macOS only."; exit 1 ;; esac'
   awk 'NR == FNR { drop[$0] = 1; next }
        !entered && ($0 in drop) { next }
        { print }
        $0 == "cd openssl-$OPENSSL_VERSION" { entered = 1 }' \
     "$WORK/openssl-fetch-lines" "$ANDROID_DIR/build-openssl.sh" \
-    | sed "s/$abi_loop/for ABI in $ABIS ; do/" > "$ANDROID_DIR/build-openssl-abis.sh"
+    | sed "s/$abi_loop/for ABI in $ABIS ; do/" \
+    | ENV_LINE="$env_line" ENV_INLINE="$env_inline" awk '$0 == ENVIRON["ENV_LINE"] { print ENVIRON["ENV_INLINE"]; next } { print }' \
+    > "$ANDROID_DIR/build-openssl-abis.sh"
   [ "$(wc -l < "$ANDROID_DIR/build-openssl-abis.sh")" -eq \
     "$(( $(wc -l < "$ANDROID_DIR/build-openssl.sh") - 6 ))" ] \
     && ! grep -qE 'WGET|tar xzf' "$ANDROID_DIR/build-openssl-abis.sh" \
