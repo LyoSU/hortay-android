@@ -3,7 +3,8 @@
 # changelogs are read from fastlane/metadata/android/ in this repository.
 #
 # The field order below is what `fdroid rewritemeta` writes; fdroiddata drops comments, so
-# these notes go into the merge request text. Before submitting, fill the <...> placeholders
+# these notes go into the merge request text. Before submitting, fill the Telegram API
+# placeholders (the same values the release build uses)
 # and run `fdroid lint dev.lyo.hortay` and `fdroid build --on-server dev.lyo.hortay:<code>`
 # in registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie, as fdroiddata's CI does.
 #
@@ -66,9 +67,9 @@ Binaries:
   https://github.com/LyoSU/hortay-android/releases/download/v%v/hortay-%v-fdroid.apk
 
 Builds:
-  - versionName: <X.Y.Z>
-    versionCode: <versionCode — git rev-list --count vX.Y.Z>
-    commit: v<X.Y.Z>
+  - versionName: 0.16.1
+    versionCode: 1257
+    commit: v0.16.1
     subdir: app
     submodules: true
     sudo:
@@ -118,5 +119,5 @@ AutoUpdateMode: Version v%v
 UpdateCheckMode: HTTP
 UpdateCheckData: 
   https://github.com/LyoSU/hortay-android/releases/latest/download/update.json|"versionCode":\s*(\d+)|.|"versionName":\s*"([^"]+)"
-CurrentVersion: <X.Y.Z>
-CurrentVersionCode: <versionCode>
+CurrentVersion: 0.16.1
+CurrentVersionCode: 1257
