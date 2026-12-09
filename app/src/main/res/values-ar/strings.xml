@@ -32,6 +32,13 @@
     <string name="web_loading">جارٍ التحميل…</string>
     <string name="web_empty_channels_title">لا توجد قنوات بعد</string>
     <string name="web_empty_channels_body">أضف قناة عامة وستظهر منشوراتها في خلاصتك</string>
+    <string name="web_picker_title">اختر القنوات</string>
+    <string name="web_picker_body">قنوات عامة، بلا حاجة إلى حساب</string>
+    <string name="web_picker_find">ابحث بالاسم أو الرابط</string>
+    <string name="web_picker_sign_in">سجّل الدخول عبر تيليجرام</string>
+    <string name="web_picker_start">ابدأ القراءة</string>
+    <string name="web_picker_remove">إزالة</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">مذكورة في قنواتك</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="zero">ذُكرت %1$d مرة في اشتراكاتك</item>

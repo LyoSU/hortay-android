@@ -32,6 +32,13 @@
     <string name="web_loading">Carregando…</string>
     <string name="web_empty_channels_title">Nenhum canal ainda</string>
     <string name="web_empty_channels_body">Adicione um canal público e as publicações começarão a aparecer no seu feed</string>
+    <string name="web_picker_title">Escolha os canais</string>
+    <string name="web_picker_body">Canais públicos, sem precisar de conta</string>
+    <string name="web_picker_find">Buscar por nome ou link</string>
+    <string name="web_picker_sign_in">Entrar com o Telegram</string>
+    <string name="web_picker_start">Começar a ler</string>
+    <string name="web_picker_remove">Remover</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">Mencionado nos seus canais</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="one">Mencionado %1$d vez nas suas inscrições</item>

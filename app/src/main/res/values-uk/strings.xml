@@ -32,6 +32,13 @@
     <string name="web_loading">Завантажуємо…</string>
     <string name="web_empty_channels_title">Тут поки порожньо</string>
     <string name="web_empty_channels_body">Додай публічний канал, і його пости зʼявляться у стрічці</string>
+    <string name="web_picker_title">Оберіть канали</string>
+    <string name="web_picker_body">Публічні канали, акаунт не потрібен</string>
+    <string name="web_picker_find">Знайти за назвою чи посиланням</string>
+    <string name="web_picker_sign_in">Увійти через Telegram</string>
+    <string name="web_picker_start">Почати читати</string>
+    <string name="web_picker_remove">Прибрати</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">Згадуються у твоїх каналах</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="one">Згадано %1$d раз у твоїх підписках</item>

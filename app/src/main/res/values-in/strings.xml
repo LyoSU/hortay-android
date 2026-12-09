@@ -32,6 +32,13 @@
     <string name="web_loading">Memuat…</string>
     <string name="web_empty_channels_title">Belum ada kanal</string>
     <string name="web_empty_channels_body">Tambah kanal publik dan kiriman-kirimanya akan muncul di feed-mu</string>
+    <string name="web_picker_title">Pilih kanal</string>
+    <string name="web_picker_body">Kanal publik, tanpa akun</string>
+    <string name="web_picker_find">Cari dengan nama atau tautan</string>
+    <string name="web_picker_sign_in">Masuk dengan Telegram</string>
+    <string name="web_picker_start">Mulai membaca</string>
+    <string name="web_picker_remove">Hapus</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">Disebut di kanal-kanalmu</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="other">Disebut %1$d kali di langgananmu</item>

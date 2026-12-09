@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import dev.lyo.hortay.ui.components.HortaySnackbarHost
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -92,7 +95,10 @@ import dev.lyo.hortay.ui.timeline.LocalReadCursors
 import dev.lyo.hortay.ui.timeline.TimelineScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.lyo.hortay.data.TimelinePost
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -534,6 +540,39 @@ fun WebModeScaffold(graph: AppGraph) {
                             val navBarHeightPx = remember { mutableIntStateOf(0) }
                             val pinnedBottomChrome = remember { mutableFloatStateOf(0f) }
                             val glassBackdrop = rememberHazeState()
+                            // First-run channel picker ([GuestChannelPicker]) on the Feed tab while
+                            // nothing is followed. [followedCount] is null until the channel table
+                            // answered (the feed renders meanwhile, as before), then the live count.
+                            val followedCount: Int? by remember(graph) {
+                                flow {
+                                    emit(graph.webRepository.subscribedUsernames().size)
+                                    emitAll(
+                                        graph.webRepository.observeAllChannels()
+                                            .map { list -> list.count { it.isSubscribed } },
+                                    )
+                                }.distinctUntilChanged()
+                            }.collectAsStateWithLifecycle(initialValue = null)
+                            // "Is picking": once the picker showed, it stays — following the first
+                            // channel must not swap it for the feed under the reader's finger —
+                            // until "Start reading", or until the reader leaves the Feed tab with at
+                            // least one channel followed. Plain in-memory UI state in this HomeKey
+                            // entry: not `rememberSaveable` (a new process with channels must land
+                            // on the feed, the top-level navigation rule) and not a flag on a nav
+                            // key (the decision is this screen's own); a process start or a drill
+                            // that disposes this entry simply re-derives it from the count.
+                            var picking by remember { mutableStateOf(false) }
+                            LaunchedEffect(followedCount) { if (followedCount == 0) picking = true }
+                            LaunchedEffect(selectedTab) {
+                                if (selectedTab != NavTab.Feed && followedCount != 0) picking = false
+                            }
+                            // Unknown for the few ms before the first count: the Feed tab draws a
+                            // plain background then — no feed skeleton that a brand-new guest would
+                            // see flash before the picker.
+                            val feedMode = when {
+                                followedCount == null -> GuestFeedMode.Unknown
+                                followedCount == 0 || picking -> GuestFeedMode.Picker
+                                else -> GuestFeedMode.Feed
+                            }
                             CompositionLocalProvider(
                                 LocalNavBarCollapse provides navBarCollapse,
                                 dev.lyo.hortay.ui.main.LocalPinnedBottomChrome provides pinnedBottomChrome,
@@ -585,20 +624,20 @@ fun WebModeScaffold(graph: AppGraph) {
                                     }
                                 },
                                 floatingActionButton = {
-                                    // Primary "add channel" action. It lives on Channels (where the
-                                    // list of subscriptions is) and shows on Feed only while there is
-                                    // nothing to read yet — as an extended, labelled button a first-time
-                                    // user can't miss. Once the feed has channels the corner belongs to
-                                    // its own "↓ N unread" / new-posts button; the two used to stack
-                                    // there. Settings and Saved never show it.
+                                    // Primary "add channel" action. It lives on Channels, where the list
+                                    // of subscriptions is. The Feed tab never shows it: with nothing
+                                    // followed the Feed is the channel picker, which has its own
+                                    // "Find by name or link" and "Start reading" (the FAB sat on top
+                                    // of them), and once the feed has channels the corner belongs to
+                                    // its "↓ N unread" / new-posts button. Settings and Saved never
+                                    // show it.
                                     //
-                                    // Subscribed via Lifecycle so the button reacts the moment the user
+                                    // Subscribed via Lifecycle so the label reacts the moment the user
                                     // adds their first channel (a raw StateFlow read in composition
                                     // never re-subscribed).
                                     val channels by graph.webFeedSource.channels.collectAsStateWithLifecycle()
                                     val hasChannels = channels.any { it.isSubscribed }
-                                    val showAdd = selectedTab == NavTab.Channels ||
-                                        (selectedTab == NavTab.Feed && !hasChannels)
+                                    val showAdd = selectedTab == NavTab.Channels
                                     if (showAdd) {
                                         ExtendedFloatingActionButton(
                                             onClick = {
@@ -655,7 +694,39 @@ fun WebModeScaffold(graph: AppGraph) {
                                 ) { tab ->
                                     tabStateHolder.SaveableStateProvider(key = tab.name) {
                                         when (tab) {
-                                            NavTab.Feed -> {
+                                            NavTab.Feed -> AnimatedContent(
+                                                targetState = feedMode,
+                                                // Leaving Unknown is instant (the first real frame just
+                                                // appears). Picker ↔ feed, e.g. "Start reading": a short
+                                                // fade-through, no slide; the feed's own cold-start
+                                                // entrance plays after.
+                                                transitionSpec = {
+                                                    if (initialState == GuestFeedMode.Unknown) {
+                                                        EnterTransition.None togetherWith ExitTransition.None
+                                                    } else {
+                                                        fadeIn(tabEffectsSpec) togetherWith fadeOut(tabEffectsSpec)
+                                                    }
+                                                },
+                                                label = "guest-picker-feed",
+                                            ) { mode ->
+                                                if (mode == GuestFeedMode.Unknown) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .background(MaterialTheme.colorScheme.background),
+                                                    )
+                                                } else if (mode == GuestFeedMode.Picker) {
+                                                    GuestChannelPicker(
+                                                        feedSource = graph.webFeedSource,
+                                                        client = graph.webClient,
+                                                        suggestionsRepo = graph.channelSuggestions,
+                                                        locale = locale,
+                                                        contentPadding = homePadding,
+                                                        onFindChannel = { addSheetOpen = true },
+                                                        onSignIn = onGuestSignIn,
+                                                        onStartReading = { picking = false },
+                                                    )
+                                                } else {
                                                 // TimelineScreen stays mounted in the Feed tab; the
                                                 // WebChannelScreen drill renders as a NavDisplay scene
                                                 // over this whole tab scaffold. Keeping the feed mounted
@@ -700,11 +771,10 @@ fun WebModeScaffold(graph: AppGraph) {
                                                             }
                                                         },
                                                         // No extra bottom inset for the "↓ N" unread button:
-                                                        // the add-channel button only shows on this tab
-                                                        // while there are no channels, i.e. no feed to
-                                                        // scroll and so no unread button to collide with.
+                                                        // the add-channel button never shows on this tab.
                                                         guestMode = true,
                                                     )
+                                                }
                                                 }
                                             }
 
@@ -1015,3 +1085,6 @@ private fun GuestCommentsEntry(
         replyPeekLoader = graph.webFeedSource::peekPost,
     )
 }
+
+/** What the guest Feed tab shows: nothing yet (count unknown), the channel picker, or the feed. */
+private enum class GuestFeedMode { Unknown, Picker, Feed }

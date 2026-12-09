@@ -32,6 +32,13 @@
     <string name="web_loading">Yükleniyor…</string>
     <string name="web_empty_channels_title">Henüz kanal yok</string>
     <string name="web_empty_channels_body">Herkese açık bir kanal ekle; gönderileri akışında görünmeye başlasın</string>
+    <string name="web_picker_title">Kanalları seç</string>
+    <string name="web_picker_body">Herkese açık kanallar, hesap gerekmez</string>
+    <string name="web_picker_find">Ada veya bağlantıya göre bul</string>
+    <string name="web_picker_sign_in">Telegram ile giriş yap</string>
+    <string name="web_picker_start">Okumaya başla</string>
+    <string name="web_picker_remove">Kaldır</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">Kanallarında bahsedilen</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="one">Aboneliklerinde %1$d kez geçiyor</item>

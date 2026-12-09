@@ -303,12 +303,12 @@ fun AddChannelSheet(
     // instant the subscribe lands and the confirmation never paints.
     val holdVisible = remember { mutableStateMapOf<String, Unit>() }
 
-    // Curated catalog for this locale, with subscribed channels filtered out. Null until
-    // the catalog resolves — a first open with no disk cache awaits the network, and the
-    // sheet shows a loading row for it instead of an empty space under the search field.
-    val groups by produceState<List<SuggestedGroup>?>(initialValue = null, locale) {
-        value = suggestionsRepo.groups(locale)
-    }
+    // Curated catalog for this locale, with subscribed channels filtered out. Null only for
+    // the moment before the first emission: [ChannelSuggestionsRepository.observeGroups]
+    // answers from memory / disk / the bundled copy without the network, then swaps in the
+    // remote catalog when it lands.
+    val groups: ImmutableList<SuggestedGroup>? by remember(suggestionsRepo, locale) { suggestionsRepo.observeGroups(locale) }
+        .collectAsStateWithLifecycle(initialValue = null)
     val visibleGroups = remember(groups, subscribedSet, holdVisible.keys.toList()) {
         groups.orEmpty().mapNotNull { g ->
             val remaining = g.channels.filter {
@@ -316,7 +316,7 @@ fun AddChannelSheet(
                 key !in subscribedSet || key in holdVisible
             }
             if (remaining.isEmpty()) null else g.copy(channels = remaining.toImmutableList())
-        }
+        }.toImmutableList()
     }
 
     // Live hydration: avatar / real title / subscriber count via t.me/s, eager but
@@ -327,31 +327,8 @@ fun AddChannelSheet(
     val hydrated = remember { mutableStateMapOf<String, ChannelCardData>() }
     // One gate for every hydration source (catalog rows and search results), so the
     // two never add up to more than four concurrent t.me/s fetches.
-    val gate = remember { Semaphore(HYDRATE_CONCURRENCY) }
-    LaunchedEffect(visibleGroups) {
-        val names = visibleGroups.flatMap { it.channels }.map { it.username }.distinct()
-        coroutineScope {
-            names.forEach { u ->
-                if (hydrated.containsKey(u.lowercase())) return@forEach
-                launch {
-                    gate.withPermit {
-                        val info = when (val r = client.lookupChannel(u, useCache = true)) {
-                            is LookupResult.Found -> r.channel
-                            is LookupResult.Empty -> r.channel
-                            else -> null
-                        }
-                        if (info != null) {
-                            hydrated[u.lowercase()] = ChannelCardData(
-                                title = info.title,
-                                subscribersText = info.subscribers,
-                                avatarUrl = info.avatarUrl,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    val gate = remember { Semaphore(GUEST_HYDRATE_CONCURRENCY) }
+    LaunchedGuestCatalogHydration(visibleGroups, client, gate, hydrated)
 
     // "Mentioned in your channels" — forwards / @mentions from existing subs, most
     // mentioned first; the repository already leaves bot handles out. Every shown row
@@ -1101,9 +1078,6 @@ private const val HYDRATE_TOP_RESULTS = 8
 // many of them it shows; the spares replace rows that turn out not to be channels.
 private const val MENTIONED_CANDIDATES = 12
 private const val MENTIONED_MAX_ROWS = 5
-
-// Concurrent t.me/s card fetches across catalog and search hydration.
-private const val HYDRATE_CONCURRENCY = 4
 
 // Share of the window height the sheet's content takes, in every state.
 private const val SHEET_HEIGHT_FRACTION = 0.82f

@@ -32,6 +32,13 @@
     <string name="web_loading">در حال بارگذاری…</string>
     <string name="web_empty_channels_title">هنوز کانالی ندارید</string>
     <string name="web_empty_channels_body">یک کانال عمومی اضافه کنید تا پست‌هایش در فید شما نمایش داده شود</string>
+    <string name="web_picker_title">کانال‌ها را انتخاب کنید</string>
+    <string name="web_picker_body">کانال‌های عمومی، بدون نیاز به حساب</string>
+    <string name="web_picker_find">پیدا کردن با نام یا پیوند</string>
+    <string name="web_picker_sign_in">ورود با تلگرام</string>
+    <string name="web_picker_start">شروع خواندن</string>
+    <string name="web_picker_remove">حذف</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">در کانال‌های شما ذکر شده</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="one">%1$d بار در اشتراک‌های شما ذکر شده</item>

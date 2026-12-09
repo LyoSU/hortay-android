@@ -5,6 +5,10 @@ package dev.lyo.hortay.ui.discover
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import dev.lyo.hortay.ui.util.rememberReducedMotion
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -79,7 +83,14 @@ val LocalSubscribeInFlightLabel = compositionLocalOf<String?> { null }
  * [onAdd] callback.
  *
  * Emitted into the caller's own `LazyColumn` so each sheet can prepend its search
- * field / preview card and keep one scroll container.
+ * field / preview card and keep one scroll container. Rows are keyed by username alone
+ * ([SuggestionCatalog.resolve] lists a username once per locale), so a catalog refresh
+ * that moves a channel between sections keeps the row's state.
+ *
+ * Toggle mode (the guest first-run picker): with [onRemove] set, a channel in [followed]
+ * stays in the list showing its check, a second tap on the check calls [onRemove], and
+ * the followed row wears a soft tonal tint ([followedRowTint]). Without it the rows are
+ * add-only, as in the add-channel sheets (which drop followed channels themselves).
  */
 fun LazyListScope.discoverSuggestions(
     groups: List<SuggestedGroup>,
@@ -87,18 +98,24 @@ fun LazyListScope.discoverSuggestions(
     addLabel: String,
     subscribedLabel: String,
     onAdd: suspend (username: String) -> Boolean,
+    followed: Set<String> = emptySet(),
+    onRemove: (suspend (username: String) -> Boolean)? = null,
+    removeLabel: String? = null,
 ) {
     groups.forEach { group ->
         item(key = "header_${group.categoryId}", contentType = "discover_header") {
-            SectionHeader(group.title)
+            // Toggle mode insets rows for their tint; the header lines up with their content.
+            SectionHeader(group.title, modifier = if (onRemove != null) Modifier.padding(horizontal = 12.dp) else Modifier)
         }
         items(
             items = group.channels,
-            key = { "ch_${group.categoryId}_${it.username}" },
+            key = { "ch_${it.username.lowercase()}" },
             contentType = { "discover_row" },
         ) { channel ->
-            val card = hydrated[channel.username.lowercase()]
+            val key = channel.username.lowercase()
+            val card = hydrated[key]
             val username = channel.username
+            val isFollowed = key in followed
             ChannelDiscoverRow(
                 name = card?.title?.takeIf { it.isNotBlank() }
                     ?: channel.titleOverride
@@ -111,12 +128,39 @@ fun LazyListScope.discoverSuggestions(
                 avatarUrl = card?.avatarUrl,
                 actionLabel = addLabel,
                 subscribedLabel = subscribedLabel,
-                actionEnabled = true,
+                actionEnabled = !isFollowed,
                 onAction = remember(username, onAdd) { { onAdd(username) } },
+                onUndo = onRemove?.let { remove -> remember(username, remove) { { remove(username) } } },
+                undoLabel = removeLabel,
+                fadeInAvatar = onRemove != null,
+                modifier = if (onRemove != null) Modifier.followedRowTint(isFollowed) else Modifier,
             )
         }
     }
 }
+
+/**
+ * The picker's "this one is in" mark: a soft `secondaryContainer` fill behind the row (a
+ * surface-role change, no outline) that eases in and out with the fast effects spec, and
+ * the inner padding that keeps the row's content off the tint's rounded edge. Drawn in the
+ * draw phase, so the colour animation never recomposes the row. Snaps under reduced motion.
+ */
+@Composable
+internal fun Modifier.followedRowTint(followed: Boolean): Modifier {
+    val target = if (followed) {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = FOLLOWED_TINT_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f)
+    }
+    val spec = if (rememberReducedMotion()) snap<Color>() else MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val tint by animateColorAsState(targetValue = target, animationSpec = spec, label = "followed-tint")
+    return this
+        .clip(MaterialTheme.shapes.large)
+        .drawBehind { drawRect(tint) }
+        .padding(horizontal = 12.dp)
+}
+
+private const val FOLLOWED_TINT_ALPHA = 0.55f
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
@@ -244,6 +288,7 @@ fun ChannelDiscoverRow(
     subscribedLabel: String,
     actionEnabled: Boolean,
     onAction: suspend () -> Boolean,
+    modifier: Modifier = Modifier,
     // Opens the channel itself; null keeps the row a plain card (curated / search lists).
     onClick: (() -> Unit)? = null,
     // Styled title (search results emphasise the matched part); [name] stays the plain
@@ -255,9 +300,14 @@ fun ChannelDiscoverRow(
     // The channel's TDLib chat id when known: its letter avatar then takes Telegram's
     // default colour for that id instead of one hashed from the name.
     peerId: Long? = null,
+    // Makes the subscribed check tappable again to undo the add (see [SubscribeButton]).
+    onUndo: (suspend () -> Boolean)? = null,
+    undoLabel: String? = null,
+    // Dissolve the remote photo in over the letter avatar (see TdAvatar's fadeInRemote).
+    fadeInAvatar: Boolean = false,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(vertical = 6.dp),
@@ -274,6 +324,7 @@ fun ChannelDiscoverRow(
             size = 44.dp,
             remoteUrl = avatarUrl,
             peerId = peerId,
+            fadeInRemote = fadeInAvatar,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -287,21 +338,28 @@ fun ChannelDiscoverRow(
             // string on the second line read as a rendering bug. Show the handle
             // only when it adds information beyond the title.
             val secondary = buildAnnotatedString {
-                if (!name.equals(handle, ignoreCase = true)) append(handleText ?: AnnotatedString(handle))
+                if (!name.equals(handle, ignoreCase = true)) {
+                    // LTR isolate: in Arabic / Persian the bidi algorithm otherwise moves the
+                    // leading "@" to the far end of the line ("LyBlog · 10.9K@").
+                    append('\u2066')
+                    append(handleText ?: AnnotatedString(handle))
+                    append('\u2069')
+                }
                 if (!subscribers.isNullOrBlank()) {
                     if (length > 0) append("  ·  ")
                     append(subscribers)
                 }
             }
-            if (secondary.isNotBlank()) {
-                Text(
-                    text = secondary,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // Always laid out (empty until hydration brings the subscriber count), so a row
+            // keeps its height when the line fills in instead of jumping under the finger.
+            Text(
+                text = secondary,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = 1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (!description.isNullOrBlank()) {
                 Text(
                     text = description,
@@ -317,6 +375,8 @@ fun ChannelDiscoverRow(
             subscribedLabel = subscribedLabel,
             enabled = actionEnabled,
             onAction = onAction,
+            onUndo = onUndo,
+            undoLabel = undoLabel,
         )
     }
 }
@@ -346,6 +406,11 @@ fun ChannelDiscoverRow(
  * motion (`animatorDurationScale() == 0`) the crossfade collapses to an instant
  * swap so the state still changes visibly without animation.
  *
+ * With [onUndo] (the guest first-run picker) the Subscribed state stays tappable: a tap shows
+ * the spinner, runs [onUndo] and returns to Idle on success (back to Subscribed on failure).
+ * Its container then keeps the Subscribed look while enabled, and [undoLabel] replaces
+ * [label] as the content description, so a screen reader says what the tap does now.
+ *
  * [compact] draws a 32 dp container with an 18 dp glyph (the touch target stays 48 dp via
  * the icon button's minimum interactive size) for dense card rows such as
  * [dev.lyo.hortay.ui.channels.SimilarChannelCards].
@@ -357,6 +422,8 @@ internal fun SubscribeButton(
     enabled: Boolean,
     onAction: suspend () -> Boolean,
     compact: Boolean = false,
+    onUndo: (suspend () -> Boolean)? = null,
+    undoLabel: String? = null,
 ) {
     val glyphSize = if (compact) 18.dp else 24.dp
     val scope = rememberCoroutineScope()
@@ -372,6 +439,7 @@ internal fun SubscribeButton(
         state
     }
     val subscribed = resolvedState == SubscribeState.SUBSCRIBED
+    val undoable = onUndo != null && subscribed
     val colorScheme = MaterialTheme.colorScheme
     val stateText = when (resolvedState) {
         SubscribeState.IDLE -> null
@@ -382,6 +450,14 @@ internal fun SubscribeButton(
 
     FilledTonalIconButton(
         onClick = {
+            if (undoable && onUndo != null) {
+                state = SubscribeState.IN_FLIGHT
+                scope.launch {
+                    val ok = onUndo()
+                    state = if (ok) SubscribeState.IDLE else SubscribeState.SUBSCRIBED
+                }
+                return@FilledTonalIconButton
+            }
             if (state != SubscribeState.IDLE) return@FilledTonalIconButton
             state = SubscribeState.IN_FLIGHT
             scope.launch {
@@ -389,12 +465,15 @@ internal fun SubscribeButton(
                 state = if (ok) SubscribeState.SUBSCRIBED else SubscribeState.IDLE
             }
         },
-        enabled = enabled && resolvedState == SubscribeState.IDLE,
+        enabled = (enabled && resolvedState == SubscribeState.IDLE) || undoable,
         shapes = IconButtonDefaults.shapes(),
         // The button is only disabled while in flight (keep the tonal fill so the
         // spinner reads as the same control) or once subscribed (quiet surface, the
         // check in `primary` carries the confirmation).
         colors = IconButtonDefaults.filledTonalIconButtonColors(
+            // An undoable check stays enabled; it keeps the Subscribed look all the same.
+            containerColor = if (undoable) colorScheme.surfaceContainerHigh else colorScheme.secondaryContainer,
+            contentColor = if (undoable) colorScheme.primary else colorScheme.onSecondaryContainer,
             disabledContainerColor = if (subscribed) {
                 colorScheme.surfaceContainerHigh
             } else {
@@ -407,7 +486,7 @@ internal fun SubscribeButton(
             },
         ),
         modifier = (if (compact) Modifier.size(32.dp) else Modifier).semantics {
-            contentDescription = label
+            contentDescription = if (undoable && undoLabel != null) undoLabel else label
             stateText?.let { stateDescription = it }
             liveRegion = LiveRegionMode.Polite
         },

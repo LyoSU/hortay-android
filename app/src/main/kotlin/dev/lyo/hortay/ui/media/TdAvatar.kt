@@ -8,12 +8,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,6 +85,13 @@ fun TdAvatar(
      * when [nameColor] is unknown. Ignored when [nameColor] is set.
      */
     peerId: Long? = null,
+    /**
+     * Dissolve [remoteUrl]'s photo in over the letter avatar once Coil has painted it
+     * ([rememberRevealAlpha]), instead of cutting to it. Off by default: on feed rows the
+     * photo usually comes from the memory cache, and a fade on every row composed would
+     * flicker. The first-run channel picker turns it on, where photos land after the row.
+     */
+    fadeInRemote: Boolean = false,
 ) {
     val palette = LocalPeerNamePalette.current
     val dark = LocalHortayDarkTheme.current
@@ -141,12 +152,24 @@ fun TdAvatar(
                 priority = DownloadPriority.Avatar,
             )
         } else if (remoteUrl != null) {
-            AsyncImage(
-                model = remoteUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (fadeInRemote) {
+                var painted by remember(remoteUrl) { mutableStateOf(false) }
+                val alpha = rememberRevealAlpha(painted)
+                AsyncImage(
+                    model = remoteUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { painted = true },
+                    modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
+                )
+            } else {
+                AsyncImage(
+                    model = remoteUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }

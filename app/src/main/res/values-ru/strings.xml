@@ -32,6 +32,13 @@
     <string name="web_loading">Загружаем…</string>
     <string name="web_empty_channels_title">Здесь пока пусто</string>
     <string name="web_empty_channels_body">Добавьте публичный канал, и его посты начнут появляться в ленте</string>
+    <string name="web_picker_title">Выберите каналы</string>
+    <string name="web_picker_body">Публичные каналы, аккаунт не нужен</string>
+    <string name="web_picker_find">Найти по названию или ссылке</string>
+    <string name="web_picker_sign_in">Войти через Telegram</string>
+    <string name="web_picker_start">Начать читать</string>
+    <string name="web_picker_remove">Убрать</string>
+    <string name="web_picker_more">+%1$d</string>
     <string name="web_add_mentioned_title">Упоминается в ваших каналах</string>
     <plurals name="web_add_mentioned_count">
         <item quantity="one">Упомянут %1$d раз в ваших подписках</item>
