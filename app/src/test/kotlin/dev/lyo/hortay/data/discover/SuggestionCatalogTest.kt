@@ -91,4 +91,35 @@ class SuggestionCatalogTest {
         )
         assertTrue(ukOnly.resolve("en", appVersionCode = 100).isEmpty())
     }
+
+    @Test
+    fun `a handle placed in two sections of one locale shows once, in the first`() {
+        val twice = catalog.copy(
+            channels = listOf(
+                CatalogChannel("guardian", "news", locales = listOf("en")),
+                CatalogChannel("guardian", "world", locales = listOf("en")),
+            ),
+        )
+        val groups = twice.resolve("en", appVersionCode = 100)
+        assertEquals(listOf("news"), groups.map { it.categoryId })
+        assertEquals(listOf("guardian"), usernames(groups))
+    }
+
+    @Test
+    fun `bundled fallback resolves non-empty sections for en, uk and other locales`() {
+        val fallback = ChannelSuggestionsRepository.FALLBACK
+        for (locale in listOf("en", "uk", "de")) {
+            val groups = fallback.resolve(locale, appVersionCode = 1)
+            assertTrue(groups.size > 1, "too few sections for $locale")
+            assertTrue(groups.all { it.channels.isNotEmpty() }, "empty section for $locale")
+        }
+        val uk = usernames(fallback.resolve("uk", appVersionCode = 1))
+        assertTrue("suspilnenews" in uk)
+        assertFalse("guardian" in uk)
+        val en = usernames(fallback.resolve("en", appVersionCode = 1))
+        assertTrue("guardian" in en)
+        assertFalse("suspilnenews" in en)
+        // A locale with no placements of its own gets the English set.
+        assertEquals(en, usernames(fallback.resolve("de", appVersionCode = 1)))
+    }
 }

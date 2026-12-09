@@ -57,10 +57,12 @@ data class SuggestionCatalog(
         val orphanCats = byCategory.keys.filter { it !in knownIds }.sorted()
             .map { CatalogCategory(id = it, order = Int.MAX_VALUE) }
 
+        // One row per username across the whole resolved locale (first section wins), so
+        // list keys built from the username alone stay unique.
+        val seen = HashSet<String>()
         return (orderedCats + orphanCats).mapNotNull { cat ->
             val placements = byCategory[cat.id].orEmpty()
             if (placements.isEmpty()) return@mapNotNull null
-            val seen = HashSet<String>()
             val resolved = placements
                 .sortedWith(compareBy({ it.order }, { it.username.lowercase() }))
                 .mapNotNull { ch ->

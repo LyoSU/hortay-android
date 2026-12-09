@@ -8,6 +8,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,18 +29,24 @@ import java.io.File
 /**
  * Source of the curated channel-suggestions catalog (see [SuggestionCatalog]).
  *
- * Resolution order, cheapest-first, on every [groups] call:
- *   1. in-memory catalog (kept once per process after the first successful network fetch),
- *   2. the last network payload persisted to [cacheFile] — served IMMEDIATELY, with a
- *      network refresh launched in the background (its result lands in memory for the
- *      next open),
- *   3. with no disk cache, a fresh network fetch from GitHub via jsDelivr, awaited,
- *   4. the tiny [FALLBACK] compiled into the app.
+ * Two ways to read it:
+ *  - [observeGroups] — paints at once and never waits on the network: it emits the best
+ *    catalog on hand right away (in memory, else the last network payload persisted to
+ *    [cacheFile], else the [FALLBACK] compiled into the app) and then the fresh remote
+ *    catalog when a fetch lands. The first-run channel picker and the add-channel sheets
+ *    read it, so a first open with no disk cache shows the bundled list instead of a
+ *    spinner while jsDelivr answers.
+ *  - [groups] — one suspending answer, cheapest-first: memory, then the disk cache (served
+ *    IMMEDIATELY, a refresh launched in the background), then, with no cache, the network
+ *    fetch awaited, then [FALLBACK].
  *
- * A failed fetch is remembered for [FAILURE_BACKOFF_MS]: a blackholed CDN otherwise made
- * every open of the add-channel sheet wait out the full OkHttp connect + read timeouts
- * (~20 s) under [loadMutex] before falling back. Inside the backoff window the network is
- * skipped and the cache / fallback is served at once.
+ * Every network fetch runs through one single-flight background job ([refreshJob]), so the
+ * two readers never fetch twice. A failed fetch is remembered for [FAILURE_BACKOFF_MS]: a
+ * blackholed CDN otherwise made every open of the add-channel sheet wait out the full
+ * OkHttp connect + read timeouts (~20 s) before falling back. Inside the backoff window the
+ * network is skipped and the cache / fallback is served at once. Only a fresh network
+ * catalog is kept in memory; the disk cache and [FALLBACK] are stand-ins, so going online
+ * later still fetches the real list.
  *
  * The catalog is intentionally *remote* so the maintainer can add/retire channels
  * without an app release — public channels go dead or disable their `t.me/s`
@@ -40,9 +54,6 @@ import java.io.File
  * leaves the device (documented in README/SECURITY). Both guest and authenticated
  * modes use the same source; hydration of avatars / subscriber counts is what
  * differs per mode (t.me/s vs TDLib), not the catalog.
- *
- * [FALLBACK] guarantees the author's own channels always appear even with no
- * network and no cache; everything else rides on the remote list + disk cache.
  */
 class ChannelSuggestionsRepository(
     private val http: OkHttpClient,
@@ -50,7 +61,7 @@ class ChannelSuggestionsRepository(
     private val appVersionCode: Int,
     private val catalogUrl: String = DEFAULT_URL,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    /** Owns the stale-while-revalidate refresh; process-lived like this repository. */
+    /** Owns the network refresh; process-lived like this repository. */
     private val refreshScope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
@@ -60,39 +71,66 @@ class ChannelSuggestionsRepository(
     }
     private val loadMutex = Mutex()
 
-    @Volatile
-    private var memory: SuggestionCatalog? = null
+    /** The last fresh network catalog this process fetched; null until one lands. */
+    private val remote = MutableStateFlow<SuggestionCatalog?>(null)
 
     /** Resolved, ordered, localized sections for [localeLang] (a language code). */
     suspend fun groups(localeLang: String): ImmutableList<SuggestedGroup> =
         catalog().resolve(localeLang, appVersionCode).toImmutableList()
 
+    /**
+     * Resolved sections for [localeLang], first from what is on hand (memory, disk cache or
+     * [FALLBACK]) without touching the network, then again when a fresh remote catalog
+     * arrives. Starts the single-flight background fetch when no fresh catalog is in memory
+     * (unless inside the failure backoff). Equal consecutive results are not re-emitted, so
+     * a remote list identical to the cache costs the UI nothing. Never completes.
+     */
+    fun observeGroups(localeLang: String): Flow<ImmutableList<SuggestedGroup>> = flow {
+        val onHand = remote.value ?: loadMutex.withLock {
+            remote.value ?: run {
+                val cached = readCache()
+                // The shared fetch may have landed while the cache was read: hand out the
+                // fresh catalog, not the stale copy, and start nothing.
+                remote.value ?: run {
+                    launchBackgroundRefreshLocked()
+                    cached ?: FALLBACK
+                }
+            }
+        }
+        emit(onHand)
+        emitAll(remote.filterNotNull().filter { it !== onHand })
+    }
+        .map { it.resolve(localeLang, appVersionCode).toImmutableList() }
+        .distinctUntilChanged()
+
     /** Wall-clock of the last failed network fetch; 0 = none. See [FAILURE_BACKOFF_MS]. */
     @Volatile
     private var lastFailureAtMs: Long = 0L
 
-    /** Single-flight guard for the background refresh. Guarded by [loadMutex]. */
+    /** Single-flight guard for the network fetch. Guarded by [loadMutex]. */
     private var refreshJob: Job? = null
 
     private suspend fun catalog(): SuggestionCatalog {
-        memory?.let { return it }
-        return loadMutex.withLock {
-            memory?.let { return it }
-            // Memoise only a fresh network catalog. The disk cache and [FALLBACK] are
-            // stand-ins for an offline first open; pinning either in [memory] froze the
-            // stale / tiny list for the whole process, so going online later never
-            // fetched the real one. Not memoised, the next open retries the network
-            // (once [FAILURE_BACKOFF_MS] has passed since a failure).
+        remote.value?.let { return it }
+        val pending: Job = loadMutex.withLock {
+            remote.value?.let { return it }
             val cached = readCache()
+            // The shared fetch may have landed while the cache was read.
+            remote.value?.let { return it }
             if (cached != null) {
                 // Stale-while-revalidate: the sheet paints from disk now; a fresh
                 // catalog fetched in the background serves every later open.
                 launchBackgroundRefreshLocked()
-                return@withLock cached
+                return cached
             }
-            if (inFailureBackoff()) return@withLock FALLBACK
-            fetchAndRemember() ?: FALLBACK
+            if (inFailureBackoff()) return FALLBACK
+            launchBackgroundRefreshLocked()
+            refreshJob ?: return FALLBACK
         }
+        // With nothing on disk, wait for the shared fetch (outside the lock: the fetch
+        // never takes it, and other readers must not queue behind the network).
+        pending.join()
+        return remote.value ?: FALLBACK
     }
 
     private fun inFailureBackoff(): Boolean {
@@ -100,16 +138,21 @@ class ChannelSuggestionsRepository(
         return failedAt != 0L && nowMs() - failedAt < FAILURE_BACKOFF_MS
     }
 
+    /**
+     * Starts the single-flight fetch unless one is running, a fresh catalog is already in
+     * memory (a finished fetch must not be followed by another for a reader that was
+     * waiting on [loadMutex] meanwhile), or a failure is inside [FAILURE_BACKOFF_MS].
+     */
     private fun launchBackgroundRefreshLocked() {
-        if (refreshJob?.isActive == true || inFailureBackoff()) return
+        if (remote.value != null || refreshJob?.isActive == true || inFailureBackoff()) return
         refreshJob = refreshScope.launch { fetchAndRemember() }
     }
 
     private suspend fun fetchAndRemember(): SuggestionCatalog? {
         val fresh = fetchRemote()
         if (fresh != null) {
-            memory = fresh
             lastFailureAtMs = 0L
+            remote.value = fresh
         } else {
             lastFailureAtMs = nowMs()
         }
@@ -154,20 +197,31 @@ class ChannelSuggestionsRepository(
             "https://cdn.jsdelivr.net/gh/LyoSU/hortay-android@main/suggestions.json"
 
         /**
-         * Minimal offline fallback. Deliberately tiny — it is NOT a mirror of the
-         * remote list (that would defract the point of a remote catalog). It only
-         * guarantees the author's channels surface with no network and no cache;
-         * the full catalog arrives from [DEFAULT_URL] on the first online open.
+         * Bundled copy of the catalog: the `en` and `uk` placements of the repo-root
+         * `suggestions.json`, mirrored verbatim (usernames, sections, order, titles and
+         * descriptions). Kept in step with that file by `SuggestionsFallbackDriftTest`, which
+         * fails when the two differ.
+         *
+         * It used to be deliberately tiny (only the author's channels), on the grounds that
+         * a bundled mirror defeats a remote list. The first-run channel picker changed that:
+         * a new guest's very first screen is this list, and it has to paint instantly and
+         * offline — waiting on the CDN (or showing two rows) left people at an empty screen.
+         * The remote list still wins: [observeGroups] replaces this copy as soon as the
+         * fetch lands, and a disk cache of an earlier fetch is preferred over it.
          */
         val FALLBACK = SuggestionCatalog(
             version = 1,
             defaultLocale = "en",
             categories = listOf(
-                CatalogCategory(
-                    id = "featured",
-                    order = 0,
-                    title = mapOf("en" to "From the author", "uk" to "Канали від автора"),
-                ),
+                CatalogCategory(id = "featured", order = 0, title = mapOf("en" to "From the author", "uk" to "Канали від автора")),
+                CatalogCategory(id = "news", order = 1, title = mapOf("en" to "News", "uk" to "Новини")),
+                CatalogCategory(id = "frontline", order = 2, title = mapOf("en" to "Frontline & analysis", "uk" to "Фронт і аналітика")),
+                CatalogCategory(id = "tech", order = 3, title = mapOf("en" to "Technology", "uk" to "Технології")),
+                CatalogCategory(id = "science", order = 4, title = mapOf("en" to "Science", "uk" to "Наука")),
+                CatalogCategory(id = "culture", order = 5, title = mapOf("en" to "Culture", "uk" to "Культура")),
+                CatalogCategory(id = "humor", order = 6, title = mapOf("en" to "Humor", "uk" to "Гумор")),
+                CatalogCategory(id = "official", order = 7, title = mapOf("en" to "Telegram", "uk" to "Telegram")),
+                CatalogCategory(id = "world", order = 8, title = mapOf("en" to "World", "uk" to "Світові")),
             ),
             channels = listOf(
                 CatalogChannel(
@@ -176,20 +230,188 @@ class ChannelSuggestionsRepository(
                     locales = listOf("*"),
                     order = 0,
                     title = mapOf("en" to "LyChat"),
-                    description = mapOf(
-                        "en" to "AI, tech & personal notes",
-                        "uk" to "AI, технології, особисте",
-                    ),
+                    description = mapOf("en" to "AI, tech & personal notes", "uk" to "AI, технології, особисте"),
                 ),
                 CatalogChannel(
                     username = "UAliveNews",
                     category = "featured",
                     locales = listOf("uk"),
                     order = 1,
-                    description = mapOf(
-                        "en" to "AI-curated Ukrainian news",
-                        "uk" to "AI-агрегатор новин українських ЗМІ",
-                    ),
+                    description = mapOf("en" to "AI-curated Ukrainian news", "uk" to "AI-агрегатор новин українських ЗМІ"),
+                ),
+                CatalogChannel(
+                    username = "suspilnenews",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Громадський мовник, новини"),
+                ),
+                CatalogChannel(
+                    username = "ukrpravda_news",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Провідне новинне видання"),
+                ),
+                CatalogChannel(
+                    username = "hromadske_ua",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Незалежне медіа"),
+                ),
+                CatalogChannel(
+                    username = "babel",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Новини без хайпу"),
+                ),
+                CatalogChannel(
+                    username = "bbcukrainian",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "BBC українською"),
+                ),
+                CatalogChannel(
+                    username = "ukrinform_news",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Державний інформагент"),
+                ),
+                CatalogChannel(
+                    username = "novinach",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Оперативні новини"),
+                ),
+                CatalogChannel(
+                    username = "regionality",
+                    category = "news",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Драматичні новини з регіонів"),
+                ),
+                CatalogChannel(
+                    username = "DeepStateUA",
+                    category = "frontline",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Воєнна аналітика, мапа фронту"),
+                ),
+                CatalogChannel(
+                    username = "devukraine",
+                    category = "tech",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Новини українського IT"),
+                ),
+                CatalogChannel(
+                    username = "ITCUA",
+                    category = "tech",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Технології та гаджети"),
+                ),
+                CatalogChannel(
+                    username = "ain_ukraine",
+                    category = "tech",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Бізнес і стартапи"),
+                ),
+                CatalogChannel(
+                    username = "naukaua",
+                    category = "science",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Новини науки українською"),
+                ),
+                CatalogChannel(
+                    username = "suspilne_culture",
+                    category = "culture",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Кіно, література, мистецтво"),
+                ),
+                CatalogChannel(
+                    username = "chytomo",
+                    category = "culture",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Книжки та читання"),
+                ),
+                CatalogChannel(
+                    username = "liroom",
+                    category = "culture",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Музика, кіно, література"),
+                ),
+                CatalogChannel(
+                    username = "memargam",
+                    category = "humor",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Меми українською"),
+                ),
+                CatalogChannel(
+                    username = "gonimems",
+                    category = "humor",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Меми українською"),
+                ),
+                CatalogChannel(
+                    username = "telegram",
+                    category = "world",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Офіційні новини Telegram"),
+                ),
+                CatalogChannel(
+                    username = "science",
+                    category = "world",
+                    locales = listOf("uk"),
+                    description = mapOf("uk" to "Наука, космос, технології (англ.)"),
+                ),
+                CatalogChannel(
+                    username = "telegram",
+                    category = "official",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Official Telegram product news"),
+                ),
+                CatalogChannel(
+                    username = "durov",
+                    category = "official",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Telegram founder Pavel Durov"),
+                ),
+                CatalogChannel(
+                    username = "TelegramTips",
+                    category = "official",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Telegram tips & tricks"),
+                ),
+                CatalogChannel(
+                    username = "guardian",
+                    category = "news",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Independent world news"),
+                ),
+                CatalogChannel(
+                    username = "kyivindependent_official",
+                    category = "news",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "English-language news from Ukraine"),
+                ),
+                CatalogChannel(
+                    username = "Bloomberg",
+                    category = "news",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Business & markets"),
+                ),
+                CatalogChannel(
+                    username = "science",
+                    category = "science",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Science & tech breakthroughs"),
+                ),
+                CatalogChannel(
+                    username = "tech",
+                    category = "tech",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Startups & tech news"),
+                ),
+                CatalogChannel(
+                    username = "books",
+                    category = "culture",
+                    locales = listOf("en"),
+                    description = mapOf("en" to "Curated reading recommendations"),
                 ),
             ),
         )
