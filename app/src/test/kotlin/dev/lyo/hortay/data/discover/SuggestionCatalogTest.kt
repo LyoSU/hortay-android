@@ -115,9 +115,9 @@ class SuggestionCatalogTest {
         }
         val uk = usernames(fallback.resolve("uk", appVersionCode = 1))
         assertTrue("suspilnenews" in uk)
-        assertFalse("guardian" in uk)
+        assertFalse("united24media" in uk)
         val en = usernames(fallback.resolve("en", appVersionCode = 1))
-        assertTrue("guardian" in en)
+        assertTrue("united24media" in en)
         assertFalse("suspilnenews" in en)
         // A locale with no placements of its own gets the English set.
         assertEquals(en, usernames(fallback.resolve("de", appVersionCode = 1)))
