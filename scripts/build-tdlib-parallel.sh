@@ -29,6 +29,11 @@ fi
 # unzip), which only its AddIntDef.php step and its download paths need. That step
 # adds `@IntDef` annotations to TdApi.java that nothing in the app reads, so it is skipped
 # and the build needs no php. The host triple below is what the rest of this script uses.
+#
+# The source generation below runs with PHP_EXECUTABLE=OFF. TDLib's CMake otherwise finds
+# any php on PATH and writes Doxygen / Javadoc comments into td_api.h and TdApi.java; the
+# longer header shifts the __LINE__ values baked into libtdjni.so, so a host with php (the
+# GitHub runner) and one without (F-Droid's buildserver image) built different binaries.
 if [[ "$OSTYPE" == "linux"* ]] ; then
   HOST_ARCH="linux-x86_64"
 elif [[ "$OSTYPE" == "darwin"* ]] ; then
@@ -60,7 +65,7 @@ PATH="$ANDROID_SDK_ROOT/cmake/3.22.1/bin:$PATH"
 
 echo "==> Generating TDLib source files (single-threaded, required before ABI builds)..."
 mkdir -p build-native-Java
-( cd build-native-Java && cmake -DTD_GENERATE_SOURCE_FILES=ON .. && cmake --build . )
+( cd build-native-Java && cmake -DTD_GENERATE_SOURCE_FILES=ON -DPHP_EXECUTABLE=OFF .. && cmake --build . )
 
 rm -rf tdlib
 
