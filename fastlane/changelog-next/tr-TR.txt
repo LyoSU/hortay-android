@@ -1,0 +1,2 @@
+• Henüz kanalın yoksa akış artık seçebileceğin herkese açık kanalların listesini gösteriyor: eklemek için dokun, kaldırmak için tekrar dokun. Sen istemeden hiçbir şey eklenmez.
+• Akış sırası sorusu artık ilk gönderilerinin üstüne çıkmak yerine başka bir günü bekliyor.

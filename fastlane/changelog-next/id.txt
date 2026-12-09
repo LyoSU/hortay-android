@@ -1,0 +1,2 @@
+• Saat belum ada kanal, feed kini menampilkan daftar kanal publik untuk dipilih: ketuk untuk menambah, ketuk lagi untuk menghapus. Tidak ada yang ditambahkan tanpa kamu.
+• Pertanyaan soal urutan feed kini menunggu hari lain, tidak lagi menutupi postingan pertamamu.

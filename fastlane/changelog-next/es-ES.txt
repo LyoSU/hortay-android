@@ -1,0 +1,2 @@
+• Si aún no tienes canales, el feed muestra una lista de canales públicos para elegir: toca para añadir y otra vez para quitar. No se añade nada sin ti.
+• La pregunta sobre el orden del feed ahora espera a otro día en vez de tapar tus primeras publicaciones.

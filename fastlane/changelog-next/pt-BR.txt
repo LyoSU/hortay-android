@@ -1,0 +1,2 @@
+• Sem canais ainda, o feed agora mostra uma lista de canais públicos para escolher: toque para adicionar e de novo para remover. Nada é adicionado sem você.
+• A pergunta sobre a ordem do feed agora espera outro dia em vez de cobrir seus primeiros posts.

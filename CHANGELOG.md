@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Changed
+- Without an account and with no channels yet, the feed opens on a list of public channels to choose from — one tap adds a channel, a second tap removes it, nothing is added for you, and “Start reading” opens the feed when you are ready.
+- The question about feed order no longer covers your first posts: it waits until you open the app on another day.
+
+### Fixed
+- Opening the app no longer briefly shows an empty feed — without an account, “Your channels are archived” — before your posts appear.
+
+### Performance
+- Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
+
 ## [0.16.1] — 2026-12-09
 
 ### Build

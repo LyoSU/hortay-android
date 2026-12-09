@@ -1,0 +1,2 @@
+• Ohne Kanäle zeigt der Feed jetzt eine Liste öffentlicher Kanäle zur Auswahl: Tippen fügt hinzu, nochmal Tippen entfernt. Nichts wird ohne dich hinzugefügt.
+• Die Frage zur Feed-Reihenfolge kommt jetzt an einem späteren Tag statt über deinen ersten Beiträgen.

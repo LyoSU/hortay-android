@@ -1,0 +1,2 @@
+• With no channels yet, the feed now shows a list of public channels to pick from — tap to add, tap again to remove, nothing is added for you.
+• The question about feed order now waits until another day instead of covering your first posts.

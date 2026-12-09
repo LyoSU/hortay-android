@@ -1,0 +1,2 @@
+• Gdy nie masz jeszcze kanałów, karta Kanał od razu pokazuje listę publicznych kanałów do wyboru: dotknij, by dodać, jeszcze raz, by usunąć. Nic nie dodaje się bez ciebie.
+• Pytanie o kolejność wpisów pojawia się teraz innego dnia, a nie nad pierwszymi wpisami.
