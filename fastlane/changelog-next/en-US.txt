@@ -1,0 +1,1 @@
+• Under the hood: F-Droid can now build Hortay from source exactly as this release

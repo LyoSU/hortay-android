@@ -1,0 +1,1 @@
+• Sous le capot : F-Droid peut désormais compiler Hortay depuis le code source à l’identique de cette version

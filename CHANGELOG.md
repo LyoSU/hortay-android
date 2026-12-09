@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Build
+- F-Droid's build of TDLib now matches the release byte for byte: the native build no longer needs php, and TDLib's generated sources come out the same with or without it.
+- The Compose lint rules run again in CI.
+- Gradle 9.9.3.
+
 ## [0.16.0] — 2026-12-08
 
 ### Added
