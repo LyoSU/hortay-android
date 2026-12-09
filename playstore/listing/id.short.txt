@@ -1,1 +1,1 @@
-Kanal Telegram dalam satu feed. Tanpa duplikat, tanpa akun, komentar berutas.
+Pembaca kanal Telegram: satu feed berita, tanpa duplikat, bisa tanpa akun

@@ -1,35 +1,40 @@
-Hortay ist ein unabhängiger Reader für Telegram-Kanäle. Jeder Kanal, dem du folgst, landet in einem Feed, in der richtigen Reihenfolge, mit einer Markierung dort, wo du zuletzt aufgehört hast.
+Hortay ist ein Reader für Telegram-Kanäle. Jeder Kanal, dem du folgst, landet in einem Nachrichten-Feed, in der richtigen Reihenfolge, mit einer Markierung dort, wo du zuletzt aufgehört hast. Lies mit deinem Telegram-Konto oder lies öffentliche Kanäle ganz ohne Konto.
 
 Telegram zeigt Kanäle als Chatliste. Bei zehn Kanälen klappt das. Bei zweihundert öffnest du einen Chat, scrollst, gehst zurück, öffnest den nächsten und weißt trotzdem nicht, was du verpasst hast. Hortay macht aus denselben Kanälen eine Timeline.
 
 EIN FEED FÜR ALLE DEINE KANÄLE
 • Neueste zuerst oder wie im Chat: Gelesenes oben, Ungelesenes unten, und du landest beim ersten ungelesenen Beitrag
 • Ein Beitrag gilt als gelesen, wenn er kurz auf dem Bildschirm war, und der Lesestatus wird mit Telegram synchronisiert
-• Tabs für deine Telegram-Ordner und das Archiv
-• Suche über alle Kanäle und ein Tab „Gespeichert“ für Lesezeichen
+• Tabs für deine Telegram-Ordner und das Archiv, einfach dazwischen wischen
+• Drei Ansichten: Karten, Große Fotos oder eine kompakte Liste, per Zwei-Finger-Geste umschaltbar
+• Suche über alle deine Kanäle und ein Tab „Gespeichert“ für Lesezeichen
 
 KEINE WIEDERHOLUNGEN, KEINE BEITRAGSFLUT
 • Ein Beitrag, den mehrere deiner Kanäle weiterleiten, erscheint nur einmal
 • Eine Serie von Beiträgen eines Kanals wird unter dem ersten gebündelt
-• Berichten mehrere Kanäle über dieselbe Geschichte, zeigt jeder Beitrag, wer noch darüber geschrieben hat
+• Berichten mehrere Kanäle über dieselbe Meldung, werden sie zu einer Geschichte zusammengefasst, und „Wichtigstes“ zeigt die größten
 • Jede dieser Funktionen ist optional: einschalten unter Einstellungen → Feed → Gruppierung
 
 LESEN OHNE KONTO
-• Der Gastmodus liest öffentliche Kanäle ohne Anmeldung und ohne Telefonnummer
+• Der Gastmodus liest öffentliche Telegram-Kanäle ohne Anmeldung und ohne Telefonnummer
+• Kommentare, ein Startbildschirm-Widget und Benachrichtigungen für gewählte Kanäle funktionieren auch im Gastmodus
 • Abos, Lesezeichen und Lesepositionen bleiben auf deinem Gerät
 
 EIN RUHIGER FEED
 • Blende einen Kanal für 8 Stunden, einen Tag oder eine Woche aus, ohne das Abo zu beenden
 • Wortfilter: Beiträge mit Wörtern oder Hashtags aus deiner Liste bleiben draußen
-• Alle Kanäle in einem Schritt als gelesen markieren
+• Optional: Beiträge ausblenden, die Kanäle selbst als Werbung kennzeichnen
+• Einen Kanal, einen Tab oder alles in einem Schritt als gelesen markieren
 
 BEITRÄGE SO, WIE TELEGRAM SIE ZEIGT
 • Umfragen und Quiz, Reaktionen, eigene Emojis, animierte Sticker
-• Alben, Videos direkt im Feed, runde Videonachrichten, Sprachnachrichten und Audio mit Geschwindigkeitsregler und Mini-Player
+• Alben, Videos direkt im Feed mit Bild-in-Bild, runde Videonachrichten, Sprachnachrichten und Audio mit Geschwindigkeitsregler und Mini-Player
+• Sprachnachrichten als Text, über Telegram oder direkt auf deinem Handy
 • Formatierung: Überschriften, Tabellen, Codeblöcke, Formeln
 • Kommentare als Threads, angeheftete Nachrichten, Übersetzung, Faktenchecks
 
 AUSSERDEM
+• Startbildschirm-Widget mit ungelesenen Beiträgen und Verknüpfungen zu den Kanälen, die du am häufigsten öffnest
 • Optionales lokales Archiv bearbeiteter und gelöschter Beiträge, mit Vergleich der Versionen
 • SOCKS5-, HTTP- und MTProto-Proxy mit automatischem Wechsel
 • Farben aus dem Hintergrundbild oder Markenfarben, helles, dunkles und rein schwarzes Design, vier Textgrößen

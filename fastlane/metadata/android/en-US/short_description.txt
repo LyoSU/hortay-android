@@ -1,1 +1,1 @@
-Telegram channels in one feed. No repeats, threaded comments, no account needed.
+Telegram channel reader: one news feed, no repeats, works without an account

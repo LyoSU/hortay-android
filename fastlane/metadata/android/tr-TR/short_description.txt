@@ -1,1 +1,1 @@
-Telegram kanalları tek bir akışta. Tekrar yok, hesap gerekmez, iç içe yorumlar.
+Telegram kanal okuyucu: tek haber akışı, tekrar yok, hesap olmadan da çalışır

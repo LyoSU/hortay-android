@@ -1,35 +1,40 @@
-Hortay, Telegram kanalları için bağımsız bir okuyucu. Takip ettiğin her kanal tek bir akışa, sırayla gelir ve en son kaldığın yer işaretlenir.
+Hortay, Telegram kanalları için bir okuyucu. Takip ettiğin her kanal tek bir haber akışına, sırayla gelir ve en son kaldığın yer işaretlenir. Telegram hesabınla oku ya da herkese açık kanalları hiç hesap olmadan oku.
 
-Telegram kanalları sohbet listesi olarak gösterir. On kanalla bu iş görür. İki yüz kanalla bir sohbet açarsın, kaydırırsın, geri dönersin, sonrakini açarsın ve yine de neyi kaçırdığını bilmezsin. Hortay aynı kanalları bir haber akışına dönüştürür.
+Telegram kanalları sohbet listesi olarak gösterir. On kanalla bu iş görür. İki yüz kanalla bir sohbet açarsın, kaydırırsın, geri dönersin, sonrakini açarsın ve yine de neyi kaçırdığını bilmezsin. Hortay aynı kanalları tek bir akışa dönüştürür.
 
 TÜM KANALLARIN İÇİN TEK AKIŞ
 • En yeniler üstte ya da sohbet gibi: okunanlar yukarıda, okunmayanlar aşağıda ve doğrudan ilk okunmamış gönderiye gelirsin
 • Bir gönderi ekranda kısa bir süre kaldıktan sonra okunmuş sayılır ve okuma durumu Telegram ile eşitlenir
-• Telegram klasörlerin ve arşiv için sekmeler
-• Tüm kanallarda arama ve yer imleri için “Kaydedilenler” sekmesi
+• Telegram klasörlerin ve arşiv için sekmeler, aralarında kaydırarak geç
+• Üç görünüm: Kartlar, Büyük fotoğraflar veya kompakt Liste; iki parmakla kıstırıp açarak değiştir
+• Tüm kanallarında arama ve yer imleri için “Kaydedilenler” sekmesi
 
 TEKRAR YOK, GÖNDERİ SELİ YOK
 • Birkaç kanalının ilettiği bir gönderi yalnızca bir kez görünür
 • Bir kanaldan art arda gelen gönderiler ilkinin altında toplanır
-• Birkaç kanal aynı haberi yazdığında her gönderi, konuyu başka kimlerin yazdığını gösterir
+• Birkaç kanal aynı haberi yazdığında tek bir başlıkta toplanır, “Öne çıkanlar” ise en büyüklerini listeler
 • Bunların her biri isteğe bağlıdır: Ayarlar → Akış → Gruplama bölümünden açılır
 
 HESAPSIZ OKU
-• Misafir modu, herkese açık kanalları giriş yapmadan ve telefon numarası olmadan okur
+• Misafir modu, herkese açık Telegram kanallarını giriş yapmadan ve telefon numarası olmadan okur
+• Yorumlar, ana ekran widget'ı ve seçtiğin kanallar için bildirimler misafir modunda da çalışır
 • Takip ettiklerin, yer imlerin ve okuma konumların cihazında kalır
 
 SAKİN BİR AKIŞ
 • Bir kanalı abonelikten çıkmadan 8 saat, bir gün ya da bir hafta gizle
 • Kelime filtresi: listene eklediğin kelimeleri veya hashtag'leri içeren gönderiler akışa girmez
-• Tüm kanalları tek adımda okundu say
+• İsteğe bağlı: kanalların reklam olarak işaretlediği gönderileri gizle
+• Bir kanalı, bir sekmeyi ya da her şeyi tek adımda okundu say
 
 GÖNDERİLER TELEGRAM'DAKİ GİBİ
 • Anketler ve testler, tepkiler, özel emojiler, animasyonlu çıkartmalar
-• Albümler, akış içinde video, yuvarlak video mesajlar, hız ayarı ve mini oynatıcıyla sesli mesajlar ve ses dosyaları
+• Albümler, akış içinde video ve resim içinde resim (PiP), yuvarlak video mesajlar, hız ayarı ve mini oynatıcıyla sesli mesajlar ve ses dosyaları
+• Sesli mesajları metne çevirme: Telegram üzerinden ya da doğrudan telefonunda
 • Zengin biçimlendirme: başlıklar, tablolar, kod blokları, formüller
 • İç içe yorumlar, sabitlenmiş mesajlar, çeviri, doğruluk kontrolleri
 
 VE DAHASI
+• Okunmamış gönderileri gösteren ana ekran widget'ı ve en sık açtığın kanallara kısayollar
 • Düzenlenen ve silinen gönderiler için isteğe bağlı yerel arşiv, sürümler arası karşılaştırmayla
 • Otomatik geçişli SOCKS5, HTTP ve MTProto proxy
 • Duvar kâğıdı ya da marka renkleri, açık, koyu ve saf siyah temalar, dört metin boyutu

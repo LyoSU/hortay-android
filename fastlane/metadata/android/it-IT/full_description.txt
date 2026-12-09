@@ -1,35 +1,40 @@
-Hortay è un lettore indipendente di canali Telegram. Ogni canale che segui finisce in un solo feed, in ordine, con un segno dove ti eri fermato l’ultima volta.
+Hortay è un lettore di canali Telegram. Ogni canale che segui finisce in un solo feed di notizie, in ordine, con un segno dove ti eri fermato l’ultima volta. Leggi con il tuo account Telegram, oppure leggi i canali pubblici senza alcun account.
 
-Telegram mostra i canali come un elenco di chat. Con dieci canali va bene. Con duecento apri una chat, scorri, torni indietro, apri la successiva e ancora non sai cosa ti sei perso. Hortay trasforma gli stessi canali in un feed di notizie.
+Telegram mostra i canali come un elenco di chat. Con dieci canali va bene. Con duecento apri una chat, scorri, torni indietro, apri la successiva e ancora non sai cosa ti sei perso. Hortay trasforma gli stessi canali in un unico feed.
 
 UN SOLO FEED PER TUTTI I TUOI CANALI
 • Prima i più recenti, oppure come in chat: i letti sopra, i non letti sotto, e arrivi dritto al primo post non letto
 • Un post conta come letto dopo essere rimasto un attimo sullo schermo, e lo stato di lettura si sincronizza con Telegram
-• Schede per le tue cartelle di Telegram e per l’archivio
-• Ricerca in tutti i canali e una scheda «Salvati» per i segnalibri
+• Schede per le tue cartelle di Telegram e per l’archivio, scorri per passare dall’una all’altra
+• Tre viste: card, foto grandi o elenco compatto, da cambiare pizzicando lo schermo
+• Ricerca in tutti i tuoi canali e una scheda «Salvati» per i segnalibri
 
 NIENTE DOPPIONI, NIENTE VALANGHE DI POST
 • Un post inoltrato da più canali che segui compare una volta sola
 • Una raffica di post dello stesso canale si raccoglie sotto il primo
-• Quando più canali parlano della stessa notizia, ogni post mostra chi altro ne ha scritto
+• Quando più canali parlano della stessa notizia, si raccolgono in un’unica storia, e «In primo piano» elenca le più rilevanti
 • Ognuna di queste funzioni è facoltativa: attivala in Impostazioni → Feed → Raggruppamento
 
 LEGGI SENZA ACCOUNT
-• La modalità ospite legge i canali pubblici senza accesso e senza numero di telefono
+• La modalità ospite legge i canali pubblici di Telegram senza accesso e senza numero di telefono
+• Anche in modalità ospite funzionano commenti, widget sulla schermata Home e notifiche per i canali scelti
 • Canali seguiti, segnalibri e punto di lettura restano sul tuo dispositivo
 
 UN FEED TRANQUILLO
 • Nascondi un canale per 8 ore, un giorno o una settimana senza disiscriverti
 • Filtro parole: i post con le parole o gli hashtag della tua lista restano fuori
-• Segna tutti i canali come letti in un solo passaggio
+• Facoltativo: nascondi i post che i canali segnalano come pubblicità
+• Segna un canale, una scheda o tutto come letto in un solo passaggio
 
 POST COME LI MOSTRA TELEGRAM
 • Sondaggi e quiz, reazioni, emoji personalizzate, sticker animati
-• Album, video nel feed, videomessaggi rotondi, vocali e audio con controllo della velocità e mini player
+• Album, video nel feed anche in una piccola finestra sopra altre app (picture-in-picture), videomessaggi rotondi, vocali e audio con controllo della velocità e mini player
+• Messaggi vocali trasformati in testo, con Telegram o direttamente sul telefono
 • Formattazione avanzata: titoli, tabelle, blocchi di codice, formule
 • Commenti in thread, messaggi fissati, traduzione, verifica dei fatti
 
 E ANCHE
+• Widget sulla schermata Home con i post non letti e scorciatoie per i canali che apri più spesso
 • Archivio locale facoltativo dei post modificati ed eliminati, con confronto tra le versioni
 • Proxy SOCKS5, HTTP e MTProto con cambio automatico
 • Colori dello sfondo o del marchio, temi chiaro, scuro e nero puro, quattro dimensioni del testo

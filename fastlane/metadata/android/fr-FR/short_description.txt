@@ -1,1 +1,1 @@
-Chaînes Telegram en un seul fil. Sans doublons ni compte, commentaires en fils.
+Lecteur de chaînes Telegram : un fil d’actualité sans doublons, même sans compte

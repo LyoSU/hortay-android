@@ -1,1 +1,1 @@
-Canales de Telegram en un feed. Sin repetidos, sin cuenta, comentarios en hilos.
+Lector de canales de Telegram: feed de noticias sin repetidos, con o sin cuenta
