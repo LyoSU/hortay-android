@@ -1,1 +1,1 @@
-Czytnik kanałów Telegram: jeden feed wiadomości, bez powtórek, działa bez konta
+Czytaj kanały Telegram bez konta: jeden feed wiadomości, bez powtórek i reklam

@@ -1,50 +1,39 @@
-Hortay es un lector de canales de Telegram. Todos los canales que sigues llegan a un solo feed de noticias, en orden, con una marca donde lo dejaste la última vez. Lee con tu cuenta de Telegram o lee canales públicos sin cuenta.
+Lee canales de Telegram sin cuenta de Telegram. Sin iniciar sesión ni número de teléfono: añade los canales públicos que te gusten y Hortay, un lector de canales de Telegram, los reúne todos en un solo feed de noticias que se abre donde lo dejaste la última vez.
 
-Telegram muestra los canales como una lista de chats. Con diez canales funciona. Con doscientos abres un chat, te desplazas, vuelves, abres el siguiente y sigues sin saber qué te has perdido. Hortay convierte esos mismos canales en un solo feed.
+¿Ya usas Telegram? Inicia sesión y todos los canales que sigues llegarán al mismo feed.
 
-UN SOLO FEED PARA TODOS TUS CANALES
-• Lo más nuevo arriba, o estilo chat: lo leído arriba, lo no leído abajo, y empiezas en la primera publicación sin leer
-• Una publicación cuenta como leída cuando pasa un momento en pantalla, y el estado de lectura se sincroniza con Telegram
-• Pestañas para tus carpetas de Telegram y el archivo, desliza entre ellas
-• Tres vistas: tarjetas, fotos grandes o lista compacta, que cambias pellizcando la pantalla
-• Búsqueda en todos tus canales y una pestaña «Guardado» para tus marcadores
+SIN CUENTA
+• Lee canales públicos de Telegram sin iniciar sesión ni número de teléfono
+• Añade un canal por su nombre o enlace, o elige entre las sugerencias
+• Lee los comentarios debajo de las publicaciones
+• Recibe notificaciones de nuevas publicaciones de los canales que elijas
+• Tus canales, marcadores y punto de lectura se quedan en tu teléfono
 
-SIN REPETICIONES NI AVALANCHAS DE PUBLICACIONES
-• Una publicación reenviada por varios de tus canales aparece una sola vez
-• Una ráfaga de publicaciones de un mismo canal se agrupa bajo la primera
-• Cuando varios canales cubren la misma noticia, se agrupan en una sola historia, y «Lo principal» reúne las más destacadas
-• Cada una de estas funciones es opcional: actívala en Ajustes → Inicio → Agrupación
+UN SOLO FEED, SIN PERDERTE NADA
+• Todos tus canales de Telegram en un solo feed: lo más nuevo arriba, o lo más antiguo sin leer primero como en un chat
+• Se abre donde lo dejaste la última vez
+• Tarjetas, fotos grandes o lista compacta, como prefieras
+• Busca en tus canales y guarda publicaciones para más tarde
 
-LEE SIN CUENTA
-• El modo invitado lee canales públicos de Telegram sin iniciar sesión y sin número de teléfono
-• Los comentarios, el widget de la pantalla de inicio y las notificaciones de los canales que elijas también funcionan en modo invitado
-• Los canales que sigues, los marcadores y tu posición de lectura se quedan en tu dispositivo
+MENOS RUIDO
+• Una misma publicación reenviada por varios canales aparece una sola vez
+• Una ráfaga de publicaciones de un mismo canal se agrupa en una sola
+• Oculta un canal durante un tiempo sin dejar de seguirlo
+• Deja fuera las publicaciones con palabras que no quieres ver y, si quieres, también los anuncios
+• «Lo principal»: las noticias sobre las que están escribiendo varios de tus canales
 
-UN FEED TRANQUILO
-• Oculta un canal durante 8 horas, un día o una semana sin dejar de seguirlo
-• Filtro de palabras: las publicaciones con las palabras o hashtags de tu lista no aparecen
-• Opcional: oculta las publicaciones que los propios canales marcan como publicidad
-• Marca un canal, una pestaña o todo como leído en un solo paso
-
-PUBLICACIONES COMO LAS MUESTRA TELEGRAM
-• Encuestas y quizzes, reacciones, emojis personalizados, stickers animados
-• Álbumes, vídeo dentro del feed con ventana flotante (imagen en imagen), videomensajes redondos, notas de voz y audio con control de velocidad y minirreproductor
-• Notas de voz pasadas a texto, con Telegram o directamente en tu teléfono
-• Formato enriquecido: títulos, tablas, bloques de código, fórmulas
-• Comentarios en hilos, mensajes fijados, traducción, verificación de datos
+TODO EN LA PUBLICACIÓN
+• Fotos, álbumes, vídeo, encuestas y stickers
+• Notas de voz y audio con minirreproductor, y notas de voz en texto
 
 Y ADEMÁS
-• Widget en la pantalla de inicio con publicaciones sin leer y accesos directos a los canales que más abres
-• Archivo local opcional de publicaciones editadas y eliminadas, con comparación entre versiones
-• Proxy SOCKS5, HTTP y MTProto con cambio automático
-• Colores del fondo de pantalla o de la marca, temas claro, oscuro y negro puro, cuatro tamaños de texto
-• Diseños para tabletas y ventanas anchas
+• Un widget en la pantalla de inicio con tus publicaciones sin leer
+• Temas claro, oscuro y negro, y el tamaño de texto que necesites
+• Funciona con proxy donde Telegram está bloqueado
 • 13 idiomas, español incluido
 
 PRIVACIDAD
-Sin analíticas, sin informes de fallos, sin anuncios, sin notificaciones push de terceros. Hortay se comunica con Telegram directamente a través de TDLib, la biblioteca cliente oficial y de código abierto de Telegram, sin ningún servidor propio de por medio. Inicias sesión con la autenticación estándar de Telegram y tu cuenta permanece en los servidores de Telegram. La app es de código abierto.
-
-Hortay es un lector: puedes reaccionar, votar en encuestas y leer comentarios, pero no puedes escribir mensajes. Está pensado para quien lee canales de Telegram más de lo que chatea.
+Sin anuncios, sin rastreo, sin analíticas. Sin cuenta, Hortay lee las páginas públicas de los canales de Telegram; si inicias sesión, se conecta directamente con Telegram sin ningún servidor propio de por medio. Su código es abierto.
 
 —
 

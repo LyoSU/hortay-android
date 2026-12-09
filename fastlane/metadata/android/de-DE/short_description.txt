@@ -1,1 +1,1 @@
-Reader für Telegram-Kanäle: ein News-Feed, keine Duplikate, auch ohne Konto
+Telegram-Kanäle ohne Konto lesen: ein News-Feed ohne Wiederholungen und Werbung

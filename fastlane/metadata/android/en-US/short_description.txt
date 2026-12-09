@@ -1,1 +1,1 @@
-Telegram channel reader: one news feed, no repeats, works without an account
+Read Telegram channels without an account: one news feed, no repeats, no ads

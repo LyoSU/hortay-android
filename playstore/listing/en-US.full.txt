@@ -1,50 +1,39 @@
-Hortay is a reader for Telegram channels. Every channel you follow lands in one news feed, in order, with a marker where you stopped last time. Read with your Telegram account, or read public channels with no account at all.
+Read Telegram channels without a Telegram account. No sign-in, no phone number: add the public channels you like, and Hortay puts them all in one news feed that opens where you stopped last time.
 
-Telegram shows channels as a chat list. With ten channels that works. With two hundred you open a chat, scroll, go back, open the next one, and still don't know what you missed. Hortay turns the same channels into one timeline.
+Already on Telegram? Sign in, and every channel you follow lands in the same feed.
 
-ONE FEED FOR ALL YOUR CHANNELS
-• Newest first, or chat-style: read posts above, unread below, and you land on the first unread post
-• A post counts as read after it stayed on screen for a moment, and the read state syncs back to Telegram
-• Tabs for your Telegram folders and the archive, swipe between them
-• Three views: Cards, Big photos or a compact List, switched with a pinch
-• Search across all your channels, and a Saved tab for bookmarks
+NO ACCOUNT NEEDED
+• Read public Telegram channels without signing in and without a phone number
+• Add a channel by its name or link, or pick from suggestions
+• Read the comments under posts
+• Get notified about new posts from the channels you choose
+• Your channels, bookmarks and reading place stay on your phone
 
-NO REPEATS, NO POST FLOODS
-• A post forwarded by several of your channels shows once
-• A burst of posts from one channel folds under the first one
-• When several channels cover the same news, they fold into one story, and Top stories lists the biggest ones
-• Each of these is optional: turn it on in Settings → Feed → Grouping
+ONE FEED, NOTHING MISSED
+• All your channels in one place: newest first, or oldest unread first like a chat
+• Opens where you stopped last time
+• Cards, big photos or a compact list, whichever you like
+• Search across your channels and save posts for later
 
-READ WITHOUT AN ACCOUNT
-• Guest mode reads public Telegram channels with no sign-in and no phone number
-• Comments, a home-screen widget and notifications for chosen channels work in guest mode too
-• Follows, bookmarks and read positions stay on your device
+LESS NOISE
+• The same post forwarded by several channels shows only once
+• A burst of posts from one channel folds into one
+• Hide a channel for a while without unfollowing
+• Keep out posts with words you don't want to see, and ads if you like
+• Top stories: the news several of your channels are writing about
 
-A QUIET FEED
-• Hide a channel for 8 hours, a day or a week without unsubscribing
-• Word filter: posts with the words or hashtags you list stay out
-• Optional: hide posts that channels mark as advertising
-• Mark a channel, a tab or everything as read in one step
+EVERYTHING IN THE POST
+• Photos, albums, video, polls and stickers
+• Voice messages and audio with a mini-player, and voice messages as text
 
-POSTS THE WAY TELEGRAM SHOWS THEM
-• Polls and quizzes, reactions, custom emoji, animated stickers
-• Albums, inline video with picture-in-picture, round video messages, voice and audio with speed control and a mini-player
-• Voice messages turned into text, by Telegram or on your phone
-• Rich formatting: headings, tables, code blocks, formulas
-• Comments as threads, pinned messages, translation, fact checks
-
-AND ALSO
-• Home-screen widget with unread posts, and shortcuts to the channels you open most
-• Optional local archive of edited and deleted posts, with a diff between versions
-• SOCKS5, HTTP and MTProto proxy with automatic switching
-• Wallpaper or brand colours, light, dark and pure black themes, four text sizes
-• Tablet and wide-window layouts
+ALSO
+• A home-screen widget with your unread posts
+• Light, dark and black themes, and the text size you need
+• Works through a proxy where Telegram is blocked
 • 13 languages
 
-PRIVACY
-No analytics, no crash reporting, no ads, no third-party push. Hortay talks to Telegram directly through TDLib, Telegram's official open-source client library, with no server of its own in between. You sign in through Telegram's standard authentication, and your account stays on Telegram's servers. The app is open source.
-
-Hortay is a reader: you can react, vote in polls and read comments, but there is no message composer. It is for people who read Telegram channels more than they message.
+PRIVATE
+No ads, no tracking, no analytics. Without an account, Hortay reads Telegram's public channel pages; signed in, it connects straight to Telegram with no server of its own in between. Its code is open.
 
 —
 

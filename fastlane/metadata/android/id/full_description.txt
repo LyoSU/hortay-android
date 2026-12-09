@@ -1,50 +1,39 @@
-Hortay adalah pembaca untuk kanal Telegram. Semua kanal yang kamu ikuti masuk ke satu feed berita, berurutan, dengan penanda di tempat terakhir kamu berhenti membaca. Baca dengan akun Telegram-mu, atau baca kanal publik tanpa akun sama sekali.
+Baca kanal Telegram tanpa akun Telegram. Tanpa login, tanpa nomor telepon: tambahkan kanal publik yang kamu sukai, dan Hortay, pembaca kanal Telegram, menggabungkan semuanya dalam satu feed berita yang terbuka di tempat terakhir kamu berhenti.
 
-Telegram menampilkan kanal sebagai daftar obrolan. Dengan sepuluh kanal, itu masih oke. Dengan dua ratus kanal, kamu membuka obrolan, menggulir, kembali, membuka yang berikutnya, dan tetap tidak tahu apa yang terlewat. Hortay mengubah kanal-kanal yang sama menjadi satu linimasa.
+Sudah pakai Telegram? Masuk ke akunmu, dan setiap kanal yang kamu ikuti akan masuk ke linimasa yang sama.
 
-SATU FEED UNTUK SEMUA KANALMU
-• Terbaru di atas, atau gaya obrolan: yang sudah dibaca di atas, yang belum di bawah, dan kamu langsung sampai di kiriman pertama yang belum dibaca
-• Kiriman dihitung sudah dibaca setelah tampil sebentar di layar, dan status bacanya tersinkron ke Telegram
-• Tab untuk folder Telegram-mu dan arsip, geser untuk berpindah antar-tab
-• Tiga tampilan: Kartu, Foto besar, atau Daftar ringkas, cukup cubit layar untuk beralih
-• Pencarian di semua kanalmu, dan tab Tersimpan untuk markah
+TANPA AKUN
+• Baca kanal publik Telegram tanpa login dan tanpa nomor telepon
+• Tambahkan kanal lewat nama atau tautannya, atau pilih dari saran
+• Baca komentar di bawah kiriman
+• Dapatkan notifikasi kiriman baru dari kanal pilihanmu
+• Kanal, markah, dan posisi bacamu tetap tersimpan di ponselmu
 
-TANPA DUPLIKAT, TANPA BANJIR KIRIMAN
-• Kiriman yang diteruskan beberapa kanalmu hanya muncul sekali
-• Rentetan kiriman dari satu kanal terlipat di bawah kiriman pertamanya
-• Saat beberapa kanal membahas berita yang sama, kirimannya tergabung menjadi satu cerita, dan “Sorotan” menampilkan yang terbesar
-• Masing-masing opsional: aktifkan di Setelan → Feed → Pengelompokan
+SATU FEED, TAK ADA YANG TERLEWAT
+• Semua kanalmu dalam satu linimasa: terbaru di atas, atau yang belum dibaca paling lama lebih dulu seperti obrolan
+• Terbuka di tempat terakhir kamu berhenti
+• Kartu, foto besar, atau daftar ringkas, mana pun yang kamu suka
+• Cari di seluruh kanalmu dan simpan kiriman untuk nanti
 
-BACA TANPA AKUN
-• Mode tamu membaca kanal publik Telegram tanpa masuk dan tanpa nomor telepon
-• Komentar, widget layar utama, dan notifikasi untuk kanal pilihan juga bekerja di mode tamu
-• Kanal yang diikuti, markah, dan posisi baca tetap tersimpan di perangkatmu
+LEBIH SEDIKIT GANGGUAN
+• Kiriman yang sama yang diteruskan beberapa kanal hanya muncul sekali
+• Rentetan kiriman dari satu kanal terlipat menjadi satu
+• Sembunyikan kanal untuk sementara tanpa berhenti mengikuti
+• Saring kiriman dengan kata-kata yang tidak ingin kamu lihat, dan iklan jika mau
+• "Sorotan": berita yang sedang dibahas beberapa kanalmu sekaligus
 
-FEED YANG TENANG
-• Sembunyikan kanal selama 8 jam, sehari, atau seminggu tanpa berhenti berlangganan
-• Filter kata: kiriman berisi kata atau tagar dari daftarmu tidak masuk feed
-• Opsional: sembunyikan kiriman yang ditandai sebagai iklan oleh kanalnya
-• Tandai satu kanal, satu tab, atau semuanya sudah dibaca dalam satu langkah
-
-KIRIMAN SEPERTI DI TELEGRAM
-• Jajak pendapat dan kuis, reaksi, emoji kustom, stiker animasi
-• Album, video langsung di feed dengan jendela kecil mengambang (picture-in-picture), pesan video bulat, pesan suara dan audio dengan pengatur kecepatan dan pemutar mini
-• Pesan suara diubah menjadi teks, lewat Telegram atau langsung di ponselmu
-• Format kaya: judul, tabel, blok kode, rumus
-• Komentar berutas, pesan yang disematkan, terjemahan, cek fakta
+SEMUA ISI KIRIMAN
+• Foto, album, video, jajak pendapat, dan stiker
+• Pesan suara dan audio dengan pemutar mini, serta pesan suara dalam bentuk teks
 
 DAN LAGI
-• Widget layar utama berisi kiriman yang belum dibaca, serta pintasan ke kanal yang paling sering kamu buka
-• Arsip lokal opsional untuk kiriman yang diedit dan dihapus, dengan perbandingan antarversi
-• Proksi SOCKS5, HTTP, dan MTProto dengan peralihan otomatis
-• Warna wallpaper atau warna merek, tema terang, gelap, dan hitam pekat, empat ukuran teks
-• Tata letak untuk tablet dan jendela lebar
+• Widget layar utama berisi kiriman yang belum dibaca
+• Tema terang, gelap, dan hitam, serta ukuran teks yang kamu butuhkan
+• Bekerja lewat proksi di tempat Telegram diblokir
 • 13 bahasa, termasuk bahasa Indonesia
 
 PRIVASI
-Tanpa analitik, tanpa laporan crash, tanpa iklan, tanpa push pihak ketiga. Hortay terhubung langsung ke Telegram lewat TDLib, pustaka klien resmi Telegram yang bersumber terbuka, tanpa server sendiri di tengahnya. Kamu masuk lewat autentikasi standar Telegram, dan akunmu tetap berada di server Telegram. Aplikasi ini bersumber terbuka.
-
-Hortay adalah pembaca: kamu bisa memberi reaksi, ikut jajak pendapat, dan membaca komentar, tapi tidak bisa menulis pesan. Aplikasi ini untuk kamu yang lebih banyak membaca kanal Telegram daripada mengobrol.
+Tanpa iklan, tanpa pelacakan, tanpa analitik. Tanpa akun, Hortay membaca halaman kanal publik Telegram; saat sudah masuk, aplikasi terhubung langsung ke Telegram tanpa server sendiri di tengahnya. Kodenya terbuka.
 
 —
 

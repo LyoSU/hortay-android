@@ -1,1 +1,1 @@
-Lettore canali Telegram: un feed di notizie senza doppioni, anche senza account
+Leggi canali Telegram senza account: feed di notizie senza doppioni né annunci

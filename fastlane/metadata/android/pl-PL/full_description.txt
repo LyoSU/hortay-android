@@ -1,50 +1,39 @@
-Hortay to czytnik kanałów Telegram. Każdy kanał, który obserwujesz, trafia do jednego feedu wiadomości, po kolei, ze znacznikiem w miejscu, w którym ostatnio skończyłeś. Czytaj ze swoim kontem Telegram albo czytaj publiczne kanały całkiem bez konta.
+Czytaj kanały Telegram bez konta Telegram. Bez logowania i bez numeru telefonu: dodaj publiczne kanały, które lubisz, a Hortay — czytnik kanałów Telegram — zbierze je wszystkie w jeden feed wiadomości, który otwiera się tam, gdzie ostatnio skończyłeś.
 
-Telegram pokazuje kanały jako listę czatów. Przy dziesięciu kanałach to działa. Przy dwustu otwierasz czat, przewijasz, wracasz, otwierasz następny i dalej nie wiesz, co cię ominęło. Hortay zamienia te same kanały w jedną oś czasu.
+Masz już Telegrama? Zaloguj się, a każdy kanał, który obserwujesz, trafi do tego samego feedu.
 
-JEDEN FEED DLA WSZYSTKICH KANAŁÓW
-• Najnowsze na górze albo jak w czacie: przeczytane wyżej, nieprzeczytane niżej, a ty lądujesz na pierwszym nieprzeczytanym wpisie
-• Wpis liczy się jako przeczytany, gdy przez chwilę był na ekranie, a stan odczytu synchronizuje się z Telegramem
-• Karty dla twoich folderów z Telegrama i archiwum, między którymi przełączasz się przesunięciem palca
-• Trzy widoki: karty, duże zdjęcia albo zwarta lista, przełączane szczypnięciem
-• Wyszukiwanie we wszystkich twoich kanałach i karta „Zapisane” na zakładki
+BEZ KONTA
+• Czytaj publiczne kanały Telegram bez logowania i bez numeru telefonu
+• Dodaj kanał po nazwie lub linku albo wybierz z podpowiedzi
+• Czytaj komentarze pod wpisami
+• Otrzymuj powiadomienia o nowych wpisach z wybranych kanałów
+• Twoje kanały, zakładki i miejsce czytania zostają na telefonie
 
-BEZ POWTÓREK I ZALEWU WPISÓW
-• Wpis przekazany przez kilka twoich kanałów pojawia się tylko raz
-• Seria wpisów z jednego kanału zwija się pod pierwszym
-• Gdy kilka kanałów pisze o tej samej wiadomości, ich wpisy składają się w jedną historię, a „Najważniejsze” zbiera największe z nich
-• Każdą z tych funkcji włączasz sam: Ustawienia → Feed → Grupowanie
+JEDEN FEED, NIC CIĘ NIE OMINIE
+• Wszystkie twoje kanały w jednym miejscu: najnowsze na górze albo najstarsze nieprzeczytane najpierw, jak w czacie
+• Otwiera się tam, gdzie ostatnio skończyłeś
+• Karty, duże zdjęcia albo zwarta lista — jak wolisz
+• Wyszukiwanie w twoich kanałach i zapisywanie wpisów na później
 
-CZYTAJ BEZ KONTA
-• Tryb gościa otwiera publiczne kanały Telegram bez logowania i bez numeru telefonu
-• Komentarze, widżet na ekranie głównym i powiadomienia z wybranych kanałów działają też w trybie gościa
-• Obserwowane kanały, zakładki i miejsca czytania zostają na twoim urządzeniu
+MNIEJ SZUMU
+• Ten sam wpis przekazany przez kilka kanałów pojawia się tylko raz
+• Seria wpisów z jednego kanału zwija się w jeden
+• Ukryj kanał na jakiś czas bez anulowania subskrypcji
+• Odsiewaj wpisy ze słowami, których nie chcesz widzieć, a jeśli wolisz — także reklamy
+• „Najważniejsze”: wiadomości, o których pisze kilka twoich kanałów naraz
 
-SPOKOJNY FEED
-• Ukryj kanał na 8 godzin, dzień albo tydzień bez anulowania subskrypcji
-• Filtr słów: wpisy ze słowami lub hashtagami z twojej listy nie trafiają do feedu
-• Opcjonalnie: ukrywaj wpisy, które same kanały oznaczają jako reklamę
-• Oznacz jako przeczytany jeden kanał, całą kartę albo wszystko naraz jednym ruchem
-
-WPISY TAK, JAK POKAZUJE JE TELEGRAM
-• Ankiety i quizy, reakcje, niestandardowe emoji, animowane naklejki
-• Albumy, wideo prosto w feedzie i w małym oknie nad innymi aplikacjami (obraz w obrazie), okrągłe wiadomości wideo, wiadomości głosowe i audio z regulacją prędkości i miniodtwarzaczem
-• Wiadomości głosowe zamienione na tekst — przez Telegrama albo prosto na telefonie
-• Bogate formatowanie: nagłówki, tabele, bloki kodu, wzory
-• Komentarze w wątkach, przypięte wiadomości, tłumaczenie, weryfikacja faktów
+WSZYSTKO WE WPISIE
+• Zdjęcia, albumy, wideo, ankiety i naklejki
+• Wiadomości głosowe i audio z miniodtwarzaczem oraz wiadomości głosowe jako tekst
 
 A DO TEGO
-• Widżet na ekranie głównym z nieprzeczytanymi wpisami oraz skróty do kanałów, które otwierasz najczęściej
-• Opcjonalne lokalne archiwum edytowanych i usuniętych wpisów z porównaniem wersji
-• Proxy SOCKS5, HTTP i MTProto z automatycznym przełączaniem
-• Kolory z tapety albo firmowe, motyw jasny, ciemny i czysto czarny, cztery rozmiary tekstu
-• Układy dla tabletów i szerokich okien
+• Widżet na ekranie głównym z nieprzeczytanymi wpisami
+• Motyw jasny, ciemny i czarny oraz taki rozmiar tekstu, jakiego potrzebujesz
+• Działa przez proxy tam, gdzie Telegram jest zablokowany
 • 13 języków, w tym polski
 
 PRYWATNOŚĆ
-Bez analityki, bez raportów o awariach, bez reklam, bez powiadomień push od firm trzecich. Hortay łączy się z Telegramem bezpośrednio przez TDLib, oficjalną otwartą bibliotekę klienta Telegrama, bez własnego serwera po drodze. Logujesz się przez standardowe uwierzytelnianie Telegrama, a twoje konto zostaje na serwerach Telegrama. Kod aplikacji jest otwarty.
-
-Hortay to czytnik: możesz reagować, głosować w ankietach i czytać komentarze, ale nie napiszesz tu wiadomości. To aplikacja dla tych, którzy w Telegramie częściej czytają kanały, niż piszą.
+Bez reklam, bez śledzenia, bez analityki. Bez konta Hortay czyta publiczne strony kanałów Telegrama; po zalogowaniu łączy się z Telegramem bezpośrednio, bez własnego serwera po drodze. Jego kod jest otwarty.
 
 —
 

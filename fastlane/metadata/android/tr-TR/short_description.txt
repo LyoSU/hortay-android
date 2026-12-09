@@ -1,1 +1,1 @@
-Telegram kanal okuyucu: tek haber akışı, tekrar yok, hesap olmadan da çalışır
+Hesap olmadan Telegram kanallarını oku: tek haber akışı, tekrar ve reklam yok
