@@ -115,6 +115,30 @@ Compose:
     # LocalReadingPrefs: collapsed post length + quiet cards for PostBody / PostCard, from Settings → Reading.
     # LocalVoiceTranscription: voice / round-video transcription engine for the audio rows; provided around both modes.
     # LocalOpenTranscriptionSettings: opens Settings → Voice transcription from a transcript; null where not wired.
+    # LocalSubscribeInFlightLabel: the join button's in-flight label; guest mode says "Adding…" instead of "Joining…".
+    # LocalContentProtected: the post's save-protection flag for nested renderers (rich blocks) without post context.
+    # LocalSnackbarBottomObstruction: scaffold-scoped bottom inset toasts sit above; null outside a toast host.
+    # LocalContextMenuSelection: the long-press menu's text-selection state for the post body under it.
+    # LocalHortayStatusColors: theme status colours (warning / success) for the effective dark flag.
+    # LocalHortayDarkTheme: the effective dark flag the theme renders with; use instead of isSystemInDarkTheme().
+    # LocalReadingScale: reading-text multiplier for post bodies and rich articles, from Settings → Reading.
+    # LocalRichAnchorTap: in-app dispatch for rich-message anchor / reference taps.
+    # LocalTableViewer: opens a rich table in the full pan / zoom viewer; null falls back to opening the post.
+    # LocalRichBleedInset: host-declared bleed for edge-to-edge rich media, so ui.rich carries no per-screen constant.
+    # LocalRichCaptionInset: inset a rich media caption pads itself by, matching its figure's bleed.
+    # LocalRichDetailsExpansion: which rich <details> paths a cross-reference asked to open.
+    # LocalRichReading: true while composing a rich document in Reading mode (captions unclamped).
+    # LocalRichAnchorController: the reading document's anchor scroller; null off the reading surface.
+    # LocalPinnedBottomChrome: height of Home bottom chrome that stays while the nav bar collapses (mini-player).
+    # LocalTabReselect: re-tap of the current bottom tab, provided by both scaffolds.
+    # LocalMapThumbnailResolver: signed-in map-picture resolver for location cards; null in guest mode.
+    # LocalEphemeralRestorer: signed-in "Show original" handler for ephemeral content; null in guest mode.
+    # LocalInlineCallbackPresser: signed-in bot callback-button handler; null in guest mode.
+    # LocalQuickReaction: the double-tap reaction emoji, or null when the gesture is off; signed-in only.
+    # LocalWebForwardResolver: guest-mode resolver naming a forward's source from the embed page; null when signed in.
+    # LocalPlaybackSource: the message a playback row belongs to, provided by the post card / comment row.
+    # LocalGuestTrackId: guest track key (channel, post) so a rotating CDN URL keeps the same track.
+    # LocalAudioPlaybackSession: the app-wide audio / voice / round-video playback session (MainActivity).
     active: true
     allowedCompositionLocals:
       - LocalMediaCache
@@ -152,6 +176,30 @@ Compose:
       - LocalReactionEmojiIcons
       - LocalVoiceTranscription
       - LocalOpenTranscriptionSettings
+      - LocalSubscribeInFlightLabel
+      - LocalContentProtected
+      - LocalSnackbarBottomObstruction
+      - LocalContextMenuSelection
+      - LocalHortayStatusColors
+      - LocalHortayDarkTheme
+      - LocalReadingScale
+      - LocalRichAnchorTap
+      - LocalTableViewer
+      - LocalRichBleedInset
+      - LocalRichCaptionInset
+      - LocalRichDetailsExpansion
+      - LocalRichReading
+      - LocalRichAnchorController
+      - LocalPinnedBottomChrome
+      - LocalTabReselect
+      - LocalMapThumbnailResolver
+      - LocalEphemeralRestorer
+      - LocalInlineCallbackPresser
+      - LocalQuickReaction
+      - LocalWebForwardResolver
+      - LocalPlaybackSource
+      - LocalGuestTrackId
+      - LocalAudioPlaybackSession
   CompositionLocalNaming:
     active: true
   ContentEmitterReturningValues:

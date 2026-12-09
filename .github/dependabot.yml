@@ -29,6 +29,12 @@ updates:
         patterns:
           - "org.jetbrains.kotlin*"
           - "org.jetbrains.kotlinx*"
+    ignore:
+      # compose-rules >= 0.5.0 is built for detekt 2.x; detekt 1.23 doesn't load it and
+      # the Compose rules stop running without an error (see gradle/libs.versions.toml).
+      # Drop this together with the move to detekt 2.x.
+      - dependency-name: "io.nlopez.compose.rules:detekt"
+        versions: [">= 0.5.0"]
 
   - package-ecosystem: "github-actions"
     # Actions are pinned to commit SHAs with a version comment; Dependabot bumps both.
