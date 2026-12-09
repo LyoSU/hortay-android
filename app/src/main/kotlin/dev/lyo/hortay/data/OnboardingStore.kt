@@ -38,6 +38,8 @@ import java.time.LocalDate
  *
  * The rate prompt's usage counters (first launch seen, distinct launch days) live here too:
  * they describe this install, never leave the device, and survive logout like the flags.
+ * The launch-day counter also holds the feed-order question back to a second launch day
+ * ([FeedOrderPromptPolicy]).
  */
 class OnboardingStore(context: Context) {
 
@@ -84,12 +86,19 @@ class OnboardingStore(context: Context) {
         )
     }.flowOn(Dispatchers.Default)
 
+    /**
+     * Distinct days the app was launched on (see [recordLaunchDay]); 0 before the first
+     * launch is recorded. Gates the feed-order question ([FeedOrderPromptPolicy]).
+     */
+    val launchDayCount: Flow<Int> = dataStore.data.map { prefs -> prefs[KEY_RATE_DAY_COUNT] ?: 0 }
+
     // The installer never changes while the process lives; one PackageManager call is enough.
     private val installedFromPlay: Boolean by lazy { RatePromptPolicy.isInstalledFromPlay(appContext) }
 
     /**
-     * Counts today as a launch day for the rate prompt and stamps the first launch the first
-     * time it runs. Called once per process start, off the main thread.
+     * Counts today as a launch day for the rate prompt and the feed-order question, and
+     * stamps the first launch the first time it runs. Called once per process start, off the
+     * main thread.
      */
     suspend fun recordLaunchDay(nowMs: Long = System.currentTimeMillis(), today: Long = LocalDate.now().toEpochDay()) {
         dataStore.edit { prefs ->

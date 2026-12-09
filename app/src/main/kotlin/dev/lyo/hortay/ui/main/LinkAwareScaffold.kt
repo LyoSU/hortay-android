@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.AppGraph
 import dev.lyo.hortay.data.DeepLink
 import dev.lyo.hortay.data.FeedOrder
+import dev.lyo.hortay.data.FeedOrderPromptPolicy
 import dev.lyo.hortay.data.FeedSource
 import dev.lyo.hortay.ui.onboarding.FeedOrderOnboardingSheet
 import dev.lyo.hortay.ui.onboarding.RatePromptSheet
@@ -182,20 +183,23 @@ private fun RatePromptHost(graph: AppGraph, feed: FeedSource) {
  * which only wraps the two post-auth scaffolds, so it never shows over the sign-in screen.
  * Any dismissal marks the flag, so the question is never asked twice.
  *
- * Asked only once [feed] has at least one post: over an empty feed (a guest with no
- * channels yet, a sign-in whose first sync is still running) "newest on top or at the
- * bottom" has nothing to point at, and the sheet only stood between the user and the
- * first post.
+ * Asked only once [feed] has at least one post AND the install has reached a second launch
+ * day ([FeedOrderPromptPolicy]), in both guest and signed-in mode: over an empty feed
+ * "newest on top or at the bottom" has nothing to point at, and in the first session the
+ * sheet covered the very first post a new reader got. Read the default order on day one;
+ * the question comes on a later day, and Settings has it all along.
  */
 @Composable
 private fun FeedOrderOnboardingHost(graph: AppGraph, feed: FeedSource) {
     // Default true while the flag loads so the sheet never flashes for users who answered.
     val chosen by graph.onboardingStore.feedOrderChosen.collectAsStateWithLifecycle(initialValue = true)
     if (chosen) return
+    // Default 0 while DataStore loads: the question never flashes on a first frame.
+    val launchDays by graph.onboardingStore.launchDayCount.collectAsStateWithLifecycle(initialValue = 0)
     val hasPosts by remember(feed) {
         feed.subscribedPosts.map { it.isNotEmpty() }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = false)
-    if (!hasPosts) return
+    if (!FeedOrderPromptPolicy.shouldAsk(chosen = chosen, hasPosts = hasPosts, launchDays = launchDays)) return
     val current by graph.settingsStore.feedOrder.collectAsStateWithLifecycle(
         initialValue = FeedOrder.OldestUnreadFirst,
     )
