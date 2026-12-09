@@ -16,6 +16,9 @@
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
 - In the background the app also lets go of its image cache and parsed sticker animations, including while audio keeps playing.
 
+### Build
+- A memory benchmark measures the feed's peak while scrolling and what the app keeps once it is in the background, and the benchmark journeys follow the new channel picker.
+
 ## [0.16.1] — 2026-12-09
 
 ### Build
