@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -98,12 +96,9 @@ import dev.lyo.hortay.ui.discover.LocalSubscribeInFlightLabel
 import dev.lyo.hortay.ui.discover.discoverSuggestions
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
-import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
-import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
-import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
-import dev.lyo.hortay.ui.theme.GlassPillElevation
 import dev.lyo.hortay.ui.theme.GlassPillMaxWidth
 import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
+import dev.lyo.hortay.ui.theme.islandSurface
 import dev.lyo.hortay.ui.timeline.READING_WIDTH_CAP
 import dev.lyo.hortay.ui.timeline.RollingCount
 import dev.lyo.hortay.ui.timeline.popIn
@@ -442,9 +437,6 @@ private fun PickerBottomArea(
 private fun PickerIsland(picked: ImmutableList<PickedChannel>, onStartReading: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val surface = colors.surfaceContainer
-    // M3's ColorScheme has no shadow role; the platform shadow is black, softened by alpha.
-    val shadowTint = Color.Black
-    val hairline = colors.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
     val label = stringResource(R.string.web_picker_start)
     val count = picked.size
     SubcomposeLayout(
@@ -455,16 +447,8 @@ private fun PickerIsland(picked: ImmutableList<PickedChannel>, onStartReading: (
             .wrapContentWidth(Alignment.CenterHorizontally)
             .widthIn(max = GlassPillMaxWidth)
             .fillMaxWidth()
-            .shadow(
-                elevation = GlassPillElevation,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = shadowTint.copy(alpha = GLASS_SHADOW_AMBIENT_ALPHA),
-                spotColor = shadowTint.copy(alpha = GLASS_SHADOW_SPOT_ALPHA),
-            )
+            .islandSurface(container = surface, outline = colors.outlineVariant)
             .clip(CircleShape)
-            .background(surface)
-            .border(width = 0.5.dp, color = hairline, shape = CircleShape)
             // The island's own surface keeps touches from reaching the rows under it (the
             // gaps around the stack included); the area outside the capsule does not.
             .pointerInput(Unit) {}
