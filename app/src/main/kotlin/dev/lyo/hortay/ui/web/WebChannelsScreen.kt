@@ -43,8 +43,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -147,6 +147,10 @@ fun WebChannelsScreen(
     }
     val listState = rememberLazyListState()
     val scrolledAway by remember { derivedStateOf { listState.canScrollBackward } }
+    // Px scrolled from the list's very top, for the header title; read in the draw phase only.
+    val scrollOffset = remember(listState) {
+        { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE }
+    }
     // Re-tapping the active Channels tab scrolls back to the top.
     val reselect = LocalTabReselect.current
     LaunchedEffect(reselect, listState) {
@@ -168,6 +172,7 @@ fun WebChannelsScreen(
             ChannelsHeader(
                 title = stringResource(R.string.web_channels_title),
                 scrolled = scrolledAway,
+                scrollOffset = scrollOffset,
                 actions = {
                     ChannelListTransferMenu(
                         transfer = graph.subscriptionTransfer,
@@ -489,41 +494,34 @@ private fun ChannelRow(
                 }
             },
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(notifyLabel) },
-                leadingIcon = {
-                    Symbol(
-                        name = if (notifyOn) "notifications_off" else "notifications_active",
-                        contentDescription = null,
-                    )
-                },
+        IslandDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            ContextMenuItem(
+                symbol = if (notifyOn) "notifications_off" else "notifications_active",
+                label = notifyLabel,
                 onClick = { menuOpen = false; onNotifyToggle(!notifyOn) },
             )
-            DropdownMenuItem(
-                text = { Text(hideLabel) },
-                leadingIcon = {
-                    Symbol(name = if (isHidden) "visibility" else "visibility_off", contentDescription = null)
-                },
+            ContextMenuItem(
+                symbol = if (isHidden) "visibility" else "visibility_off",
+                label = hideLabel,
                 onClick = { menuOpen = false; onHideToggle() },
             )
             if (failed) {
-                DropdownMenuItem(
-                    text = { Text(retryLabel) },
-                    leadingIcon = { Symbol(name = "refresh", contentDescription = null) },
+                ContextMenuItem(
+                    symbol = "refresh",
+                    label = retryLabel,
                     onClick = { menuOpen = false; onRetryClick() },
                 )
             }
             if (onTopic != null) {
-                DropdownMenuItem(
-                    text = { Text(topicLabel) },
-                    leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
+                ContextMenuItem(
+                    symbol = (topic ?: ChannelTopic.Other).symbol,
+                    label = topicLabel,
                     onClick = { menuOpen = false; onTopic() },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(unsubscribeMenuLabel) },
-                leadingIcon = { Symbol(name = "logout", contentDescription = null) },
+            ContextMenuItem(
+                symbol = "logout",
+                label = unsubscribeMenuLabel,
                 onClick = { menuOpen = false; onUnsubscribeClick() },
             )
         }

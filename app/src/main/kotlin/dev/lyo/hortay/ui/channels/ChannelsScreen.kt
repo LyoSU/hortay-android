@@ -51,8 +51,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -319,6 +319,10 @@ fun ChannelsScreen(
     }
     // One "away from the top" signal drives both the header tint and the FAB collapse.
     val scrolledAway by remember { derivedStateOf { listState.canScrollBackward } }
+    // Px scrolled from the list's very top, for the header title; read in the draw phase only.
+    val scrollOffset = remember(listState) {
+        { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE }
+    }
     // On a short window (landscape phone) the expanded FAB would sit over the search field
     // and the first rows, so it stays icon-only there.
     val windowInfo = LocalWindowInfo.current
@@ -380,6 +384,7 @@ fun ChannelsScreen(
             ChannelsHeader(
                 title = stringResource(R.string.channels_title),
                 scrolled = scrolledAway,
+                scrollOffset = scrollOffset,
                 actions = {
                     if (channels.isNotEmpty()) {
                         Box {
@@ -389,21 +394,21 @@ fun ChannelsScreen(
                                     contentDescription = stringResource(R.string.channels_feed_menu),
                                 )
                             }
-                            DropdownMenu(expanded = feedMenuOpen, onDismissRequest = { feedMenuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.channels_mark_all_read)) },
-                                    leadingIcon = { Symbol(name = "check_circle", contentDescription = null) },
+                            IslandDropdownMenu(expanded = feedMenuOpen, onDismissRequest = { feedMenuOpen = false }) {
+                                ContextMenuItem(
+                                    symbol = "check_circle",
+                                    label = stringResource(R.string.channels_mark_all_read),
                                     enabled = unreadCounts.any { it.value > 0 },
                                     onClick = { feedMenuOpen = false; bulkConfirm = FeedBulkAction.MarkAllRead },
                                 )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.channels_hide_all)) },
-                                    leadingIcon = { Symbol(name = "visibility_off", contentDescription = null) },
+                                ContextMenuItem(
+                                    symbol = "visibility_off",
+                                    label = stringResource(R.string.channels_hide_all),
                                     onClick = { feedMenuOpen = false; bulkConfirm = FeedBulkAction.HideAll },
                                 )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.channels_show_all)) },
-                                    leadingIcon = { Symbol(name = "visibility", contentDescription = null) },
+                                ContextMenuItem(
+                                    symbol = "visibility",
+                                    label = stringResource(R.string.channels_show_all),
                                     enabled = hiddenChatIds.any { it in bulkScope() },
                                     onClick = { feedMenuOpen = false; bulkConfirm = FeedBulkAction.ShowAll },
                                 )
@@ -873,30 +878,30 @@ private fun ChannelRow(
                 )
             },
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        IslandDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             if (onMarkRead != null) {
-                DropdownMenuItem(
-                    text = { Text(markReadLabel) },
-                    leadingIcon = { Symbol(name = "check_circle", contentDescription = null) },
+                ContextMenuItem(
+                    symbol = "check_circle",
+                    label = markReadLabel,
                     onClick = { menuOpen = false; onMarkRead() },
                 )
             }
             if (onTopic != null) {
-                DropdownMenuItem(
-                    text = { Text(topicLabel) },
-                    leadingIcon = { Symbol(name = (topic ?: ChannelTopic.Other).symbol, contentDescription = null) },
+                ContextMenuItem(
+                    symbol = (topic ?: ChannelTopic.Other).symbol,
+                    label = topicLabel,
                     onClick = { menuOpen = false; onTopic() },
                 )
             }
             if (rowActions != null) {
-                DropdownMenuItem(
-                    text = { Text(joinLabel) },
-                    leadingIcon = { Symbol(name = "add", contentDescription = null) },
+                ContextMenuItem(
+                    symbol = "add",
+                    label = joinLabel,
                     onClick = { menuOpen = false; rowActions.onJoin() },
                 )
-                DropdownMenuItem(
-                    text = { Text(followToggleLabel) },
-                    leadingIcon = { Symbol(name = "close", contentDescription = null) },
+                ContextMenuItem(
+                    symbol = "close",
+                    label = followToggleLabel,
                     onClick = { menuOpen = false; rowActions.onStopReading() },
                 )
             }

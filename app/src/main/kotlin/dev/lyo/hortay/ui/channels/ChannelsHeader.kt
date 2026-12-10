@@ -1,7 +1,6 @@
 package dev.lyo.hortay.ui.channels
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -12,45 +11,77 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lyo.hortay.ui.components.onHasWidth
 import dev.lyo.hortay.ui.theme.LocalHortayDarkTheme
+import dev.lyo.hortay.ui.theme.islandContainerColor
+import dev.lyo.hortay.ui.theme.islandSurface
+import dev.lyo.hortay.ui.theme.scrollEdgeFade
 import dev.lyo.hortay.ui.timeline.READING_WIDTH_CAP
 
 /**
- * Single-row header of the Channels tab, shared by the signed-in list and the guest list so
- * both modes wear the same compact bar: title and the list actions share one row, so the list
- * starts right under it instead of below an action strip plus a two-row title. The row sits in
- * the same centred, [READING_WIDTH_CAP]-wide column as the list, so on a wide (landscape)
- * window the title lines up with the search field and rows instead of hugging the screen edge.
- * The background (status-bar band included) tints as one surface once the list scrolls under it.
+ * Single-row header of the Channels tab, shared by the signed-in list and the guest list: the
+ * title at the start and the list actions at the end of one row, in the same centred,
+ * [READING_WIDTH_CAP]-wide column as the list (title and capsule edge 16 dp in, like the
+ * search field and rows).
+ *
+ * The title is plain text that leaves with the content: it follows the list 1:1 for its first
+ * [TITLE_TRAVEL] of scroll ([scrollOffset]) while fading out, so it is gone before it could
+ * reach the status-bar icons. The actions stay; once the list is under them ([scrolled]) a
+ * capsule fades in around them ([islandSurface]) without moving them by a pixel. Only the
+ * actions get a container because they keep floating over content, while the title does not
+ * need to stay — the nav bar already names the tab, as the Feed tab's brand bar also leaves on
+ * scroll. The capsule is opaque, not frosted: the glass backdrop is the tab's content box, and
+ * chrome inside a tab cannot blur the content it belongs to.
+ *
+ * Instead of a full-width band, a canvas-coloured gradient behind the header keeps rows off the
+ * status-bar icons: opaque through the status-bar inset, fading out at the header's bottom
+ * edge.
+ *
+ * @param scrollOffset px the list has scrolled from its very top, `Int.MAX_VALUE` once its
+ *   first item is gone; read only in the draw phase.
  */
 @Composable
 internal fun ChannelsHeader(
     title: String,
     scrolled: Boolean,
+    scrollOffset: () -> Int,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    val background by animateColorAsState(
-        targetValue = if (scrolled) MaterialTheme.colorScheme.surfaceContainer
-        else channelsCanvasColor(),
+    val presence = animateFloatAsState(
+        targetValue = if (scrolled) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "channels-header-tint",
+        label = "channels-header-island",
     )
+    val canvas = channelsCanvasColor()
+    val island = islandContainerColor()
+    val outline = MaterialTheme.colorScheme.outlineVariant
+    val statusBars = WindowInsets.statusBars
+    // Written in layout, read in draw: an action slot with nothing in it gets no island.
+    val hasActions = remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(background)
-            .windowInsetsPadding(WindowInsets.statusBars),
+            .scrollEdgeFade(canvas = canvas) {
+                // Inset read in the draw cache, not in composition: the veil rebuilds when it
+                // changes.
+                statusBars.getTop(this).toFloat()
+            }
+            .windowInsetsPadding(statusBars),
         contentAlignment = Alignment.TopCenter,
     ) {
         Row(
@@ -58,9 +89,7 @@ internal fun ChannelsHeader(
                 .widthIn(max = READING_WIDTH_CAP)
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                // Start matches the list's 16 dp content padding; the end is tighter
-                // because the 48 dp icon button carries its own inner padding.
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -70,13 +99,36 @@ internal fun ChannelsHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
+                    .graphicsLayer {
+                        val travel = TITLE_TRAVEL.toPx()
+                        val offset = scrollOffset().coerceAtLeast(0).toFloat()
+                        translationY = -minOf(offset, travel)
+                        alpha = (1f - offset / travel).coerceIn(0f, 1f)
+                    }
                     .padding(vertical = 8.dp)
                     .semantics { heading() },
             )
-            actions()
+            Row(
+                modifier = Modifier
+                    .islandSurface(
+                        container = island,
+                        outline = outline,
+                        shape = CircleShape,
+                        presence = { if (hasActions.value) presence.value else 0f },
+                    )
+                    // The capsule swallows taps aimed at rows scrolled under it.
+                    .pointerInput(Unit) {}
+                    .heightIn(min = 48.dp)
+                    .onHasWidth { hasActions.value = it },
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
         }
     }
 }
+
+/** How far the title follows the list before it is gone; it fades out over the same span. */
+private val TITLE_TRAVEL = 32.dp
 
 /**
  * Canvas behind the channel list (both modes). Rows must separate from it in every theme:
