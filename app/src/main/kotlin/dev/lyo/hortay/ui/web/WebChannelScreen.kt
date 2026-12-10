@@ -492,7 +492,7 @@ fun WebChannelScreen(
             // windowInsets = WindowInsets(0,0,0,0) so it can be hosted inside
             // surfaces that own the system-bar inset themselves; the wrapper owns
             // the inset (without it the title row overlaps the status-bar clock)
-            // AND the scrolled tint across the status-bar band (guest parity).
+            // AND the scroll edge under the header (guest parity).
             ChannelTopBarColumn(scrollBehavior = scrollBehavior) {
                 ChannelHeaderBar(
                     titleText = title,

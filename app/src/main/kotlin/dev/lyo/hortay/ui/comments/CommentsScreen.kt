@@ -8,7 +8,6 @@ import dev.lyo.hortay.data.ForwardOrigin
 import dev.lyo.hortay.ui.text.LocalQuoteHighlight
 import dev.lyo.hortay.ui.text.QuoteHighlights
 import dev.lyo.hortay.ui.text.quoteRange
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,10 +41,7 @@ import kotlinx.collections.immutable.toPersistentSet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -99,6 +95,9 @@ import dev.lyo.hortay.ui.timeline.InlineKeyboardBlock
 import kotlinx.coroutines.flow.map
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
+import dev.lyo.hortay.ui.components.TopBarEdgeTail
+import dev.lyo.hortay.ui.components.rememberTopBarIslandPresence
+import dev.lyo.hortay.ui.theme.scrollEdgeFade
 import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.LocalMediaViewer
@@ -600,6 +599,15 @@ fun CommentsScreen(
         mutableStateOf(listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // Comments under the header: drives the header's soft edge and its back-button island.
+    // The pinned scroll state can't say it — the floating-bar offset hides the bar instead.
+    val commentsScrolled by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 ||
+                listState.firstVisibleItemScrollOffset > 0
+        }
+    }
+    val topBarPresence = rememberTopBarIslandPresence(scrollBehavior = null, scrolled = commentsScrolled)
     // One-shot guard so the hero scroll runs only on the first open of this entry — not again
     // after the screen leaves & re-enters composition (e.g. a channel pushed on top then
     // popped), which would stomp the user's restored scroll position. rememberSaveable lives in
@@ -829,8 +837,26 @@ fun CommentsScreen(
             // for status-bar height with the app's background colour, then
             // a layout-shrunk zone-2 holding the bar with `windowInsets =
             // WindowInsets(0)` so its content never travels into the system
-            // status-bar area.
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            // status-bar area. The column owns the scroll edge: while comments are
+            // under it, the canvas fades out over a tail below its bottom — below the
+            // bar, or below the status strip alone once the bar has slid away — so the
+            // first comment or the post header dissolves instead of hard-clipping. It is
+            // a cheap overlay of the canvas colour over the list top (the column is
+            // opaque, so painting its colour is visually a mask). A first cut used a
+            // `DstIn` alpha mask on the list, which forces `CompositingStrategy.Offscreen`
+            // on the WHOLE LazyColumn — a full-screen offscreen buffer on every scroll
+            // frame. Don't reintroduce it.
+            val canvas = MaterialTheme.colorScheme.background
+            Column(
+                modifier = Modifier
+                    .scrollEdgeFade(
+                        canvas = canvas,
+                        tail = TopBarEdgeTail,
+                        presence = { topBarPresence.value },
+                        solidHeight = { it.height },
+                    )
+                    .background(canvas),
+            ) {
                 Spacer(modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsTopHeight(WindowInsets.statusBars)
@@ -862,15 +888,17 @@ fun CommentsScreen(
                         },
                         scrollBehavior = scrollBehavior,
                         windowInsets = WindowInsets(0),
+                        scrolled = commentsScrolled,
+                        scrollEdge = false,
                     )
                 }
             }
         },
     ) { padding ->
         // Hero-open: land the anchor post where it sat in the feed. [heroAnchorY] is its
-        // absolute on-screen Y; the list content starts [topInsetPx] below the screen top
-        // (status bar + top app bar), so the scroll needed to bring the anchor's top to
-        // heroAnchorY is `topInsetPx - heroAnchorY`. We can only scroll the list DOWN into its
+        // absolute on-screen Y; the list content starts the Scaffold's top padding below the
+        // screen top (status bar + top app bar), so the scroll needed to bring the anchor's top
+        // to heroAnchorY is `topPadding - heroAnchorY`. We can only scroll the list DOWN into its
         // content, so a negative target (a short post sitting below the inset) clamps to 0 and
         // the post just opens at the top — no gap, no transparency.
         val heroTarget = if (heroAnchorY != null) {
@@ -898,31 +926,6 @@ fun CommentsScreen(
                 heroScrollApplied = true
             }
         }
-        // B3 (comments) — top fade-edge so the first comment / post header doesn't
-        // hard-clip against the title bar as it scrolls under. Drawn as a cheap OVERLAY
-        // gradient of the bar's scrolled colour (`surfaceContainer` → transparent over
-        // [TOP_FADE_DP]) right below the bar — the bar is opaque, so painting its colour
-        // over the content top is visually identical to masking the content out, at none
-        // of the cost. (A first cut used a `DstIn` alpha mask, which forces
-        // `CompositingStrategy.Offscreen` on the WHOLE LazyColumn — a full-screen
-        // offscreen buffer on every scroll frame. Don't reintroduce it.) The overlay's
-        // alpha rides the same scrolled-state crossfade the bar itself uses, so at rest
-        // (bar = `background`, nothing under it) the fade is fully transparent.
-        val topInsetPx = with(density) { padding.calculateTopPadding().toPx() }
-        val fadePx = with(density) { TOP_FADE_DP.dp.toPx() }
-        val commentsScrolled by remember(listState) {
-            derivedStateOf {
-                listState.firstVisibleItemIndex > 0 ||
-                    listState.firstVisibleItemScrollOffset > 0
-            }
-        }
-        val topFadeColor by animateColorAsState(
-            targetValue = MaterialTheme.colorScheme.surfaceContainer.copy(
-                alpha = if (commentsScrolled) 1f else 0f,
-            ),
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            label = "comments-top-fade",
-        )
         // Re-entry restore gate (see [restoredScrollPending] at the listState):
         // while the thread is re-bootstrapping, composing the LazyColumn would
         // clamp the restored scroll against the 1–2 chrome rows it has during
@@ -958,21 +961,7 @@ fun CommentsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .dissolveOverlay(dissolve)
-                .graphicsLayer { alpha = if (heroPending) 0f else 1f }
-                .drawWithContent {
-                    drawContent()
-                    if (fadePx > 0f && topFadeColor.alpha > 0f && size.height > topInsetPx) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(topFadeColor, Color.Transparent),
-                                startY = topInsetPx,
-                                endY = topInsetPx + fadePx,
-                            ),
-                            topLeft = Offset(0f, topInsetPx),
-                            size = Size(size.width, fadePx),
-                        )
-                    }
-                },
+                .graphicsLayer { alpha = if (heroPending) 0f else 1f },
         ) {
             item(key = "post") {
                 // Render the live feed entry when available so optimistic toggles
@@ -2172,9 +2161,6 @@ private const val BUBBLE_VERTICAL_DP = 10
 private const val RAIL_STROKE_DP = 1.5f
 /** Corner radius where a rail's elbow turns into the reply avatar. */
 private const val RAIL_ELBOW_RADIUS_DP = 6f
-
-/** Height of the B3 top fade-edge mask under the comments header. */
-private const val TOP_FADE_DP = 20
 
 /**
  * Viewport-stable dwell before a visible comment is considered "read" and acked via

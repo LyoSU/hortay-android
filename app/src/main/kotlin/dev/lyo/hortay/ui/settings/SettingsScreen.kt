@@ -488,7 +488,6 @@ private fun SettingsMain(
                 size = HortayTopBarSize.Large,
                 scrollBehavior = scrollBehavior,
                 containerColor = canvas,
-                scrolledContainerColor = if (dark) scheme.surfaceContainer else canvas,
             )
         },
         containerColor = canvas,

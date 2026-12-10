@@ -836,9 +836,32 @@ fun ChannelScreen(
             // Pinned: status-bar strip + ChannelTopBar in [ChannelTopBarColumn]. No
             // layout shrinker, no nested-scroll offset — the bar stays fully visible
             // throughout the user's scroll. The wrapper owns the system-bar inset
-            // (never double-pad) AND the scrolled tint, so the status-bar band and
-            // the bar colour as one surface (see ChannelTopBarColumn KDoc).
-            ChannelTopBarColumn(scrollBehavior = scrollBehavior) {
+            // (never double-pad) AND the scroll edge under the bar and the pinned card
+            // (see ChannelTopBarColumn KDoc).
+            val shown = if (!searchActive && pinned.isNotEmpty()) {
+                pinned.indexOfFirst { it.messageId == pinnedCursorId }.coerceAtLeast(0)
+            } else {
+                -1
+            }
+            val pinnedCard: (@Composable () -> Unit)? = if (shown >= 0) {
+                {
+                    PinnedMessageBar(
+                        pinned = pinned[shown],
+                        position = shown + 1,
+                        total = pinned.size,
+                        onClick = {
+                            jumpWithinChannel(pinned[shown].messageId, listState.currentReturnPoint())
+                            pinnedCursorId = pinned[(shown + 1) % pinned.size].messageId
+                        },
+                    )
+                }
+            } else {
+                null
+            }
+            ChannelTopBarColumn(
+                scrollBehavior = scrollBehavior,
+                pinned = pinnedCard,
+            ) {
                 ChannelTopBar(
                     channelTitle = channelTitle,
                     channelSubscribers = channelSubscribers,
@@ -853,18 +876,6 @@ fun ChannelScreen(
                     onTitleTap = { infoSheetVisible = true },
                     scrollBehavior = scrollBehavior,
                 )
-                if (!searchActive && pinned.isNotEmpty()) {
-                    val shown = pinned.indexOfFirst { it.messageId == pinnedCursorId }.coerceAtLeast(0)
-                    PinnedMessageBar(
-                        pinned = pinned[shown],
-                        position = shown + 1,
-                        total = pinned.size,
-                        onClick = {
-                            jumpWithinChannel(pinned[shown].messageId, listState.currentReturnPoint())
-                            pinnedCursorId = pinned[(shown + 1) % pinned.size].messageId
-                        },
-                    )
-                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -1480,6 +1491,8 @@ private fun ChannelTopBar(
                 },
                 scrollBehavior = scrollBehavior,
                 windowInsets = barInsets,
+                // [ChannelTopBarColumn] draws the scroll edge for the whole header.
+                scrollEdge = false,
             )
         } else {
             val subscribersText = channelSubscribers?.let {

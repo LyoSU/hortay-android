@@ -2,10 +2,9 @@
 
 package dev.lyo.hortay.ui.timeline
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,18 +18,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,8 +42,14 @@ import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
+import dev.lyo.hortay.ui.components.TopBarEdgeTail
+import dev.lyo.hortay.ui.components.rememberTopBarIslandPresence
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
+import dev.lyo.hortay.ui.theme.islandContainerColor
+import dev.lyo.hortay.ui.theme.islandSurface
+import dev.lyo.hortay.ui.theme.scrollEdgeFade
+import kotlin.math.roundToInt
 
 /**
  * Shared chat-screen header used by both TDLib-mode [ChannelScreen] and guest-mode
@@ -51,7 +61,9 @@ import dev.lyo.hortay.ui.media.TdAvatar
  *   - Subtitle (bodySmall, onSurfaceVariant, optional)
  *
  * The whole row is one clickable affordance — same UX Telegram-Android offers
- * (tap channel name / avatar opens info). The avatar source is mode-specific
+ * (tap channel name / avatar opens info). Being a control, it turns into a pill island
+ * hugging its content when posts scroll under the bar, together with the bar's buttons
+ * ([HortayTopBar]); at rest it is plain text on the canvas. The avatar source is mode-specific
  * ([ChannelHeaderAvatar.Td] for TDLib's 3-tier minithumb→file→letter pipeline,
  * [ChannelHeaderAvatar.WebUrl] for Coil-loaded t.me/s/ CDN URLs), but the rest
  * of the bar is identical — single source of truth for chat-screen chrome.
@@ -117,23 +129,34 @@ internal fun ChannelHeaderBar(
     // The title row is the only way into channel info, so it says so: TalkBack reads
     // "<title>, <subtitle>, button, double-tap to open channel info".
     val infoLabel = stringResource(R.string.channel_info_action)
+    // The title row is a control, so it becomes an island with the bar's buttons. The pill
+    // hugs its content and never stretches across the bar; the name still ellipsizes when
+    // the bar runs out of room (weight without fill).
+    val presence = rememberTopBarIslandPresence(scrollBehavior)
+    val island = islandContainerColor()
+    val outline = MaterialTheme.colorScheme.outlineVariant
     HortayTopBar(
         size = HortayTopBarSize.Compact,
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(MaterialTheme.shapes.medium)
+                    .islandSurface(
+                        container = island,
+                        outline = outline,
+                        shape = CircleShape,
+                        presence = { presence.value },
+                    )
+                    .clip(CircleShape)
                     .clickable(onClickLabel = infoLabel, role = Role.Button, onClick = onTitleTap)
-                    .padding(end = 8.dp),
+                    .padding(start = if (avatar != null) 4.dp else 16.dp, end = 16.dp),
             ) {
                 if (avatar != null) {
                     ChannelHeaderAvatarSlot(avatar)
                     Spacer(modifier = Modifier.width(12.dp))
                 }
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Text(
                         text = titleText,
                         style = MaterialTheme.typography.titleMedium,
@@ -175,6 +198,8 @@ internal fun ChannelHeaderBar(
         // remain: in landscape with 3-button navigation or a short-edge cutout the back
         // arrow and actions would otherwise sit under the system bar / cutout.
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+        // ... and the scroll edge, drawn once for the whole column.
+        scrollEdge = false,
     )
 }
 
@@ -201,38 +226,58 @@ private fun ChannelHeaderAvatarSlot(avatar: ChannelHeaderAvatar) {
 
 /**
  * Status-bar-inclusive wrapper for a pinned chat-screen top bar. Hosts the
- * status-bar inset strip and [content] (the bar itself) in ONE column whose
- * background crossfades `background` → `surfaceContainer` on the same
- * scrolled-under signal the M3 top bar uses ([TopAppBarState.overlappedFraction]).
+ * status-bar inset strip, [bar] and the optional [pinned] card in ONE column, and
+ * owns the scroll edge of the whole block (the bars inside pass `scrollEdge = false`).
  *
- * Why: the bar passes `windowInsets = WindowInsets(0)` and the wrapper owns the
- * status-bar inset, so when only the bar tinted on scroll the status-bar band
- * above it stayed canvas-coloured — an untinted strip over a tinted bar that
- * read as a seam (owner device report). Tinting the wrapper paints the whole
- * chrome block — status bar included — as one surface. Used by both TDLib-mode
- * [ChannelScreen] and guest-mode `WebChannelScreen` (guest parity).
+ * The status-bar strip and the bar row are always the canvas (`background`), so the
+ * plain-text parts of the header stay readable over scrolled posts. While content is
+ * scrolled under the bar (the same signal and timing as the bar's islands,
+ * [rememberTopBarIslandPresence]) the canvas fades out below the bar row: across the
+ * [pinned] card's height when there is one, so the card floats over dissolving posts,
+ * else over a [TopBarEdgeTail] tail past the column's bottom. At rest the fade is not
+ * drawn — the tail would veil the first post.
+ *
+ * History: the column used to crossfade `background → surfaceContainer` as one tinted
+ * surface, because tinting only the bar left an untinted status-bar strip above it that
+ * read as a seam (owner device report). With no tint there is no seam; the column still
+ * owns the status-bar inset so the strip and the bar never come apart. Used by both
+ * TDLib-mode [ChannelScreen] and guest-mode `WebChannelScreen` (guest parity).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChannelTopBarColumn(
     scrollBehavior: TopAppBarScrollBehavior,
-    content: @Composable ColumnScope.() -> Unit,
+    pinned: (@Composable () -> Unit)? = null,
+    bar: @Composable () -> Unit,
 ) {
-    val scrolled = scrollBehavior.state.overlappedFraction > 0.01f
-    val barBg by animateColorAsState(
-        targetValue = if (scrolled) MaterialTheme.colorScheme.surfaceContainer
-        else MaterialTheme.colorScheme.background,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "channel-bar-tint",
-    )
-    // Painted in the draw phase: the crossfade then redraws the column each frame instead
-    // of recomposing the whole bar.
-    Column(modifier = Modifier.drawBehind { drawRect(barBg) }) {
+    val presence = rememberTopBarIslandPresence(scrollBehavior)
+    val canvas = MaterialTheme.colorScheme.background
+    // Bottom of the bar row in the column, px; written on placement, read in draw.
+    val barBottom = remember { mutableIntStateOf(0) }
+    Column(
+        modifier = Modifier
+            .scrollEdgeFade(
+                canvas = canvas,
+                tail = if (pinned == null) TopBarEdgeTail else 0.dp,
+                presence = { presence.value },
+                solidHeight = { barBottom.intValue.toFloat() },
+            )
+            .drawBehind {
+                drawRect(canvas, size = Size(size.width, barBottom.intValue.toFloat().coerceAtMost(size.height)))
+            },
+    ) {
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars),
         )
-        content()
+        Box(
+            modifier = Modifier.onPlaced { coordinates ->
+                barBottom.intValue = coordinates.positionInParent().y.roundToInt() + coordinates.size.height
+            },
+        ) {
+            bar()
+        }
+        pinned?.invoke()
     }
 }

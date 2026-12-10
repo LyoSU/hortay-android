@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,8 @@ import dev.lyo.hortay.R
 import dev.lyo.hortay.data.PinnedPreview
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdMediaImage
+import dev.lyo.hortay.ui.theme.islandContainerColor
+import dev.lyo.hortay.ui.theme.islandSurface
 import dev.lyo.hortay.ui.theme.mediaFrame
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 
@@ -52,12 +55,16 @@ import dev.lyo.hortay.ui.util.rememberReducedMotion
  * label (with its position when the channel has several) and a one-line excerpt or media
  * kind, plus a thumbnail when the pinned post has one.
  *
- * The bar sits on its own `surfaceContainerLow` fill with a faint bottom hairline: drawn
- * straight on the canvas, the first post's media under it looked torn off at the bar's
- * edge. The rail shows one segment per pin (at most [MAX_RAIL_SEGMENTS]; beyond that a
- * segment stands for a run of pins), the shown pin's segment in `primary`, and that
- * highlight slides to the next segment on each step. The title already says "pinned", so
- * the former trailing pin glyph was dropped; the thumbnail stays.
+ * The bar is a floating card: the island material ([islandSurface], always on) in a 16 dp
+ * rounded shape, 16 dp in from the screen edges, under the channel header. It used to be a
+ * full-width `surfaceContainerLow` strip with a bottom hairline (drawn straight on the
+ * canvas, the first post's media under it looked torn off at the bar's edge); the header
+ * now dissolves posts into the canvas behind the card instead of cutting them at a band
+ * ([ChannelTopBarColumn]). The rail shows one segment per pin (at most
+ * [MAX_RAIL_SEGMENTS]; beyond that a segment stands for a run of pins), the shown pin's
+ * segment in `primary`, and that highlight slides to the next segment on each step. The
+ * title already says "pinned", so the former trailing pin glyph was dropped; the thumbnail
+ * stays.
  *
  * Tapping jumps to [pinned] and the host advances to the next older pin, so repeated taps
  * walk the whole set like the official client. [position] is 1-based, newest first.
@@ -72,7 +79,8 @@ internal fun PinnedMessageBar(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val railIdle = MaterialTheme.colorScheme.outlineVariant
-    val hairline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA)
+    val island = islandContainerColor()
+    val outline = MaterialTheme.colorScheme.outlineVariant
     val segments = total.coerceIn(1, MAX_RAIL_SEGMENTS)
     val activeSegment = if (total <= MAX_RAIL_SEGMENTS) {
         (position - 1).coerceIn(0, segments - 1)
@@ -96,24 +104,17 @@ internal fun PinnedMessageBar(
         ?: pinned.mediaKind.label()
     Row(
         modifier = modifier
+            // The card keeps clear of a landscape navigation bar or display cutout.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .height(IntrinsicSize.Min)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .drawBehind {
-                val stroke = 1.dp.toPx()
-                drawRect(
-                    color = hairline,
-                    topLeft = Offset(0f, size.height - stroke),
-                    size = Size(size.width, stroke),
-                )
-            }
+            .islandSurface(container = island, outline = outline, shape = CARD_SHAPE)
+            .clip(CARD_SHAPE)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "$openLabel. $title. $body" }
-            // Fill and hairline run edge to edge; the rail and text keep clear of a
-            // landscape navigation bar or display cutout.
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -196,5 +197,5 @@ private const val MAX_RAIL_SEGMENTS = 4
 private val RAIL_WIDTH = 3.dp
 private val RAIL_GAP = 2.dp
 
-/** Bottom hairline under the bar: marks the edge without reading as a divider. */
-private const val HAIRLINE_ALPHA = 0.4f
+/** The card's corners. */
+private val CARD_SHAPE = RoundedCornerShape(16.dp)
