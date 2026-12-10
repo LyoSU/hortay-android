@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -294,39 +292,27 @@ fun ChannelsSearchScreen(
 
     ExpandedFullScreenSearchBar(
         state = searchBarState,
-        // No divider under the input: the header's own tone already separates it, and
-        // the default outline-coloured line read as a stray stripe across the screen.
-        colors = SearchBarDefaults.colors(dividerColor = Color.Transparent),
+        // The header rests on the canvas like every other header: the input row is two
+        // islands ([SearchHeaderInput]) with no band or divider behind them, and results fade
+        // out under it ([SearchResultsEdgeFade]) instead of being cut at its edge.
+        colors = SearchBarDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.background,
+            dividerColor = Color.Transparent,
+        ),
         inputField = {
-            SearchBarDefaults.InputField(
+            SearchHeaderInput(
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
                 onSearch = {
                     keyboard?.hide()
                     if (scopeShown == SearchScope.Global) runPublicSearch()
                 },
-                placeholder = {
-                    Text(
-                        text = stringResource(
-                            if (scopeShown == SearchScope.Global) R.string.search_global_hint else R.string.web_search_hint,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                leadingIcon = {
-                    IconButton(onClick = close) {
-                        Symbol(name = "arrow_back", contentDescription = stringResource(R.string.web_cancel))
-                    }
-                },
-                trailingIcon = if (textFieldState.text.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { textFieldState.clearText() }) {
-                            Symbol(name = "close", contentDescription = stringResource(R.string.web_search_clear))
-                        }
-                    }
-                } else {
-                    null
-                },
+                placeholder = stringResource(
+                    if (scopeShown == SearchScope.Global) R.string.search_global_hint else R.string.web_search_hint,
+                ),
+                onBack = close,
+                backContentDescription = stringResource(R.string.web_cancel),
+                clearContentDescription = stringResource(R.string.web_search_clear),
             )
         },
     ) {
@@ -355,53 +341,59 @@ fun ChannelsSearchScreen(
                                     .size(40.dp),
                             )
                             results.isEmpty() -> SearchHint(stringResource(R.string.web_search_no_results, query))
-                            else -> LazyColumn(
-                                state = state.listState,
+                            else -> {
+                                LazyColumn(
+                                    state = state.listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(bottom = listBottom),
+                                ) {
+                                    postItems(results, interactions)
+                                }
+                                SearchResultsEdgeFade(state.listState)
+                            }
+                        }
+                        else -> {
+                            LazyColumn(
+                                state = state.globalListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = listBottom),
                             ) {
-                                postItems(results, interactions)
-                            }
-                        }
-                        else -> LazyColumn(
-                            state = state.globalListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = listBottom),
-                        ) {
-                            val searchedPublic = state.publicFor(query) != null
-                            if (!isTagQuery && !searchedPublic) {
-                                item(key = "public_search", contentType = "public_search") {
-                                    PublicSearchCard(
-                                        quota = state.quotaFor(query),
-                                        loading = publicLoading,
-                                        failed = publicFailedFor == query,
-                                        onSearch = runPublicSearch,
-                                    )
-                                }
-                            }
-                            if (recommendedPosts.isEmpty() && publicPosts.isEmpty()) {
-                                item(key = "global_status", contentType = "global_status") {
-                                    when {
-                                        publicLoading || recommendedLoading -> Box(
-                                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) { LoadingIndicator(modifier = Modifier.size(40.dp)) }
-                                        isTagQuery && publicFailedFor == query -> StatusLine(stringResource(R.string.search_public_failed))
-                                        searchedPublic || isTagQuery -> StatusLine(stringResource(R.string.search_public_nothing))
-                                        else -> Unit
+                                val searchedPublic = state.publicFor(query) != null
+                                if (!isTagQuery && !searchedPublic) {
+                                    item(key = "public_search", contentType = "public_search") {
+                                        PublicSearchCard(
+                                            quota = state.quotaFor(query),
+                                            loading = publicLoading,
+                                            failed = publicFailedFor == query,
+                                            onSearch = runPublicSearch,
+                                        )
                                     }
                                 }
-                            }
-                            postItems(recommendedPosts, interactions)
-                            if (recommendedPosts.isNotEmpty() && publicPosts.isNotEmpty()) {
-                                item(key = "public_header", contentType = "section_header") {
-                                    SectionHeader(
-                                        title = stringResource(R.string.search_public_section),
-                                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
-                                    )
+                                if (recommendedPosts.isEmpty() && publicPosts.isEmpty()) {
+                                    item(key = "global_status", contentType = "global_status") {
+                                        when {
+                                            publicLoading || recommendedLoading -> Box(
+                                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) { LoadingIndicator(modifier = Modifier.size(40.dp)) }
+                                            isTagQuery && publicFailedFor == query -> StatusLine(stringResource(R.string.search_public_failed))
+                                            searchedPublic || isTagQuery -> StatusLine(stringResource(R.string.search_public_nothing))
+                                            else -> Unit
+                                        }
+                                    }
                                 }
+                                postItems(recommendedPosts, interactions)
+                                if (recommendedPosts.isNotEmpty() && publicPosts.isNotEmpty()) {
+                                    item(key = "public_header", contentType = "section_header") {
+                                        SectionHeader(
+                                            title = stringResource(R.string.search_public_section),
+                                            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp),
+                                        )
+                                    }
+                                }
+                                postItems(publicPosts, interactions)
                             }
-                            postItems(publicPosts, interactions)
+                            SearchResultsEdgeFade(state.globalListState)
                         }
                     }
                 }
@@ -436,8 +428,7 @@ private fun TimelinePost.searchKey(): String = "$chatId/$id"
 
 /**
  * "My channels · All of Telegram" as a floating island at the bottom, in reach of the thumb
- * and out of the way of the results: a pill over the list (the one surface here that floats,
- * so it alone carries a shadow), the selected half filled.
+ * and out of the way of the results: a pill floating over the list, the selected half filled.
  */
 @Composable
 private fun ScopeIsland(selected: SearchScope, onSelect: (SearchScope) -> Unit, modifier: Modifier = Modifier) {

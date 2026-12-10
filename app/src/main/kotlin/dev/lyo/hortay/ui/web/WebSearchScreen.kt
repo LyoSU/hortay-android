@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExpandedFullScreenSearchBar
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
@@ -49,7 +47,9 @@ import dev.lyo.hortay.data.web.WebRepository
 import dev.lyo.hortay.ui.actions.PostActions
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.search.KEYBOARD_SETTLE_FRAMES
+import dev.lyo.hortay.ui.search.SearchHeaderInput
 import dev.lyo.hortay.ui.search.SearchOverlayState
+import dev.lyo.hortay.ui.search.SearchResultsEdgeFade
 import dev.lyo.hortay.ui.timeline.PostCard
 import dev.lyo.hortay.ui.timeline.PostInteractions
 import kotlinx.collections.immutable.ImmutableList
@@ -232,45 +232,34 @@ fun WebSearchScreen(
         )
     }
 
+    val close: () -> Unit = remember {
+        {
+            scope.launch {
+                runCatching { searchBarState.animateToCollapsed() }
+                dismissOnce()
+            }
+        }
+    }
+    val onSearch: (String) -> Unit = remember(keyboard) { { keyboard?.hide() } }
+
     ExpandedFullScreenSearchBar(
         state = searchBarState,
-        // No divider under the input: the header's own tone already separates it, and
-        // the default outline-coloured line read as a stray stripe across the screen.
-        colors = SearchBarDefaults.colors(dividerColor = Color.Transparent),
+        // The header rests on the canvas like every other header: the input row is two
+        // islands ([SearchHeaderInput]) with no band or divider behind them, and results fade
+        // out under it ([SearchResultsEdgeFade]) instead of being cut at its edge.
+        colors = SearchBarDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.background,
+            dividerColor = Color.Transparent,
+        ),
         inputField = {
-            SearchBarDefaults.InputField(
+            SearchHeaderInput(
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
-                onSearch = { keyboard?.hide() },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.web_search_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                leadingIcon = {
-                    IconButton(onClick = {
-                        scope.launch {
-                            runCatching { searchBarState.animateToCollapsed() }
-                            dismissOnce()
-                        }
-                    }) {
-                        Symbol(
-                            name = "arrow_back",
-                            contentDescription = stringResource(R.string.web_cancel),
-                        )
-                    }
-                },
-                trailingIcon = if (textFieldState.text.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { textFieldState.clearText() }) {
-                            Symbol(
-                                name = "close",
-                                contentDescription = stringResource(R.string.web_search_clear),
-                            )
-                        }
-                    }
-                } else null,
+                onSearch = onSearch,
+                placeholder = stringResource(R.string.web_search_hint),
+                onBack = close,
+                backContentDescription = stringResource(R.string.web_cancel),
+                clearContentDescription = stringResource(R.string.web_search_clear),
             )
         },
     ) {
@@ -311,18 +300,21 @@ private fun ColumnScope.WebSearchBody(
             results.isEmpty() -> SearchEmptyState(
                 text = stringResource(R.string.web_search_no_results, query),
             )
-            else -> LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    bottom = outerPadding.calculateBottomPadding() +
-                        dev.lyo.hortay.ui.media.searchOverlayMiniPlayerClearance(audioMini),
-                ),
-                verticalArrangement = Arrangement.Top,
-            ) {
-                items(results, key = { "${it.chatId}/${it.id}" }) { post ->
-                    PostCard(post = post, interactions = interactions)
+            else -> {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        bottom = outerPadding.calculateBottomPadding() +
+                            dev.lyo.hortay.ui.media.searchOverlayMiniPlayerClearance(audioMini),
+                    ),
+                    verticalArrangement = Arrangement.Top,
+                ) {
+                    items(results, key = { "${it.chatId}/${it.id}" }) { post ->
+                        PostCard(post = post, interactions = interactions)
+                    }
                 }
+                SearchResultsEdgeFade(listState)
             }
         }
         // Guest tracks have no source post, so the sheet has no "Open post".

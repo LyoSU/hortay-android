@@ -48,6 +48,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -100,6 +102,8 @@ import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.theme.HortayExpressive
 import dev.lyo.hortay.ui.theme.asComposeShape
+import dev.lyo.hortay.ui.theme.islandContainerColor
+import dev.lyo.hortay.ui.theme.islandSurface
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.FlowPreview
@@ -1386,8 +1390,9 @@ internal fun ChannelJumpButton(
  *     in the title slot and subscriber count as subtitle. Navigation icon = back.
  *     Actions: search toggle, info.
  *
- *   - Search ([searchActive] = true): Compact bar with a BasicTextField in the title
- *     slot (auto-focuses on mount) and a clear icon when the query is non-empty.
+ *   - Search ([searchActive] = true): Compact bar with a BasicTextField in a pill island
+ *     filling the title slot (auto-focuses on mount), with a clear icon inside the pill
+ *     when the query is non-empty.
  *     Navigation icon = back (also closes search). Mirrors the in-channel search
  *     bar that previously lived in TimelineScreen's TimelineTopBar.
  *
@@ -1439,30 +1444,67 @@ private fun ChannelTopBar(
                 title = {
                     val focusRequester = remember { FocusRequester() }
                     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        singleLine = true,
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        textStyle = MaterialTheme.typography.titleMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        decorationBox = { inner ->
-                            Box {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.timeline_search_in_channel),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                inner()
-                            }
-                        },
+                    // The field sits in a pill island filling the title slot: the material and
+                    // height of the channel's title pill ([ChannelHeaderBar]), but always drawn —
+                    // a text field needs its container at rest too. The clear button rides inside
+                    // the pill, so the actions slot stays empty and draws no island; the end
+                    // padding puts the pill's edge 16 dp from the screen edge, where the actions
+                    // island would sit (Material's 4 dp on the empty actions slot and 4 dp on
+                    // the title slot's end + 8 dp).
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .padding(end = 8.dp)
                             .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                    )
+                            .heightIn(min = 48.dp)
+                            .islandSurface(
+                                container = islandContainerColor(),
+                                outline = MaterialTheme.colorScheme.outlineVariant,
+                                shape = CircleShape,
+                            )
+                            .clip(CircleShape)
+                            // A tap on the pill's padding focuses the field instead of falling
+                            // through to the posts under the bar.
+                            .pointerInput(focusRequester) {
+                                detectTapGestures { runCatching { focusRequester.requestFocus() } }
+                            }
+                            .padding(start = 16.dp, end = if (searchQuery.isNotEmpty()) 0.dp else 16.dp),
+                    ) {
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = onSearchQueryChange,
+                            singleLine = true,
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (searchQuery.isEmpty()) {
+                                        Text(
+                                            stringResource(R.string.timeline_search_in_channel),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    inner()
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(focusRequester),
+                        )
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                Symbol(
+                                    name = "close",
+                                    contentDescription = stringResource(R.string.action_clear),
+                                )
+                            }
+                        }
+                    }
                 },
                 navigationIcon = {
                     // Search-mode back-arrow collapses the search overlay back to
@@ -1477,16 +1519,6 @@ private fun ChannelTopBar(
                             name = "arrow_back",
                             contentDescription = stringResource(R.string.action_back),
                         )
-                    }
-                },
-                actions = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
-                            Symbol(
-                                name = "close",
-                                contentDescription = stringResource(R.string.action_clear),
-                            )
-                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
