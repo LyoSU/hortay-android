@@ -8,9 +8,15 @@
 - Without an account and with no channels yet, the feed opens on a list of public channels to choose from — one tap adds a channel, a second tap removes it, nothing is added for you, and “Start reading” opens the feed when you are ready.
 - The question about feed order no longer covers your first posts: it waits until you open the app on another day.
 - Suggested channels are a refreshed set of active, well-read channels that open without an account, with new Business and Sport sections.
+- Headers no longer turn into a coloured band when you scroll: content fades out under them, and Back and the header's buttons float in small rounded capsules.
+- In the Channels tab the title scrolls away with the list.
+- Folder tabs above the feed sit in a floating pill with a capsule that glides to the selected tab, like the bottom navigation.
+- In a channel, the name with its photo is a pill you can tap for channel info, and the pinned message is a floating card.
+- Pop-up menus — on a channel row, in the Channels header, in the archive and on the Join button — have the rounded look of the post menu.
 
 ### Fixed
 - Opening the app no longer briefly shows an empty feed — without an account, “Your channels are archived” — before your posts appear.
+- Going back from a post opened in “For you” returns you to the same place in the list instead of its top.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
