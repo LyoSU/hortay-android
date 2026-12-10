@@ -497,7 +497,13 @@ fun TimelineScreen(
         else if (forYouWasAvailable) forYouSelectedSaved = false
     }
     val forYouState = newsfeed?.forYou?.collectAsStateWithLifecycle()?.value
-    val forYouListState = remember(newsfeed) { androidx.compose.foundation.lazy.LazyListState() }
+    // Saved, not plain [remember]: opening a post unmounts this screen, and a fresh state on
+    // the way back dropped the reader at the top of For you. A raw (index, offset) restore
+    // is safe here, unlike in the feed below: this list is a fixed snapshot between
+    // refreshes, so nothing is ingested above the saved row while the screen is away.
+    val forYouListState = rememberSaveable(newsfeed, saver = androidx.compose.foundation.lazy.LazyListState.Saver) {
+        androidx.compose.foundation.lazy.LazyListState()
+    }
     var forYouTopicsOpen by remember { mutableStateOf(false) }
     // The feed's viewport effects (read-ack dwell, focus-chat tracking, comments prefetch,
     // deep-link scroll) pause while For you replaces the feed column, as under an overlay.
