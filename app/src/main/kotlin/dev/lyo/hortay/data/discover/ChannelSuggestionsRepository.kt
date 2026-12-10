@@ -595,12 +595,6 @@ class ChannelSuggestionsRepository(
                     description = mapOf("en" to "Top stories from Hacker News"),
                 ),
                 CatalogChannel(
-                    username = "books",
-                    category = "culture",
-                    locales = listOf("en"),
-                    description = mapOf("en" to "Curated reading recommendations"),
-                ),
-                CatalogChannel(
                     username = "FabrizioRomanoTG",
                     category = "sport",
                     locales = listOf("en"),

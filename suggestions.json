@@ -83,8 +83,6 @@
     { "username": "thehackernews", "category": "tech", "locales": ["en"], "order": 1, "description": { "en": "Cybersecurity news" } },
     { "username": "hacker_news_feed", "category": "tech", "locales": ["en"], "order": 2, "description": { "en": "Top stories from Hacker News" } },
 
-    { "username": "books", "category": "culture", "locales": ["en"], "order": 0, "description": { "en": "Curated reading recommendations" } },
-
     { "username": "FabrizioRomanoTG", "category": "sport", "locales": ["en"], "order": 0, "description": { "en": "Football transfer news" } },
 
     { "username": "durov", "category": "official", "locales": ["en"], "order": 0, "description": { "en": "Telegram founder Pavel Durov" } }
