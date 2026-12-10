@@ -10,6 +10,7 @@
 - Suggested channels are a refreshed set of active, well-read channels that open without an account, with new Business and Sport sections.
 - Headers no longer turn into a coloured band when you scroll: content fades out under them, and Back and the header's buttons float in small rounded capsules.
 - In the Channels tab the title scrolls away with the list.
+- Search — across your channels and inside a channel — has a round Back button and a pill-shaped field instead of a grey band, and results fade out under them.
 - Folder tabs above the feed sit in a floating pill with a capsule that glides to the selected tab, like the bottom navigation.
 - In a channel, the name with its photo is a pill you can tap for channel info, and the pinned message is a floating card.
 - Pop-up menus — on a channel row, in the Channels header, in the archive and on the Join button — have the rounded look of the post menu.
