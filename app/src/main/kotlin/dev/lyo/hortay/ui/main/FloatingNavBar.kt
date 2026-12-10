@@ -98,7 +98,7 @@ fun FloatingNavBar(
     // M3's ColorScheme has no shadow role; the platform shadow is black, softened by alpha.
     val shadowTint = Color.Black
     val hairline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = GLASS_HAIRLINE_ALPHA)
-    val capsule = MaterialTheme.colorScheme.primary.copy(alpha = CAPSULE_ALPHA)
+    val capsule = MaterialTheme.colorScheme.primary.copy(alpha = NAV_CAPSULE_ALPHA)
     val tabs = NavTab.entries
     val selectedIndex by animateFloatAsState(
         targetValue = tabs.indexOf(selected).toFloat(),
@@ -261,8 +261,12 @@ private fun NavTabButton(
 /** Gap between the bar's edge and the sliding capsule. */
 private val BAR_INSET = 5.dp
 
-/** Capsule tint over the glass — enough to read as a lens, light enough to keep the blur. */
-private const val CAPSULE_ALPHA = 0.14f
+/**
+ * Capsule tint over the glass — enough to read as a lens, light enough to keep the blur. The
+ * feed's folder tabs ([dev.lyo.hortay.ui.timeline.FoldersBar]) use the same tint for their
+ * selection capsule, so the top and bottom pills read as one family.
+ */
+internal const val NAV_CAPSULE_ALPHA = 0.14f
 
 /** Smallest a tab label steps down to before it would fall back to an ellipsis. */
 private val LABEL_MIN_FONT_SIZE = 9.sp

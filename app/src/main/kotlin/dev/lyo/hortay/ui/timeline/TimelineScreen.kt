@@ -10,13 +10,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -30,6 +32,9 @@ import dev.lyo.hortay.ui.main.BrandRow
 import dev.lyo.hortay.data.UserMessageBus
 import dev.lyo.hortay.ui.main.LocalUserMessageBus
 import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
+import dev.lyo.hortay.ui.theme.islandContainerColor
+import dev.lyo.hortay.ui.theme.islandSurface
+import dev.lyo.hortay.ui.theme.scrollEdgeFade
 import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -2076,27 +2081,41 @@ fun TimelineScreen(
         NewsfeedInterestsSheet(repository = topicsRepo, onDismiss = { forYouTopicsOpen = false })
     }
 
-    // B3 chrome separation: while the feed is scrolled past its top, content passes
-    // UNDER the header chrome, so the chrome tints to `surfaceContainer` to peel
-    // itself off the canvas. Hoisted ABOVE the Scaffold because the tint must cover
-    // the WHOLE chrome column — the pinned status strip in the topBar slot AND the
-    // collapsing brand/folders overlay in the body. Tinting only the overlay left an
-    // untinted status-bar band above a tinted bar, which read as a seam (owner device
-    // report). Crossfades on `fastEffectsSpec`; back to `background` at the top edge
-    // so the clean-canvas look is preserved at rest.
+    // Chrome separation while the feed is scrolled past its top and content passes UNDER the
+    // header: floating islands over a canvas fade, not a tinted band. The status strip and the
+    // brand row stay on the solid canvas (`background`), and below the brand row the canvas
+    // fades out (`scrollEdgeFade`), so posts dissolve under the chrome; the brand-row buttons
+    // gain an island. Hoisted ABOVE the Scaffold because both the pinned status strip in the
+    // topBar slot and the collapsing brand/folders overlay in the body follow it.
+    //
+    // History: the whole chrome column used to crossfade to `surfaceContainer` here (tinting
+    // only the overlay had left an untinted status-bar band above a tinted bar, a seam), and a
+    // hairline bottom border tried alongside it read as a stray line on device. Both gave way
+    // to the island look shared with the Channels tab and the nav bar.
+    //
+    // [headerPresence] (0 at rest, 1 scrolled, on `fastEffectsSpec`) is read in the draw and
+    // layer phases only: a composition read of the old crossfade recomposed the whole Scaffold
+    // content on every frame.
     val headerScrolled by remember(listState, forYouListState, forYouSelected) {
         val shown = if (forYouSelected) forYouListState else listState
         derivedStateOf {
-            shown.firstVisibleItemIndex > 0 ||
-                shown.firstVisibleItemScrollOffset > 0
+            // "Content reaches under the header" is "the list can still scroll toward its
+            // visual top": backward in the newest-first feed, forward in the reverse one,
+            // whose index 0 sits at the bottom. The former index / offset test read the
+            // reverse feed's resting place at the newest post as "not scrolled" while posts
+            // ran under the header.
+            if (shown.layoutInfo.reverseLayout) shown.canScrollForward else shown.canScrollBackward
         }
     }
-    val headerBg by animateColorAsState(
-        targetValue = if (headerScrolled) MaterialTheme.colorScheme.surfaceContainer
-        else MaterialTheme.colorScheme.background,
+    val headerPresence = animateFloatAsState(
+        targetValue = if (headerScrolled) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "header-scroll-tint",
+        label = "header-scroll-presence",
     )
+    val headerCanvas = MaterialTheme.colorScheme.background
+    // Natural height of the brand row, written in layout and read in draw: the overlay keeps
+    // the canvas solid down to the brand row's bottom and fades it out below.
+    val headerBrandHeightPx = remember { mutableIntStateOf(0) }
 
     Scaffold(
         modifier = Modifier
@@ -2109,22 +2128,35 @@ fun TimelineScreen(
             // of the body (see `CollapsingHeaderOverlay` below); reclaiming its space via the list's
             // constant top `contentPadding` instead of a shrinking Scaffold slot is what lets the
             // header NOT consume scroll (overlay model — see [headerBehavior] above).
-            // Painted with the same animated [headerBg] as the overlay below it, so the
-            // status-bar band and the brand bar tint as ONE surface on scroll. Read in the
-            // draw phase (here and on the overlay): a composition read recomposed the whole
-            // Scaffold content on every frame of the crossfade.
+            // Solid canvas under the status-bar icons, plus a short tail below it once the
+            // overlay has slid away, so posts dissolve under the status bar instead of ending
+            // at a hard edge. The slot draws over the body, so the tail would veil the brand
+            // row while the overlay is out: it scales with how far the header is collapsed,
+            // and with [headerPresence] so nothing is veiled at rest. Read in the draw phase.
             Spacer(modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .drawBehind { drawRect(headerBg) }
+                .drawBehind { drawRect(headerCanvas) }
+                .scrollEdgeFade(
+                    canvas = headerCanvas,
+                    tail = STATUS_STRIP_TAIL,
+                    presence = {
+                        val full = headerFullHeightPx.floatValue
+                        val collapsed = if (full <= 0f) 0f else (-headerOffsetPx.floatValue / full).coerceIn(0f, 1f)
+                        collapsed * headerPresence.value
+                    },
+                    solidHeight = { it.height },
+                )
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         // Constant top inset for the collapsing zone-2 overlay: its measured full height once known,
         // else a per-state estimate so the very first cold-start frame paints content below the bar
-        // instead of under it (the screen's no-flash-on-first-paint contract). Brand row ≈ 56dp; the
-        // folder-tabs row adds ≈ 56dp when shown.
+        // instead of under it (the screen's no-flash-on-first-paint contract). Brand row ≈ 48dp (a 48dp
+        // icon button), rounded up to 56dp; the folder-tab island adds 56dp when shown (a 48dp pill
+        // plus 8dp of gaps). Overestimating only leaves a gap for one frame; underestimating would
+        // paint the first post under the bar.
         val headerOverlayHeightDp = if (headerFullHeightPx.floatValue > 0f) {
             with(density) { headerFullHeightPx.floatValue.toDp() }
         } else if (showFolderBar) {
@@ -2857,17 +2889,32 @@ fun TimelineScreen(
             // (which scrolls off), so shrinking the overlay reclaims no layout space — it only clips
             // the draw — and the header therefore costs the scroll nothing. See [headerBehavior].
             //
-            // B3 chrome separation: rides the [headerBg] tint hoisted above the
-            // Scaffold (shared with the status strip in the topBar slot — see the KDoc
-            // there). Tint only — a hairline bottom border was tried alongside it and
-            // dropped: on device it read as a stray line, and the surfaceContainer
-            // step already separates the chrome. The slide-away collapse
-            // ([headerBehavior]) is untouched — the tint changes the fill, not layout.
+            // Chrome separation (see [headerPresence] above the Scaffold): the brand row sits on
+            // the solid canvas wherever it currently is, and below it the canvas fades out —
+            // across the folder tabs when they are shown, so the tab island floats over
+            // dissolving posts, else over a [HEADER_FADE_TAIL] tail under the brand row. The
+            // fade scales with [headerPresence]; at rest nothing lies under the header (the
+            // list's top padding is its full height), so nothing is veiled. Draw only — the
+            // slide-away collapse ([headerBehavior]) is untouched.
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .drawBehind { drawRect(headerBg) },
+                    .drawBehind {
+                        // The brand row's bottom in this column's coordinates: the content is
+                        // placed [headerOffsetPx] up while the header collapses.
+                        val brandBottom = (headerBrandHeightPx.intValue + headerOffsetPx.floatValue)
+                            .coerceIn(0f, size.height)
+                        if (brandBottom > 0f) {
+                            drawRect(headerCanvas, size = androidx.compose.ui.geometry.Size(size.width, brandBottom))
+                        }
+                    }
+                    .scrollEdgeFade(
+                        canvas = headerCanvas,
+                        tail = if (showFolderBar) 0.dp else HEADER_FADE_TAIL,
+                        presence = { headerPresence.value },
+                        solidHeight = { headerBrandHeightPx.intValue + headerOffsetPx.floatValue },
+                    ),
             ) {
                 Column(
                     modifier = Modifier
@@ -2900,8 +2947,13 @@ fun TimelineScreen(
                         },
                 ) {
                     // Brand wordmark (whole row is the home / scroll-to-top tap target) + search.
+                    // 16 dp at both ends: the buttons' island keeps that distance from the screen
+                    // edge whether it is drawn or not, so nothing shifts when it fades in.
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { headerBrandHeightPx.intValue = it.height }
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -2930,32 +2982,57 @@ fun TimelineScreen(
                         }
                         val storyCount = storiesDigest?.stories?.size ?: 0
                         val openStories = onOpenStories
+                        val openArchive = if (showOnlyBookmarked) onOpenArchive else null
+                        val hasIslandButtons = onSearchClick != null || openArchive != null
+                        // The stories button is a filled tonal button with its own container, so it
+                        // stays outside the island, next to it.
                         if (storiesInFeed && storyCount > 0 && openStories != null) {
                             StoriesHeaderButton(count = storyCount, onClick = openStories)
+                            if (hasIslandButtons) Spacer(Modifier.width(8.dp))
                         }
-                        onSearchClick?.let { handler ->
-                            IconButton(onClick = handler) {
-                                Symbol(
-                                    name = "search",
-                                    contentDescription = stringResource(R.string.web_search_action),
-                                )
-                            }
-                        }
-                        if (showOnlyBookmarked) {
-                            onOpenArchive?.let { handler ->
-                                IconButton(onClick = handler) {
-                                    Symbol(
-                                        name = "history",
-                                        contentDescription = stringResource(R.string.feed_saved_open_archive),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // The plain icon buttons share one capsule island that fades in once posts
+                        // are under the header ([headerPresence], read in the layer / draw phase
+                        // only); at rest they sit bare on the canvas. Not composed at all when
+                        // there is no button, so no island wraps an empty slot. A 48 dp icon
+                        // button already keeps its glyph 12 dp in, so one button makes a circle
+                        // and two a pill.
+                        if (hasIslandButtons) {
+                            Row(
+                                modifier = Modifier
+                                    .islandSurface(
+                                        container = islandContainerColor(),
+                                        outline = MaterialTheme.colorScheme.outlineVariant,
+                                        presence = { headerPresence.value },
                                     )
+                                    // The capsule swallows taps aimed at posts scrolled under it.
+                                    .pointerInput(Unit) {}
+                                    .heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                onSearchClick?.let { handler ->
+                                    IconButton(onClick = handler) {
+                                        Symbol(
+                                            name = "search",
+                                            contentDescription = stringResource(R.string.web_search_action),
+                                        )
+                                    }
+                                }
+                                openArchive?.let { handler ->
+                                    IconButton(onClick = handler) {
+                                        Symbol(
+                                            name = "history",
+                                            contentDescription = stringResource(R.string.feed_saved_open_archive),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
+                        // The badge is a chip with its own container: outside the island too.
                         topBarBadge?.invoke()
                     }
-                    // Folder tabs below the brand — full width so taps land cleanly, scrolls
-                    // horizontally on its own.
+                    // Folder tabs below the brand: one tab island that hugs its tabs from the
+                    // start edge and scrolls them inside its pill when they don't fit.
                     if (showFolderBar) {
                         FoldersBar(
                             modifier = Modifier.fillMaxWidth(),
@@ -3000,6 +3077,18 @@ fun TimelineScreen(
     }
 
 }
+
+/**
+ * Canvas fade below the brand row when no folder tabs are shown (with tabs, the fade runs across
+ * the tabs row instead).
+ */
+private val HEADER_FADE_TAIL = 16.dp
+
+/**
+ * Canvas fade below the status strip once the header has slid away, so posts dissolve under
+ * the status bar instead of ending at a hard edge.
+ */
+private val STATUS_STRIP_TAIL = 12.dp
 
 /** How long after the last keystroke we issue the search round-trip. */
 private const val SEARCH_DEBOUNCE_MS = 300L
