@@ -24,8 +24,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -449,10 +449,11 @@ private fun DropdownRow(
                         size = 18.dp,
                     )
                 }
-                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                IslandDropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                     options.forEach { o ->
-                        DropdownMenuItem(
-                            text = { Text(labelOf(o)) },
+                        ContextMenuItem(
+                            symbol = null,
+                            label = labelOf(o),
                             onClick = { onPick(o); expanded = false },
                         )
                     }

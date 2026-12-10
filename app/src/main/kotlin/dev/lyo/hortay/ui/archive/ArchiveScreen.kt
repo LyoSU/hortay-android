@@ -26,8 +26,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -424,15 +424,12 @@ private fun ScopeChip(selected: ArchiveScope, onScope: (ArchiveScope) -> Unit) {
             label = { Text(stringResource(selected.labelRes())) },
             trailingIcon = { Symbol(name = "keyboard_arrow_down", size = 18.dp) },
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        IslandDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             listOf(ArchiveScope.ALL, ArchiveScope.POSTS, ArchiveScope.COMMENTS).forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
-                    trailingIcon = if (option == selected) {
-                        { Symbol(name = "check_circle", size = 18.dp, tint = MaterialTheme.colorScheme.primary) }
-                    } else {
-                        null
-                    },
+                ContextMenuItem(
+                    symbol = null,
+                    label = stringResource(option.labelRes()),
+                    selected = option == selected,
                     onClick = {
                         onScope(option)
                         expanded = false

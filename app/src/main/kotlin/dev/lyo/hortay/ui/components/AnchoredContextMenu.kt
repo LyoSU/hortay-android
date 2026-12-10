@@ -22,16 +22,20 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,9 +50,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,6 +76,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.ImageBitmap
@@ -112,6 +120,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import dev.lyo.hortay.data.warnUnlessCancelled
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.theme.HortayAlpha
+import dev.lyo.hortay.ui.theme.islandSurface
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -681,6 +690,9 @@ private fun Modifier.menuEntrance(progress: () -> Float, origin: TransformOrigin
     val value = progress()
     val scale = ENTRANCE_FROM_SCALE + (1f - ENTRANCE_FROM_SCALE) * value
     alpha = value.coerceIn(0f, 1f)
+    // Alpha goes to each draw instead of an offscreen layer the size of the box, which would
+    // cut off the island's shadow, drawn outside that box, for as long as the fade runs.
+    compositingStrategy = CompositingStrategy.ModulateAlpha
     scaleX = scale
     scaleY = scale
     transformOrigin = origin
@@ -807,63 +819,124 @@ private fun liftCaptureScale(width: Float, height: Float): Float {
 /** The floating container of a context menu's [AnchoredContextMenu] header (the reaction capsule). */
 @Composable
 fun ContextMenuCapsule(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier,
-        shape = CAPSULE_SHAPE,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = FLOAT_ELEVATION,
-        content = content,
-    )
-}
-
-/** The floating card of a context menu's actions; lay out [ContextMenuItem]s inside. */
-@Composable
-fun ContextMenuCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = CARD_SHAPE,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = FLOAT_ELEVATION,
+    Box(
+        modifier = modifier.menuIsland(CAPSULE_SHAPE, MaterialTheme.colorScheme),
+        propagateMinConstraints = true,
     ) {
-        Column(
-            modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .widthIn(min = CARD_MIN_WIDTH, max = CARD_MAX_WIDTH)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 6.dp),
-        ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             content()
         }
     }
 }
 
-/** One compact action row; [destructive] tints it with the error colour. */
+/** The floating card of a context menu's actions; lay out [ContextMenuItem]s inside. */
+@Composable
+fun ContextMenuCard(content: @Composable () -> Unit) {
+    ContextMenuContainer(minWidth = CARD_MIN_WIDTH) { content() }
+}
+
+/**
+ * The card both menu families draw: the long-press menu's actions ([ContextMenuCard]) and
+ * the anchored dropdowns ([IslandDropdownMenu]). One island surface, one width rule (the
+ * widest row up to [CARD_MAX_WIDTH], never under [minWidth]), scrolling when the window is
+ * shorter than the menu.
+ */
+@Composable
+internal fun ContextMenuContainer(
+    minWidth: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(
+            modifier = modifier
+                .menuIsland(CARD_SHAPE, MaterialTheme.colorScheme)
+                .width(IntrinsicSize.Max)
+                .widthIn(min = minWidth, max = CARD_MAX_WIDTH)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 6.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * The island material of the bottom bars (soft shadow, fill, hairline) clipped to [shape].
+ * Like a `Surface`, it is a hit target of its own, so touches on its padding never reach a
+ * sibling underneath, and a traversal group for screen readers.
+ */
+private fun Modifier.menuIsland(shape: Shape, colors: ColorScheme): Modifier = this
+    .islandSurface(container = colors.surfaceContainerHigh, outline = colors.outlineVariant, shape = shape)
+    .clip(shape)
+    .semantics(mergeDescendants = false) { isTraversalGroup = true }
+    .pointerInput(Unit) {}
+
+/**
+ * One compact action row; [destructive] tints it with the error colour. [symbol] null leaves
+ * no icon slot (a plain list of choices); [note] is a quieter second line under [label];
+ * [iconTint] overrides the icon's colour; [selected] marks the current choice of a picker
+ * with a trailing check. The press and slide-to-select highlight is a rounded shape inset
+ * from the card's sides, the icon still [ROW_CONTENT_START] from the card's edge.
+ */
 @Composable
 fun ContextMenuItem(
-    symbol: String,
+    symbol: String?,
     label: String,
     onClick: () -> Unit,
     destructive: Boolean = false,
+    note: String? = null,
+    iconTint: Color = Color.Unspecified,
+    enabled: Boolean = true,
+    selected: Boolean = false,
 ) {
-    val labelColor =
-        if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    val iconColor =
-        if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    val selection = LocalContextMenuSelection.current
+    val colors = MaterialTheme.colorScheme
+    val disabled = colors.onSurface.copy(alpha = DISABLED_ALPHA)
+    val labelColor = when {
+        !enabled -> disabled
+        destructive -> colors.error
+        else -> colors.onSurface
+    }
+    val iconColor = when {
+        !enabled -> disabled
+        iconTint.isSpecified -> iconTint
+        destructive -> colors.error
+        else -> colors.onSurfaceVariant
+    }
+    // A disabled row never takes the sliding finger's selection.
+    val selection = LocalContextMenuSelection.current?.takeIf { enabled }
     val key = rememberMenuSelectionKey(selection, onClick)
-    val hoverColor = MaterialTheme.colorScheme.onSurface.copy(alpha = HOVER_ALPHA)
+    val hoverColor = colors.onSurface.copy(alpha = HOVER_ALPHA)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // The whole row, insets included, so a sliding finger finds no dead gap.
             .onPlaced { selection?.place(key, it) }
+            .padding(horizontal = ROW_HIGHLIGHT_INSET)
+            .clip(ROW_HIGHLIGHT_SHAPE)
             .drawBehind { if (selection?.hovered === key) drawRect(hoverColor) }
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = ROW_MIN_HEIGHT)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = ROW_CONTENT_START - ROW_HIGHLIGHT_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Symbol(name = symbol, tint = iconColor, size = 24.dp)
-        Spacer(Modifier.width(16.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = labelColor)
+        if (symbol != null) {
+            Symbol(name = symbol, tint = iconColor, size = 24.dp)
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, color = labelColor)
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (enabled) colors.onSurfaceVariant else disabled,
+                )
+            }
+        }
+        if (selected) {
+            Spacer(Modifier.width(12.dp))
+            Symbol(name = "check_circle", tint = colors.primary, size = 18.dp)
+        }
     }
 }
 
@@ -1013,6 +1086,15 @@ private const val MAX_LIFT_CAPTURE_PIXELS = 4_000_000f
 
 private val ROW_MIN_HEIGHT = 52.dp
 
+/** The row highlight's distance from the card's sides, and its corners. */
+private val ROW_HIGHLIGHT_INSET = 6.dp
+private val ROW_HIGHLIGHT_SHAPE = RoundedCornerShape(14.dp)
+
+/** The icon's (or the label's) distance from the card's start edge. */
+private val ROW_CONTENT_START = 16.dp
+
+private const val DISABLED_ALPHA = 0.38f
+
 /** The tint of the row under a sliding finger: a pressed state, without a ripple. */
 private const val HOVER_ALPHA = 0.08f
 
@@ -1020,7 +1102,6 @@ private const val TAG = "ContextMenu"
 private val SCREEN_MARGIN = 12.dp
 private val ANCHOR_GAP = 8.dp
 private val FINGER_CLEARANCE = 28.dp
-private val FLOAT_ELEVATION = 6.dp
 private val CARD_MIN_WIDTH = 260.dp
 private val CARD_MAX_WIDTH = 300.dp
 private val CAPSULE_SHAPE = RoundedCornerShape(28.dp)

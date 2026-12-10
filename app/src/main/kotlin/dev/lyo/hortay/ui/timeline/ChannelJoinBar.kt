@@ -8,8 +8,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,8 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +43,6 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.lyo.hortay.R
-import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.theme.GLASS_HAIRLINE_ALPHA
 import dev.lyo.hortay.ui.theme.GLASS_SHADOW_AMBIENT_ALPHA
 import dev.lyo.hortay.ui.theme.GLASS_SHADOW_SPOT_ALPHA
@@ -55,7 +51,6 @@ import dev.lyo.hortay.ui.theme.GlassPillMaxWidth
 import dev.lyo.hortay.ui.theme.rememberGlassStyle
 
 private val JoinBarShape = RoundedCornerShape(percent = 50)
-private val JoinMenuShape = RoundedCornerShape(20.dp)
 
 /**
  * Floating frosted-glass pill at the bottom of a public channel the account has not
@@ -191,9 +186,9 @@ internal fun ChannelJoinBar(
 
 /**
  * The "how to join" menu: two rows, each a leading glyph, a title and a one-line note.
- * Anchored to the join button (a [DropdownMenu] in the button's [Box]); near the bottom
- * edge it opens upwards over the posts. Rows grow with their text, so long locales and
- * font scale 2.0 wrap instead of clipping.
+ * Anchored to the join button (an [IslandDropdownMenu] in the button's [Box]); near the
+ * bottom edge it opens upwards over the posts. Rows grow with their text, so long locales
+ * and font scale 2.0 wrap instead of clipping.
  */
 @Composable
 private fun JoinChoiceMenu(
@@ -202,58 +197,21 @@ private fun JoinChoiceMenu(
     onJoin: () -> Unit,
     onReadWithoutJoining: () -> Unit,
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = JoinMenuShape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.widthIn(min = 240.dp, max = 320.dp),
-    ) {
-        JoinChoiceItem(
+    IslandDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        ContextMenuItem(
             symbol = "add",
-            title = stringResource(R.string.channels_join),
+            label = stringResource(R.string.channels_join),
             note = stringResource(R.string.join_menu_join_note),
             iconTint = MaterialTheme.colorScheme.primary,
             onClick = onJoin,
         )
-        JoinChoiceItem(
+        ContextMenuItem(
             symbol = "rss_feed",
-            title = stringResource(R.string.follow_read_without_joining),
+            label = stringResource(R.string.follow_read_without_joining),
             note = stringResource(R.string.join_menu_follow_note),
-            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onReadWithoutJoining,
         )
     }
-}
-
-@Composable
-private fun JoinChoiceItem(
-    symbol: String,
-    title: String,
-    note: String,
-    iconTint: Color,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = {
-            Column(modifier = Modifier.padding(vertical = 10.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        leadingIcon = { Symbol(name = symbol, tint = iconTint, size = 22.dp) },
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        modifier = Modifier.semantics { role = Role.Button },
-    )
 }
 
 /** Gap between the pill's edge and its button. */

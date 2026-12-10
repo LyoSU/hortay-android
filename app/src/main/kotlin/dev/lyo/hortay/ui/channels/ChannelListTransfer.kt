@@ -18,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import dev.lyo.hortay.ui.components.IslandDropdownMenu
+import dev.lyo.hortay.ui.components.ContextMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -92,18 +92,18 @@ fun ChannelListTransferMenu(
         IconButton(onClick = { open = true }) {
             Symbol(name = "more_horiz", contentDescription = stringResource(R.string.channel_transfer_menu))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.channel_import_action)) },
-                leadingIcon = { Symbol(name = "add", contentDescription = null) },
+        IslandDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ContextMenuItem(
+                symbol = "add",
+                label = stringResource(R.string.channel_import_action),
                 onClick = {
                     open = false
                     transfer.openImport()
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.channel_export_share)) },
-                leadingIcon = { Symbol(name = "share", contentDescription = null) },
+            ContextMenuItem(
+                symbol = "share",
+                label = stringResource(R.string.channel_export_share),
                 enabled = hasChannels,
                 onClick = {
                     open = false
@@ -126,9 +126,9 @@ fun ChannelListTransferMenu(
                     }
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.channel_export_save)) },
-                leadingIcon = { Symbol(name = "description", contentDescription = null) },
+            ContextMenuItem(
+                symbol = "description",
+                label = stringResource(R.string.channel_export_save),
                 enabled = hasChannels,
                 onClick = {
                     open = false
