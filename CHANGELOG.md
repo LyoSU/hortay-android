@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-11
+
 ### Changed
 - Without an account and with no channels yet, the feed opens on a list of public channels to choose from — one tap adds a channel, a second tap removes it, nothing is added for you, and “Start reading” opens the feed when you are ready.
 - The question about feed order no longer covers your first posts: it waits until you open the app on another day.
