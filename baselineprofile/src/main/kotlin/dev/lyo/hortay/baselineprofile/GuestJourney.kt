@@ -77,22 +77,32 @@ internal fun MacrobenchmarkScope.reachGuestFeed(): Boolean {
     return hasFeedContent(NETWORK_WAIT_MS)
 }
 
-/** Fling the feed down and back up a few times. Returns `false` when nothing scrolled. */
+/**
+ * Fling the feed down and back up a few times. Returns `false` when nothing scrolled: the
+ * list is the scrollable that holds posts (not the first scrollable on screen, which may be
+ * the folder tabs), and the texts on screen must change after the downward flings — a
+ * fling's own result only says whether the list could scroll further.
+ */
 internal fun MacrobenchmarkScope.scrollFeed(): Boolean {
-    val list = findOrNull(By.scrollable(true), UI_WAIT_MS) ?: return false
+    val list = findOrNull(By.scrollable(true).hasDescendant(By.desc(POST_VIEWS)), UI_WAIT_MS) ?: return false
     return runCatching {
         list.setGestureMargin(device.displayWidth / 5)
+        val before = visibleTexts(list)
         repeat(3) {
             list.fling(Direction.DOWN)
             device.waitForIdle()
         }
+        val moved = visibleTexts(list) != before
         repeat(3) {
             list.fling(Direction.UP)
             device.waitForIdle()
         }
-        true
+        moved
     }.getOrDefault(false)
 }
+
+private fun visibleTexts(list: UiObject2): List<String> =
+    list.findObjects(By.text(Pattern.compile(".+"))).mapNotNull { it.text }
 
 /** Channels tab → first followed channel → scroll it → back to the feed. */
 internal fun MacrobenchmarkScope.openChannelAndBack() {

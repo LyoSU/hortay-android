@@ -48,7 +48,8 @@ class FeedScrollBenchmark {
             assumeTrue("guest feed did not load (no network?)", reachGuestFeed())
         },
     ) {
-        scrollFeed()
+        // A run that didn't scroll the feed measured nothing worth keeping.
+        check(scrollFeed()) { "the feed did not scroll" }
     }
 
     private companion object {
