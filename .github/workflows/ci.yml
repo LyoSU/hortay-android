@@ -4,8 +4,9 @@
 #
 # TDLib (org.drinkless.tdlib.{TdApi,Client}.java + native libs) is gitignored and
 # built from the pin by scripts/build-tdlib-host.sh; the setup-tdlib composite restores
-# it from cache or builds it on a miss (only on a TDLib bump or a build-script change). Runs with no real secrets so
-# it is safe on fork PRs — release signing lives in release.yml / beta.yml.
+# it from cache or builds it on a miss (only on a TDLib bump or a build-script change). The gate runs with
+# no real secrets so it is safe on fork PRs. Release signing lives in release.yml and in
+# beta.yml, which the `beta` job below calls only for a push to main of this repository.
 name: CI
 
 on:
@@ -101,3 +102,26 @@ jobs:
             app/build/reports/lint-results-release.*
             app/build/reports/tests/
           if-no-files-found: ignore
+
+  # The rolling beta, built from the commit this run just validated. A job of the push run
+  # rather than a `workflow_run`-triggered workflow: it inherits CI's gate through `needs:`,
+  # builds `github.sha` instead of a ref taken from another run's payload, and the `if:`
+  # keeps every pull request (and every fork) away from the signing secrets.
+  beta:
+    needs: [check]
+    if: >-
+      ${{ github.event_name == 'push'
+      && github.ref == 'refs/heads/main'
+      && github.repository == 'LyoSU/hortay-android' }}
+    permissions:
+      contents: write # manage the rolling "beta" pre-release
+      id-token: write # sign the build provenance (Sigstore)
+      attestations: write # store it on the repository
+    uses: ./.github/workflows/beta.yml
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}

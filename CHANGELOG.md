@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Build
+- Every release and beta carries its signed build provenance as a downloadable file next to the APK, and the beta is built as the last step of the same checked run instead of a separate workflow.
+
 ## [0.17.0] — 2026-12-11
 
 ### Changed

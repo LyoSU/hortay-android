@@ -5,7 +5,8 @@
 #
 # Assets: hortay-X.apk (GitHub channel, self-updating), hortay-X-fdroid.apk (F-Droid channel,
 # for reproducible-build checks), hortay-X.aab (Play), update.json (read by the in-app updater
-# via releases/latest/download/update.json), SHA256SUMS, mapping-X.txt.
+# via releases/latest/download/update.json), SHA256SUMS, mapping-X.txt, and
+# hortay-X.intoto.jsonl (the signed build provenance of the APKs and the AAB).
 #
 # versionCode is auto-derived from `git rev-list --count HEAD` in build.gradle.kts,
 # so a full-history checkout (fetch-depth: 0) is mandatory. versionName comes from
@@ -285,6 +286,7 @@ jobs:
       # Signed SLSA provenance for every artifact: `gh attestation verify <file> -R LyoSU/hortay-android`
       # proves it was built by this workflow from this tag's commit.
       - name: Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -297,8 +299,14 @@ jobs:
           TAG: ${{ steps.ver.outputs.tag }}
           VERSION: ${{ steps.ver.outputs.version }}
           ARTIFACT_DIR: ${{ steps.artifacts.outputs.dir }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail
+          # The provenance bundle (one attestation over every APK and the AAB) rides along as a
+          # release asset, one line of Sigstore bundle JSON: `gh attestation verify <file>
+          # --bundle hortay-X.intoto.jsonl` checks it offline, and it is the provenance file
+          # OpenSSF Scorecard's Signed-Releases check looks for on a release.
+          jq -c . "$BUNDLE" > "$ARTIFACT_DIR/hortay-$VERSION.intoto.jsonl"
           # Prefer the matching CHANGELOG section as release notes; fall back to autogen.
           notes_args=(--generate-notes)
           if awk -v ver="$VERSION" '$0 ~ ("^## \\[" ver "\\]"){f=1;next} /^## \[/{f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md" && [ -s "$RUNNER_TEMP/notes.md" ]; then
