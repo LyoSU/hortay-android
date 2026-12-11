@@ -35,6 +35,7 @@
 - Signing in right after adding or importing channels without an account stops the app's anonymous checks of those channels.
 - Your place in a channel you read without joining is no longer lost when you read on while the app is saving it or joining the channel.
 - With TalkBack on, video controls stay on screen while a video plays, and screen readers can show or hide them from the video itself.
+- A post edited while its translation was loading no longer shows the translation of its old text.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

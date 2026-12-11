@@ -56,6 +56,19 @@ class TranslationsStore(
     private val inflight = mutableMapOf<Key, Mutex>()
     private val inflightLock = Mutex()
 
+    /**
+     * Content versions of messages with a translation in flight: `[version, requests]` per
+     * `(chatId, messageId)`, guarded by [versionLock]. An edit, a delete or an ephemeral swap
+     * bumps the version; a translation whose message changed while it was on the wire is
+     * dropped instead of being cached as the translation of the new text. Only in-flight
+     * messages are tracked, so the map stays as small as the number of pending requests.
+     */
+    private val inflightVersions = HashMap<Pair<Long, Long>, IntArray>()
+    private val versionLock = Any()
+
+    /** Bumped by the logout [clear]: a translation of the previous account never lands. */
+    private val accountGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+
     init {
         // Drop cached translations whose source body has changed or been deleted upstream.
         // We listen here rather than relying on PostsRepository to call us so the cache
@@ -87,17 +100,48 @@ class TranslationsStore(
             // Double-check under the per-key lock — another concurrent caller may have
             // populated the map while we waited.
             if (_translations.value.containsKey(key)) return@withLock true
-            val attempt = runCatching {
-                td.send(TdApi.TranslateMessageText(chatId, messageId, target, /* tone */ null))
-            }.warnUnlessCancelled(TAG, "translate($chatId, $messageId, $target)")
-            val result = attempt.getOrElse { err ->
-                err.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_translate, connection.value)
-                return@withLock false
-            }
+            val message = chatId to messageId
+            val generation = accountGeneration.get()
+            val version = beginRequest(message)
+            try {
+                val attempt = runCatching {
+                    td.send(TdApi.TranslateMessageText(chatId, messageId, target, /* tone */ null))
+                }.warnUnlessCancelled(TAG, "translate($chatId, $messageId, $target)")
+                val result = attempt.getOrElse { err ->
+                    err.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_translate, connection.value)
+                    return@withLock false
+                }
 
-            val mapped = MessageContentMapper.mapFormattedText(result)
-            _translations.update { it + (key to mapped) }
-            true
+                val mapped = MessageContentMapper.mapFormattedText(result)
+                // Re-checked inside the CAS: [invalidate] bumps the version before it removes
+                // keys, so a commit either sees the bump and skips, or lands first and is
+                // then removed by the invalidation.
+                var stale = false
+                _translations.update {
+                    stale = accountGeneration.get() != generation || currentVersion(message) != version
+                    if (stale) it else it + (key to mapped)
+                }
+                !stale
+            } finally {
+                endRequest(message)
+            }
+        }
+    }
+
+    private fun beginRequest(message: Pair<Long, Long>): Int = synchronized(versionLock) {
+        val entry = inflightVersions.getOrPut(message) { intArrayOf(0, 0) }
+        entry[1]++
+        entry[0]
+    }
+
+    private fun currentVersion(message: Pair<Long, Long>): Int? = synchronized(versionLock) {
+        inflightVersions[message]?.get(0)
+    }
+
+    private fun endRequest(message: Pair<Long, Long>) {
+        synchronized(versionLock) {
+            val entry = inflightVersions[message] ?: return
+            if (--entry[1] <= 0) inflightVersions.remove(message)
         }
     }
 
@@ -114,6 +158,7 @@ class TranslationsStore(
      * regardless of target.
      */
     private fun invalidate(chatId: Long, messageId: Long) {
+        synchronized(versionLock) { inflightVersions[chatId to messageId]?.let { it[0]++ } }
         _translations.update { current ->
             val toRemove = current.keys.filter { it.chatId == chatId && it.messageId == messageId }
             if (toRemove.isEmpty()) current else current - toRemove.toSet()
@@ -150,6 +195,7 @@ class TranslationsStore(
      * same thing, so re-translating fresh is correct.
      */
     suspend fun clear() {
+        accountGeneration.incrementAndGet()
         _translations.value = emptyMap()
         inflightLock.withLock { inflight.clear() }
     }
