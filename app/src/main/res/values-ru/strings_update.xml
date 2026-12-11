@@ -34,7 +34,7 @@
     <string name="about_check_available">Доступна версия %1$s</string>
     <string name="about_check_failed">Не удалось проверить — нажмите, чтобы повторить</string>
     <string name="about_auto_check_title">Проверять автоматически</string>
-    <string name="about_auto_check_subtitle">Раз в несколько часов проверяет GitHub на новые версии, пока приложение открыто</string>
+    <string name="about_auto_check_subtitle">Раз в несколько часов проверяет GitHub на новые версии, пока приложение открыто, а по Wi-Fi заранее скачивает новую</string>
     <string name="about_whats_new_title">Что нового</string>
     <string name="about_whats_new_subtitle">Изменения в версии %1$s</string>
     <string name="about_updates_via_play">Обновления приходят через Google Play</string>

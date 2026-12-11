@@ -34,7 +34,7 @@
     <string name="about_check_available">الإصدار %1$s متاح</string>
     <string name="about_check_failed">تعذّر التحقق — انقر لإعادة المحاولة</string>
     <string name="about_auto_check_title">التحقق تلقائيًا</string>
-    <string name="about_auto_check_subtitle">يتحقق من GitHub بحثًا عن إصدارات جديدة كل بضع ساعات ما دام التطبيق مفتوحًا</string>
+    <string name="about_auto_check_subtitle">يتحقق من GitHub بحثًا عن إصدارات جديدة كل بضع ساعات ما دام التطبيق مفتوحًا، ويُنزّل الإصدار الجديد مسبقًا عبر Wi-Fi</string>
     <string name="about_whats_new_title">ما الجديد</string>
     <string name="about_whats_new_subtitle">تغييرات الإصدار %1$s</string>
     <string name="about_updates_via_play">تصل التحديثات عبر Google Play</string>

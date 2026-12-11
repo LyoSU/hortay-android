@@ -34,7 +34,7 @@
     <string name="about_check_available">%1$s sürümü hazır</string>
     <string name="about_check_failed">Denetlenemedi — tekrar denemek için dokun</string>
     <string name="about_auto_check_title">Otomatik denetle</string>
-    <string name="about_auto_check_subtitle">Uygulama açıkken birkaç saatte bir GitHub’da yeni sürümleri kontrol eder</string>
+    <string name="about_auto_check_subtitle">Uygulama açıkken birkaç saatte bir GitHub’da yeni sürümleri kontrol eder ve Wi-Fi’da yeni sürümü önceden indirir</string>
     <string name="about_whats_new_title">Yenilikler</string>
     <string name="about_whats_new_subtitle">%1$s sürümündeki değişiklikler</string>
     <string name="about_updates_via_play">Güncellemeler Google Play’den gelir</string>

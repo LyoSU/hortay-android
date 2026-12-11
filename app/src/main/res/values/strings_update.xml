@@ -34,7 +34,7 @@
     <string name="about_check_available">Version %1$s is available</string>
     <string name="about_check_failed">Couldn\'t check — tap to try again</string>
     <string name="about_auto_check_title">Check automatically</string>
-    <string name="about_auto_check_subtitle">Checks GitHub for new versions every few hours while the app is open</string>
+    <string name="about_auto_check_subtitle">Checks GitHub for new versions every few hours while the app is open, and on Wi-Fi downloads a new one ahead</string>
     <string name="about_whats_new_title">What\'s new</string>
     <string name="about_whats_new_subtitle">Changes in version %1$s</string>
     <string name="about_updates_via_play">Updates come from Google Play</string>
