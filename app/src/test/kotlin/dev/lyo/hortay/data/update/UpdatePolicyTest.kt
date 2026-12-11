@@ -163,4 +163,14 @@ class UpdatePolicyTest {
         versionName = "0.15.0",
         apk = UpdateManifest.Apk(url = "https://github.com/LyoSU/hortay-android/releases/download/v0.15.0/hortay-0.15.0.apk", size = 1, sha256 = "a".repeat(64)),
     )
+
+    @Test
+    fun `a failed quiet check is not repeated before the retry spacing`() {
+        val t = 10_000_000L
+        assertTrue(UpdatePolicy.isQuietAttemptAllowed(t, null))
+        assertFalse(UpdatePolicy.isQuietAttemptAllowed(t + 1_000, t), "a return to the app moments later")
+        assertFalse(UpdatePolicy.isQuietAttemptAllowed(t + UpdatePolicy.QUIET_RETRY_MS - 1, t))
+        assertTrue(UpdatePolicy.isQuietAttemptAllowed(t + UpdatePolicy.QUIET_RETRY_MS, t))
+        assertTrue(UpdatePolicy.isQuietAttemptAllowed(t - 1, t), "a clock set back does not freeze checks")
+    }
 }

@@ -32,6 +32,19 @@ object UpdatePolicy {
      * Whether a quiet background check is due. A clock set back before the last check counts
      * as due, so a wrong clock never silences the updater for good.
      */
+    /** Spacing between quiet checks that did not succeed; only success moves `lastCheckMs`. */
+    const val QUIET_RETRY_MS: Long = 60L * 60 * 1000
+
+    /**
+     * Whether a quiet check may go out now, given the last quiet ATTEMPT (null: none this
+     * process). A failed check stores nothing, so without this every return to the app
+     * while GitHub or the proxy was down sent another request.
+     */
+    fun isQuietAttemptAllowed(nowMs: Long, lastAttemptMs: Long?): Boolean {
+        if (lastAttemptMs == null) return true
+        return nowMs - lastAttemptMs >= QUIET_RETRY_MS || nowMs < lastAttemptMs
+    }
+
     fun isAutoCheckDue(nowMs: Long, lastCheckMs: Long?, enabled: Boolean): Boolean {
         if (!enabled) return false
         if (lastCheckMs == null) return true

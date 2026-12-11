@@ -138,7 +138,10 @@ class AppUpdater(
         if (!enabled) return
         scope.launch {
             val snap = store.current()
-            if (UpdatePolicy.isAutoCheckDue(System.currentTimeMillis(), snap.lastCheckMs, snap.autoCheck)) {
+            val now = System.currentTimeMillis()
+            if (UpdatePolicy.isAutoCheckDue(now, snap.lastCheckMs, snap.autoCheck)) {
+                if (!UpdatePolicy.isQuietAttemptAllowed(now, lastQuietAttemptMs)) return@launch
+                lastQuietAttemptMs = now
                 check(userInitiated = false)
             } else {
                 // Not due, but a quiet download cut short (app closed, network lost) picks up
@@ -234,6 +237,9 @@ class AppUpdater(
             manifest.takeIf { UpdatePolicy.isUsable(it, Build.VERSION.SDK_INT, anyHost = BuildConfig.DEBUG) }
         }
     }
+
+    /** When the last quiet check went out this process; see [UpdatePolicy.isQuietAttemptAllowed]. */
+    @Volatile private var lastQuietAttemptMs: Long? = null
 
     /** A version whose quiet download was rejected (not merely cut off); no quiet retry for it. */
     @Volatile private var quietGaveUpOn: Int? = null
