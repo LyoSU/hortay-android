@@ -98,6 +98,17 @@ class WebFeedScheduler(
                 if (active) startTier2() else stopTier2()
             }
             .launchIn(scope)
+        // Leaving guest mode (sign-in, switching it off) also stops the feed source's own
+        // detached fetches — an import's sweep, an added channel's first page. Going to the
+        // background does not: those are the reader's own requests.
+        var wasGuest = false
+        combine(authStage, isGuest) { auth, guest -> auth !is AuthStage.Ready && guest }
+            .distinctUntilChanged()
+            .onEach { guest ->
+                if (wasGuest && !guest) feedSource.stopGuestNetwork()
+                wasGuest = guest
+            }
+            .launchIn(scope)
     }
 
     private fun startTier2() {

@@ -32,6 +32,7 @@
 - Photos and videos copied by the post archive that can't be deleted right away when you delete the archive or sign out are removed the next time you open the app.
 - Turning off “Count my views for channels” stops reporting at once, even for views the app was already sending.
 - Opening a channel full of photo albums no longer risks a Telegram rate limit.
+- Signing in right after adding or importing channels without an account stops the app's anonymous checks of those channels.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

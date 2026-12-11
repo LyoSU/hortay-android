@@ -19,8 +19,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -289,6 +291,27 @@ class WebFeedSource(
         autoRefreshGate = gate
     }
 
+    /**
+     * Where this source's own detached fetches run (a channel added or imported, a retry, a
+     * stale-media refetch, the subscription diff's sweep): a child of [scope] that
+     * [stopGuestNetwork] cancels and replaces when guest mode ends. The scheduler's polling
+     * already stopped there, but these were launched straight into the app scope, so an
+     * import followed by a sign-in kept sending anonymous t.me requests behind the signed-in
+     * UI. Local work (clearing stale rows, archive capture, a user-started cache clear)
+     * stays on [scope].
+     */
+    private val networkScopeRef = java.util.concurrent.atomic.AtomicReference(newNetworkScope())
+
+    private val networkScope: CoroutineScope get() = networkScopeRef.get()
+
+    private fun newNetworkScope(): CoroutineScope =
+        CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
+
+    /** Guest mode ended (sign-in, leaving guest mode): cancel every guest fetch under way. */
+    fun stopGuestNetwork() {
+        networkScopeRef.getAndSet(newNetworkScope()).cancel()
+    }
+
     init {
         // Mirror DataStore subscription set into the channel table on every change.
         // Distinct so a no-op DataStore write (which does happen — every edit emits
@@ -372,8 +395,8 @@ class WebFeedSource(
             if (added.isNotEmpty()) true else null
         }
         when (refresh) {
-            true -> scope.launch { doRefresh(force = true) }
-            false -> scope.launch {
+            true -> networkScope.launch { doRefresh(force = true) }
+            false -> networkScope.launch {
                 if (autoRefreshGate?.first() == true) doRefresh(force = false)
             }
             null -> Unit
@@ -441,7 +464,7 @@ class WebFeedSource(
     }
 
     /** Backwards-compatible Job-returning entry point used by external callers. */
-    fun refreshAsync(force: Boolean = false): Job = scope.launch { doRefresh(force) }
+    fun refreshAsync(force: Boolean = false): Job = networkScope.launch { doRefresh(force) }
 
     private suspend fun doRefresh(force: Boolean) {
         if (!refreshMutex.tryLock()) {
@@ -545,7 +568,7 @@ class WebFeedSource(
         inFlightRetries[key]?.let { existing ->
             if (!existing.isCompleted) return existing
         }
-        val job = scope.launch {
+        val job = networkScope.launch {
             fetchOne(key, forceNetwork = true, fetchedAtMs = System.currentTimeMillis())
         }
         inFlightRetries[key] = job
@@ -569,7 +592,7 @@ class WebFeedSource(
         val username = postId.substringBefore('/')
         if (username.isBlank()) return null
         val seq = postId.substringAfterLast('/').toLongOrNull()
-        return scope.launch {
+        return networkScope.launch {
             // A post older than the channel's newest page is NOT on page 1, so
             // re-downloading page 1 would never deliver its fresh URL — the image
             // stayed broken and re-triggered this path every cooldown. Fetch the
@@ -672,7 +695,7 @@ class WebFeedSource(
         val previous = staleUrlCooldown[remoteUrl]
         if (previous != null && now - previous < STALE_REFETCH_COOLDOWN_MS) return null
         staleUrlCooldown[remoteUrl] = now
-        return scope.launch {
+        return networkScope.launch {
             val postId = repository.postIdForMediaUrl(remoteUrl) ?: return@launch
             refetchForStalePost(postId)
         }
@@ -1261,7 +1284,7 @@ class WebFeedSource(
         // and "fetching"; released on completion, which also fires when the job is
         // cancelled before it ever started.
         trackFirstFetch(+1)
-        scope.launch {
+        networkScope.launch {
             fetchOne(normalized, forceNetwork = true, fetchedAtMs = System.currentTimeMillis())
         }.invokeOnCompletion { trackFirstFetch(-1) }
     }
@@ -1292,7 +1315,7 @@ class WebFeedSource(
             subscriptions.addAll(normalized)
         }
         trackFirstFetch(+1)
-        scope.launch {
+        networkScope.launch {
             refreshMutex.withLock { refreshLocked(force = true) }
         }.invokeOnCompletion { trackFirstFetch(-1) }
     }
