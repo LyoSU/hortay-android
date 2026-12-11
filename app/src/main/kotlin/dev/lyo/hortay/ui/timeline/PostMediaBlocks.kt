@@ -312,7 +312,7 @@ internal fun MediaWithSpoiler(
                     modifier = Modifier.fillMaxSize(),
                 )
                 DurationChip(
-                    text = "GIF",
+                    text = stringResource(R.string.media_desc_gif),
                     modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
                 )
             }
@@ -360,7 +360,7 @@ private fun BoxScope.MediaOverlay(item: AlbumItem, hidePlayBadge: Boolean = fals
             }
         }
         is AlbumItem.Animation -> DurationChip(
-            text = "GIF",
+            text = stringResource(R.string.media_desc_gif),
             modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
         )
         is AlbumItem.Photo -> if (item.isLive) {
@@ -600,7 +600,7 @@ internal fun AnimationBlock(content: PostContent.Animation, onMediaClick: (List<
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            DurationChip(text = "GIF", modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
+            DurationChip(text = stringResource(R.string.media_desc_gif), modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
         } else {
             SpoilerOverlay(
                 state = spoiler,

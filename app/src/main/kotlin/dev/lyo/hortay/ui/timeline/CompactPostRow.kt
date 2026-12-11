@@ -229,7 +229,7 @@ private fun CompactThumb(media: FeedRowMedia, modifier: Modifier = Modifier) {
                 }
             }
             FeedRowMediaKind.Animation -> DurationChip(
-                text = "GIF",
+                text = stringResource(R.string.media_desc_gif),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(4.dp),
