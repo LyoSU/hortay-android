@@ -11,23 +11,26 @@ import dev.lyo.hortay.data.embed.cachedStoryVectors
 import dev.lyo.hortay.data.embed.embedStoryPosts
 import dev.lyo.hortay.ui.timeline.StoryVectors
 import dev.lyo.hortay.ui.timeline.feedKey
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicLong
 
 /** Bursts of feed changes inside this window cost one digest pass. */
 internal const val STORIES_DEBOUNCE_MS = 1_500L
@@ -173,32 +176,60 @@ class StoriesRepository internal constructor(
      */
     val updating: StateFlow<Boolean> = _updating
 
-    /** The current digest; null before the first pass and right after a session end. */
+    // Guards [_digest] writes against [reset], so a pass result checked against the old
+    // generation can't land after the reset's null.
+    private val digestLock = Any()
+    private val _digest = MutableStateFlow<StoriesDigest?>(null)
+
+    /**
+     * The current digest; null before the first pass and right after a session end — also
+     * when nobody collects it: [reset] writes the null itself. A `stateIn(WhileSubscribed)`
+     * kept replaying its last value after the sharing stopped, so an account signing in later
+     * got the previous account's stories first.
+     */
+    val digest: StateFlow<StoriesDigest?> = _digest.asStateFlow()
+
     @OptIn(FlowPreview::class)
-    val digest: StateFlow<StoriesDigest?> =
+    private val digestPasses: Flow<Result> =
         combine(
-            combine(
-                pool.map { PoolSnapshot(it) }.distinctUntilChanged(),
-                excludedBookmarkKeys.distinctUntilChanged(),
-                prefs.distinctUntilChanged(),
-                storyBreak.distinctUntilChanged(),
-                generationFlow,
-            ) { snapshot, excluded, p, brk, gen -> Input(snapshot.posts, excluded, p, brk, gen) }
-                .debounce(STORIES_DEBOUNCE_MS)
-                .transform { input ->
-                    _updating.value = true
-                    try {
-                        val digest = compute(input) { early -> emit(Result(input.generation, early)) }
-                        emit(Result(input.generation, digest))
-                    } finally {
-                        _updating.value = false
-                    }
-                }
-                .flowOn(Dispatchers.Default),
+            pool.map { PoolSnapshot(it) }.distinctUntilChanged(),
+            excludedBookmarkKeys.distinctUntilChanged(),
+            prefs.distinctUntilChanged(),
+            storyBreak.distinctUntilChanged(),
             generationFlow,
-        ) { result, gen -> if (result.generation == gen) result.digest else null }
-            .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+        ) { snapshot, excluded, p, brk, gen -> Input(snapshot.posts, excluded, p, brk, gen) }
+            .debounce(STORIES_DEBOUNCE_MS)
+            .transform { input ->
+                _updating.value = true
+                try {
+                    val digest = compute(input) { early -> emit(Result(input.generation, early)) }
+                    emit(Result(input.generation, digest))
+                } finally {
+                    _updating.value = false
+                }
+            }
+            .flowOn(Dispatchers.Default)
+
+    init {
+        // WhileSubscribed by hand: passes run only while [digest] has a collector, and stop
+        // [STOP_TIMEOUT_MS] after the last one leaves.
+        @OptIn(ExperimentalCoroutinesApi::class)
+        scope.launch {
+            _digest.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .transformLatest { active ->
+                    if (!active) delay(STOP_TIMEOUT_MS)
+                    emit(active)
+                }
+                .distinctUntilChanged()
+                .collectLatest { active -> if (active) digestPasses.collect(::publish) }
+        }
+    }
+
+    private fun publish(result: Result) = synchronized(digestLock) {
+        _digest.value = result.digest.takeIf { result.generation == generation.get() }
+    }
 
     /**
      * One pass. [early] receives the restart paint, when there is one: before the first full
@@ -304,7 +335,10 @@ class StoriesRepository internal constructor(
      * one (deletes a small file; the session-end hooks run on a background dispatcher).
      */
     fun reset() {
-        generationFlow.value = generation.incrementAndGet()
+        synchronized(digestLock) {
+            generationFlow.value = generation.incrementAndGet()
+            _digest.value = null
+        }
         memoryFile?.let { file ->
             synchronized(fileLock) {
                 file.delete()
