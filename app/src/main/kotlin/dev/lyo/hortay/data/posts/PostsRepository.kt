@@ -976,7 +976,16 @@ class PostsRepository(
         }
     }
 
+    /**
+     * Serialises snapshot writes with the logout wipe. A save reads the feed, may suspend on
+     * the previous snapshot ([preserveDegradedAlbumSiblings]), then writes: without the lock
+     * and the epoch re-check inside it, a save that began before logout could land after
+     * [clear] emptied the store and bring account A's ids back for the next cold start.
+     */
+    private val snapshotMutex = Mutex()
+
     private suspend fun saveSnapshotNow() {
+        val epoch = sessionEpoch.get()
         // Persist the subscribed-feed view, NOT the raw _posts buffer.
         // _posts can carry transient rows from a single-channel drill or a
         // deep-link preview (loadChannelHistory / loadHistoryAround write
@@ -1001,8 +1010,11 @@ class PostsRepository(
             val ids = post.albumMessageIds.ifEmpty { listOf(post.id) }
             ids.map { post.chatId to it }
         }
-        val merged = preserveDegradedAlbumSiblings(current, newEntries)
-        runCatching { snapshotStore.save(merged) }.warnUnlessCancelled(TAG, "saveSnapshot")
+        snapshotMutex.withLock {
+            val merged = preserveDegradedAlbumSiblings(current, newEntries)
+            if (sessionEpoch.get() != epoch) return
+            runCatching { snapshotStore.save(merged) }.warnUnlessCancelled(TAG, "saveSnapshot")
+        }
     }
 
     /**
@@ -4206,8 +4218,10 @@ class PostsRepository(
             // session reset) already sees the wiped state.
             _sessionGeneration.value = sessionEpoch.incrementAndGet()
         }
-        runCatching { snapshotStore.clear() }
-            .warnUnlessCancelled(TAG, "snapshotStore.clear")
+        snapshotMutex.withLock {
+            runCatching { snapshotStore.clear() }
+                .warnUnlessCancelled(TAG, "snapshotStore.clear")
+        }
     }
 
     /**

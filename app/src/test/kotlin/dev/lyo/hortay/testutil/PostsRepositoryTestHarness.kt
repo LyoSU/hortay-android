@@ -236,10 +236,19 @@ class PostsRepositoryTestHarness(
 
     class InMemoryTimelineSnapshotStore : TimelineSnapshotStore {
         private var entries: List<Pair<Long, Long>> = emptyList()
-        override suspend fun load(): List<Pair<Long, Long>> = entries
+
+        /** When set, [load] parks on it — opens a window inside a save for race tests. */
+        var loadGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+        var parkedLoads = 0
+        override suspend fun load(): List<Pair<Long, Long>> {
+            loadGate?.let { parkedLoads++; it.await() }
+            return entries
+        }
         override suspend fun save(entries: List<Pair<Long, Long>>) { this.entries = entries }
         override suspend fun clear() { entries = emptyList() }
         /** Test-only seeder so tests can simulate "previous healthy session" state. */
         fun seed(entries: List<Pair<Long, Long>>) { this.entries = entries }
+
+        fun current(): List<Pair<Long, Long>> = entries
     }
 }

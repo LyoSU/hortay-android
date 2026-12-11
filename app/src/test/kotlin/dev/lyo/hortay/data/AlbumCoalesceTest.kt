@@ -4,6 +4,7 @@ import dev.lyo.hortay.data.posts.ALBUM_ID_STRIDE
 import dev.lyo.hortay.data.posts.TELEGRAM_MAX_ALBUM_SIZE
 import dev.lyo.hortay.data.posts.albumCandidateIds
 import dev.lyo.hortay.testutil.PostsRepositoryTestHarness
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -763,6 +764,40 @@ class AlbumCoalesceTest {
         assertEquals(memberIds[1], after.id, "the card must not keep the deleted anchor's id")
         assertEquals(memberIds.drop(1), after.albumMessageIds)
         assertEquals(2, (after.content as PostContent.PhotoAlbum).items.size)
+    }
+
+    @Test
+    fun `a snapshot save parked across logout never writes the old account's ids back`() = runTest {
+        val harness = PostsRepositoryTestHarness(this)
+        val chatId = -7600L
+        val albumId = 557L
+        val full = (1L..3L).map { id ->
+            harness.fakePhotoAlbumMessage(chatId, id, date = baseDate, mediaAlbumId = albumId)
+        }
+        harness.td.onAny("LoadChats") { TdApi.Error(404, "no more") }
+        harness.td.onAny("GetChatHistory") { TdApi.Messages(0, emptyArray()) }
+        harness.td.onAny("GetMessageLocally") { _ -> TdApi.Error(404, "not local") }
+        harness.snapshotStore.seed(full.map { chatId to it.id })
+        harness.td.emitUpdate(TdApi.UpdateNewChat(harness.fakeChannel(id = chatId, lastMessage = full.first(), mainListOrder = 1L)))
+        harness.advanceUntilIdle()
+
+        // The feed view the save reads is lazy: the UI collects it in the app.
+        harness.repo.subscribedPosts.value
+        harness.advanceUntilIdle()
+        // A degraded album makes the save read the previous snapshot: park it there.
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        harness.snapshotStore.loadGate = gate
+        harness.goBackground()
+        harness.runCurrent()
+
+        assertEquals(1, harness.snapshotStore.parkedLoads, "the save must be parked inside its read")
+        val logout = launch { harness.repo.clear() }
+        harness.runCurrent()
+        gate.complete(Unit)
+        harness.advanceUntilIdle()
+        logout.join()
+
+        assertTrue(harness.snapshotStore.current().isEmpty(), "snapshot after logout: ${harness.snapshotStore.current()}")
     }
 }
 
