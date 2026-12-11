@@ -3572,7 +3572,9 @@ class PostsRepository(
             }
         }
         // One surviving member id per document / audio album whose anchor was deleted.
-        // A set, so a retried CAS lambda below adds the same ids again harmlessly.
+        // Emptied at the start of every CAS attempt below: `update` may run its lambda
+        // more than once, and only the attempt that won may ask for a re-read — a losing
+        // attempt's candidate (the album changed under it) would cost a needless fetch.
         val orphanedAlbumMembers = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
         if (keepsTombstones) {
             // Archive mode: tombstone deleted posts with isDeleted=true so a
@@ -3581,6 +3583,7 @@ class PostsRepository(
             // albums are trimmed the same as non-archive mode (individual members have no
             // separate card the user could read, so trimming is lossless from UX perspective).
             _posts.update { current ->
+                orphanedAlbumMembers.clear()
                 current.mutate { list ->
                     val toRemove = mutableListOf<Int>()
                     for (i in list.indices) {
@@ -3627,6 +3630,7 @@ class PostsRepository(
             }
         } else {
             _posts.update { current ->
+                orphanedAlbumMembers.clear()
                 current.mutate { list ->
                     val toRemove = mutableListOf<Int>()
                     for (i in list.indices) {
