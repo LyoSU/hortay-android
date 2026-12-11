@@ -79,7 +79,13 @@ class NewsfeedRepository(
     private val seedChannels: suspend () -> Unit,
 ) {
     private val optionAvailable = MutableStateFlow(false)
-    private val optionNeedPremium = MutableStateFlow(false)
+    /**
+     * Null until read: unknown counts as "Premium needed". With both flags starting false, an
+     * `is_newsfeed_available = true` read before `need_premium_for_newsfeed` opened the gate
+     * for a non-Premium account until the second answer closed it again — long enough to
+     * show the tab and fire the one-shot seed.
+     */
+    private val optionNeedPremium = MutableStateFlow<Boolean?>(null)
 
     /**
      * Whether the server newsfeed may be used by this account right now:
@@ -87,7 +93,7 @@ class NewsfeedRepository(
      */
     val available: StateFlow<Boolean> =
         combine(optionAvailable, optionNeedPremium, me) { isAvailable, needPremium, user ->
-            newsfeedAvailable(isAvailable, needPremium, user?.isPremium == true)
+            newsfeedAvailable(isAvailable, needPremium ?: true, user?.isPremium == true)
         }.stateIn(scope, SharingStarted.Eagerly, initialValue = false)
 
     private val _forYou = MutableStateFlow<ForYouState>(ForYouState.Idle)
@@ -282,7 +288,7 @@ class NewsfeedRepository(
         // Options read for the ending account and still in flight must not land after this.
         optionGeneration.incrementAndGet()
         optionAvailable.value = false
-        optionNeedPremium.value = false
+        optionNeedPremium.value = null
         // No re-read here: the next account's options come with its Ready edge (see init).
     }
 

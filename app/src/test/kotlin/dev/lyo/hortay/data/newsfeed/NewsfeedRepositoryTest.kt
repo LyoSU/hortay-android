@@ -84,6 +84,31 @@ class NewsfeedRepositoryTest {
     }
 
     @Test
+    fun `the gate stays shut while the Premium requirement is still unknown`() = runTest {
+        val td = FakeTdSender()
+        val premiumAnswer = CompletableDeferred<Unit>()
+        td.onAnySuspending("GetOption") { q ->
+            if ((q as TdApi.GetOption).name == NewsfeedRepository.OPTION_AVAILABLE) {
+                TdApi.OptionValueBoolean(true)
+            } else {
+                premiumAnswer.await()
+                TdApi.OptionValueBoolean(true)
+            }
+        }
+        val seeds = mutableListOf<Unit>()
+        val repo = repository(td, premium = false, seeds = seeds)
+        runCurrent()
+
+        assertFalse(repo.available.value, "availability alone must not open the gate")
+        assertTrue(seeds.isEmpty())
+
+        premiumAnswer.complete(Unit)
+        runCurrent()
+        assertFalse(repo.available.value)
+        assertTrue(seeds.isEmpty())
+    }
+
+    @Test
     fun `gate needs the option and Premium when the server asks for it`() {
         assertFalse(newsfeedAvailable(isAvailable = false, needPremium = false, isPremium = true))
         assertFalse(newsfeedAvailable(isAvailable = true, needPremium = true, isPremium = false))
