@@ -34,12 +34,11 @@
 - Opening a channel full of photo albums no longer risks a Telegram rate limit.
 - Signing in right after adding or importing channels without an account stops the app's anonymous checks of those channels.
 - Your place in a channel you read without joining is no longer lost when you read on while the app is saving it or joining the channel.
-- Leaving the app while Telegram is rate-limiting it no longer keeps the channel you were reading open in the background.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
 - In the background the app also lets go of its image cache and parsed sticker animations, including while audio keeps playing.
-- Locking the phone or leaving the app no longer keeps the channel you were reading open in the background, which saves battery and data.
+- Locking the phone or leaving the app no longer keeps the channel you were reading open in the background, also while Telegram is rate-limiting the app, which saves battery and data.
 - Starting to read a channel without joining no longer downloads its posts twice.
 
 ### Architecture
