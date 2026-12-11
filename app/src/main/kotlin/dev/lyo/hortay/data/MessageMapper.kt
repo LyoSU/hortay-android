@@ -52,8 +52,9 @@ class MessageMapper(
      *
      * @param networkReplies whether a reply preview whose target TDLib did not attach may
      *   fetch it with the networked, flood-gated `GetMessage`. `true` only on explicit
-     *   on-demand paths (opening a channel, paging, a jump, search). Cold-start ingest, live
-     *   ingest, the snapshot restore, background refreshes and Saved hydration pass `false`:
+     *   on-demand paths (opening a channel, paging, a jump). Cold-start ingest, live
+     *   ingest, the snapshot restore, background refreshes, Saved hydration and result
+     *   lists (in-channel search, recommended and searched posts) pass `false`:
      *   the target is read with `GetMessageLocally`, which never waits on the network or the
      *   FLOOD_WAIT gate, and a target missing locally renders the preview without it.
      */

@@ -43,6 +43,7 @@
 - In the background the app also lets go of its image cache and parsed sticker animations, including while audio keeps playing.
 - Locking the phone or leaving the app no longer keeps the channel you were reading open in the background, also while Telegram is rate-limiting the app, which saves battery and data.
 - Starting to read a channel without joining no longer downloads its posts twice.
+- Search results and “For you” show up without first loading every post they reply to.
 
 ### Architecture
 - Telegram's rate-limit gate is a separate component covered by unit tests.

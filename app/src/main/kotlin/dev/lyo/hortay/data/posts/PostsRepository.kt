@@ -2086,7 +2086,10 @@ class PostsRepository(
             maxNetworked = SEARCH_ALBUM_NETWORK_BUDGET,
             newestKnownId = newestKnownId(chatId),
         ).messages
-        val mapped = coalesced.map { mapper.toChannelPost(it, chat) }
+        // Offline reply previews: a hit list replying to messages missing locally would
+        // otherwise send one GetMessage per hit (up to 50) before the list could show; the
+        // quote peek still reads the parent on a tap.
+        val mapped = coalesced.map { mapper.toChannelPost(it, chat, networkReplies = false) }
         return PostFilterStrategy.apply(mapped)
     }
 
@@ -2166,7 +2169,9 @@ class PostsRepository(
                 .getOrNull()?.also(registry::rememberChat) ?: continue
             albums.coalesce(chatId, chatMessages, onlyLocal = true)
                 .distinctBy { it.id }
-                .mapTo(out) { mapper.toChannelPost(it, chat) }
+                // Offline reply previews, as for the album coalesce above: a list must not
+                // cost a GetMessage per uncached reply target.
+                .mapTo(out) { mapper.toChannelPost(it, chat, networkReplies = false) }
         }
         if (sessionEpoch.get() != epoch) return emptyList()
         if (!keepOrder) {
