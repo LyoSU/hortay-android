@@ -83,7 +83,15 @@ class ChatFoldersRepository(
     // cache is reset. [folderChatIds] captures it before its RPCs and drops its result if
     // it moved meanwhile, so a resolve that straddles a logout or a folder-rule change can
     // never re-populate the cache with stale membership.
+    // The rule-definition writes ([fullFoldersCache], [_fullFolders]) are fenced the same way,
+    // under [definitionsLock] so a check-then-write can't straddle the bump: an older
+    // [resolveAll] or [fullFolder] finishing after a folder edit or a logout used to overwrite
+    // the newer definitions (or bring the previous account's back).
     private val generation = AtomicLong(0L)
+    private val definitionsLock = Any()
+
+    /** The running [resolveAll]; a newer folder list or [clear] cancels it. */
+    @Volatile private var resolveJob: kotlinx.coroutines.Job? = null
 
     init {
         // TDLib emits an UpdateChatFolders shortly after auth, then again whenever the user
@@ -107,11 +115,15 @@ class ChatFoldersRepository(
     private fun onChatFolders(update: TdApi.UpdateChatFolders) {
         val list = update.chatFolders.orEmpty().toList()
         _folders.value = list
-        fullFoldersCache.clear()
-        _fullFolders.value = emptyMap()
-        generation.incrementAndGet()
+        val gen = synchronized(definitionsLock) {
+            val next = generation.incrementAndGet()
+            fullFoldersCache.clear()
+            _fullFolders.value = emptyMap()
+            next
+        }
         _folderChatIds.value = emptyMap()
-        scope.launch { resolveAll(list) }
+        resolveJob?.cancel()
+        resolveJob = scope.launch { resolveAll(list, gen) }
     }
 
     /**
@@ -137,7 +149,7 @@ class ChatFoldersRepository(
         }
     }
 
-    private suspend fun resolveAll(list: List<TdApi.ChatFolderInfo>) {
+    private suspend fun resolveAll(list: List<TdApi.ChatFolderInfo>, gen: Long) {
         if (list.isEmpty()) return
         val resolved = coroutineScope {
             list.map { info ->
@@ -145,19 +157,25 @@ class ChatFoldersRepository(
                     val full = runCatching { td.send(TdApi.GetChatFolder(info.id)) }
                         .warnUnlessCancelled(TAG, "resolveAll(${info.id})")
                         .getOrNull()
-                    if (full != null) fullFoldersCache[info.id] = full
                     info.id to full
                 }
             }.awaitAll()
         }
-        _fullFolders.value = resolved
-            .mapNotNull { (id, full) -> full?.let { id to it } }
-            .toMap()
+        val current = synchronized(definitionsLock) {
+            if (generation.get() != gen) return
+            val map = resolved.mapNotNull { (id, full) -> full?.let { id to it } }.toMap()
+            fullFoldersCache.putAll(map)
+            _fullFolders.value = map
+            true
+        }
+        if (!current) return
         // Warm the membership cache so the tab bar can hide empty folders on the
         // first composition that sees [fullFolders] populated — without this the
         // visibility check has nothing to test against and falls back to "keep".
         list.forEach { info ->
-            scope.launch { runCatching { folderChatIds(info.id) } }
+            scope.launch {
+                if (generation.get() == gen) runCatching { folderChatIds(info.id) }
+            }
         }
     }
 
@@ -169,11 +187,17 @@ class ChatFoldersRepository(
      */
     suspend fun fullFolder(folderId: Int): TdApi.ChatFolder? {
         fullFoldersCache[folderId]?.let { return it }
+        val gen = generation.get()
         val full = runCatching { td.send(TdApi.GetChatFolder(folderId)) }
             .warnUnlessCancelled(TAG, "fullFolder($folderId)")
             .getOrNull() ?: return null
-        fullFoldersCache[folderId] = full
-        _fullFolders.update { it + (folderId to full) }
+        synchronized(definitionsLock) {
+            // A folder edit or logout meanwhile: the answer may be stale; hand it to this
+            // one caller but keep it out of the shared state.
+            if (generation.get() != gen) return full
+            fullFoldersCache[folderId] = full
+            _fullFolders.update { it + (folderId to full) }
+        }
         return full
     }
 
@@ -271,10 +295,13 @@ class ChatFoldersRepository(
      * after re-sign-in to repopulate.
      */
     fun clear() {
-        generation.incrementAndGet()
+        synchronized(definitionsLock) {
+            generation.incrementAndGet()
+            _fullFolders.value = emptyMap()
+            fullFoldersCache.clear()
+        }
+        resolveJob?.cancel()
         _folders.value = emptyList()
-        _fullFolders.value = emptyMap()
-        fullFoldersCache.clear()
         _folderChatIds.value = emptyMap()
     }
 

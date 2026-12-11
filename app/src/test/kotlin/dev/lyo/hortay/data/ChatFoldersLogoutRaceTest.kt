@@ -11,6 +11,7 @@ import org.drinkless.tdlib.TdApi
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -89,6 +90,52 @@ class ChatFoldersLogoutRaceTest {
         repo.folderChatIds(FOLDER_ID)
 
         assertNull(repo.folderChatIds.value[FOLDER_ID])
+    }
+
+    @Test
+    fun `an older folder resolution finishing late does not overwrite the newer one`() = runBlocking {
+        val releaseOld = CompletableDeferred<Unit>()
+        var call = 0
+        td.onAnySuspending("GetChatFolder") {
+            call++
+            if (call == 1) {
+                releaseOld.await()
+                TdApi.ChatFolder().apply { excludeMuted = true }
+            } else {
+                TdApi.ChatFolder().apply { excludeRead = true }
+            }
+        }
+        td.onAny("LoadChats") { TdApi.Error(404, "Not Found") }
+        td.onAny("GetChats") { TdApi.Chats(0, longArrayOf()) }
+
+        td.emitUpdate(TdApi.UpdateChatFolders(arrayOf(folderInfo()), 0, false))
+        td.emitUpdate(TdApi.UpdateChatFolders(arrayOf(folderInfo()), 0, false))
+        releaseOld.complete(Unit)
+
+        assertEquals(true, repo.fullFolders.value[FOLDER_ID]?.excludeRead)
+    }
+
+    @Test
+    fun `a folder resolution straddling clear leaves the definitions empty`() = runBlocking {
+        val loadStarted = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        td.onAnySuspending("GetChatFolder") {
+            loadStarted.complete(Unit)
+            release.await()
+            TdApi.ChatFolder()
+        }
+        val inFlight = async(Dispatchers.Default) { repo.fullFolder(FOLDER_ID) }
+        loadStarted.await()
+        repo.clear()
+        release.complete(Unit)
+        inFlight.await()
+
+        assertTrue(repo.fullFolders.value.isEmpty())
+    }
+
+    private fun folderInfo() = TdApi.ChatFolderInfo().apply {
+        id = FOLDER_ID
+        name = TdApi.ChatFolderName(TdApi.FormattedText("F", emptyArray()), false)
     }
 
     private companion object {
