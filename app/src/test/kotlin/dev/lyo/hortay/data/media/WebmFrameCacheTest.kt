@@ -167,4 +167,42 @@ class WebmFrameCacheTest {
         assertEquals(64 * mb, WebmFrameCache.budgetFor(256, isLowRamDevice = false))
         assertEquals(WebmFrameCache.MAX_BUDGET_BYTES, WebmFrameCache.budgetFor(1024, isLowRamDevice = false))
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun observingAgainKeepsAnEntryRecent() = runTest {
+        val frames = 8
+        val side = 64
+        val entryBytes = frames.toLong() * side * side * 4
+        val cache = WebmFrameCache(
+            scope = this,
+            maxBytes = 2 * entryBytes,
+            decodeDispatcher = StandardTestDispatcher(testScheduler),
+        ) { _, w, h -> DecodedWebm(List(frames) { fakeFrame }, IntArray(frames) { 33 }, w, h) }
+        val a = WebmFrameCache.Key("a", side, side)
+        val b = WebmFrameCache.Key("b", side, side)
+        val c = WebmFrameCache.Key("c", side, side)
+        val flowA = cache.observe(a, "/a.webm")
+        advanceUntilIdle()
+        val flowB = cache.observe(b, "/b.webm")
+        advanceUntilIdle()
+
+        cache.observe(a, "/a.webm")
+        cache.observe(c, "/c.webm")
+        advanceUntilIdle()
+
+        assertNotNull(flowA.value, "A was used after B, so B goes first")
+        assertNull(flowB.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun failedDecodesDoNotPileUp() = runTest {
+        val cache = WebmFrameCache(
+            scope = this,
+            decodeDispatcher = StandardTestDispatcher(testScheduler),
+        ) { _, _, _ -> null }
+        repeat(20) { i -> cache.observe(WebmFrameCache.Key("bad$i", 64, 64), "/bad$i.webm") }
+        advanceUntilIdle()
+
+        assertEquals(0, cache.observedKeyCount())
+    }
 }

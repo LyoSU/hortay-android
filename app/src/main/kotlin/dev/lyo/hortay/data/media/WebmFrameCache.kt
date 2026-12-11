@@ -65,6 +65,9 @@ class WebmFrameCache(
         val launchGeneration: Long
         synchronized(lock) {
             flow = flows.getOrPut(key) { MutableStateFlow(lru[key]) }
+            // Touch the access-ordered entry: a loop observed again must count as recently
+            // used, or eviction followed decode order and dropped the sticker on screen.
+            if (flow.value != null) lru[key]
             needDecode = flow.value == null && key !in inFlight
             if (needDecode) inFlight += key
             launchGeneration = generation
@@ -104,6 +107,9 @@ class WebmFrameCache(
                 inFlight -= key
                 if (decoded == null) {
                     Log.w(TAG, "decode returned null for $path (${key.widthPx}x${key.heightPx})")
+                    // Drop the empty flow: a failed key left it in [flows] until logout, outside
+                    // the byte budget. A later observe() makes a new one and retries.
+                    if (flows[key]?.value == null) flows.remove(key)
                     return@synchronized
                 }
                 lru[key] = decoded
@@ -144,6 +150,8 @@ class WebmFrameCache(
     }
 
     internal fun currentBytes() = synchronized(lock) { bytes }
+
+    internal fun observedKeyCount() = synchronized(lock) { flows.size }
 
     companion object {
         private const val TAG = "WebmFrameCache"
