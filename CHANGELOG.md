@@ -27,6 +27,7 @@
 - An oversized answer from a server can no longer make the app run out of memory while loading comments, custom emoji or channel suggestions.
 - Post screenshots you shared are deleted when you sign out.
 - When the app switches to another proxy by itself, its own connections no longer go out without a proxy for a moment, even if the switch fails.
+- Signing in right after signing out no longer risks the previous account's cleanup erasing the new account's data or showing its leftovers.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

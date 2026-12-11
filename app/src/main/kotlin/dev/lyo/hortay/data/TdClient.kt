@@ -95,6 +95,12 @@ class TdClient private constructor(
     )
     val loggedOut: SharedFlow<Unit> = _loggedOut.asSharedFlow()
 
+    /**
+     * Requested with every [loggedOut] emission and completed by `AccountSession` once its
+     * wipe finished; `AuthStage.Ready` waits for it (see [LogoutBarrier]).
+     */
+    val logoutBarrier = LogoutBarrier()
+
     private val _connection = MutableStateFlow(ConnectionStatus.Connecting)
     /**
      * Mirrors TDLib's [TdApi.UpdateConnectionState]. The UI uses this to render a top
@@ -401,6 +407,10 @@ class TdClient private constructor(
                     recoveryEmailPattern = state.recoveryEmailAddressPattern.orEmpty(),
                 )
             is TdApi.AuthorizationStateReady -> {
+                // A logout's wipe may still be running (the new client spawns right after
+                // Closed): publishing Ready now would start the next account's collectors
+                // under it. Suspends only this auth-state consumer, so later states keep order.
+                if (!logoutBarrier.awaitIdle()) Log.w(TAG, "Logout cleanup still running; going Ready anyway")
                 _authStage.value = AuthStage.Ready
                 // [maybeOptimizeStorage] runs from [TdLifecycleBridge.goOnline]
                 // instead — that fires whenever (auth.Ready && foreground=true)
@@ -430,6 +440,7 @@ class TdClient private constructor(
                 // TDLib's eventual Closed → spawnClient races create a fresh
                 // session that could otherwise read stale state. tryEmit on a
                 // BUFFERED+DROP_OLDEST flow is non-suspending and never fails.
+                logoutBarrier.request()
                 _loggedOut.tryEmit(Unit)
             }
             is TdApi.AuthorizationStateClosing -> _authStage.value = AuthStage.Loading

@@ -48,9 +48,22 @@ class AccountSession(private val parent: CoroutineScope) {
         hooks += name to hook
     }
 
-    /** End the session on every [loggedOut] emission. Call once at graph build. */
-    fun bind(loggedOut: SharedFlow<Unit>) {
-        parent.launch { loggedOut.collect { end() } }
+    /**
+     * End the session on every [loggedOut] emission. Call once at graph build. [barrier] is
+     * completed once the hooks finished (see [LogoutBarrier]) — also when one failed, so a
+     * broken hook can't hold the next sign-in.
+     */
+    fun bind(loggedOut: SharedFlow<Unit>, barrier: LogoutBarrier? = null) {
+        parent.launch {
+            loggedOut.collect {
+                val upTo = barrier?.latestRequest() ?: 0L
+                try {
+                    end()
+                } finally {
+                    barrier?.complete(upTo)
+                }
+            }
+        }
     }
 
     /** Cancel in-flight session work, then run every [onEnd] hook. */

@@ -122,7 +122,7 @@ Each `❌` carries a **Revisit:** clause — the concrete condition that would j
 - ❌ `LOG_VERBOSITY > 1`.
 - ✅ `OpenChat` / `CloseChat` / `ViewMessages` go through `ChatPresence`. Wrap critical pairs in `NonCancellable` so a cancelled scope can't leave a chat opened without its `CloseChat` (td_api.tl: "many useful activities depend on the chat being opened or closed").
 - ❌ Handing a tapped link's `originalUrl` to the system when Hortay can't open it in-app. Open `TelegramLinkResolver.fallbackOpenUrl` (rebuilt from the parsed link) — `android.net.Uri` and browsers disagree on authorities with `@` / `\` (`https://evil.example\@t.me/x`), so such a URL is never typed as a Telegram link and always gets the masked-link confirmation (`hasAmbiguousAuthority`).
-- ✅ Every session-scoped state holder registers its logout wipe with `AppGraph.session.onEnd(name) { … }` (`data/AccountSession.kt`), next to where it is constructed — not an ad-hoc `loggedOut.collect`. Hooks run in registration order; one failing hook doesn't abort the rest. Account-bound background work launches in `session.scope`, which logout cancels. Includes process-wide sets and Composable state.
+- ✅ Every session-scoped state holder registers its logout wipe with `AppGraph.session.onEnd(name) { … }` (`data/AccountSession.kt`), next to where it is constructed — not an ad-hoc `loggedOut.collect`. Hooks run in registration order; one failing hook doesn't abort the rest. The next account's `AuthStage.Ready` waits for them (`data/LogoutBarrier.kt`, capped at 15 s). Account-bound background work launches in `session.scope`, which logout cancels. Includes process-wide sets and Composable state.
 
 ### Compose
 

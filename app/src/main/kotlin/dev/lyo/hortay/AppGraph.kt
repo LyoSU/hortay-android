@@ -1343,10 +1343,11 @@ class AppGraph(context: Context) {
         // (LogOut → AuthorizationStateClosing → Closed) and account A's
         // file ids / chat ids / message ids are about to become invalid.
         // Wipe every per-account in-memory cache + the on-disk timeline
-        // snapshot before TDLib's spawnClient() rebuilds a fresh native
-        // session, so account B (or the empty AuthScreen if the user
-        // doesn't sign in again) doesn't briefly render account A's last
-        // feed.
+        // snapshot. TDLib's spawnClient() rebuilds a fresh native session
+        // without waiting, but the next account's AuthStage.Ready is held on
+        // tdClient.logoutBarrier until these hooks finish, so account B
+        // never starts under a wipe that is still running or reads account
+        // A's last feed.
         //
         // MigrationStore is reset specifically: a per-app proposal-shown
         // flag would otherwise suppress the migration offer when the user
@@ -1356,7 +1357,7 @@ class AppGraph(context: Context) {
         // Registered last, so these run after the hooks registered at construction.
         session.onEnd("graph") { runLogoutCleanup() }
         session.onEnd("minithumbTints") { dev.lyo.hortay.ui.media.MinithumbTints.clear() }
-        session.bind(tdClient.loggedOut)
+        session.bind(tdClient.loggedOut, tdClient.logoutBarrier)
     }
 
     /**

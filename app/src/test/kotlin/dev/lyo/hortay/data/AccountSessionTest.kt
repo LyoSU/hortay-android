@@ -1,8 +1,10 @@
 package dev.lyo.hortay.data
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,5 +64,47 @@ class AccountSessionTest {
 
         assertEquals(2, ends)
         parent.cancel()
+    }
+
+    @Test
+    fun `the logout barrier stays closed until every hook finished`() = runTest {
+        val parent = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val session = AccountSession(parent)
+        val loggedOut = MutableSharedFlow<Unit>()
+        val barrier = LogoutBarrier()
+        val slowWipe = CompletableDeferred<Unit>()
+        session.onEnd("slow") { slowWipe.await() }
+        session.onEnd("boom") { error("clear failed") }
+        session.bind(loggedOut, barrier)
+
+        barrier.request()
+        loggedOut.emit(Unit)
+        assertFalse(barrier.isIdle, "the next account must not go Ready under a running wipe")
+
+        // A waiter (TdClient's Ready) is released only once the wipe ends, failed hook or not.
+        val ready = async { barrier.awaitIdle(timeoutMs = 60_000) }
+        assertFalse(ready.isCompleted)
+        slowWipe.complete(Unit)
+        assertTrue(ready.await())
+        assertTrue(barrier.isIdle)
+        parent.cancel()
+    }
+
+    @Test
+    fun `a logout during a running wipe keeps the barrier closed until its own wipe`() = runTest {
+        val barrier = LogoutBarrier()
+        val first = barrier.request()
+        val second = barrier.request()
+        barrier.complete(first)
+        assertFalse(barrier.isIdle)
+        barrier.complete(second)
+        assertTrue(barrier.isIdle)
+    }
+
+    @Test
+    fun `a stuck wipe releases the barrier after the timeout`() = runTest {
+        val barrier = LogoutBarrier()
+        barrier.request()
+        assertFalse(barrier.awaitIdle(timeoutMs = 1_000))
     }
 }
