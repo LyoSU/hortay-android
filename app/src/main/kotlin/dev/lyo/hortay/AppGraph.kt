@@ -885,6 +885,7 @@ class AppGraph(context: Context) {
             state = proxyRepository.state,
             scope = appScope,
             heldProxyId = proxyRepository.webHoldProxyId,
+            lastRouteProxied = proxyRepository.webRouteProxied,
         )
 
     /**

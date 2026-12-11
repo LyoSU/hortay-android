@@ -62,7 +62,8 @@ import javax.net.SocketFactory
  *    the device until the hold is released. Chosen over "don't switch" because TDLib should
  *    still get the working MTProto proxy (the signed-in feed keeps loading); chosen over
  *    "go direct" because that would move t.me, the CDN and the updater to the device's IP
- *    without the reader knowing. [ProxyRepository] tells the reader when it happens.
+ *    without the reader knowing. [ProxyRepository] tells the reader when it happens. The same
+ *    route also covers a cold start whose pool loads late (see **Cold start**).
  *
  * **Never a silent direct fallback.** With a usable proxy enabled the selector returns ONLY the
  * proxy (OkHttp tries DIRECT only for an empty list), and every socket checks at connect time
@@ -76,10 +77,19 @@ import javax.net.SocketFactory
  * using the old route. The shared [okhttp3.Cache] and connection pool are unaffected by the
  * selector itself, which is why this is one selector-driven client rather than a client per route.
  *
- * **Cold start.** TDLib loads the pool asynchronously (`getProxies`, offline, milliseconds), so
- * the first request waits up to [loadTimeoutMs] for it rather than racing out directly. If the
- * pool never loads (TDLib itself is broken, so the signed-in mode is down too) the gate opens
- * once, logged, and traffic goes direct — that is the one documented direct path.
+ * **Cold start.** TDLib loads the pool asynchronously (`getProxies`, offline, milliseconds once
+ * TDLib runs), so the first request waits up to [loadTimeoutMs] for it rather than racing out
+ * directly. The wait can run out without TDLib being broken: TDLib starts on a background thread
+ * (a ~23 MB native library) and `getProxies` waits for it, so a slow device woken cold for the
+ * guest notify worker can miss it, and a failed first `getProxies` leaves the pool unloaded until
+ * [ProxyRepository] retries. Going direct then would send t.me from the device's IP exactly when
+ * a SOCKS5 proxy is set because t.me is blocked. So the gate opens once, logged, onto the route
+ * [lastRouteProxied] remembers: [WebProxyRoute.Blocked] when the last loaded pool routed this
+ * traffic through a proxy or held it — and when nothing is known (a store from before the flag,
+ * a failed read) — until the pool loads and its real route replaces it through the usual route
+ * change; direct only when the last loaded pool itself went direct. That direct case (no proxy,
+ * or a reader-chosen MTProto / HTTP-only one, and TDLib not answering) is the one documented
+ * direct path.
  */
 class WebProxyRouting(
     state: StateFlow<ProxyPoolUiState>,
@@ -87,6 +97,8 @@ class WebProxyRouting(
     private val loadTimeoutMs: Long = DEFAULT_LOAD_TIMEOUT_MS,
     /** [ProxyRepository.webHoldProxyId]; see [ProxyPoolUiState.webRoute]. */
     heldProxyId: StateFlow<Int?> = MutableStateFlow(null),
+    /** [ProxyRepository.webRouteProxied]: the cold-start fallback when the pool loads late. */
+    private val lastRouteProxied: StateFlow<Boolean?> = MutableStateFlow(false),
 ) {
     /** The route plus a generation bumped on every change; sockets remember the one they began in. */
     data class Snapshot(val route: WebProxyRoute, val generation: Int)
@@ -98,6 +110,9 @@ class WebProxyRouting(
 
     @Volatile
     private var gateOpen = false
+
+    /** Serialises route changes between the collector and a caller opening the gate on timeout. */
+    private val routeLock = Any()
 
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
@@ -134,19 +149,45 @@ class WebProxyRouting(
 
     private fun awaitLoaded() {
         val ok = runCatching { loaded.await(loadTimeoutMs, TimeUnit.MILLISECONDS) }.getOrDefault(false)
-        if (!ok && !gateOpen) Log.w(TAG, "Proxy pool not loaded after ${loadTimeoutMs}ms; going direct")
-        gateOpen = true
+        if (ok) {
+            gateOpen = true
+            return
+        }
+        // Under the lock so a pool landing right now can't be overwritten by the fallback: the
+        // collector counts [loaded] down inside the same lock, after setting the real route.
+        val changed = synchronized(routeLock) {
+            if (gateOpen || loaded.count == 0L) {
+                gateOpen = true
+                return
+            }
+            gateOpen = true
+            if (lastRouteProxied.value == false) {
+                Log.w(TAG, "Proxy pool not loaded after ${loadTimeoutMs}ms; going direct (no proxy last time)")
+                null
+            } else {
+                Log.w(TAG, "Proxy pool not loaded after ${loadTimeoutMs}ms; holding web traffic until it loads")
+                switchTo(WebProxyRoute.Blocked)
+            }
+        }
+        changed?.let(::afterChange)
     }
 
     private fun apply(route: WebProxyRoute) {
-        val previous = snapshot
-        if (route == previous.route) {
-            loaded.countDown()
-            return
+        val changed = synchronized(routeLock) {
+            switchTo(route).also { loaded.countDown() }
         }
-        val next = Snapshot(route, previous.generation + 1)
-        snapshot = next
-        loaded.countDown()
+        changed?.let(::afterChange)
+    }
+
+    /** Swap the snapshot (caller holds [routeLock]); the new one, or null when nothing changed. */
+    private fun switchTo(route: WebProxyRoute): Snapshot? {
+        val previous = snapshot
+        if (route == previous.route) return null
+        return Snapshot(route, previous.generation + 1).also { snapshot = it }
+    }
+
+    /** Outside the lock: close sockets opened under an older route, then tell the listeners. */
+    private fun afterChange(next: Snapshot) {
         val stale = synchronized(openSockets) { openSockets.filter { it.generation != next.generation } }
         stale.forEach { runCatching { it.close() } }
         listeners.forEach { listener -> runCatching { listener() }.onFailure { Log.w(TAG, "listener failed", it) } }
@@ -265,7 +306,7 @@ class WebProxyRouting(
     internal companion object {
         private const val TAG = "WebProxyRouting"
         private const val PROXY_AUTHORIZATION = "Proxy-Authorization"
-        private const val BLOCKED_MESSAGE = "Web traffic held after an automatic proxy switch"
+        private const val BLOCKED_MESSAGE = "Web traffic held: no proxy route it may take"
         const val DEFAULT_LOAD_TIMEOUT_MS = 5_000L
         private const val PLACEHOLDER_FIRST_OCTET = 240
         private val IPV4_LITERAL = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")

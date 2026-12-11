@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
@@ -58,6 +61,14 @@ import java.util.concurrent.ConcurrentHashMap
  * add-and-enable, removing the held proxy — releases it; a reader-chosen MTProto proxy keeps the
  * documented direct route. The hold is persisted ([ProxyWebHoldStore]) because TDLib re-enables
  * the proxy on the next launch by itself.
+ *
+ * **Cold-start routing memory.** [webRouteProxied] records whether the last loaded pool sent the
+ * app's HTTPS anywhere but direct, persisted next to the hold and read before the first load. It
+ * is what [WebProxyRouting] falls back on when the pool isn't loaded in time — TDLib starts on a
+ * background thread and `getProxies` waits for it, so on a slow device (or when that first call
+ * fails) a cold wake for the guest notify worker could otherwise send t.me direct while a SOCKS5
+ * proxy is set because t.me is blocked. A failed load is retried on the next connection-state
+ * change while the pool is still unloaded — never on a timer.
  */
 class ProxyRepository(
     private val sender: TdSender,
@@ -77,6 +88,17 @@ class ProxyRepository(
      * null. Read before the pool's first load, so [state] never reports `loaded` without it.
      */
     val webHoldProxyId: StateFlow<Int?> = _webHoldProxyId.asStateFlow()
+
+    private val _webRouteProxied = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Whether the last loaded pool routed the app's HTTPS through a proxy or held it
+     * ([ProxyPoolUiState.webRoute] other than [WebProxyRoute.Direct]); null until the persisted
+     * value is read, or when nothing was ever recorded. Restored before the pool's first load,
+     * then follows every rebuild (and every hold change), so disabling or removing every proxy
+     * clears it. See the class KDoc.
+     */
+    val webRouteProxied: StateFlow<Boolean?> = _webRouteProxied.asStateFlow()
 
     @Volatile
     private var rawProxies: List<TdApi.AddedProxy> = emptyList()
@@ -101,7 +123,14 @@ class ProxyRepository(
         scope.launch {
             _webHoldProxyId.value = runCatching { webHoldStore.read() }
                 .getOrElse { it.rethrowIfCancellation(); null }
+            _webRouteProxied.value = runCatching { webHoldStore.readRouteProxied() }
+                .getOrElse { it.rethrowIfCancellation(); null }
+            // Started only after the read, so the first loaded pool can't be overwritten by it.
+            launch { recordWebRoute() }
             refresh()
+            // A failed first load (TDLib still starting, a send timeout) is retried on the next
+            // connection-state change — TDLib is up by then. No timer, no loop once loaded.
+            connection.collect { if (!_state.value.loaded) refresh() }
         }
         scope.launch { runFailoverWatchdog() }
     }
@@ -125,6 +154,23 @@ class ProxyRepository(
         watchKey.update {
             WatchKey(activeId = activeId, generation = if (rearmWatchdog) it.generation + 1 else it.generation)
         }
+    }
+
+    /** Keeps [webRouteProxied] and its persisted copy in step with every loaded pool. */
+    private suspend fun recordWebRoute() {
+        combine(_state, _webHoldProxyId) { pool, held -> pool to held }
+            .filter { (pool, _) -> pool.loaded }
+            .map { (pool, held) -> pool.webRoute(held) != WebProxyRoute.Direct }
+            .distinctUntilChanged()
+            .collect { proxied ->
+                if (_webRouteProxied.value == proxied) return@collect
+                _webRouteProxied.value = proxied
+                runCatching { webHoldStore.writeRouteProxied(proxied) }
+                    .onFailure {
+                        if (it is CancellationException) throw it
+                        Log.w(TAG, "persisting the web route failed", it)
+                    }
+            }
     }
 
     private fun rebuild() {

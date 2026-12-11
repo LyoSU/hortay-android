@@ -29,7 +29,9 @@ sealed interface WebProxyRoute {
      * Fail closed: no DNS query, no socket — every request of the app's own HTTPS fails as a
      * network error. Held while an automatic proxy switch has left only a proxy that can't carry
      * it; released when the reader picks a proxy (or turns proxies off) or failover reaches a
-     * web-capable proxy again.
+     * web-capable proxy again. Also the cold-start fallback while TDLib hasn't loaded the pool in
+     * time and the last loaded pool didn't go direct ([WebProxyRouting], **Cold start**), until
+     * the pool loads.
      */
     data object Blocked : WebProxyRoute
 

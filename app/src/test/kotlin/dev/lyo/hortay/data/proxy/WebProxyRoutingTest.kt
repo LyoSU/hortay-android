@@ -32,7 +32,8 @@ import kotlin.concurrent.thread
  * Locks how the app's own HTTPS follows TDLib's enabled proxy: the per-kind mapping (SOCKS5 and
  * HTTP-with-CONNECT carry it; HTTP-only and MTProto go direct), the selector never offering a
  * direct fallback, Basic proxy auth that gives up instead of looping, the SOCKS5 handshake with
- * remote DNS, and connection-pool eviction on a route change.
+ * remote DNS, connection-pool eviction on a route change, and the cold-start fallback when the
+ * pool loads late (held when the last loaded pool didn't go direct, direct only when it did).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebProxyRoutingTest {
@@ -51,7 +52,14 @@ class WebProxyRoutingTest {
         state: MutableStateFlow<ProxyPoolUiState>,
         timeoutMs: Long = 2_000,
         held: MutableStateFlow<Int?> = MutableStateFlow(null),
-    ) = WebProxyRouting(state, scope, loadTimeoutMs = timeoutMs, heldProxyId = held)
+        lastRouteProxied: MutableStateFlow<Boolean?> = MutableStateFlow(false),
+    ) = WebProxyRouting(
+        state,
+        scope,
+        loadTimeoutMs = timeoutMs,
+        heldProxyId = held,
+        lastRouteProxied = lastRouteProxied,
+    )
 
     // ── Mapping ─────────────────────────────────────────────────────────────────────────────
 
@@ -329,6 +337,55 @@ class WebProxyRoutingTest {
             Thread.sleep(50)
             state.value = pool(entry(ProxyKind.Http("", "", httpOnly = false)))
         }
+        assertTrue(r.current().route is WebProxyRoute.Http)
+    }
+
+    @Test
+    fun `a late pool after a proxied last route holds web traffic instead of going direct`() {
+        val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = MutableStateFlow(true))
+
+        assertEquals(WebProxyRoute.Blocked, r.current().route)
+        assertThrows<java.net.UnknownHostException> { r.dns.lookup("t.me") }
+        val socket = r.socketFactory.createSocket()
+        assertThrows<IOException> { socket.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), 9), 1_000) }
+    }
+
+    @Test
+    fun `a late pool with nothing remembered holds web traffic`() {
+        val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = MutableStateFlow(null))
+        assertEquals(WebProxyRoute.Blocked, r.current().route)
+    }
+
+    @Test
+    fun `a late pool after a direct last route goes direct`() {
+        val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = MutableStateFlow(false))
+        assertEquals(WebProxyRoute.Direct, r.current().route)
+    }
+
+    @Test
+    fun `the pool loading after the fallback replaces the hold with its real route`() {
+        val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = MutableStateFlow(true))
+        var changes = 0
+        r.onRouteChanged { changes++ }
+        assertEquals(WebProxyRoute.Blocked, r.current().route)
+        val heldGeneration = r.current().generation
+
+        state.value = pool(entry(ProxyKind.Socks5("", "")))
+        val loaded = r.current()
+        assertTrue(loaded.route is WebProxyRoute.Socks5)
+        assertTrue(loaded.generation > heldGeneration, "sockets opened while held must be closed")
+        // One change into the hold, one out of it.
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun `the fallback never overwrites a pool that is already loaded`() {
+        val state = MutableStateFlow(pool(entry(ProxyKind.Http("", "", httpOnly = false))))
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = MutableStateFlow(true))
         assertTrue(r.current().route is WebProxyRoute.Http)
     }
 }
