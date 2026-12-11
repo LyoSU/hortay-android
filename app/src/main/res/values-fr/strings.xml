@@ -883,6 +883,8 @@
     <string name="video_control_pause">Pause</string>
     <string name="video_control_mute">Couper le son</string>
     <string name="video_control_unmute">Réactiver le son</string>
+    <string name="video_controls_show">Afficher les commandes de la vidéo</string>
+    <string name="video_controls_hide">Masquer les commandes de la vidéo</string>
     <string name="media_cancel_download">Annuler le téléchargement</string>
     <string name="post_badge_scam">ARNAQUE</string>
     <string name="post_badge_fake">FAUX</string>

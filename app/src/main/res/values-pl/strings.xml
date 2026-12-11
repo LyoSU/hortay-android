@@ -905,6 +905,8 @@
     <string name="video_control_pause">Wstrzymaj</string>
     <string name="video_control_mute">Wycisz</string>
     <string name="video_control_unmute">Włącz dźwięk</string>
+    <string name="video_controls_show">Pokaż sterowanie wideo</string>
+    <string name="video_controls_hide">Ukryj sterowanie wideo</string>
     <string name="media_cancel_download">Anuluj pobieranie</string>
     <string name="post_badge_scam">OSZUSTWO</string>
     <string name="post_badge_fake">FAŁSZYWE</string>

@@ -914,6 +914,8 @@
     <string name="video_control_pause">Пауза</string>
     <string name="video_control_mute">Вимкнути звук</string>
     <string name="video_control_unmute">Увімкнути звук</string>
+    <string name="video_controls_show">Показати керування відео</string>
+    <string name="video_controls_hide">Сховати керування відео</string>
     <string name="media_cancel_download">Скасувати завантаження</string>
     <string name="post_badge_scam">ШАХРАЙ</string>
     <string name="post_badge_fake">ФЕЙК</string>

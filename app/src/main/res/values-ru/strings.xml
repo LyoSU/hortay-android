@@ -907,6 +907,8 @@
     <string name="video_control_pause">Пауза</string>
     <string name="video_control_mute">Выключить звук</string>
     <string name="video_control_unmute">Включить звук</string>
+    <string name="video_controls_show">Показать управление видео</string>
+    <string name="video_controls_hide">Скрыть управление видео</string>
     <string name="media_cancel_download">Отменить загрузку</string>
     <string name="post_badge_scam">МОШЕННИК</string>
     <string name="post_badge_fake">ФЕЙК</string>

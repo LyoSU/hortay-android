@@ -895,6 +895,8 @@
     <string name="video_control_pause">Pause</string>
     <string name="video_control_mute">Mute</string>
     <string name="video_control_unmute">Unmute</string>
+    <string name="video_controls_show">Show video controls</string>
+    <string name="video_controls_hide">Hide video controls</string>
     <string name="media_cancel_download">Cancel download</string>
     <string name="post_badge_scam">SCAM</string>
     <string name="post_badge_fake">FAKE</string>

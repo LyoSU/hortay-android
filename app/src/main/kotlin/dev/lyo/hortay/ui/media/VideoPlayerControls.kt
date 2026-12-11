@@ -18,6 +18,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.Crossfade
@@ -216,12 +221,29 @@ fun VideoPlayerControls(
             if (held) controlsVisible = true
         }
     }
-    LaunchedEffect(controlsVisible, interactionTick, isPlaying, chromeHeld) {
-        if (controlsVisible && isPlaying && !chromeHeld) {
-            delay(AUTO_HIDE_MS)
+    // Accessibility: with touch exploration (TalkBack) on, the chrome never hides by
+    // itself — a screen-reader user can take far longer than 3 s to reach Pause, and a
+    // hidden control can't be focused. Otherwise the delay follows the user's "Time to
+    // take action" setting. The surface also carries a show / hide action, so a reader
+    // who hid them (or a switch user) can bring them back without a tap gesture.
+    val a11y = LocalAccessibilityManager.current
+    val autoHideMs = remember(a11y) {
+        a11y?.calculateRecommendedTimeoutMillis(
+            AUTO_HIDE_MS,
+            containsIcons = true,
+            containsText = true,
+            containsControls = true,
+        ) ?: AUTO_HIDE_MS
+    }
+    val touchExploration = rememberTouchExplorationEnabled()
+    LaunchedEffect(controlsVisible, interactionTick, isPlaying, chromeHeld, touchExploration, autoHideMs) {
+        if (controlsVisible && isPlaying && !chromeHeld && !touchExploration && autoHideMs != Long.MAX_VALUE) {
+            delay(autoHideMs)
             controlsVisible = false
         }
     }
+    val showControlsLabel = stringResource(R.string.video_controls_show)
+    val hideControlsLabel = stringResource(R.string.video_controls_hide)
 
     // Seek-bar drag state. While the Slider thumb is being dragged we display the
     // user's in-flight value instead of [positionMs] — the player's reported
@@ -265,6 +287,15 @@ fun VideoPlayerControls(
                         }
                         player.seekTo(target)
                         showControls()
+                    },
+                )
+            }
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(if (controlsVisible) hideControlsLabel else showControlsLabel) {
+                        controlsVisible = !controlsVisible
+                        if (controlsVisible) interactionTick = interactionTick + 1
+                        true
                     },
                 )
             },
@@ -646,6 +677,24 @@ private fun formatHmmSs(ms: Long): String {
 }
 
 private const val AUTO_HIDE_MS = 3_000L
+
+/** Whether touch exploration (TalkBack and similar) is on, following live changes. */
+@Composable
+private fun rememberTouchExplorationEnabled(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) {
+        context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+    }
+    var enabled by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener {
+            enabled = it
+        }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
+}
 
 // Bottom band scrim: black at this alpha at the screen edge, fading to clear over the band
 // plus [BOTTOM_SCRIM_LEAD] above the seek bar.

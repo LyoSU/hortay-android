@@ -876,6 +876,8 @@
     <string name="video_control_pause">Pausa</string>
     <string name="video_control_mute">Disattiva audio</string>
     <string name="video_control_unmute">Riattiva audio</string>
+    <string name="video_controls_show">Mostra i controlli del video</string>
+    <string name="video_controls_hide">Nascondi i controlli del video</string>
     <string name="media_cancel_download">Annulla download</string>
     <string name="post_badge_scam">TRUFFA</string>
     <string name="post_badge_fake">FALSO</string>

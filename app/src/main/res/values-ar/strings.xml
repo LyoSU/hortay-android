@@ -954,6 +954,8 @@
     <string name="video_control_pause">إيقاف مؤقت</string>
     <string name="video_control_mute">كتم الصوت</string>
     <string name="video_control_unmute">إلغاء كتم الصوت</string>
+    <string name="video_controls_show">إظهار عناصر التحكم في الفيديو</string>
+    <string name="video_controls_hide">إخفاء عناصر التحكم في الفيديو</string>
     <string name="media_cancel_download">إلغاء التنزيل</string>
     <string name="post_badge_scam">احتيال</string>
     <string name="post_badge_fake">مزيف</string>

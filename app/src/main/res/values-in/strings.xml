@@ -832,6 +832,8 @@
     <string name="video_control_pause">Jeda</string>
     <string name="video_control_mute">Bisukan</string>
     <string name="video_control_unmute">Bunyikan</string>
+    <string name="video_controls_show">Tampilkan kontrol video</string>
+    <string name="video_controls_hide">Sembunyikan kontrol video</string>
     <string name="media_cancel_download">Batalkan unduhan</string>
     <string name="post_badge_scam">PENIPUAN</string>
     <string name="post_badge_fake">PALSU</string>
