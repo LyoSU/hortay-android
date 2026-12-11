@@ -255,9 +255,12 @@ class OkHttpDiscussionTransport(private val http: OkHttpClient) : DiscussionTran
         execute(request).use { response -> response.toReply() }
     }
 
+    // The embed page and the widget's JSON answers share the page cap; an oversized one is a
+    // transport failure, which both callers already turn into Failed.
     private fun Response.toReply(): TransportReply = TransportReply(
         code = code,
-        body = body.string(),
+        body = body.stringCapped(WebTelegramClient.MAX_PAGE_BYTES)
+            ?: throw IOException("discussion response over ${WebTelegramClient.MAX_PAGE_BYTES} bytes"),
         cookies = headers("Set-Cookie").mapNotNull { header ->
             header.substringBefore(';').trim().takeIf { '=' in it }
         },

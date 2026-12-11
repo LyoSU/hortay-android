@@ -15,6 +15,7 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -270,12 +271,10 @@ class WebTelegramClient(
                 // A real page is ~20-140 KB. Anything near [MAX_PAGE_BYTES] is not a
                 // channel page (a captive portal, a misbehaving proxy): refuse it before
                 // it becomes a multi-megabyte String and a jsoup tree on every sweep.
-                val source = response.body?.source()
-                if (source != null && source.request(MAX_PAGE_BYTES + 1)) {
+                val body = response.body.stringCapped(MAX_PAGE_BYTES) ?: run {
                     Log.w(TAG, "Oversized page refused")
                     return FetchResult.ParseFailure
                 }
-                val body = response.body?.string().orEmpty()
                 // A page cut short still parses: jsoup closes the open tags, and the
                 // last post comes out with its id but half a body and no date — which
                 // ingest would then write over the good copy. Every real page ends
@@ -379,7 +378,8 @@ class WebTelegramClient(
                 response.use {
                     onHttpAnswer()
                     when (it.code) {
-                        200 -> it.body?.string()
+                        // An oversized embed is no post page: treated like any other miss.
+                        200 -> it.body.stringCapped(MAX_PAGE_BYTES)
                         HTTP_TOO_MANY_REQUESTS -> {
                             val retrySec = it.header("Retry-After")?.toLongOrNull() ?: DEFAULT_BACKOFF_SEC
                             pushGate(retrySec.coerceAtMost(MAX_BACKOFF_SEC) * 1000L, rateLimit = true)
@@ -496,8 +496,9 @@ class WebTelegramClient(
         /** How far from the end of a page the closing `</html>` is looked for. */
         private const val PAGE_TAIL_CHARS = 256
 
-        /** Largest t.me/s/ page body accepted; real pages are under 150 KB. */
-        private const val MAX_PAGE_BYTES = 4L * 1024 * 1024
+        /** Largest t.me HTML page body accepted (channel pages, embeds, the comments
+         *  widget); real pages are under 150 KB. */
+        internal const val MAX_PAGE_BYTES = 4L * 1024 * 1024
 
         /**
          * Where channel pages are parsed: at most two at a time, on the CPU pool. See the
@@ -618,6 +619,22 @@ class WebTelegramClient(
 
         private const val HTTP_CACHE_SIZE_BYTES = 10L * 1024 * 1024
     }
+}
+
+/**
+ * The body as a string, or null when it is longer than [maxBytes] — checked before the
+ * text is decoded, so a captive portal, a misbehaving proxy or a hostile endpoint can't
+ * turn one response into a multi-megabyte String (and a jsoup tree or JSON parse) the way
+ * a plain [ResponseBody.string] would. At most [maxBytes] + 1 bytes are ever buffered.
+ * A connection dropped mid-body still throws [IOException], as [ResponseBody.string] does.
+ * Shared by every guest-mode HTTP read (pages, the comments widget, emoji JSON, the
+ * suggestions list).
+ */
+internal fun ResponseBody.stringCapped(maxBytes: Long): String? {
+    // `request` is true when more than [maxBytes] bytes are available; false means the
+    // source hit its end first, so the whole body is already in the buffer.
+    if (source().request(maxBytes + 1)) return null
+    return string()
 }
 
 /**

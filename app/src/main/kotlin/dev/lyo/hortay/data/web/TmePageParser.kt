@@ -689,18 +689,52 @@ object TmePageParser {
      *
      * Internal so the other guest-mode URL sources (e.g. [WebCustomEmojiResolver]'s
      * `t.me/i/emoji` JSON) apply the same gate before a URL reaches a loader.
+     *
+     * The host must also be a public DNS name: these loads happen without a tap, so a
+     * page that named `https://192.168.1.1/…`, `https://[::1]/…`, `https://localhost/…`,
+     * `https://printer.local/…` or `https://host:8443/…` would have the reader's phone
+     * probe their own network (and leak that it is reading the channel) the moment the
+     * post scrolled into view. Real CDN and og:image hosts are dotted names on the
+     * default port.
      */
     internal fun isSafeHttpsUrl(url: String): Boolean {
         if (!url.startsWith("https://", ignoreCase = true)) return false
-        // A real host, with no `user@` part and nothing that isn't a URL character:
-        // these URLs are loaded automatically (Coil, ExoPlayer), so anything that isn't
-        // a plain https resource is dropped at the door. Deliberately NOT a host
-        // allowlist — Telegram's CDN hosts change, and a stale list would silently
-        // blank every image.
+        // Nothing that isn't a URL character: whitespace and control characters are
+        // stripped or re-read by WHATWG-style parsers (OkHttp included), and `\` is read
+        // as `/`, so either could make the loader see another host than this check does.
+        if (url.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return false
+        // A real host, with no `user@` part: these URLs are loaded automatically (Coil,
+        // ExoPlayer), so anything that isn't a plain https resource is dropped at the
+        // door. Deliberately NOT a host allowlist — Telegram's CDN hosts change, and a
+        // stale list would silently blank every image.
         val authority = url.substring("https://".length).substringBefore('/')
             .substringBefore('?').substringBefore('#')
-        return authority.isNotEmpty() && '@' !in authority &&
-            url.none { it.isWhitespace() || it.isISOControl() }
+        return authority.isNotEmpty() && '@' !in authority && isPublicHostName(authority)
+    }
+
+    /**
+     * Whether [authority] (no userinfo) is a plain public DNS name on the default port.
+     * Rejects, by shape alone (no DNS lookup):
+     *  - any `:` — an explicit port, and every IPv6 literal (`[::1]`);
+     *  - `%` — OkHttp percent-decodes a host, so `127%2E0%2E0%2E1` would become an IP;
+     *  - anything but ASCII letters, digits, `-` and `.` — IDNA maps full-width digits
+     *    and dots to ASCII ones, so a non-ASCII host could also land on an IP literal;
+     *  - a single-label name (`localhost`, `router`, a bare decimal `2130706433`);
+     *  - a last label that is a number — the WHATWG "ends in a number" rule that makes
+     *    `127.0.0.1`, `127.1` or `0x7f.1` an IPv4 address; real TLDs are never numeric;
+     *  - `*.localhost` and mDNS `*.local` names.
+     */
+    internal fun isPublicHostName(authority: String): Boolean {
+        val host = authority.lowercase().removeSuffix(".")
+        if (host.isEmpty() || host.length > MAX_HOST_LENGTH) return false
+        if (host.any { !(it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '.') }) return false
+        val labels = host.split('.')
+        if (labels.size < 2 || labels.any { it.isEmpty() }) return false
+        val last = labels.last()
+        val numericTld = last.all { it in '0'..'9' } ||
+            (last.startsWith("0x") && last.drop(2).all { it in '0'..'9' || it in 'a'..'f' })
+        if (numericTld) return false
+        return last != "localhost" && last != "local"
     }
 
     /** `src` of an auto-loaded resource, or null when blank or not a plain https URL. */
@@ -750,6 +784,9 @@ object TmePageParser {
         Regex("""padding-(top|bottom)\s*:\s*([\d.]+)%""")
 
     /** Visible fallback for paid-stars reactions when the static markup omits a glyph. */
+    /** Longest DNS name (RFC 1035): 253 characters without the root dot. */
+    private const val MAX_HOST_LENGTH = 253
+
     private const val PAID_REACTION_GLYPH = "⭐"
 
     /** `user-color-<id>`: the name colour a message's peer picked (see [explicitNameColorId]). */

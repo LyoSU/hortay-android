@@ -173,7 +173,18 @@ class WebCustomEmojiResolver(
             Log.w(TAG, "resolve($emojiId) HTTP ${response.code}")
             return null
         }
-        val body = response.body?.string().orEmpty()
+        // The answer is a few hundred bytes of JSON; anything past the cap is no emoji answer.
+        // A body cut off mid-read counts as a failed resolve, like a network error.
+        val body = try {
+            response.body.stringCapped(MAX_EMOJI_JSON_BYTES)
+        } catch (e: IOException) {
+            Log.w(TAG, "resolve($emojiId) body read failed: ${e.javaClass.simpleName}")
+            return null
+        }
+        if (body == null) {
+            Log.w(TAG, "resolve($emojiId) oversized answer refused")
+            return null
+        }
         val json = runCatching { JSON.decodeFromString<EmojiJson>(body) }.getOrNull()
         if (json == null) {
             Log.w(TAG, "resolve($emojiId) JSON parse failed (body=${body.take(200)})")
@@ -277,6 +288,10 @@ class WebCustomEmojiResolver(
 
     companion object {
         private const val TAG = "WebCustomEmoji"
+
+        /** Largest `t.me/i/emoji/<id>.json` answer read; a real one is a few hundred bytes. */
+        private const val MAX_EMOJI_JSON_BYTES = 256L * 1024
+
         // 100 ms = 10 req/s. Earlier 200 ms was conservative; t.me/i/emoji is CDN-
         // cached aggressively (immutable per id) and a feed page commonly references
         // 30-50 unique custom emoji ids — at 200 ms that single page took ~6-10 s of

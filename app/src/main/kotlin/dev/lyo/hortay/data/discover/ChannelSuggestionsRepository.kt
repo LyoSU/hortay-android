@@ -1,6 +1,7 @@
 package dev.lyo.hortay.data.discover
 
 import dev.lyo.hortay.data.warnUnlessCancelled
+import dev.lyo.hortay.data.web.stringCapped
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
@@ -172,7 +173,9 @@ class ChannelSuggestionsRepository(
                 .build()
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null
-                val body = response.body?.string() ?: return@use null
+                // The list is ~10 KB; a body over the cap is no catalogue (a captive portal,
+                // a broken mirror) and is treated like a failed fetch.
+                val body = response.body.stringCapped(MAX_CATALOG_BYTES) ?: return@use null
                 json.decodeFromString<SuggestionCatalog>(body).also {
                     runCatching { cacheFile.writeText(body) }
                         .warnUnlessCancelled(TAG, "cache write")
@@ -190,6 +193,9 @@ class ChannelSuggestionsRepository(
 
     companion object {
         private const val TAG = "ChannelSuggestions"
+
+        /** Largest suggestions list read from the network; the real one is ~10 KB. */
+        private const val MAX_CATALOG_BYTES = 1024L * 1024
 
         /** How long a failed catalog fetch suppresses further network attempts. */
         const val FAILURE_BACKOFF_MS = 5 * 60 * 1000L
