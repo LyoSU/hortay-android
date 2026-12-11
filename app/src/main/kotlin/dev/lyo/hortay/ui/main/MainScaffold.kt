@@ -177,6 +177,10 @@ fun MainScaffold(graph: AppGraph) {
     // inside the prefetch await would otherwise push a second ChannelKey on top of the
     // first. Main-thread only (composition scope), so a plain set is enough.
     val channelPushesInFlight = remember { HashSet<Long>() }
+    // Latest channel-push intent. A tap on channel B while A's prefetch is still awaiting
+    // used to let whichever finished first win: both captured the same stack top, so A's
+    // late push landed and B's was dropped. Only the newest intent may push now.
+    val channelPushIntent = remember { intArrayOf(0) }
     // Cross-channel search overlay. Query, results and scroll are hoisted here (plain
     // `remember`, see [SearchOverlayState]) so reopening search shows what the reader looked
     // for last, and Back from a result reopens it as it was.
@@ -185,6 +189,7 @@ fun MainScaffold(graph: AppGraph) {
     // dropped: a dedupe, or the user navigated elsewhere during the prefetch await).
     val pushChannelThen: (Long, Long?, (() -> Unit)?) -> Unit = { chatId, scrollTo, onPushed ->
         if (channelPushesInFlight.add(chatId)) {
+            val intent = ++channelPushIntent[0]
             val topAtTap = graph.backStack.lastOrNull()
             scope.launch {
                 try {
@@ -193,7 +198,7 @@ fun MainScaffold(graph: AppGraph) {
                     }
                     // The user may have navigated elsewhere during the await (e.g. the same
                     // tap also opened comments); a late channel must not land on top of that.
-                    if (graph.backStack.lastOrNull() == topAtTap) {
+                    if (channelPushIntent[0] == intent && graph.backStack.lastOrNull() == topAtTap) {
                         graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = scrollTo))
                         graph.channelShortcuts.onChannelOpened(chatId)
                         onPushed?.invoke()

@@ -231,7 +231,6 @@ fun SpoilerOverlay(
     val interactionSource = remember { MutableInteractionSource() }
     // The cover is a particle canvas with no text of its own (the sensitive chip has one):
     // name it and its action, so a screen reader announces more than an unlabeled button.
-    // Not verified with TalkBack on a device.
     val hiddenLabel = stringResource(R.string.spoiler_media_hidden)
     val revealLabel = stringResource(R.string.spoiler_media_reveal)
     Box(
