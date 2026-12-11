@@ -30,7 +30,7 @@
 - Signing in right after signing out no longer risks the previous account's cleanup erasing the new account's data or showing its leftovers.
 - After you sign out and in with another account, Top stories no longer briefly shows the previous account's stories.
 - Photos and videos copied by the post archive that can't be deleted right away when you delete the archive or sign out are removed the next time you open the app.
-- Turning off “Count my views” stops reporting at once, even for views the app was already sending.
+- Turning off “Count my views for channels” stops reporting at once, even for views the app was already sending.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
