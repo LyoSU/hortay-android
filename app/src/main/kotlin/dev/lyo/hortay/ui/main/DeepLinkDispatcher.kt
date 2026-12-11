@@ -18,6 +18,7 @@ import dev.lyo.hortay.data.InviteLinkKind
 import dev.lyo.hortay.data.LinkDialogState
 import dev.lyo.hortay.data.PublicHandleKind
 import dev.lyo.hortay.data.PublicHandleResult
+import dev.lyo.hortay.data.TelegramLinkResolver
 import dev.lyo.hortay.data.UserMessageBus
 
 /**
@@ -28,6 +29,21 @@ import dev.lyo.hortay.data.UserMessageBus
  * internal form.
  */
 private const val SERVER_TO_TD_SHIFT = 20
+
+/**
+ * Hands a link Hortay can't land in-app (a public group, a bot start, a non-channel invite,
+ * …) to [handler], opening [TelegramLinkResolver.fallbackOpenUrl] — a URL rebuilt from the
+ * link's typed parts — never [DeepLink.originalUrl] as tapped. The original string of a
+ * masked link can read as t.me to android.net.Uri and as another host to the browser
+ * (`https://evil.example\@t.me/somegroup`), and these fallbacks open with no confirmation.
+ *
+ * @return false when there was nothing safe to open.
+ */
+private fun openFallback(handler: UriHandler, link: DeepLink): Boolean {
+    val url = TelegramLinkResolver.fallbackOpenUrl(link) ?: return false
+    runCatching { handler.openUri(url) }
+    return true
+}
 
 internal fun unsupportedHandleMessageId(kind: PublicHandleKind): Int = when (kind) {
     PublicHandleKind.Group -> R.string.link_unsupported_group
@@ -108,7 +124,7 @@ internal fun DeepLinkDispatcher(
                                     res.getString(unsupportedHandleMessageId(resolved.kind)),
                                     UserMessageBus.Severity.Info,
                                 )
-                                runCatching { systemUriHandler.openUri(link.originalUrl) }
+                                openFallback(systemUriHandler, link)
                                 return@collect
                             }
                             is PublicHandleResult.NotFound -> {
@@ -141,7 +157,7 @@ internal fun DeepLinkDispatcher(
                                     res.getString(unsupportedHandleMessageId(resolved.kind)),
                                     UserMessageBus.Severity.Info,
                                 )
-                                runCatching { systemUriHandler.openUri(link.originalUrl) }
+                                openFallback(systemUriHandler, link)
                                 return@collect
                             }
                             is PublicHandleResult.NotFound -> {
@@ -172,7 +188,7 @@ internal fun DeepLinkDispatcher(
                                     res.getString(unsupportedHandleMessageId(resolved.kind)),
                                     UserMessageBus.Severity.Info,
                                 )
-                                runCatching { systemUriHandler.openUri(link.originalUrl) }
+                                openFallback(systemUriHandler, link)
                                 return@collect
                             }
                             is PublicHandleResult.NotFound -> {
@@ -182,7 +198,12 @@ internal fun DeepLinkDispatcher(
                         }
                     }
                     is DeepLink.External -> {
-                        runCatching { systemUriHandler.openUri(link.originalUrl) }
+                        if (!openFallback(systemUriHandler, link)) {
+                            userMessages.post(
+                                res.getString(R.string.link_unsupported_other),
+                                UserMessageBus.Severity.Info,
+                            )
+                        }
                         return@collect
                     }
                     is DeepLink.HashtagSearch -> {
@@ -215,7 +236,7 @@ internal fun DeepLinkDispatcher(
                                     res.getString(R.string.link_unsupported_group),
                                     UserMessageBus.Severity.Info,
                                 )
-                                runCatching { systemUriHandler.openUri(link.originalUrl) }
+                                openFallback(systemUriHandler, link)
                             }
                         }
                         return@collect

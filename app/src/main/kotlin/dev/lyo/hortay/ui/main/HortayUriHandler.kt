@@ -55,7 +55,16 @@ class HortayUriHandler(
     private val context: Context? = null,
 ) : UriHandler {
     override fun openUri(uri: String) {
-        val parsed = runCatching { Uri.parse(uri) }.getOrNull()
+        // A URL android.net.Uri and a browser would read as two hosts (`https://evil.example\@t.me/x`)
+        // is opened as the browser reads it, so the OS dispatch below (and its t.me / tg:
+        // check) sees the host that will really be visited. The resolver never types one
+        // as a Telegram link either.
+        val target = if (TelegramLinkResolver.hasAmbiguousAuthority(uri)) {
+            TelegramLinkResolver.browserEquivalentUrl(uri)
+        } else {
+            uri
+        }
+        val parsed = runCatching { Uri.parse(target) }.getOrNull()
         if (parsed == null) return
         val scheme = parsed.scheme?.lowercase()
         // Scheme allowlist before EITHER resolver consultation OR delegate punt.
@@ -77,7 +86,7 @@ class HortayUriHandler(
             when (link) {
                 null,
                 is DeepLink.External -> runCatching {
-                    if (context != null) openUriOutsideHortay(context, delegate, uri) else delegate.openUri(uri)
+                    if (context != null) openUriOutsideHortay(context, delegate, target) else delegate.openUri(target)
                 }.onFailure { e ->
                     if (e is CancellationException) throw e
                     Log.w(TAG, "no handler opened the link: ${e.javaClass.simpleName}")

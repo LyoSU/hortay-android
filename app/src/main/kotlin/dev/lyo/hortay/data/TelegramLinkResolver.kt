@@ -57,6 +57,12 @@ class TelegramLinkResolver(private val td: TdSender) {
 
     suspend fun resolve(uri: Uri): DeepLink? {
         val raw = uri.toString()
+        // A URL whose authority carries `@` or `\` is read differently by android.net.Uri
+        // (host after the last `@`) and by a browser (`\` is `/`): `https://evil.example\@t.me/x`
+        // is t.me here and evil.example in Chromium. Never type such a URL as a Telegram
+        // link — neither here nor through TDLib's parser — so no in-app route, and no
+        // fallback that hands its original string to the OS, starts from the wrong host.
+        if (hasAmbiguousAuthority(raw)) return null
         cache[raw]?.let { return it }
 
         // No scheme pre-filter. The deliberate TDLib contract for "is this a Telegram
@@ -222,6 +228,119 @@ class TelegramLinkResolver(private val td: TdSender) {
         // aliases for `t.me`; including them in the fallback parser keeps cold-launch
         // resolution accurate without waiting for TDLib's GetInternalLinkType.
         private val TELEGRAM_DOMAINS = setOf("t.me", "telegram.me", "telegram.dog")
+
+        /** `-100<raw>` channel / supergroup chat ids sit below this TDLib offset. */
+        private const val CHANNEL_CHAT_ID_OFFSET = 1_000_000_000_000L
+
+        /** TDLib keeps a server message's id as `serverId shl 20` (low bits zero). */
+        private const val SERVER_MESSAGE_ID_SHIFT = 20
+
+        private val INVITE_LINK_REGEX = Regex(
+            """(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/(?:\+|joinchat/)([A-Za-z0-9_-]+)/?""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /**
+         * Whether [raw]'s authority could be read as two different hosts. android.net.Uri
+         * takes the host after the LAST `@` and treats `\` as an ordinary character, while
+         * browsers (WHATWG) read `\` as `/` and drop tabs and newlines — so
+         * `https://evil.example\@t.me/somegroup` is t.me to the app and evil.example to
+         * Chromium. True when the authority (the text after the scheme's slashes up to the
+         * next `/`, `?` or `#`, computed on the raw string, never via Uri) contains `@` or
+         * `\`, when the slashes after the scheme include a `\`, or when the URL carries a
+         * tab or a line break anywhere. Opaque URLs (`mailto:`, `tel:`, `tg:resolve?…`)
+         * have no authority and are never ambiguous.
+         *
+         * Such a URL is never typed as a Telegram link ([resolve]), and a masked link to
+         * one always gets the confirmation dialog (`LinkAwareScaffold`).
+         */
+        internal fun hasAmbiguousAuthority(raw: String): Boolean {
+            if (raw.any { it == '\t' || it == '\n' || it == '\r' }) return true
+            val colon = raw.indexOf(':')
+            if (colon <= 0) return false
+            var i = colon + 1
+            while (i < raw.length && (raw[i] == '/' || raw[i] == '\\')) i++
+            val separator = raw.substring(colon + 1, i)
+            if (separator.isEmpty()) return false
+            if ('\\' in separator) return true
+            val end = raw.indexOfAny(charArrayOf('/', '?', '#'), startIndex = i).let { if (it < 0) raw.length else it }
+            val authority = raw.substring(i, end)
+            return '@' in authority || '\\' in authority
+        }
+
+        /**
+         * [raw] the way a browser reads it: tabs and line breaks dropped and, for http(s),
+         * every `\` before the query turned into `/`. Applied to an ambiguous URL
+         * ([hasAmbiguousAuthority]) before it is shown or opened, so the confirmation
+         * dialog names the host the browser will really visit and the OS dispatch matches
+         * on that same host. android.net.Uri still takes the host after the last `@`,
+         * which browsers do too.
+         */
+        internal fun browserEquivalentUrl(raw: String): String {
+            val cleaned = raw.trim().filterNot { it == '\t' || it == '\n' || it == '\r' }
+            val scheme = cleaned.substringBefore(':', missingDelimiterValue = "").lowercase()
+            if (scheme != "http" && scheme != "https") return cleaned
+            val tailStart = cleaned.indexOfAny(charArrayOf('?', '#')).let { if (it < 0) cleaned.length else it }
+            return cleaned.substring(0, tailStart).replace('\\', '/') + cleaned.substring(tailStart)
+        }
+
+        /**
+         * The URL handed to the OS when a resolved link has no in-app landing (a public
+         * group, a bot start, a non-channel invite, …). Never the raw [DeepLink.originalUrl]
+         * unchecked: a masked link's original string can name one host to android.net.Uri
+         * and another to the browser ([hasAmbiguousAuthority]). Rebuilt from the typed
+         * parts where the variant carries them — `https://t.me/<handle>[/<post>]`,
+         * `https://t.me/c/<id>[/<post>]`, `https://t.me/+<hash>` — and the original string
+         * only when it is provably a plain Telegram URL ([isPlainTelegramUrl]). A
+         * [DeepLink.Message] prefers that plain original, because its rebuilt
+         * `t.me/c/<id>/<post>` form opens only for members, while a public group's own
+         * `t.me/<handle>/<post>` link opens for anyone. Null: nothing safe to open.
+         */
+        internal fun fallbackOpenUrl(link: DeepLink): String? {
+            val plainOriginal = link.originalUrl.takeIf(::isPlainTelegramUrl)
+            return when (link) {
+                is DeepLink.PublicChannel -> publicHandleOrNull(link.handle)
+                    ?.let { "https://t.me/$it${postSuffix(link.serverPostId)}" }
+                    ?: plainOriginal
+                is DeepLink.PrivateChannel -> privateChannelUrl(link.chatId, link.serverPostId) ?: plainOriginal
+                is DeepLink.Message -> plainOriginal
+                    ?: privateChannelUrl(link.chatId, serverPostIdOf(link.messageId))
+                is DeepLink.ChatInvite -> INVITE_LINK_REGEX.matchEntire(link.inviteLink.trim())
+                    ?.let { "https://t.me/+${it.groupValues[1]}" }
+                    ?: plainOriginal
+                is DeepLink.External, is DeepLink.HashtagSearch -> plainOriginal
+            }
+        }
+
+        /**
+         * A `tg:` URL, or an http(s) URL on a Telegram domain, with nothing a browser and
+         * android.net.Uri could read differently: no ambiguous authority, no `\` anywhere,
+         * no port or userinfo (the authority is exactly the domain).
+         */
+        internal fun isPlainTelegramUrl(raw: String): Boolean {
+            if ('\\' in raw || hasAmbiguousAuthority(raw)) return false
+            val scheme = raw.substringBefore(':', missingDelimiterValue = "").lowercase()
+            if (scheme == "tg") return true
+            if (scheme != "http" && scheme != "https") return false
+            val afterScheme = raw.substring(scheme.length + 1)
+            if (!afterScheme.startsWith("//")) return false
+            val rest = afterScheme.substring(2)
+            val end = rest.indexOfAny(charArrayOf('/', '?', '#')).let { if (it < 0) rest.length else it }
+            return rest.substring(0, end).lowercase().removePrefix("www.") in TELEGRAM_DOMAINS
+        }
+
+        private fun postSuffix(serverPostId: Long?): String =
+            serverPostId?.takeIf { it > 0 }?.let { "/$it" }.orEmpty()
+
+        private fun privateChannelUrl(chatId: Long, serverPostId: Long?): String? {
+            val raw = -chatId - CHANNEL_CHAT_ID_OFFSET
+            return if (chatId < 0 && raw > 0) "https://t.me/c/$raw${postSuffix(serverPostId)}" else null
+        }
+
+        private fun serverPostIdOf(messageId: Long): Long? {
+            val lowBits = (1L shl SERVER_MESSAGE_ID_SHIFT) - 1
+            return if (messageId > 0 && (messageId and lowBits) == 0L) messageId shr SERVER_MESSAGE_ID_SHIFT else null
+        }
 
         /**
          * Pure parser primitive — given the destructured components of a Telegram URI,

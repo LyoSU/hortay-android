@@ -17,6 +17,7 @@ import dev.lyo.hortay.data.DeepLink
 import dev.lyo.hortay.data.FeedOrder
 import dev.lyo.hortay.data.FeedOrderPromptPolicy
 import dev.lyo.hortay.data.FeedSource
+import dev.lyo.hortay.data.TelegramLinkResolver
 import dev.lyo.hortay.ui.onboarding.FeedOrderOnboardingSheet
 import dev.lyo.hortay.ui.onboarding.RatePromptSheet
 import dev.lyo.hortay.ui.onboarding.openPlayStoreListing
@@ -82,15 +83,27 @@ fun LinkAwareScaffold(
     // before the suspending call returned on rotation and the dialog disappeared.
     val confirmMaskedLink = remember(graph) {
         { url: String ->
+            // A masked link whose authority holds `@` or `\` reads as one host to
+            // android.net.Uri and another to the browser: `https://evil.example\@t.me/x`
+            // resolved as t.me and skipped the dialog, then opened evil.example behind
+            // text saying "bank.com". Such a link always gets the dialog, showing (and
+            // later opening) the URL as the browser reads it, so the bolded host is the
+            // one that will really be visited. Decided on the raw string, never via Uri.
+            val ambiguous = TelegramLinkResolver.hasAmbiguousAuthority(url)
+            val target = if (ambiguous) TelegramLinkResolver.browserEquivalentUrl(url) else url
             // Scheme gate BEFORE the resolver and the dialog — same allowlist as
             // [HortayUriHandler]. Otherwise a `javascript:` / `intent:` masked link got
             // an anti-phishing prompt whose Open button then silently did nothing.
-            val parsed = runCatching { Uri.parse(url) }.getOrNull()
+            val parsed = runCatching { Uri.parse(target) }.getOrNull()
             if (parsed != null && isAllowedLinkScheme(parsed.scheme)) {
-                graph.appScope.launch {
-                    when (val link = graph.linkResolver.resolve(parsed)) {
-                        null, is DeepLink.External -> graph.linkDialogs.showMaskedLink(url)
-                        else -> graph.deepLinkRouter.submit(link)
+                if (ambiguous) {
+                    graph.linkDialogs.showMaskedLink(target)
+                } else {
+                    graph.appScope.launch {
+                        when (val link = graph.linkResolver.resolve(parsed)) {
+                            null, is DeepLink.External -> graph.linkDialogs.showMaskedLink(url)
+                            else -> graph.deepLinkRouter.submit(link)
+                        }
                     }
                 }
             }
