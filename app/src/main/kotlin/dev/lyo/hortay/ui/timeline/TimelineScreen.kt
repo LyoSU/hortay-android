@@ -1644,8 +1644,7 @@ fun TimelineScreen(
                             val focusedPost = items.firstOrNull { it.key == focusKey }?.posts()?.firstOrNull()
                                 ?: return@collectLatest
                             val focusChat = focusedPost.chatId
-                            // Atomic close+open+re-ack via NonCancellable. Three reasons it
-                            // has to be a single non-cancellable block:
+                            // Atomic close+open via NonCancellable, then the re-ack outside it:
                             //
                             // (1) ChatPresence decrements the local refcount BEFORE issuing
                             //     the network CloseChat, so a mid-flight cancellation here
@@ -1665,9 +1664,13 @@ fun TimelineScreen(
                             //     with force_read=true, which deprioritises the stream we
                             //     want. ChannelScreen doesn't have this gap because OpenChat
                             //     fires from ChannelViewModel.init before any viewMessages.
-                            // (3) NonCancellable doesn't block forever — viewMessages and
-                            //     OpenChat/CloseChat are bounded RPCs and ChatPresence
-                            //     wraps the send in runCatching anyway.
+                            // (3) The re-ack stays OUT of the NonCancellable block: it waits on
+                            //     the FLOOD_WAIT gate (sendBuilt), which can last minutes. Inside
+                            //     the block that wait also held back the finally's CloseChat when
+                            //     the lifecycle stopped, so a sanction kept the focused chat open
+                            //     in the background. OpenChat / CloseChat bypass the gate, so the
+                            //     swap itself stays short. A cancelled re-ack loses nothing: the
+                            //     local cursor moved before the send, and the dwell already acked.
                             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                                 // Only the open/close swap is gated on a chat *transition*;
                                 // the re-ack and the Layer-2 album repair below run for
@@ -1683,34 +1686,34 @@ fun TimelineScreen(
                                     // A failed open holds no reference; never pair a close with it.
                                     opened = if (tdlibRepo.openChat(focusChat)) focusChat else null
                                 }
-                                // Re-ack ONLY a post the read-ack dwell has already accepted
-                                // (60 % visible, list idle, lifecycle RESUMED — see
-                                // [rememberReadAckDwell]). viewMessages advances the local read
-                                // cursor, and this effect has none of those gates: a card that
-                                // merely dominated the viewport for FOCUS_DWELL_MS mid-drag, at
-                                // ~35 % visibility, or right before Home must not be marked read.
-                                // Gating on the dwell's own dedup set keeps one source of truth
-                                // for "the user read this" while preserving the contract's point:
-                                // an already-read post gets its force_read=false ack now that the
-                                // chat is open. A post whose dwell lands AFTER this block runs
-                                // needs no re-ack — the chat is already open, so the dwell's own
-                                // viewMessages picks force_read=false.
-                                if ((focusChat to focusedPost.id) in ackedReadState.value) {
-                                    val ids = focusedPost.albumMessageIds
-                                        .ifEmpty { listOf(focusedPost.id) }
-                                    tdlibRepo.viewMessages(focusChat, ids)
-                                }
-                                // Layer-2 album repair: if the focused card is a degraded album (one
-                                // member, mediaAlbumId set — the cold-start residual the local index
-                                // couldn't fill) or one the repository flags as possibly partial (it
-                                // entered through a lead and couldn't be proven complete), request a
-                                // throttled networked rebuild. No-op for healthy/non-album posts.
-                                if (focusedPost.mediaAlbumId != 0L &&
-                                    (focusedPost.albumMessageIds.size <= 1 ||
-                                        tdlibRepo.albumMayBeIncomplete(focusChat, focusedPost.mediaAlbumId))
-                                ) {
-                                    tdlibRepo.requestAlbumRepair(focusChat, focusedPost.id, focusedPost.mediaAlbumId)
-                                }
+                            }
+                            // Layer-2 album repair: if the focused card is a degraded album (one
+                            // member, mediaAlbumId set — the cold-start residual the local index
+                            // couldn't fill) or one the repository flags as possibly partial (it
+                            // entered through a lead and couldn't be proven complete), request a
+                            // throttled networked rebuild. No-op for healthy/non-album posts.
+                            if (focusedPost.mediaAlbumId != 0L &&
+                                (focusedPost.albumMessageIds.size <= 1 ||
+                                    tdlibRepo.albumMayBeIncomplete(focusChat, focusedPost.mediaAlbumId))
+                            ) {
+                                tdlibRepo.requestAlbumRepair(focusChat, focusedPost.id, focusedPost.mediaAlbumId)
+                            }
+                            // Re-ack ONLY a post the read-ack dwell has already accepted
+                            // (60 % visible, list idle, lifecycle RESUMED — see
+                            // [rememberReadAckDwell]). viewMessages advances the local read
+                            // cursor, and this effect has none of those gates: a card that
+                            // merely dominated the viewport for FOCUS_DWELL_MS mid-drag, at
+                            // ~35 % visibility, or right before Home must not be marked read.
+                            // Gating on the dwell's own dedup set keeps one source of truth
+                            // for "the user read this" while preserving the contract's point:
+                            // an already-read post gets its force_read=false ack now that the
+                            // chat is open. A post whose dwell lands AFTER this block runs
+                            // needs no re-ack — the chat is already open, so the dwell's own
+                            // viewMessages picks force_read=false.
+                            if ((focusChat to focusedPost.id) in ackedReadState.value) {
+                                val ids = focusedPost.albumMessageIds
+                                    .ifEmpty { listOf(focusedPost.id) }
+                                tdlibRepo.viewMessages(focusChat, ids)
                             }
                         }
                 } finally {
