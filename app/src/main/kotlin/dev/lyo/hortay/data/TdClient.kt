@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -196,30 +194,29 @@ class TdClient private constructor(
     private val startRequested = AtomicBoolean(false)
 
     /**
-     * Epoch-ms until which all outbound TDLib calls must back off. Set by [send]
-     * whenever the server returns a `420 FLOOD_WAIT_<n>` (or "Too Many Requests:
-     * retry after N") error — Telegram's per-method rate limit. Without honoring
-     * this, the next refresh storm would compound the breach and earn a longer
-     * sanction (Telegram escalates: 10s → 60s → minutes → an api_id lock).
-     *
-     * One global gate (vs per-method tracking) is intentional for a read-only
-     * client: we generate light traffic anyway, and a single suspended sleep is
-     * far simpler than threading per-method state through every callsite.
-     *
-     * Exposed as a [StateFlow] so [ui.main.ConnectionBanner] can surface the
-     * throttle to the user when it stretches long enough to feel like the app
-     * is frozen — silent multi-second sleeps were the worst part of the
-     * previous experience. [update] with a `max` semantics ensures concurrent
-     * flood responses can only push the deadline further, never pull it back.
-     *
-     * Timebase: [SystemClock.elapsedRealtime], NOT wall-clock. The deadline is an
-     * in-memory interval, and a wall-clock jump (NTP sync, manual time/zone change)
-     * would otherwise stretch the gate by hours or release it early into an active
-     * sanction. Consumers compare against `SystemClock.elapsedRealtime()`; `0` means
-     * "no gate".
+     * The global FLOOD_WAIT gate every networked [send] waits on — see [FloodGate] for the
+     * semantics (monotonic deadline, `max` registration, reset wakes waiters).
      */
-    private val _floodWaitUntilMs = MutableStateFlow(0L)
-    val floodWaitUntilMs: StateFlow<Long> = _floodWaitUntilMs.asStateFlow()
+    private val floodGate = FloodGate(
+        nowMs = { SystemClock.elapsedRealtime() },
+        log = { Log.w(TAG, it) },
+    )
+
+    /**
+     * Monotonic-ms ([SystemClock.elapsedRealtime]) deadline of the FLOOD_WAIT gate; `0` means
+     * "no gate". Exposed so [ui.main.ConnectionBanner] can surface a long throttle.
+     */
+    val floodWaitUntilMs: StateFlow<Long> = floodGate.untilMs
+
+    /**
+     * Bumped by [spawnClient] after every new native [client]. A networked [send] captures it
+     * before the FLOOD_WAIT gate and checks it after: a waiter woken by the gate reset in the
+     * `AuthorizationStateClosed` branch belongs to the session that just died, and must not
+     * dispatch its request to the freshly spawned client (unauthorised, or a different
+     * account after a logout). It fails with [CLIENT_CLOSED_CODE] instead.
+     */
+    @Volatile
+    private var clientGeneration = 0
 
     /**
      * Every networked [TdApi.GetChatHistory] this client sent in the server's per-account
@@ -306,6 +303,9 @@ class TdClient private constructor(
                 incoming.trySend(obj)
             }
         }, null, null)
+        // After the assignment: a gate waiter that sees the new generation must also see the
+        // new [client] (both volatile, written in this order).
+        clientGeneration++
     }
 
     private fun handleUpdate(update: TdApi.Update) {
@@ -443,10 +443,14 @@ class TdClient private constructor(
                 // The FLOOD_WAIT deadline was earned by the client that just died (and, after
                 // a logout, by the outgoing account). The fresh client starts with no known
                 // sanction; leaving the gate armed would silently stall the next sign-in's
-                // auth RPCs for up to FLOOD_WAIT_CAP_SECONDS. A real sanction on the new
+                // auth RPCs for up to FloodGate.FLOOD_WAIT_CAP_SECONDS. A real sanction on the new
                 // session re-arms it on the first 420/429.
-                _floodWaitUntilMs.value = 0L
+                //
+                // Spawn BEFORE the reset: the reset wakes every gate waiter at once, and each
+                // must already see the bumped [clientGeneration] so it fails with
+                // CLIENT_CLOSED_CODE instead of dispatching to the dead (or the fresh) client.
                 spawnClient()
+                floodGate.reset()
             }
             // States we don't have dedicated UI for yet — surface a clear message instead
             // of silently leaving the user on a Loading spinner forever. Telegram now
@@ -618,7 +622,9 @@ class TdClient private constructor(
      *     deadline forward. We do NOT auto-retry — the failed call still throws
      *     and the caller decides; all we guarantee is that the *next* send waits.
      *     Offline requests ([isOfflineRequest]) skip the gate: they never reach the
-     *     server, so a FLOOD_WAIT penalty must not freeze cache-served reads.
+     *     server, so a FLOOD_WAIT penalty must not freeze cache-served reads. A
+     *     networked request whose wait outlived its native client (logout / close resets
+     *     the gate) fails with [CLIENT_CLOSED_CODE] instead of reaching the new client.
      *   • Result/error translation into [TdException], same as before.
      *   • **Defense-in-depth timeout.** [withTimeoutOrNull] guards against a hung JNI
      *     callback (daemon livelock / native crash mid-call) leaking a permanently
@@ -634,7 +640,47 @@ class TdClient private constructor(
         // A no-op once the native client exists; before that, waits out the library load
         // that [start] runs off the main thread.
         if (!started.isCompleted) started.await()
-        if (!isOfflineRequest(query)) awaitFloodGate()
+        if (isOfflineRequest(query)) return dispatch(query)
+        val generation = clientGeneration
+        floodGate.await()
+        checkSameClient(generation)
+        return dispatch(query)
+    }
+
+    /**
+     * [TdSender.sendBuilt]: the FLOOD_WAIT gate is awaited BEFORE [build] runs, so the request
+     * reflects state at dispatch time, not at the start of a minutes-long wait. The built query
+     * then goes through the same [dispatch] as [send] without awaiting the gate a second time.
+     * If a 420 / 429 re-armed the gate between the gate opening and [build] returning, the
+     * built query is dropped and the loop waits again and rebuilds — sending it would walk into
+     * the new flood window ([FloodGate.awaitThenBuild]).
+     */
+    override suspend fun <T : TdApi.Object> sendBuilt(build: () -> TdApi.Function<T>): T {
+        if (!started.isCompleted) started.await()
+        val generation = clientGeneration
+        val query = floodGate.awaitThenBuild {
+            checkSameClient(generation)
+            build()
+        }
+        return dispatch(query)
+    }
+
+    /**
+     * Fail a networked request whose FLOOD_WAIT wait outlived the native client it was issued
+     * against — see [clientGeneration]. A [TdException], never a `CancellationException`, so
+     * long-lived consumer loops that rethrow cancellation keep running.
+     */
+    private fun checkSameClient(generation: Int) {
+        if (clientGeneration != generation) {
+            throw TdException(CLIENT_CLOSED_CODE, "CLIENT_CLOSED")
+        }
+    }
+
+    /**
+     * The post-gate half of [send] / [sendBuilt]: history-window bookkeeping, the
+     * defense-in-depth timeout and FLOOD_WAIT registration. Never awaits the gate itself.
+     */
+    private suspend fun <T : TdApi.Object> dispatch(query: TdApi.Function<T>): T {
         // Counted here, past the gate, so every caller lands in the window without
         // per-call-site bookkeeping. `onlyLocal` reads never reach the server.
         if (query is TdApi.GetChatHistory && !query.onlyLocal) historyWindow.record()
@@ -659,7 +705,7 @@ class TdClient private constructor(
             // FLOOD window, getting served the same 429 over and over until TG
             // released the rate-limit. Treating both codes as flood-wait keeps
             // the gate honest regardless of which layer answered.
-            if (isFloodWaitCode(e.code)) registerFloodWait(e.message.orEmpty())
+            if (isFloodWaitCode(e.code)) floodGate.register(e.message.orEmpty())
             throw e
         }
     }
@@ -674,12 +720,12 @@ class TdClient private constructor(
                     // Arm the gate HERE, on the TDLib callback thread, before resuming:
                     // a 420/429 that lands after the waiting coroutine was cancelled (or
                     // after the send timeout fired) is delivered only to a dead
-                    // continuation, so the catch in [send] never sees it and the next
-                    // request walks straight into the flood window. [registerFloodWait]
+                    // continuation, so the catch in [dispatch] never sees it and the next
+                    // request walks straight into the flood window. [FloodGate.register]
                     // is thread-safe (CAS `update` on a StateFlow, no coroutine state);
-                    // the catch in [send] re-registering the same deadline is a no-op
+                    // the catch in [dispatch] re-registering the same deadline is a no-op
                     // through the `max`.
-                    if (isFloodWaitCode(result.code)) registerFloodWait(result.message.orEmpty())
+                    if (isFloodWaitCode(result.code)) floodGate.register(result.message.orEmpty())
                     cont.resumeWith(Result.failure(TdException(result.code, result.message)))
                 } else {
                     @Suppress("UNCHECKED_CAST")
@@ -687,53 +733,6 @@ class TdClient private constructor(
                 }
             }
         }
-
-    private suspend fun awaitFloodGate() {
-        // Loop, not single-shot: a concurrent 420/429 landing DURING our delay
-        // pushes [_floodWaitUntilMs] further out (via `update { max(...) }` in
-        // [registerFloodWait]). Reading the deadline only once would let this send
-        // fire the instant the original sleep elapses — straight into the extended
-        // flood window, earning another sanction. Re-read after each delay and keep
-        // sleeping until the deadline is truly in the past. Same rationale as
-        // [WebTelegramClient.awaitGate].
-        //
-        // Waits on the deadline flow, not a bare `delay`: when the deadline is RESET (the
-        // `AuthorizationStateClosed` branch zeroes it for the fresh client) every waiter
-        // must wake at once. A fixed sleep kept sends — and anything holding a lock around
-        // them, like `PostsRepository.refresh` under its mutex, which logout cleanup takes
-        // next — parked for the rest of a sanction that no longer applies.
-        while (true) {
-            val until = _floodWaitUntilMs.value
-            val now = SystemClock.elapsedRealtime()
-            if (until <= now) return
-            Log.w(TAG, "FLOOD_WAIT throttle: sleeping ${(until - now) / 1000}s before next send")
-            withTimeoutOrNull(until - now) { _floodWaitUntilMs.first { it != until } }
-        }
-    }
-
-    /**
-     * Push the flood deadline forward. Called from BOTH the TDLib result callback
-     * (JNI worker thread, no coroutine context) and [send]'s catch, so it must stay
-     * thread-safe and non-suspending: only the CAS `update` below touches shared state.
-     */
-    private fun registerFloodWait(message: String) {
-        // TDLib formats the error a couple of ways depending on origin: the legacy
-        // MTProto layer hands back "FLOOD_WAIT_42"; the newer translated layer uses
-        // "Too Many Requests: retry after 42". Pinning to those two prefixes is
-        // safer than the previous bare `\d+` scan, which would happily parse a
-        // stray number out of any unrelated message text.
-        val seconds = FLOOD_WAIT_SECONDS_RX.find(message)
-            ?.groupValues?.get(1)?.toLongOrNull() ?: return
-        if (seconds <= 0) return
-        // Cap at FLOOD_WAIT_CAP_SECONDS as a safety belt — Telegram occasionally
-        // returns absurd values (hours, days) that would freeze the app entirely.
-        // Capping at 5 minutes preserves the throttle's intent (slow down) while
-        // letting a stuck client recover via app restart in the worst case.
-        val capped = seconds.coerceAtMost(FLOOD_WAIT_CAP_SECONDS)
-        val deadline = SystemClock.elapsedRealtime() + capped * 1000L
-        _floodWaitUntilMs.update { existing -> maxOf(existing, deadline) }
-        Log.w(TAG, "FLOOD_WAIT registered: $message → throttle for ${capped}s")
-    }
 
     /**
      * Run [TdApi.OptimizeStorage] when the on-disk media cache approaches the cap, or
@@ -946,18 +945,21 @@ class TdClient private constructor(
             TdApi.FileTypeVideoNote(),
         )
         private const val DEFAULT_CODE_LENGTH = 5
+
+        /**
+         * [TdException.code] for a networked [send] / [sendBuilt] that was still waiting on
+         * the FLOOD_WAIT gate when its native client closed (logout, or TDLib closing the
+         * instance) — see [clientGeneration]. Negative, so it collides with no TDLib error
+         * code and with [SEND_TIMEOUT_CODE].
+         */
+        const val CLIENT_CLOSED_CODE = -1
+
         // Telegram's per-method rate-limit error codes. TDLib reports two distinct
         // codes depending on which protocol layer answered: 420 (legacy MTProto,
         // "FLOOD_WAIT_42") and 429 (newer translation, "Too Many Requests:
         // retry after 42"). Both observed in the field — treat as equivalent.
-        fun isFloodWaitCode(code: Int): Boolean = code == 420 || code == 429
-
-        // Shared with [registerFloodWait] and [parseFloodWaitSeconds]; matches
-        // both TDLib formats — "FLOOD_WAIT_<n>" (420 / MTProto) and "retry after
-        // <n>" (429 / translated layer; the verbose form is "Too Many Requests:
-        // retry after <n>").
-        private val FLOOD_WAIT_SECONDS_RX =
-            Regex("(?:FLOOD_WAIT_|retry after )(\\d+)")
+        // The definition lives in [FloodGate.isFloodWaitCode].
+        fun isFloodWaitCode(code: Int): Boolean = FloodGate.isFloodWaitCode(code)
 
         /**
          * Public helper for callers (e.g. ReportRepository.mapError) that need
@@ -968,22 +970,18 @@ class TdClient private constructor(
         fun parseFloodWaitSeconds(error: TdApi.Error): Int? {
             if (!isFloodWaitCode(error.code)) return null
             val msg = error.message ?: return null
-            return FLOOD_WAIT_SECONDS_RX.find(msg)
-                ?.groupValues?.get(1)?.toIntOrNull()
+            return floodWaitSecondsAsInt(msg)
         }
 
         /** Same as [parseFloodWaitSeconds] but for a [TdException] surfaced from [send]. */
         fun parseFloodWaitSeconds(exception: TdException): Int? {
             if (!isFloodWaitCode(exception.code)) return null
             val msg = exception.message ?: return null
-            return FLOOD_WAIT_SECONDS_RX.find(msg)
-                ?.groupValues?.get(1)?.toIntOrNull()
+            return floodWaitSecondsAsInt(msg)
         }
-        // Safety cap on flood-wait throttling. Telegram very occasionally returns
-        // multi-hour or multi-day deadlines (typically after egregious abuse). For an
-        // interactive client, sleeping that long is worse than failing visibly, so we
-        // cap and let a failure path surface to the user.
-        private const val FLOOD_WAIT_CAP_SECONDS = 300L
+
+        private fun floodWaitSecondsAsInt(message: String): Int? =
+            FloodGate.parseSeconds(message)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
 
         fun create(context: Context, settings: SettingsStore): TdClient {
             check(BuildConfig.TELEGRAM_API_ID != 0 && BuildConfig.TELEGRAM_API_HASH.isNotEmpty()) {

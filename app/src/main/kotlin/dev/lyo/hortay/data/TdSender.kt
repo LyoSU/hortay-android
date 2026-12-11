@@ -11,5 +11,13 @@ import org.drinkless.tdlib.TdApi
  */
 interface TdSender {
     suspend fun <T : TdApi.Object> send(query: TdApi.Function<T>): T
+
+    /**
+     * Waits out the FLOOD_WAIT gate, THEN calls [build] and sends its result without waiting again —
+     * for requests whose arguments depend on state that may change during the wait (e.g. ViewMessages'
+     * force_read follows whether the chat is open at send time). Fakes inherit `send(build())`.
+     */
+    suspend fun <T : TdApi.Object> sendBuilt(build: () -> TdApi.Function<T>): T = send(build())
+
     val updates: SharedFlow<TdApi.Update>
 }

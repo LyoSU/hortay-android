@@ -69,6 +69,9 @@ fun Throwable.toUserFacing(
         // 406 — TDLib's "do not surface" sentinel. The empty message intentionally
         // satisfies the docstring contract; surfaceTo discards Silent without reading it.
         code == 406 -> TdErrorKind.Silent to ""
+        // A request parked on the FLOOD_WAIT gate across a logout: the client it was meant
+        // for is gone, so there is nothing for the reader to act on.
+        code == TdClient.CLIENT_CLOSED_CODE -> TdErrorKind.Silent to ""
         code in 500..599 -> TdErrorKind.ServerError to res.getString(R.string.err_server)
         // 0 covers non-TdException throwables (timeouts, JNI quirks, IO exceptions). The
         // underlying cause is usually a network blip — call it that explicitly so the
