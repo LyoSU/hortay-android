@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.archive
 
+import android.util.Log
 import androidx.compose.runtime.Immutable
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
@@ -548,7 +549,15 @@ class ArchiveRepository(
                     db.archivedChannelQueries.clearAll()
                     db.archivedMessageQueries.dropLegacyTable()
                 }
-                if (onDisk) runCatching { mediaStore?.clearAll() } else runCatching(wipeStorage)
+                if (onDisk) {
+                    // A file that refused deletion keeps its index row, and the next sweep
+                    // retries it (see [ArchivedMediaStore.clearAll]).
+                    runCatching { mediaStore?.clearAll() }
+                        .onSuccess { if (it == false) Log.w("ArchiveRepository", "clear: some archived media files are still on disk") }
+                        .onFailure { Log.w("ArchiveRepository", "clear: media wipe failed", it) }
+                } else {
+                    runCatching(wipeStorage).onFailure { Log.w("ArchiveRepository", "clear: storage wipe failed", it) }
+                }
             }
             // The decision journal describes rows that no longer exist (and, on logout, the
             // previous account's chats) — wiped with them.

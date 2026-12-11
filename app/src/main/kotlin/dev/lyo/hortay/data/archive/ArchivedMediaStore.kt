@@ -36,18 +36,26 @@ import java.security.MessageDigest
  * Single mutex serialises copy / claim / sweep, so a sweep can never take a file between
  * a capture's copy and its version write: the copy re-stamps `claimed_at_ms` first.
  */
-class ArchivedMediaStore(
-    private val context: Context,
+class ArchivedMediaStore internal constructor(
     private val db: ArchiveDatabase,
+    private val mediaDir: () -> File,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** [File.delete]; replaced in tests to make a deletion fail. */
+    private val deleteFile: (File) -> Boolean = File::delete,
 ) {
+    constructor(context: Context, db: ArchiveDatabase, clock: () -> Long = System::currentTimeMillis) :
+        this(db, { mediaDir(context) }, clock)
 
     private val mutex = Mutex()
 
     /** Lazily created. Survives across launches; cleared by [clearAll]. */
     private val rootDir: File by lazy {
-        mediaDir(context).apply { mkdirs() }
+        mediaDir().apply { mkdirs() }
     }
+
+    /** True when [file] is gone afterwards: deleted now, or not there to begin with. */
+    private fun removeFile(file: File): Boolean =
+        runCatching { deleteFile(file) || !file.exists() }.getOrDefault(false)
 
     /**
      * Copy a TDLib-downloaded file into archive storage, if it's available.
@@ -129,34 +137,54 @@ class ArchivedMediaStore(
      * [ORPHAN_GRACE_MS] — what a purge, a retention / cap eviction, the dedupe step or a
      * skipped capture left behind. A file that can't be deleted keeps its row and is
      * retried on the next sweep. Also deletes temp files of copies that never finished
-     * (no copy is in flight while the lock is held). Returns the number of files removed.
+     * (no copy is in flight while the lock is held), and files in the directory the index
+     * doesn't know — what a wipe whose file deletion failed left behind (every copy inserts
+     * its row under the same lock, so such a file is never a copy in progress). Returns the
+     * number of files removed.
      */
     suspend fun sweepOrphans(): Int = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                rootDir.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { it.delete() }
+                rootDir.listFiles { f -> f.name.endsWith(TEMP_SUFFIX) }?.forEach { removeFile(it) }
             }
             val orphans = db.archivedMediaFileQueries.selectOrphans(clock() - ORPHAN_GRACE_MS).executeAsList()
             var removed = 0
             for (o in orphans) {
-                val file = File(o.path)
-                if (runCatching { !file.exists() || file.delete() }.getOrDefault(false)) {
+                if (removeFile(File(o.path))) {
                     db.archivedMediaFileQueries.deleteBySha(o.sha)
                     removed++
                 }
             }
-            removed
+            removed + removeUntracked()
         }
     }
 
+    /** Files in [rootDir] no index row points at (caller holds [mutex]). */
+    private fun removeUntracked(): Int {
+        val known = db.archivedMediaFileQueries.selectAllPaths().executeAsList().toHashSet()
+        val untracked = rootDir.listFiles()?.filter { it.absolutePath !in known }.orEmpty()
+        return untracked.count { removeFile(it) }
+    }
+
     /**
-     * Drop every archived media file from disk and from the index.
-     * Called from [ArchiveRepository.clear].
+     * Drop every archived media file from disk and from the index. Called from
+     * [ArchiveRepository.clear]. A file that can't be deleted keeps its row — its versions are
+     * gone, so it is an orphan [sweepOrphans] retries — and a file the index never knew is
+     * removed by that sweep too. True when nothing was left behind.
      */
-    suspend fun clearAll() = withContext(Dispatchers.IO) {
+    suspend fun clearAll(): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
-            runCatching { rootDir.listFiles()?.forEach { it.delete() } }
-            db.archivedMediaFileQueries.clearAll()
+            var complete = true
+            for (row in db.archivedMediaFileQueries.selectAll().executeAsList()) {
+                if (removeFile(File(row.path))) {
+                    db.archivedMediaFileQueries.deleteBySha(row.sha)
+                } else {
+                    complete = false
+                }
+            }
+            runCatching { rootDir.listFiles()?.forEach { if (!removeFile(it)) complete = false } }
+                .onFailure { complete = false }
+            complete
         }
     }
 

@@ -29,6 +29,12 @@ CREATE TABLE ArchivedMediaFile (
 selectBySha:
 SELECT * FROM ArchivedMediaFile WHERE sha = ?;
 
+selectAll:
+SELECT sha, path FROM ArchivedMediaFile;
+
+selectAllPaths:
+SELECT path FROM ArchivedMediaFile;
+
 insert:
 INSERT OR IGNORE INTO ArchivedMediaFile(sha, path, size_bytes, mime_type, created_at_ms, claimed_at_ms)
 VALUES (?, ?, ?, ?, ?, ?);
