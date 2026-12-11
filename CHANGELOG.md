@@ -26,6 +26,7 @@
 - Without an account, pictures and videos in posts no longer load from addresses inside your own network, such as your router.
 - An oversized answer from a server can no longer make the app run out of memory while loading comments, custom emoji or channel suggestions.
 - Post screenshots you shared are deleted when you sign out.
+- When the app switches to another proxy by itself, its own connections no longer go out without a proxy for a moment, even if the switch fails.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

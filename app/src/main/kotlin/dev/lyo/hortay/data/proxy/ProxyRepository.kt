@@ -143,13 +143,14 @@ class ProxyRepository(
      * The key update is the LAST statement on purpose: when called from inside the watchdog's
      * `collectLatest` block, the key change cancels that block, so nothing may suspend after it.
      */
-    suspend fun refresh(rearmWatchdog: Boolean = false) {
+    suspend fun refresh(rearmWatchdog: Boolean = false, beforeRearm: suspend () -> Unit = {}) {
         val result = runCatching { sender.send(TdApi.GetProxies()) }
             .getOrElse { it.rethrowIfCancellation(); null }
         if (result != null) {
             rawProxies = result.proxies?.toList().orEmpty()
             rebuild()
         }
+        beforeRearm()
         val activeId = rawProxies.firstOrNull { it.isEnabled }?.id
         watchKey.update {
             WatchKey(activeId = activeId, generation = if (rearmWatchdog) it.generation + 1 else it.generation)
@@ -217,8 +218,9 @@ class ProxyRepository(
     /** User-driven activation — resets the failover cycle. */
     suspend fun enable(id: Int) {
         failedThisCycle.clear()
-        setWebHold(null)
-        sendEnable(id)
+        // Released only once TDLib has switched: until then the held proxy is still the enabled
+        // one, and releasing first would route the app's HTTPS direct in between.
+        sendEnable(id) { setWebHold(null) }
     }
 
     /** Master toggle off → direct connection (the only path to "no proxy"; failover never does this). */
@@ -238,12 +240,13 @@ class ProxyRepository(
         refresh()
     }
 
-    private suspend fun sendEnable(id: Int) {
+    private suspend fun sendEnable(id: Int, afterEnable: suspend () -> Unit = {}) {
         runCatching { sender.send(TdApi.EnableProxy(id)) }
             .onFailure { it.rethrowIfCancellation() }
         // Re-arm the watchdog even when the id is unchanged (RetryCycle re-enables the pool
-        // head, which may be the proxy that just stalled) — see [WatchKey].
-        refresh(rearmWatchdog = true)
+        // head, which may be the proxy that just stalled) — see [WatchKey]. [afterEnable] runs
+        // on the reloaded pool, before the re-arm, which may cancel the watchdog's own block.
+        refresh(rearmWatchdog = true, beforeRearm = afterEnable)
     }
 
     // ── Reachability probes ─────────────────────────────────────────────────────────────────
@@ -277,8 +280,9 @@ class ProxyRepository(
             )
 
     /**
-     * Set or release the web-traffic hold. Set BEFORE the matching `enableProxy`, so the pool
-     * never shows the non-web proxy enabled without its hold (which would route direct).
+     * Set or release the web-traffic hold. Set BEFORE the matching `enableProxy` and released
+     * AFTER it, so the pool never shows a non-web proxy enabled without a hold (which would route
+     * direct) — see [ProxyPoolUiState.webRoute].
      */
     private suspend fun setWebHold(proxyId: Int?) {
         if (_webHoldProxyId.value == proxyId) return
@@ -353,18 +357,28 @@ class ProxyRepository(
         }
     }
 
-    /** Failover's enable: the hold is settled first (see [setWebHold]), then TDLib switches. */
+    /**
+     * Failover's enable. A new hold is set BEFORE TDLib switches (see [setWebHold]); an existing
+     * hold is released only AFTER the reloaded pool shows a web-capable proxy enabled — released
+     * first, the held non-web proxy would still be enabled without its hold and the app's HTTPS
+     * would go direct, for good if the enable failed.
+     */
     private suspend fun switchAutomatically(action: FailoverAction.SwitchTo, announce: Boolean = true) {
         val wasHeld = _webHoldProxyId.value != null
-        setWebHold(if (action.holdWebTraffic) action.proxyId else null)
+        if (action.holdWebTraffic) setWebHold(action.proxyId)
         when {
             action.holdWebTraffic && !wasHeld ->
                 userMessages.post(res.getString(R.string.proxy_web_traffic_held), UserMessageBus.Severity.Warning)
             announce ->
                 userMessages.post(res.getString(R.string.proxy_switching), UserMessageBus.Severity.Info)
         }
-        sendEnable(action.proxyId)
+        sendEnable(action.proxyId) {
+            if (!action.holdWebTraffic && wasHeld && _state.value.enabledCarriesWebTraffic()) setWebHold(null)
+        }
     }
+
+    private fun ProxyPoolUiState.enabledCarriesWebTraffic(): Boolean =
+        entries.firstOrNull { it.isEnabled }?.kind?.carriesWebTraffic() == true
 
     private fun genericError(): String = res.getString(R.string.proxy_error_generic)
 

@@ -98,8 +98,9 @@ class WebProxyRoutingTest {
         assertEquals(WebProxyRoute.Blocked, pool(mtproto).webRoute(heldProxyId = mtproto.id))
         // Chosen by the reader (no hold): the documented direct route.
         assertEquals(WebProxyRoute.Direct, pool(mtproto).webRoute(heldProxyId = null))
-        // A stale hold for another proxy changes nothing.
-        assertEquals(WebProxyRoute.Direct, pool(mtproto).webRoute(heldProxyId = 99))
+        // A hold for another proxy still blocks a non-web proxy: during a failover the previously
+        // held proxy stays enabled until TDLib switches, and must never route direct meanwhile.
+        assertEquals(WebProxyRoute.Blocked, pool(mtproto).webRoute(heldProxyId = 99))
         // A web-capable proxy is never blocked.
         val socks = entry(ProxyKind.Socks5("", ""))
         assertTrue(pool(socks).webRoute(heldProxyId = socks.id) is WebProxyRoute.Socks5)

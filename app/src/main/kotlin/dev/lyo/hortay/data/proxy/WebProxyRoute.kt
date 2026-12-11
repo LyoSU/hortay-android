@@ -68,12 +68,15 @@ fun ProxyUi?.toWebRoute(): WebProxyRoute {
 
 /**
  * The route for the pool's currently enabled proxy. [heldProxyId] is the proxy an automatic switch
- * enabled while holding web traffic ([ProxyRepository.webHoldProxyId]); while it is still the
- * enabled one the route is [WebProxyRoute.Blocked].
+ * enabled while holding web traffic ([ProxyRepository.webHoldProxyId]); while ANY hold is set and
+ * the enabled proxy can't carry web traffic the route is [WebProxyRoute.Blocked] — not only when
+ * the held proxy itself is enabled, so the moment between a failover's hold change and TDLib's
+ * switch (the previously held proxy still enabled) never routes direct. Every reader choice
+ * releases the hold, which keeps a reader-chosen MTProto proxy on the documented direct route.
  */
 fun ProxyPoolUiState.webRoute(heldProxyId: Int? = null): WebProxyRoute {
     val enabled = entries.firstOrNull { it.isEnabled }
-    if (heldProxyId != null && enabled?.id == heldProxyId && !enabled.kind.carriesWebTraffic()) {
+    if (heldProxyId != null && enabled != null && !enabled.kind.carriesWebTraffic()) {
         return WebProxyRoute.Blocked
     }
     return enabled.toWebRoute()
