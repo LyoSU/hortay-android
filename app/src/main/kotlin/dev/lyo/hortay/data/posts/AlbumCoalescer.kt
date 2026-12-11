@@ -290,12 +290,12 @@ internal class AlbumCoalescer(
 
     /**
      * One surround `GetChatHistory` around [anchorId], under [networkPermits]. With [gated]
-     * the shared [historyWindow] is checked INSIDE the permit, right before the send, so
-     * at most [NETWORK_FETCH_CONCURRENCY] gated calls can pass one check together.
+     * a slot in the shared [historyWindow] is reserved INSIDE the permit, right before the
+     * send, so gated calls never pass the ceiling together.
      */
     private suspend fun fetchSurround(chatId: Long, anchorId: Long, gated: Boolean): Surround =
         networkPermits.withPermit {
-            if (gated && historyWindowFull()) {
+            if (gated && historyWindow?.tryReserve(ALBUM_COMPLETION_WINDOW_CEILING) == false) {
                 Surround.Deferred
             } else {
                 runCatching {

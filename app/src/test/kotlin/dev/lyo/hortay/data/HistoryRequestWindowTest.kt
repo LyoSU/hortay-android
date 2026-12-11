@@ -65,7 +65,7 @@ class HistoryRequestWindowTest {
         window.awaitBelow(3)
 
         assertEquals(first + HistoryRequestWindow.WINDOW_MS, testScheduler.currentTime)
-        assertEquals(2, window.countInWindow())
+        assertEquals(3, window.countInWindow(), "two left plus the admitted caller's reservation")
     }
 
     @Test
@@ -81,7 +81,7 @@ class HistoryRequestWindowTest {
         window.awaitBelow(2)
 
         assertEquals(start + 2_000 + HistoryRequestWindow.WINDOW_MS, testScheduler.currentTime)
-        assertEquals(1, window.countInWindow())
+        assertEquals(2, window.countInWindow(), "one left plus the admitted caller's reservation")
     }
 
     @Test
@@ -124,5 +124,50 @@ class HistoryRequestWindowTest {
 
         assertTrue(waiter.isCancelled)
         assertEquals(1, window.countInWindow(), "cancelling a waiter must not touch the window")
+    }
+
+    @Test
+    fun `waiters released together at one below the ceiling admit only one`() = runTest {
+        val window = window()
+        repeat(4) { window.record() }
+        // Window full at 5: every waiter parks until the oldest entry ages out.
+        window.record()
+        val admitted = mutableListOf<Int>()
+        repeat(3) { n -> launch { window.awaitBelow(5); admitted += n } }
+        runCurrent()
+        assertTrue(admitted.isEmpty())
+
+        advanceTimeBy(HistoryRequestWindow.WINDOW_MS)
+        runCurrent()
+        // All five entries were recorded at t=0 and aged out together: five slots free,
+        // three waiters, all admitted — and each one is counted at once.
+        assertEquals(3, admitted.size)
+        assertEquals(3, window.countInWindow())
+    }
+
+    @Test
+    fun `an admitted reservation holds its slot until the send records it`() = runTest {
+        val window = window()
+        repeat(4) { window.record() }
+        val admitted = mutableListOf<Int>()
+        repeat(3) { n -> launch { window.awaitBelow(5); admitted += n } }
+        runCurrent()
+        assertEquals(listOf(0), admitted, "one slot below the ceiling admits one waiter")
+        assertEquals(5, window.countInWindow())
+
+        // The admitted caller's send converts its reservation instead of adding an entry.
+        window.record()
+        assertEquals(5, window.countInWindow())
+        assertFalse(window.tryReserve(5))
+    }
+
+    @Test
+    fun `tryReserve counts the admitted call at once`() = runTest {
+        val window = window()
+        repeat(3) { window.record() }
+        assertTrue(window.tryReserve(5))
+        assertTrue(window.tryReserve(5))
+        assertFalse(window.tryReserve(5), "two concurrent checks one below the ceiling must not both pass")
+        assertEquals(5, window.countInWindow())
     }
 }
