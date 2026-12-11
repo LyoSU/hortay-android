@@ -33,12 +33,16 @@ class FollowedChannelsStoreTest {
     class FakeDisk(var stored: String? = null, private val loadGate: CompletableDeferred<Unit>? = null) :
         FollowedChannelsDisk {
         val saves = mutableListOf<String>()
+
+        /** When set, the next save parks on it before storing. */
+        var saveGate: CompletableDeferred<Unit>? = null
         override suspend fun load(): String? {
             loadGate?.await()
             return stored
         }
 
         override suspend fun save(encoded: String) {
+            saveGate?.let { saveGate = null; it.await() }
             saves += encoded
             stored = encoded
         }
@@ -97,6 +101,27 @@ class FollowedChannelsStoreTest {
         advanceTimeBy(CURSOR_WRITE_DEBOUNCE_MS + 1)
         assertEquals(afterAdd + 1, disk.saves.size)
         assertEquals(104L, FollowedChannelsStore.decode(disk.stored).getValue(1L).readCursor)
+    }
+
+    @Test
+    fun `a cursor move during a running save is written after it`() = runTest {
+        val disk = FakeDisk()
+        val store = FollowedChannelsStore(disk, backgroundScope)
+        store.add(entry(1L))
+
+        store.advanceReadCursor(1L, 100L)
+        val gate = CompletableDeferred<Unit>()
+        disk.saveGate = gate
+        advanceTimeBy(CURSOR_WRITE_DEBOUNCE_MS + 1)
+        // The debounced save of 100 is parked inside the disk write; the reader reads on.
+        store.advanceReadCursor(1L, 110L)
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(110L, FollowedChannelsStore.decode(disk.stored).getValue(1L).readCursor, "saves: ${disk.saves}")
+        val restored = FollowedChannelsStore(FakeDisk(disk.stored), backgroundScope)
+        restored.awaitLoaded()
+        assertEquals(110L, restored.channels.value.getValue(1L).readCursor)
     }
 
     @Test

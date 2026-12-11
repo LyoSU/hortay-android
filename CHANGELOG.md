@@ -33,6 +33,7 @@
 - Turning off “Count my views for channels” stops reporting at once, even for views the app was already sending.
 - Opening a channel full of photo albums no longer risks a Telegram rate limit.
 - Signing in right after adding or importing channels without an account stops the app's anonymous checks of those channels.
+- Your place in a channel you read without joining is no longer lost when you read on while the app is saving it or joining the channel.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

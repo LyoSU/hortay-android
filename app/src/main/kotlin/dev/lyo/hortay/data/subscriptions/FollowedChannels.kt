@@ -194,12 +194,24 @@ class FollowedChannels(
      */
     private suspend fun handOff(chatId: Long) {
         handOffLock.withLock {
-            val entry = store.channels.value[chatId] ?: store.pendingHandOffs.value[chatId] ?: return
-            if (serverCursorAtLeast(chatId, entry.readCursor) || posts.pushFollowedReadPosition(chatId, entry.readCursor)) {
-                store.remove(chatId)
-            } else {
-                store.markHandOffPending(chatId)
+            // The push suspends; the reader may read further meanwhile. Drop the entry only
+            // if it still holds the pushed position — else push the newer one. Bounded: a
+            // position still moving after that is parked as pending and retried later.
+            repeat(HAND_OFF_ATTEMPTS) {
+                val entry = store.channels.value[chatId] ?: store.pendingHandOffs.value[chatId] ?: return
+                val pushed = serverCursorAtLeast(chatId, entry.readCursor) ||
+                    posts.pushFollowedReadPosition(chatId, entry.readCursor)
+                if (!pushed) {
+                    store.markHandOffPending(chatId)
+                    return
+                }
+                when (store.removeHandedOff(chatId, entry)) {
+                    FollowedChannelsStore.HandOffRemoval.Removed,
+                    FollowedChannelsStore.HandOffRemoval.Replaced -> return
+                    FollowedChannelsStore.HandOffRemoval.Newer -> Unit
+                }
             }
+            store.markHandOffPending(chatId)
         }
     }
 
@@ -253,6 +265,9 @@ class FollowedChannels(
 
     private companion object {
         const val TAG = "FollowedChannels"
+
+        /** Pushes per hand-off while the read position keeps moving under it. */
+        const val HAND_OFF_ATTEMPTS = 3
     }
 }
 

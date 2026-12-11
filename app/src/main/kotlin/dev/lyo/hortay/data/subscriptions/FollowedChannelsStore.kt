@@ -162,6 +162,14 @@ class FollowedChannelsStore(
     private var pendingWrite: Job? = null
 
     /**
+     * Bumped by every debounced change; guarded by [pendingLock]. The debounced writer keeps
+     * writing until the count it saw before a save is still current after it: a cursor move
+     * that lands while a save is suspended finds the writer active and schedules nothing, so
+     * without the re-check it stayed in memory only and a process kill lost it.
+     */
+    private var dirtyCount = 0L
+
+    /**
      * Bumped by [clear]. A disk load that started before a logout must not install the
      * previous account's list after the wipe. Guarded by [pendingLock].
      */
@@ -228,6 +236,54 @@ class FollowedChannelsStore(
         }
         if (removed != null || removedPending != null) commit()
         return removed ?: removedPending
+    }
+
+    /** What [removeHandedOff] did. */
+    enum class HandOffRemoval {
+        /** The handed-off entry (or nothing) was there; it is gone now. */
+        Removed,
+
+        /** The entry's read position moved past the one that was pushed: it stays, push again. */
+        Newer,
+
+        /** The channel was unfollowed and followed again meanwhile: the new entry stays. */
+        Replaced,
+    }
+
+    /**
+     * Drop [chatId] after the join hand-off pushed [handed]'s read position — but only while
+     * the stored entry is still that one. The push suspends (FLOOD_WAIT gate, network), and
+     * the reader may read further or the channel be followed anew in the meantime; an
+     * unconditional [remove] then threw away the newer position or the new follow.
+     */
+    suspend fun removeHandedOff(chatId: Long, handed: FollowedChannel): HandOffRemoval {
+        awaitLoaded()
+        var outcome = HandOffRemoval.Removed
+        _channels.update { current ->
+            val entry = current[chatId]
+            outcome = handOffOutcome(entry, handed)
+            if (entry != null && outcome == HandOffRemoval.Removed) current.remove(chatId) else current
+        }
+        if (outcome != HandOffRemoval.Removed) return outcome
+        _pendingHandOffs.update { current ->
+            val entry = current[chatId]
+            val pendingOutcome = handOffOutcome(entry, handed)
+            if (entry != null && pendingOutcome == HandOffRemoval.Removed) {
+                current.remove(chatId)
+            } else {
+                if (pendingOutcome != HandOffRemoval.Removed) outcome = pendingOutcome
+                current
+            }
+        }
+        if (outcome == HandOffRemoval.Removed) commit()
+        return outcome
+    }
+
+    private fun handOffOutcome(entry: FollowedChannel?, handed: FollowedChannel): HandOffRemoval = when {
+        entry == null -> HandOffRemoval.Removed
+        entry.addedAtMs != handed.addedAtMs -> HandOffRemoval.Replaced
+        entry.readCursor > handed.readCursor -> HandOffRemoval.Newer
+        else -> HandOffRemoval.Removed
     }
 
     /**
@@ -338,13 +394,27 @@ class FollowedChannelsStore(
 
     private fun scheduleWrite() {
         synchronized(pendingLock) {
+            dirtyCount++
             // Keep a running timer rather than restarting it: a steady stream of read acks
             // still reaches disk every [writeDebounceMs] instead of never.
             if (pendingWrite?.isActive == true) return
             val writeGeneration = generation
             pendingWrite = scope.launch {
                 delay(writeDebounceMs)
-                if (synchronized(pendingLock) { generation } == writeGeneration) persistNow()
+                val self = coroutineContext[Job]
+                while (true) {
+                    val seen = synchronized(pendingLock) {
+                        if (generation != writeGeneration) return@launch
+                        dirtyCount
+                    }
+                    persistNow()
+                    // Leave only when nothing changed during the save; the slot is released
+                    // under the same lock a new change checks, so no change falls between.
+                    val done = synchronized(pendingLock) {
+                        (dirtyCount == seen).also { if (it && pendingWrite === self) pendingWrite = null }
+                    }
+                    if (done) return@launch
+                }
             }
         }
     }

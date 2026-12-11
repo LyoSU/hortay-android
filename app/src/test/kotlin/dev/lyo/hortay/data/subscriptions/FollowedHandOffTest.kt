@@ -42,6 +42,9 @@ class FollowedHandOffTest {
         var viewOk = true
         val acks = mutableListOf<Pair<Long, Boolean>>()
 
+        /** Runs inside the first push, before it answers — the reader reading on meanwhile. */
+        var duringFirstPush: (() -> Unit)? = null
+
         init {
             scope.backgroundScope.launch { store.ids.collect { harness.followedIds.value = it } }
             scope.backgroundScope.launch { store.readCursors.collect { harness.followedCursors.value = it } }
@@ -58,6 +61,7 @@ class FollowedHandOffTest {
             harness.td.onAny("ViewMessages") { req ->
                 val q = req as TdApi.ViewMessages
                 acks += q.messageIds.single() to q.forceRead
+                duringFirstPush?.let { duringFirstPush = null; it() }
                 if (viewOk) TdApi.Ok() else TdApi.Error(500, "offline")
             }
         }
@@ -152,6 +156,17 @@ class FollowedHandOffTest {
         runCurrent()
         assertTrue(rig.store.pendingHandOffs.value.isEmpty())
         assertEquals(2, rig.acks.size, "no push was needed")
+    }
+
+    @Test
+    fun `a read position that moves during the push is pushed too before the entry goes`() = runTest {
+        val rig = Rig(this)
+        rig.duringFirstPush = { rig.store.advanceReadCursor(chatId, 9L) }
+        followAndJoin(rig)
+
+        assertEquals(listOf(7L to true, 9L to true), rig.acks)
+        assertTrue(rig.store.channels.value.isEmpty())
+        assertTrue(rig.store.pendingHandOffs.value.isEmpty())
     }
 
     @Test
