@@ -11,6 +11,6 @@
     "preview": "npx serve -l 4173 ."
   },
   "devDependencies": {
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   }
 }
