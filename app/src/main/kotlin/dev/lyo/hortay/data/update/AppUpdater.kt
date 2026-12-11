@@ -88,6 +88,14 @@ class AppUpdater(
     private val downloadGuard = Any()
     private var downloadJob: Job? = null
 
+    /**
+     * The cancelled download's wind-down and its partial-file delete (guarded by
+     * [downloadGuard]). A new download waits for it: a cancel followed at once by another
+     * tap on Update otherwise ran the old writer, the delete and the new writer on one
+     * `.part` file together, and the delete could remove the new download's bytes.
+     */
+    private var cleanupJob: Job? = null
+
     /** The committed install session while the system confirmation may be up; -1 when none. */
     @Volatile private var sessionId = -1
 
@@ -248,7 +256,9 @@ class AppUpdater(
                 return
             }
             _state.value = UpdateState.Downloading(release, 0f, 0, background)
+            val previousCleanup = cleanupJob
             downloadJob = scope.launch {
+                previousCleanup?.join()
                 val result = runCatching { downloadAndVerify(release) }
                 val error = result.getOrElse { e ->
                     if (e is CancellationException) throw e
@@ -274,10 +284,17 @@ class AppUpdater(
     fun cancelDownload() {
         synchronized(downloadGuard) {
             val release = (_state.value as? UpdateState.Downloading)?.release ?: return
-            downloadJob?.cancel()
+            val cancelled = downloadJob
+            cancelled?.cancel()
             downloadJob = null
             _state.value = UpdateState.Available(release)
-            scope.launch(Dispatchers.IO) { partFile(release).delete() }
+            // Delete only once the old writer has stopped, so it can't recreate the file.
+            val previousCleanup = cleanupJob
+            cleanupJob = scope.launch(Dispatchers.IO) {
+                previousCleanup?.join()
+                cancelled?.join()
+                partFile(release).delete()
+            }
         }
     }
 
