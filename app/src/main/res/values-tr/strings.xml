@@ -488,6 +488,8 @@
     <string name="media_retry">Yeniden dene</string>
     <string name="media_load_stalled">indirme durdu</string>
     <string name="spoiler_sensitive_tap">Hassas içerik. Görmek için tıkla</string>
+    <string name="spoiler_media_hidden">Gizli medya</string>
+    <string name="spoiler_media_reveal">Göster</string>
     <string name="web_media_placeholder_photo">[görsel]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[video mesaj]</string>

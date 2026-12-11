@@ -37,6 +37,7 @@
 - With TalkBack on, video controls stay on screen while a video plays, and screen readers can show or hide them from the video itself.
 - A post edited while its translation was loading no longer shows the translation of its old text.
 - Without an account, a new-post notification no longer appears after you open the app, read the channel or turn its bell off while the background check is running.
+- Screen readers call a photo or video under a spoiler “Hidden media” and offer to show it, instead of an unnamed button.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

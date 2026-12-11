@@ -498,6 +498,8 @@
     <string name="media_retry">Riprova</string>
     <string name="media_load_stalled">download interrotto</string>
     <string name="spoiler_sensitive_tap">Contenuto sensibile. Tocca per vedere</string>
+    <string name="spoiler_media_hidden">Contenuto nascosto</string>
+    <string name="spoiler_media_reveal">Mostra</string>
     <string name="web_media_placeholder_photo">[immagine]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[videomessaggio]</string>

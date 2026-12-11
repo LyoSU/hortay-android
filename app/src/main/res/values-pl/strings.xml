@@ -514,6 +514,8 @@
     <string name="media_retry">Ponów</string>
     <string name="media_load_stalled">pobieranie zatrzymane</string>
     <string name="spoiler_sensitive_tap">Wrażliwe treści. Dotknij, żeby zobaczyć</string>
+    <string name="spoiler_media_hidden">Ukryte multimedia</string>
+    <string name="spoiler_media_reveal">Pokaż</string>
     <string name="web_media_placeholder_photo">[zdjęcie]</string>
     <string name="web_media_placeholder_video">[wideo]</string>
     <string name="web_media_placeholder_round_video">[wiadomość wideo]</string>

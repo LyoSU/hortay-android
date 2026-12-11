@@ -47,6 +47,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -227,6 +229,11 @@ fun SpoilerOverlay(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
+    // The cover is a particle canvas with no text of its own (the sensitive chip has one):
+    // name it and its action, so a screen reader announces more than an unlabeled button.
+    // Not verified with TalkBack on a device.
+    val hiddenLabel = stringResource(R.string.spoiler_media_hidden)
+    val revealLabel = stringResource(R.string.spoiler_media_reveal)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -246,11 +253,16 @@ fun SpoilerOverlay(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = state.phase == MediaSpoilerState.PHASE_COVERED,
+                onClickLabel = revealLabel,
                 role = Role.Button,
             ) {
                 state.startReveal(tap[0], tap[1], reducedMotion)
                 tap[0] = Float.NaN
                 tap[1] = Float.NaN
+            }
+            .semantics(mergeDescendants = true) {
+                // The sensitive chip's own text already says what this is.
+                if (kind != SpoilerKind.Sensitive) contentDescription = hiddenLabel
             },
     ) {
         if (thumbCover) {

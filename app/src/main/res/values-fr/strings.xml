@@ -502,6 +502,8 @@
     <string name="media_retry">Réessayer</string>
     <string name="media_load_stalled">téléchargement interrompu</string>
     <string name="spoiler_sensitive_tap">Contenu sensible. Appuie pour voir</string>
+    <string name="spoiler_media_hidden">Média masqué</string>
+    <string name="spoiler_media_reveal">Afficher</string>
     <string name="web_media_placeholder_photo">[image]</string>
     <string name="web_media_placeholder_video">[vidéo]</string>
     <string name="web_media_placeholder_round_video">[message vidéo]</string>

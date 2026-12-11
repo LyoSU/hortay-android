@@ -542,6 +542,8 @@
     <string name="media_retry">إعادة المحاولة</string>
     <string name="media_load_stalled">توقّف التنزيل</string>
     <string name="spoiler_sensitive_tap">محتوى حساس. اضغط للعرض</string>
+    <string name="spoiler_media_hidden">وسائط مخفية</string>
+    <string name="spoiler_media_reveal">إظهار</string>
     <string name="web_media_placeholder_photo">[صورة]</string>
     <string name="web_media_placeholder_video">[فيديو]</string>
     <string name="web_media_placeholder_round_video">[رسالة فيديو]</string>

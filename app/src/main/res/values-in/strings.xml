@@ -472,6 +472,8 @@
     <string name="media_retry">Coba lagi</string>
     <string name="media_load_stalled">unduhan terhenti</string>
     <string name="spoiler_sensitive_tap">Sensitif. Ketuk untuk melihat</string>
+    <string name="spoiler_media_hidden">Media tersembunyi</string>
+    <string name="spoiler_media_reveal">Tampilkan</string>
     <string name="web_media_placeholder_photo">[gambar]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[pesan video]</string>

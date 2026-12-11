@@ -502,6 +502,8 @@
     <string name="media_retry">Tentar novamente</string>
     <string name="media_load_stalled">download interrompido</string>
     <string name="spoiler_sensitive_tap">Conteúdo sensível. Toque para ver</string>
+    <string name="spoiler_media_hidden">Mídia oculta</string>
+    <string name="spoiler_media_reveal">Mostrar</string>
     <string name="web_media_placeholder_photo">[imagem]</string>
     <string name="web_media_placeholder_video">[vídeo]</string>
     <string name="web_media_placeholder_round_video">[mensagem de vídeo]</string>

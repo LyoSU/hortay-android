@@ -486,6 +486,8 @@
     <string name="media_retry">تلاش مجدد</string>
     <string name="media_load_stalled">دانلود متوقف شد</string>
     <string name="spoiler_sensitive_tap">محتوای حساس. برای مشاهده ضربه بزنید</string>
+    <string name="spoiler_media_hidden">رسانهٔ پنهان</string>
+    <string name="spoiler_media_reveal">نمایش</string>
     <string name="web_media_placeholder_photo">[تصویر]</string>
     <string name="web_media_placeholder_video">[ویدیو]</string>
     <string name="web_media_placeholder_round_video">[پیام ویدیویی]</string>

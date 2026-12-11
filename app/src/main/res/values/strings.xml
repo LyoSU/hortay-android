@@ -504,6 +504,8 @@
     <string name="media_retry">Retry</string>
     <string name="media_load_stalled">download stopped</string>
     <string name="spoiler_sensitive_tap">Sensitive. Tap to view</string>
+    <string name="spoiler_media_hidden">Hidden media</string>
+    <string name="spoiler_media_reveal">Show</string>
     <string name="web_media_placeholder_photo">[image]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[video message]</string>

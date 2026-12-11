@@ -488,6 +488,8 @@
     <string name="media_retry">Erneut versuchen</string>
     <string name="media_load_stalled">Download gestoppt</string>
     <string name="spoiler_sensitive_tap">Sensibel. Tippen zum Anzeigen</string>
+    <string name="spoiler_media_hidden">Verborgene Medien</string>
+    <string name="spoiler_media_reveal">Anzeigen</string>
     <string name="web_media_placeholder_photo">[Bild]</string>
     <string name="web_media_placeholder_video">[Video]</string>
     <string name="web_media_placeholder_round_video">[Videonachricht]</string>

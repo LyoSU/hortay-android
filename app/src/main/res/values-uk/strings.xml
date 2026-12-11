@@ -511,6 +511,8 @@
     <string name="media_retry">Повторити</string>
     <string name="media_load_stalled">Завантаження зупинилося</string>
     <string name="spoiler_sensitive_tap">Делікатний контент. Натисни, щоб переглянути</string>
+    <string name="spoiler_media_hidden">Приховане медіа</string>
+    <string name="spoiler_media_reveal">Показати</string>
     <string name="web_media_placeholder_photo">[зображення]</string>
     <string name="web_media_placeholder_video">[відео]</string>
     <string name="web_media_placeholder_round_video">[відеоповідомлення]</string>
