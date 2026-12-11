@@ -54,6 +54,8 @@ import kotlinx.collections.immutable.toPersistentList
  *  - Drop existing entries whose anchor.id OR any albumMessageIds member is in
  *    raw's per-message id set, so a raw batch covering the full album cleanly
  *    replaces the anchor instead of stacking on top of it.
+ *  - A standalone raw entry older by editDate than the feed's copy keeps the feed's
+ *    edited content (see [keepNewerEdit]); its counters still come from raw.
  *  - Run [PostFilterStrategy.apply] on the union; it re-merges album members,
  *    drops Unsupported, and resorts.
  */
@@ -123,12 +125,46 @@ internal fun foldRawIntoCurrent(
         val carry = carryByKey[fresh.chatId to fresh.id]
             ?: fresh.albumMessageIds.firstNotNullOfOrNull { id -> carryByKey[fresh.chatId to id] }
         if (carry == null) fresh
-        else fresh.copy(
+        else fresh.keepNewerEdit(carry).copy(
             revisionCount = maxOf(fresh.revisionCount, carry.revisionCount),
             isDeleted = carry.isDeleted || fresh.isDeleted,
         )
     }
     return PostFilterStrategy.apply(rawMerged + keptOld).toPersistentList()
+}
+
+/**
+ * Guards a standalone post against a stale history page: when [carry] (the feed's copy)
+ * carries a later [TimelinePost.editDate] than this freshly mapped entry, the page was
+ * mapped before an `UpdateMessageEdited` / `UpdateMessageContent` that the live handlers
+ * already applied, but published after it. Replacing by key unconditionally put the old
+ * text back until the next refresh.
+ *
+ * Only the edit-owned fields come from [carry]: content with its ephemeral side
+ * ([TimelinePost.ephemeralOriginal] / [TimelinePost.protectedContent] travel with
+ * [TimelinePost.content], see EphemeralContent), the inline keyboard an edit carries, and
+ * the edit date itself. Everything else stays fresh: the stale-edit page is still the
+ * newest read of views, forwards, reactions, comment counters, pin state and sender
+ * metadata, and keeping the feed copy wholesale would roll those back instead.
+ *
+ * Albums are left alone. A merged card's editDate stands for the member an edit stamped,
+ * a raw member's for itself, so the two are not comparable, and splicing a merged card's
+ * content into one member would make `PostFilterStrategy.mergeAlbumMembers` stack its
+ * items on top of the siblings'. Album edits re-ingest the whole group from
+ * `GetMessage` (see `PostsRepository.handleContentChanged`), which lands after the edit.
+ *
+ * Pure: a function of the two entries, safe inside a StateFlow `update` lambda.
+ */
+private fun TimelinePost.keepNewerEdit(carry: TimelinePost): TimelinePost {
+    if (mediaAlbumId != 0L || carry.mediaAlbumId != 0L) return this
+    if (carry.id != id || carry.editDate <= editDate) return this
+    return copy(
+        content = carry.content,
+        editDate = carry.editDate,
+        inlineKeyboard = carry.inlineKeyboard,
+        protectedContent = carry.protectedContent,
+        ephemeralOriginal = carry.ephemeralOriginal,
+    )
 }
 
 /** Every message id a feed entry stands for: all album members of a merged card, else its own id. */

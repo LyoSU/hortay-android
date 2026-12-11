@@ -101,6 +101,65 @@ class FoldRawIntoCurrentTest {
     }
 
     @Test
+    fun `stale history page does not roll back a live edit but keeps its fresher counters`() {
+        // The page was mapped before UpdateMessageEdited / UpdateMessageContent landed and
+        // published after: old text, older editDate, yet newer views.
+        val chatId = -1001L
+        val edited = textPost(chatId, id = 99L, views = 10)
+            .copy(content = PostContent.Text(FormattedText.plain("edited")), editDate = 2_000L)
+        val stalePage = textPost(chatId, id = 99L, views = 500)
+            .copy(content = PostContent.Text(FormattedText.plain("original")), editDate = 1_000L)
+
+        val result = foldRawIntoCurrent(persistentListOf(edited), listOf(stalePage))
+
+        val post = result.single()
+        assertEquals(PostContent.Text(FormattedText.plain("edited")), post.content)
+        assertEquals(2_000L, post.editDate)
+        assertEquals(500, post.views, "counters still flow from the fresher page")
+    }
+
+    @Test
+    fun `never-edited stale page does not roll back a live edit`() {
+        val chatId = -1001L
+        val edited = textPost(chatId, id = 99L, views = 0)
+            .copy(content = PostContent.Text(FormattedText.plain("edited")), editDate = 2_000L)
+        val stalePage = textPost(chatId, id = 99L, views = 0)
+
+        val result = foldRawIntoCurrent(persistentListOf(edited), listOf(stalePage))
+
+        assertEquals(PostContent.Text(FormattedText.plain("edited")), result.single().content)
+    }
+
+    @Test
+    fun `newer edit in raw replaces the feed copy`() {
+        val chatId = -1001L
+        val old = textPost(chatId, id = 99L, views = 0)
+            .copy(content = PostContent.Text(FormattedText.plain("first edit")), editDate = 1_000L)
+        val fresh = textPost(chatId, id = 99L, views = 0)
+            .copy(content = PostContent.Text(FormattedText.plain("second edit")), editDate = 2_000L)
+
+        val result = foldRawIntoCurrent(persistentListOf(old), listOf(fresh))
+
+        val post = result.single()
+        assertEquals(PostContent.Text(FormattedText.plain("second edit")), post.content)
+        assertEquals(2_000L, post.editDate)
+    }
+
+    @Test
+    fun `album members are not judged by editDate`() {
+        // A merged card's editDate is not comparable with a raw member's; the complete
+        // raw batch must still replace the card without stacking items.
+        val chatId = -1001L
+        val albumId = 42L
+        val merged = mergedAlbum(chatId, albumId, ids = listOf(10L, 11L, 12L)).copy(editDate = 5_000L)
+        val raw = (10L..12L).map { rawAlbumMember(chatId, albumId, id = it) }
+
+        val result = foldRawIntoCurrent(persistentListOf(merged), raw)
+
+        assertEquals(3, (result.single().content as PostContent.PhotoAlbum).items.size)
+    }
+
+    @Test
     fun `new album not previously merged passes through normally`() {
         // No `current` entry → no knownAlbumSize → not flagged as partial.
         // Standard PostFilterStrategy merge takes over.
