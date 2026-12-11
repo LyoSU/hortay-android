@@ -34,12 +34,17 @@ runs:
           # the node FAILED in the report instead — so check the output as well.
           # No --no-daemon: the main Gradle step reuses this warm daemon instead of
           # paying JVM start-up and configuration a second time.
-          if ./gradlew :app:dependencies --configuration "$CONFIGURATION" > "$log" 2>&1 && ! grep -q "FAILED" "$log"; then
+          # Retries bypass Gradle's cached lookups: a miss remembered from an earlier attempt
+          # (or a restored cache) otherwise fails again in seconds without asking the server.
+          # --info keeps the HTTP cause (status code, host) in the log for the summary below.
+          refresh=()
+          if [ "$attempt" -gt 1 ]; then refresh=(--refresh-dependencies); fi
+          if ./gradlew :app:dependencies --configuration "$CONFIGURATION" "${refresh[@]}" --info > "$log" 2>&1 && ! grep -q "FAILED" "$log"; then
             echo "Dependencies resolved (attempt $attempt)."
             exit 0
           fi
           echo "::warning::Dependency pre-resolve attempt $attempt failed"
-          grep -n "FAILED\|Could not" "$log" | head -n 20 || true
+          grep -n "FAILED\|Could not\|status code\|Received status" "$log" | head -n 30 || true
           if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
         done
         tail -n 60 "$log"
