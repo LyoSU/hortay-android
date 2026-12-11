@@ -18,10 +18,23 @@
 ### Fixed
 - Opening the app no longer briefly shows an empty feed — without an account, “Your channels are archived” — before your posts appear.
 - Going back from a post opened in “For you” returns you to the same place in the list instead of its top.
+- Joining a channel you were reading without joining keeps your place in it even when you join offline or while Telegram is rate-limiting the app.
+- Posts you read while Telegram is rate-limiting the app are marked read in your other Telegram apps too, not only in Hortay.
+- A disguised link in a post can no longer open a different website than the one it shows without asking first.
+- With a SOCKS5 or HTTP proxy set, the app no longer briefly reaches t.me without it when Telegram's engine is slow to start, for example during a background check for new posts.
+- An edited post no longer briefly shows its old text again after the feed loads more posts.
+- Without an account, pictures and videos in posts no longer load from addresses inside your own network, such as your router.
+- An oversized answer from a server can no longer make the app run out of memory while loading comments, custom emoji or channel suggestions.
+- Post screenshots you shared are deleted when you sign out.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.
 - In the background the app also lets go of its image cache and parsed sticker animations, including while audio keeps playing.
+- Locking the phone or leaving the app no longer keeps the channel you were reading open in the background, which saves battery and data.
+- Starting to read a channel without joining no longer downloads its posts twice.
+
+### Architecture
+- Telegram's rate-limit gate is a separate component covered by unit tests.
 
 ### Build
 - A memory benchmark measures the feed's peak while scrolling and what the app keeps once it is in the background, and the benchmark journeys follow the new channel picker.
