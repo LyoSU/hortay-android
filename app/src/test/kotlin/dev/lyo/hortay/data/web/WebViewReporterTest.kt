@@ -2,8 +2,10 @@ package dev.lyo.hortay.data.web
 
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -167,5 +169,61 @@ class WebViewReporterTest {
         advanceTimeBy(WebViewReporter.FLUSH_INTERVAL_MS + 1)
         runCurrent()
         assertEquals(listOf("a" to listOf("toka2")), sent)
+    }
+
+    @Test
+    fun `turning the setting off during a flush stops the batches still waiting`() = runTest {
+        val first = CompletableDeferred<Unit>()
+        val r = WebViewReporter(
+            scope = backgroundScope,
+            transport = { channel, tokens ->
+                sent += channel to tokens
+                if (sent.size == 1) first.await()
+            },
+            enabled = enabled,
+            isGated = { gated },
+            nowMs = { testScheduler.currentTime },
+        )
+        r.recordPage(page("a", 1..1))
+        r.recordPage(page("b", 1..1))
+        r.recordPage(page("c", 1..1))
+        r.onPostsRead(ids("a", 1..1) + ids("b", 1..1) + ids("c", 1..1))
+        val flushing = launch { r.flush(force = true) }
+        runCurrent()
+        assertEquals(1, sent.size, "the first request is out")
+
+        enabled.value = false
+        first.complete(Unit)
+        flushing.join()
+
+        assertEquals(1, sent.size, "nothing more may go out once the reader opted out")
+    }
+
+    @Test
+    fun `a rate limit during a flush puts the rest back for the next round`() = runTest {
+        val first = CompletableDeferred<Unit>()
+        val r = WebViewReporter(
+            scope = backgroundScope,
+            transport = { channel, tokens ->
+                sent += channel to tokens
+                if (sent.size == 1) first.await()
+            },
+            enabled = enabled,
+            isGated = { gated },
+            nowMs = { testScheduler.currentTime },
+        )
+        r.recordPage(page("a", 1..1))
+        r.recordPage(page("b", 1..1))
+        r.onPostsRead(ids("a", 1..1) + ids("b", 1..1))
+        val flushing = launch { r.flush(force = true) }
+        runCurrent()
+        gated = true
+        first.complete(Unit)
+        flushing.join()
+        assertEquals(1, sent.size)
+
+        gated = false
+        r.flush(force = true)
+        assertEquals(2, sent.size, "the held batch goes out once the gate lifts")
     }
 }

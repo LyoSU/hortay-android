@@ -72,6 +72,10 @@ class WebViewReporter(
     private var deferUntilMs = Long.MIN_VALUE
     private var timerRunning = false
 
+    // Bumped by [clear]: a flush already under way checks it before each request, so the
+    // batches it took out of [queue] are dropped once the setting turns off mid-flush.
+    private var generation = 0L
+
     /**
      * Flush everything when the app goes to the background, and drop everything once
      * [enabled] turns false. Call once.
@@ -121,6 +125,7 @@ class WebViewReporter(
 
     /** Drop every token, queued view and dedupe entry. */
     fun clear() = synchronized(lock) {
+        generation++
         tokens.clear()
         sent.clear()
         queue.clear()
@@ -134,22 +139,38 @@ class WebViewReporter(
      */
     internal suspend fun flush(force: Boolean) {
         val now = nowMs()
-        val due = synchronized(lock) {
+        val (gen, due) = synchronized(lock) {
             if (isGated()) {
                 deferUntilMs = now + FLUSH_INTERVAL_MS
                 return
             }
             val dueChannels = queue.filter { (channel, batch) -> force || isDue(channel, batch, now) }.keys.toList()
-            dueChannels.flatMap { channel ->
+            generation to dueChannels.flatMap { channel ->
                 val fresh = queue.remove(channel)?.tokens.orEmpty()
                     .filter { token -> now - token.receivedAtMs <= TOKEN_MAX_AGE_MS }
-                    .map { token -> token.value }
                 if (fresh.isNotEmpty()) lastSendAtMs[channel] = now
                 fresh.chunked(MAX_BATCH).map { chunk -> channel to chunk }
             }
         }
-        for ((channel, batch) in due) {
-            runCatching { transport(channel, batch) }.warnUnlessCancelled(TAG, "view report for $channel")
+        for ((index, entry) in due.withIndex()) {
+            val (channel, batch) = entry
+            // Re-checked before every request, not once per flush: the reader may turn view
+            // counting off, or t.me may start rate-limiting, while an earlier batch is out.
+            val go = synchronized(lock) {
+                when {
+                    gen != generation || !enabled.value -> false
+                    isGated() -> {
+                        deferUntilMs = nowMs() + FLUSH_INTERVAL_MS
+                        for ((ch, rest) in due.subList(index, due.size)) {
+                            queue.getOrPut(ch) { Batch(now) }.tokens.addAll(rest)
+                        }
+                        false
+                    }
+                    else -> true
+                }
+            }
+            if (!go) return
+            runCatching { transport(channel, batch.map { it.value }) }.warnUnlessCancelled(TAG, "view report for $channel")
         }
     }
 
