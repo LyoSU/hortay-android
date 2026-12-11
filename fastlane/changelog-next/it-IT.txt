@@ -1,2 +1,5 @@
-• Senza canali, il feed ora mostra un elenco di canali pubblici da scegliere: tocca per aggiungere, di nuovo per rimuovere. Non viene aggiunto nulla senza di te.
-• La domanda sull'ordine del feed ora aspetta un altro giorno invece di coprire i tuoi primi post.
+• Senza canali, il feed mostra canali pubblici da scegliere: tocca per aggiungere, di nuovo per togliere.
+• Intestazioni, schede delle cartelle e pulsanti fluttuano in capsule arrotondate e i menu somigliano a quello dei post.
+• All'avvio non lampeggia più un feed vuoto.
+• Con un proxy l'app non lo aggira mai, nemmeno all'avvio o al cambio di proxy.
+• Unendoti a un canale letto senza iscriverti, mantieni il punto in cui eri.

@@ -1,2 +1,5 @@
-• With no channels yet, the feed now shows a list of public channels to pick from — tap to add, tap again to remove, nothing is added for you.
-• The question about feed order now waits until another day instead of covering your first posts.
+• With no channels yet, the feed shows public channels to pick from: tap to add, tap again to remove.
+• Headers, folder tabs and buttons float in rounded capsules, and pop-up menus match the post menu.
+• The app no longer flashes an empty feed on start.
+• With a proxy set, the app never goes around it, even while starting or switching proxies.
+• Joining a channel you read without joining keeps your place in it.

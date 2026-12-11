@@ -1,2 +1,5 @@
-• Si aún no tienes canales, el feed muestra una lista de canales públicos para elegir: toca para añadir y otra vez para quitar. No se añade nada sin ti.
-• La pregunta sobre el orden del feed ahora espera a otro día en vez de tapar tus primeras publicaciones.
+• Sin canales, el feed muestra canales públicos para elegir: toca para añadir y otra vez para quitar.
+• Cabeceras, pestañas de carpetas y botones flotan en cápsulas redondeadas, y los menús emergentes se parecen al de la publicación.
+• Al abrir la app ya no parpadea un feed vacío.
+• Con un proxy, la app nunca lo evita, ni al iniciar ni al cambiar de proxy.
+• Al unirte a un canal que leías sin unirte, conservas tu posición.

@@ -1,2 +1,5 @@
-• Sans chaînes, le fil affiche maintenant une liste de chaînes publiques à choisir : touchez pour ajouter, encore pour retirer. Rien n'est ajouté sans vous.
-• La question sur l'ordre du fil attend désormais un autre jour au lieu de cacher vos premières publications.
+• Sans chaîne, le fil propose des chaînes publiques : touchez pour ajouter, encore pour retirer.
+• En-têtes, onglets de dossiers et boutons flottent dans des capsules arrondies, et les menus ressemblent à celui des publications.
+• Plus de fil vide qui clignote au démarrage.
+• Avec un proxy, l'app ne le contourne jamais, même au démarrage ou au changement de proxy.
+• Rejoindre une chaîne lue sans la rejoindre garde votre position.

@@ -1,2 +1,5 @@
-• Ohne Kanäle zeigt der Feed jetzt eine Liste öffentlicher Kanäle zur Auswahl: Tippen fügt hinzu, nochmal Tippen entfernt. Nichts wird ohne dich hinzugefügt.
-• Die Frage zur Feed-Reihenfolge kommt jetzt an einem späteren Tag statt über deinen ersten Beiträgen.
+• Ohne Kanäle zeigt der Feed öffentliche Kanäle zur Auswahl: antippen zum Hinzufügen, erneut zum Entfernen.
+• Kopfzeilen, Ordner-Tabs und Tasten schweben in runden Kapseln, Pop-up-Menüs gleichen dem Beitragsmenü.
+• Beim Start blitzt kein leerer Feed mehr auf.
+• Mit Proxy umgeht die App ihn nie, auch nicht beim Start oder Proxywechsel.
+• Wer einem ohne Beitritt gelesenen Kanal beitritt, behält seine Stelle.

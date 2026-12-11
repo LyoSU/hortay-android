@@ -1,2 +1,5 @@
-• Henüz kanalın yoksa akış artık seçebileceğin herkese açık kanalların listesini gösteriyor: eklemek için dokun, kaldırmak için tekrar dokun. Sen istemeden hiçbir şey eklenmez.
-• Akış sırası sorusu artık ilk gönderilerinin üstüne çıkmak yerine başka bir günü bekliyor.
+• Henüz kanal yokken akış seçebileceğin herkese açık kanalları gösterir: eklemek için dokun, kaldırmak için tekrar dokun.
+• Başlıklar, klasör sekmeleri ve düğmeler yuvarlak kapsüllerde durur, açılır menüler gönderi menüsüne benzer.
+• Açılışta artık boş akış görünüp kaybolmuyor.
+• Proxy ayarlıyken uygulama onu asla atlamaz, açılışta ya da proxy değişirken bile.
+• Katılmadan okuduğun bir kanala katıldığında kaldığın yer korunur.

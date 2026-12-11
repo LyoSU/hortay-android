@@ -1,2 +1,5 @@
-• Saat belum ada kanal, feed kini menampilkan daftar kanal publik untuk dipilih: ketuk untuk menambah, ketuk lagi untuk menghapus. Tidak ada yang ditambahkan tanpa kamu.
-• Pertanyaan soal urutan feed kini menunggu hari lain, tidak lagi menutupi postingan pertamamu.
+• Saat belum ada kanal, feed menampilkan kanal publik untuk dipilih: ketuk untuk menambah, ketuk lagi untuk menghapus.
+• Header, tab folder, dan tombol melayang dalam kapsul bulat, dan menu pop-up mirip menu postingan.
+• Feed kosong tidak lagi berkedip saat aplikasi dibuka.
+• Dengan proxy, aplikasi tidak pernah melewatinya, bahkan saat mulai atau berganti proxy.
+• Bergabung ke kanal yang kamu baca tanpa bergabung tetap menyimpan posisimu.

@@ -1,2 +1,5 @@
-• Gdy nie masz jeszcze kanałów, karta Kanał od razu pokazuje listę publicznych kanałów do wyboru: dotknij, by dodać, jeszcze raz, by usunąć. Nic nie dodaje się bez ciebie.
-• Pytanie o kolejność wpisów pojawia się teraz innego dnia, a nie nad pierwszymi wpisami.
+• Bez kanałów feed pokazuje publiczne kanały do wyboru: dotknij, by dodać, jeszcze raz, by usunąć.
+• Nagłówki, karty folderów i przyciski unoszą się w zaokrąglonych kapsułach, a menu przypominają menu posta.
+• Przy starcie nie miga już pusty feed.
+• Z proxy aplikacja nigdy go nie omija, nawet przy starcie lub zmianie proxy.
+• Po dołączeniu do kanału czytanego bez dołączania zachowujesz swoje miejsce.

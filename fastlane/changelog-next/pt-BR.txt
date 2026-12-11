@@ -1,2 +1,5 @@
-• Sem canais ainda, o feed agora mostra uma lista de canais públicos para escolher: toque para adicionar e de novo para remover. Nada é adicionado sem você.
-• A pergunta sobre a ordem do feed agora espera outro dia em vez de cobrir seus primeiros posts.
+• Sem canais, o feed mostra canais públicos para escolher: toque para adicionar e de novo para remover.
+• Cabeçalhos, abas de pastas e botões flutuam em cápsulas arredondadas, e os menus lembram o do post.
+• Ao abrir o app, não pisca mais um feed vazio.
+• Com um proxy, o app nunca o contorna, nem ao iniciar nem ao trocar de proxy.
+• Ao entrar num canal que você lia sem entrar, sua posição é mantida.
