@@ -185,8 +185,13 @@ class MediaCache(
     // Capacity is unlimited — we'd rather pay a bit of memory than risk dropping a
     // terminal event under burst pressure.
     private sealed interface FileEvent {
-        /** Inbound TdApi.File payload (UpdateFile or GetFile response). */
-        data class FromTdLib(val file: TdApi.File) : FileEvent
+        /**
+         * Inbound TdApi.File payload (UpdateFile or GetFile response). [generation] is the
+         * [sessionGeneration] when the update arrived or the GetFile was issued: TDLib file
+         * ids are reused by the next account's database, so a reply that outlived [clear]
+         * must not land in a slot the next account opened for the same id.
+         */
+        data class FromTdLib(val file: TdApi.File, val generation: Int) : FileEvent
         /**
          * User-initiated reset of a slot to a target state — bypasses [reduce]'s
          * "don't slide back from Ready" guard because the cancel/retry/invalidate
@@ -245,12 +250,15 @@ class MediaCache(
     }
     private val fileEvents = Channel<FileEvent>(capacity = Channel.UNLIMITED)
 
+    /** Bumped by [clear]; see [FileEvent.FromTdLib]. */
+    private val sessionGeneration = java.util.concurrent.atomic.AtomicInteger()
+
     init {
         // Reducer. Single writer = no data race over `states[id].value`, `tracks[id]`,
         // or `activePriority`'s read-write pairs.
         scope.launch(ioDispatcher) {
             for (event in fileEvents) when (event) {
-                is FileEvent.FromTdLib -> reduce(event.file)
+                is FileEvent.FromTdLib -> if (event.generation == sessionGeneration.get()) reduce(event.file)
                 is FileEvent.Reset -> try {
                     reduceReset(event.fileId, event.to)
                 } finally {
@@ -285,7 +293,7 @@ class MediaCache(
             // [reduce]) — TDLib emits UpdateFile for everything in its database, not
             // just things this app rendered. Slots are created lazily by [observe]
             // / [ensure].
-            .onEach { update -> fileEvents.send(FileEvent.FromTdLib(update.file)) }
+            .onEach { update -> fileEvents.send(FileEvent.FromTdLib(update.file, sessionGeneration.get())) }
             .launchIn(scope)
 
         // Connection came back: retry the failed files someone is still looking at. The
@@ -667,11 +675,12 @@ class MediaCache(
      */
     fun probe(fileId: Int) {
         if (states[fileId] == null) return
+        val gen = sessionGeneration.get()
         scope.launch(ioDispatcher) {
             runCatching {
                 val file = td.send(TdApi.GetFile(fileId))
                 if (file.local.isDownloadingCompleted || file.local.isDownloadingActive) {
-                    fileEvents.send(FileEvent.FromTdLib(file))
+                    fileEvents.send(FileEvent.FromTdLib(file, gen))
                 }
             }.onFailure { err ->
                 if (err is kotlinx.coroutines.CancellationException) throw err
@@ -981,10 +990,11 @@ class MediaCache(
         } else {
             inflightLookups[fileId] = fresh
         }
+        val gen = sessionGeneration.get()
         scope.launch(ioDispatcher) {
             try {
                 val file = td.send(TdApi.GetFile(fileId))
-                fileEvents.send(FileEvent.FromTdLib(file))
+                fileEvents.send(FileEvent.FromTdLib(file, gen))
                 fresh.complete(file)
             } catch (t: Throwable) {
                 fresh.completeExceptionally(t)
@@ -1027,8 +1037,9 @@ class MediaCache(
                 val current = states[fileId]?.value
                 if (current !is MediaState.Downloading) return@launch
                 runCatching {
+                    val gen = sessionGeneration.get()
                     val freshFile = td.send(TdApi.GetFile(fileId))
-                    fileEvents.send(FileEvent.FromTdLib(freshFile))
+                    fileEvents.send(FileEvent.FromTdLib(freshFile, gen))
                 }
             } finally {
                 // Whether we ran the resync, were cancelled by the reducer's
@@ -1137,6 +1148,7 @@ class MediaCache(
             // snapshot that no watchdog event would correct.
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 runCatching {
+                    val gen = sessionGeneration.get()
                     td.send(TdApi.CancelDownloadFile(fileId, /* onlyIfPending */ false))
                     // TDLib's UpdateFile after CancelDownloadFile isn't reliably emitted
                     // (sometimes it lands, sometimes it doesn't). A targeted GetFile makes
@@ -1144,7 +1156,7 @@ class MediaCache(
                     // with the partial `downloadedSize` preserved — instead of leaving the
                     // slot on its pre-cancel Downloading snapshot until the next observe.
                     val file = td.send(TdApi.GetFile(fileId))
-                    fileEvents.send(FileEvent.FromTdLib(file))
+                    fileEvents.send(FileEvent.FromTdLib(file, gen))
                 }
                 activePriority.remove(fileId)
                 tracks.remove(fileId)
@@ -1187,6 +1199,8 @@ class MediaCache(
      * silently dropped. Resetting state ≠ tearing down the actor.
      */
     fun clear() {
+        // First: every file event issued under the ending session is dropped from here on.
+        sessionGeneration.incrementAndGet()
         states.clear()
         tracks.clear()
         activePriority.clear()
@@ -1194,8 +1208,9 @@ class MediaCache(
         pendingCancels.clear()
         postCompletionResync.values.forEach { it.cancel() }
         postCompletionResync.clear()
-        // In-flight lookups still finish (their reply is dropped by the reducer for the
-        // now-missing slot); forgetting them keeps the next account's ensure from
+        // In-flight lookups still finish (their reply is dropped by the reducer: its
+        // generation is stale, even when the next account already opened a slot for the
+        // same reused file id); forgetting them keeps the next account's ensure from
         // joining a GetFile issued against the previous account's file table.
         inflightLookups.clear()
     }

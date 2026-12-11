@@ -195,4 +195,37 @@ class MediaCacheLookupTest {
         runCurrent()
         assertEquals(1, td.rpcCount("DownloadFile"))
     }
+
+    @Test
+    fun `a lookup issued before clear never lands in the next account's slot for the same id`() = runTest {
+        val td = FakeTdSender()
+        val gate = CompletableDeferred<Unit>()
+        val previousAccountsFile = TdApi.File(
+            fileId,
+            1_000L,
+            1_000L,
+            TdApi.LocalFile("/cache/photos/a.jpg", true, false, false, true, 0L, 1_000L, 1_000L),
+            TdApi.RemoteFile("remote", "unique", false, true, 1_000L),
+        )
+        td.onAnySuspending("GetFile") {
+            gate.await()
+            previousAccountsFile
+        }
+        val cache = newCache(td)
+        cache.observe(fileId)
+        runCurrent()
+        cache.resync(fileId)
+        runCurrent()
+
+        // Logout, then the next account opens a slot for the same (reused) file id.
+        cache.clear()
+        val next = cache.observe(fileId)
+        runCurrent()
+        val before = next.value
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(before, next.value, "the previous account's GetFile reply must be dropped")
+    }
 }
