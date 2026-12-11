@@ -31,6 +31,7 @@
 - After you sign out and in with another account, Top stories no longer briefly shows the previous account's stories.
 - Photos and videos copied by the post archive that can't be deleted right away when you delete the archive or sign out are removed the next time you open the app.
 - Turning off “Count my views for channels” stops reporting at once, even for views the app was already sending.
+- Opening a channel full of photo albums no longer risks a Telegram rate limit.
 
 ### Performance
 - Channel suggestions appear at once, even offline on the first open, and update when the latest list arrives.

@@ -80,10 +80,16 @@ internal class AlbumCoalescer(
      * ([networkPermits]) — merged synchronously after [awaitAll] so the seen-set has no
      * race.
      *
-     * The networked branch here is UNBUDGETED: one surround fetch per under-sized group,
-     * for the user-driven paths that load one chat's page at a time (channel open, paging,
-     * deep load). Every other caller uses [coalesceWithProof], which is offline by default
-     * and spends network only within an explicit budget and the shared window ceiling.
+     * The networked branch here is for the user-driven paths that load one chat's page at
+     * a time (channel open, paging, deep load), and [messages] must then be one contiguous
+     * `GetChatHistory` page: an album with a non-member on both sides inside the page holds
+     * every message between them, so it is complete and fetches nothing
+     * ([albumsBoundedInPage]). Only an album cut by the page's own edges gets a surround
+     * fetch — at most two per page, where one per under-sized album turned an 80-message
+     * page of two-photo albums into 40 extra `GetChatHistory` calls, past the server's
+     * 30-per-30 s window. Every other caller uses [coalesceWithProof], which is offline by
+     * default and spends network only within an explicit budget and the shared window
+     * ceiling.
      */
     suspend fun coalesce(
         chatId: Long,
@@ -101,8 +107,9 @@ internal class AlbumCoalescer(
         // the local DB stay degraded until the Layer-2 visibility repair fetches them.
         onlyLocal: Boolean,
     ): List<TdApi.Message> {
+        val boundedInPage = if (onlyLocal) emptySet() else albumsBoundedInPage(messages)
         val fragments = messages
-            .filter { it.mediaAlbumId != 0L }
+            .filter { it.mediaAlbumId != 0L && it.mediaAlbumId !in boundedInPage }
             .groupBy { it.mediaAlbumId }
             .values
             .filter { it.size < TELEGRAM_MAX_ALBUM_SIZE }
@@ -468,3 +475,30 @@ internal fun surroundSettlesAlbum(
     return lowerSeen && upperSeen
 }
 
+/**
+ * Albums of one contiguous history [page] that the page itself proves complete: the message
+ * just below and the one just above the album's run are in the page and belong to no other
+ * part of it, and no non-member sits between its members. A history page holds every message
+ * of its id range, so nothing of such an album can be missing. Albums touching either end of
+ * the page prove nothing.
+ */
+internal fun albumsBoundedInPage(page: List<TdApi.Message>): Set<Long> {
+    val sorted = page.distinctBy { it.id }.sortedBy { it.id }
+    val first = HashMap<Long, Int>()
+    val last = HashMap<Long, Int>()
+    val count = HashMap<Long, Int>()
+    sorted.forEachIndexed { i, m ->
+        val album = m.mediaAlbumId
+        if (album == 0L) return@forEachIndexed
+        first.putIfAbsent(album, i)
+        last[album] = i
+        count.merge(album, 1, Int::plus)
+    }
+    return first.keys.filterTo(HashSet()) { album ->
+        val lo = first.getValue(album)
+        val hi = last.getValue(album)
+        lo > 0 && hi < sorted.lastIndex &&
+            count.getValue(album) == hi - lo + 1 &&
+            sorted[lo - 1].mediaAlbumId != album && sorted[hi + 1].mediaAlbumId != album
+    }
+}

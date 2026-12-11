@@ -360,6 +360,37 @@ class AlbumCompletionTest {
         return TdApi.Messages(window.size, window.toTypedArray())
     }
 
+    // --- one channel page of small albums ---------------------------------------------
+
+    @Test
+    fun `a history page of forty two-photo albums fetches only the albums cut by its edges`() = runTest {
+        val chatId = -8300L
+        val td = FakeTdSender()
+        td.onAny("GetChatHistory") { TdApi.Messages(0, emptyArray()) }
+        // 80 consecutive messages: albums 1..40, two members each.
+        val page = (0 until 80).map { i -> photo(chatId, (1_000L + i) * stride, 500L + i / 2) }
+
+        val result = AlbumCoalescer(td).coalesce(chatId, page, onlyLocal = false)
+
+        assertTrue(td.rpcCount("GetChatHistory") <= 2, "surround fetches: ${td.rpcCount("GetChatHistory")}")
+        assertEquals(page.map { it.id }.toSet(), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `only albums with a non-member on both sides inside the page are bounded`() {
+        val chatId = -8301L
+        val page = listOf(
+            photo(chatId, 1 * stride, 7L), // album 7 touches the page's lower edge
+            photo(chatId, 2 * stride, 7L),
+            photo(chatId, 3 * stride, 0L),
+            photo(chatId, 4 * stride, 8L), // album 8: bounded by 3 and 6
+            photo(chatId, 5 * stride, 8L),
+            photo(chatId, 6 * stride, 0L),
+            photo(chatId, 7 * stride, 9L), // album 9 touches the upper edge
+        )
+        assertEquals(setOf(8L), dev.lyo.hortay.data.posts.albumsBoundedInPage(page))
+    }
+
     private fun photo(chatId: Long, messageId: Long, mediaAlbumId: Long): TdApi.Message = TdApi.Message().apply {
         this.id = messageId
         this.chatId = chatId
