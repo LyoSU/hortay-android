@@ -2277,19 +2277,21 @@ class PostsRepository(
             // one is the only record. ViewMessages below still goes out — it counts views.
             if (newest > 0L && chatId in followedChatIds.value) onFollowedRead(chatId, newest)
         }
-        val open = ChatPresence.isOpen(chatId)
-        ChatPresence.viewMessages(
+        // See KDoc: closed → force_read=true (advances read state via the documented
+        // closed-chat path); open → force_read=false (canonical "user is actively
+        // reading", which is what gates the interaction-info stream we depend on for live
+        // reactions / views / replies). Decided when the request is built, AFTER the
+        // FLOOD_WAIT gate: OpenChat / CloseChat bypass the gate, so the chat's presence can
+        // flip while this call waits there, and a flag read before the wait sent a chat
+        // closed meanwhile with force_read=false — the server never advanced its cursor
+        // while the local one above already had.
+        ChatPresence.viewMessagesForceIfClosed(
             td = td,
             chatId = chatId,
             messageIds = messageIds,
             // ChatHistory: the user is reading the channel feed (merged global view
             // or single-channel filter). Both look like history scrolling to TDLib.
             source = TdApi.MessageSourceChatHistory(),
-            // See KDoc: closed → force_read=true (advances read state via the
-            // documented closed-chat path); open → force_read=false (canonical
-            // "user is actively reading", which is what gates the interaction-info
-            // stream we depend on for live reactions / views / replies).
-            forceRead = !open,
         )
     }
 
@@ -2390,25 +2392,23 @@ class PostsRepository(
     /**
      * Push a followed channel's LOCAL read position to Telegram once the account has joined
      * it: before the join the server held no cursor, so the joined channel would otherwise
-     * open with everything unread. `force_read = true` — the chat need not be open.
-     * NonCancellable: the caller removes the followed entry right after, and a cancelled
-     * ack would lose the position for good. Retried once like [markChannelsRead].
+     * open with everything unread. Returns whether TDLib accepted it; the caller keeps the
+     * followed entry (as a pending hand-off) when it didn't.
+     *
+     * `force_read` follows the feed's rule ([viewMessagesNow]), decided after the FLOOD_WAIT
+     * gate: joining from the channel screen holds an `OpenChat`, and `force_read = true` on
+     * an open chat is the misuse [ChatPresence.isOpen] describes; a closed chat needs it to
+     * move the server cursor at all. Formerly always `true`.
+     *
+     * NonCancellable: a cancelled ack would leave the hand-off to a later retry for no
+     * reason. Retried once like [markChannelsRead].
      */
     suspend fun pushFollowedReadPosition(chatId: Long, messageId: Long): Boolean {
         if (messageId <= 0L) return true
         return withContext(NonCancellable) {
-            ackForced(chatId, messageId) || ackForced(chatId, messageId)
+            ackNewest(chatId, messageId) || ackNewest(chatId, messageId)
         }
     }
-
-    private suspend fun ackForced(chatId: Long, messageId: Long): Boolean =
-        ChatPresence.viewMessages(
-            td = td,
-            chatId = chatId,
-            messageIds = listOf(messageId),
-            source = TdApi.MessageSourceChatHistory(),
-            forceRead = true,
-        )
 
     /**
      * Fetch the newest page of a channel the account reads WITHOUT joining and fold it into
@@ -2723,13 +2723,13 @@ class PostsRepository(
         }
     }
 
+    /** One `ViewMessages` for [messageId]; `force_read` decided after the flood gate, as in [viewMessagesNow]. */
     private suspend fun ackNewest(chatId: Long, messageId: Long): Boolean =
-        ChatPresence.viewMessages(
+        ChatPresence.viewMessagesForceIfClosed(
             td = td,
             chatId = chatId,
             messageIds = listOf(messageId),
             source = TdApi.MessageSourceChatHistory(),
-            forceRead = !ChatPresence.isOpen(chatId),
         )
 
     /**
@@ -4096,6 +4096,13 @@ class PostsRepository(
     /** Supergroups / channels the account is a member of — [ChatRegistry.memberChatIds]. */
     val memberChatIds: StateFlow<kotlinx.collections.immutable.PersistentSet<Long>>
         get() = registry.memberChatIds
+
+    /**
+     * The app-foreground flag this repository was built with. The followed-channel join
+     * hand-off retries a failed push on its foreground edge, so it reads the same source.
+     */
+    internal val foregroundState: StateFlow<Boolean>
+        get() = foreground
 
     /**
      * Every channel in the merged "All" feed: the joined ones ([subscribedChatIds]) plus the

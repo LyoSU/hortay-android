@@ -71,7 +71,13 @@ internal object ChatPresence {
     private const val TAG = "ChatPresence"
 
     private val refMutex = Mutex()
-    private val refCounts = mutableMapOf<Long, Int>()
+
+    /**
+     * Mutated only under [refMutex]; a [ConcurrentHashMap] so [isOpenNow] can read it
+     * without the lock from inside a non-suspending request builder (see
+     * [viewMessagesForceIfClosed]).
+     */
+    private val refCounts = ConcurrentHashMap<Long, Int>()
 
     /**
      * Per-chat transition lock held across the refcount change AND the matching
@@ -157,6 +163,14 @@ internal object ChatPresence {
     suspend fun isOpen(chatId: Long): Boolean = refMutex.withLock {
         (refCounts[chatId] ?: 0) > 0
     }
+
+    /**
+     * [isOpen] without the lock, for a non-suspending caller — the request builder of
+     * [viewMessagesForceIfClosed]. Every write still happens under [refMutex]; a read here
+     * sees either side of a transition in progress, the same answer [isOpen] would give a
+     * moment earlier or later.
+     */
+    fun isOpenNow(chatId: Long): Boolean = (refCounts[chatId] ?: 0) > 0
 
     suspend fun closeChat(td: TdSender, chatId: Long): Unit = transitionLock(chatId).withLock {
         closeChatLocked(td, chatId)
@@ -245,27 +259,6 @@ internal object ChatPresence {
     }
 
     /**
-     * Tells TDLib the user has seen [messageIds] in [chatId]. Always passes through
-     * here so call-site policy (which [TdApi.MessageSource] subtype, whether
-     * `forceRead` is set) lives in one place per use case and the read-state TDLib
-     * traffic is observable from a single tag.
-     *
-     * - [source] tells TDLib in what UI context the user saw the message. Channel
-     *   feed → [TdApi.MessageSourceChatHistory]; comments thread →
-     *   [TdApi.MessageSourceMessageThreadHistory]; sponsored / search / notification
-     *   sources are also valid. Passing `null` lets TDLib guess from chat-open
-     *   state, but being explicit avoids surprises and is what the docs recommend.
-     * - [forceRead] = `true` advances `lastReadInboxMessageId` even when the chat
-     *   isn't currently opened — required for the merged-feed case where the
-     *   channel under the user's gaze isn't OpenChat'd. With `false`, read state
-     *   only advances if [chatId] is currently opened (refcount > 0); the view
-     *   counter still bumps either way.
-     *
-     * Empty [messageIds] is a no-op so callers can pass filtered lists without
-     * guarding upstream. Errors are swallowed-and-logged: a transient ack failure
-     * just means TDLib retries later — not a UI-actionable error.
-     */
-    /**
      * Wipe the per-account refcount map. Called from [AppGraph] on logout.
      *
      * Why this matters: the refcount map is process-singleton (this is an
@@ -312,7 +305,32 @@ internal object ChatPresence {
         }
     }
 
-    /** Returns whether TDLib accepted the call; a failure is logged, never thrown. */
+    /**
+     * Tells TDLib the user has seen [messageIds] in [chatId]. Always passes through
+     * here so call-site policy (which [TdApi.MessageSource] subtype, whether
+     * `forceRead` is set) lives in one place per use case and the read-state TDLib
+     * traffic is observable from a single tag.
+     *
+     * - [source] tells TDLib in what UI context the user saw the message. Channel
+     *   feed → [TdApi.MessageSourceChatHistory]; comments thread →
+     *   [TdApi.MessageSourceMessageThreadHistory]; sponsored / search / notification
+     *   sources are also valid. Passing `null` lets TDLib guess from chat-open
+     *   state, but being explicit avoids surprises and is what the docs recommend.
+     * - [forceRead] = `true` advances `lastReadInboxMessageId` even when the chat
+     *   isn't currently opened — required for the merged-feed case where the
+     *   channel under the user's gaze isn't OpenChat'd. With `false`, read state
+     *   only advances if [chatId] is currently opened (refcount > 0); the view
+     *   counter still bumps either way.
+     *
+     * Empty [messageIds] is a no-op so callers can pass filtered lists without
+     * guarding upstream. Errors are swallowed-and-logged: a transient ack failure
+     * just means TDLib retries later — not a UI-actionable error. Returns whether
+     * TDLib accepted the call.
+     *
+     * A caller that derives [forceRead] from [isOpen] should use
+     * [viewMessagesForceIfClosed] instead: this overload fixes the flag before the
+     * FLOOD_WAIT gate, and the chat can open or close while the call waits there.
+     */
     suspend fun viewMessages(
         td: TdSender,
         chatId: Long,
@@ -335,6 +353,36 @@ internal object ChatPresence {
     }
 
     /**
+     * [viewMessages] with `force_read = !isOpen(chatId)`, decided when the request is BUILT —
+     * after [TdSender.sendBuilt] has waited out the FLOOD_WAIT gate — not when the call is made.
+     *
+     * `ViewMessages` waits on the gate (up to the 300 s sanction) while `OpenChat` /
+     * `CloseChat` bypass it, so presence can change during the wait. Deciding up front sent
+     * a chat the focus tracker closed meanwhile with `force_read = false`: the server kept
+     * its read state while the app's local cursor had already moved, and the channel's
+     * unread badge in other clients never cleared. The other way round sent `force_read =
+     * true` to a chat the user had just opened — the misuse [isOpen]'s KDoc describes.
+     */
+    suspend fun viewMessagesForceIfClosed(
+        td: TdSender,
+        chatId: Long,
+        messageIds: List<Long>,
+        source: TdApi.MessageSource,
+    ): Boolean {
+        if (messageIds.isEmpty()) return true
+        val ids = messageIds.toLongArray()
+        var forceRead: Boolean? = null
+        val result = runCatching {
+            td.sendBuilt {
+                val force = !isOpenNow(chatId)
+                forceRead = force
+                TdApi.ViewMessages(chatId, ids, source, force)
+            }
+        }
+        return result.warnUnlessCancelled(TAG, "viewMessages($chatId, n=${ids.size}, force=$forceRead)").isSuccess
+    }
+
+    /**
      * The user saw [messageIds] of [chatId] in Telegram's recommended newsfeed ("For you").
      * Sent with [TdApi.MessageSourceNewsfeed] so the server counts the view where it
      * happened, and WITHOUT an `OpenChat`: a recommendation list touches dozens of channels
@@ -348,12 +396,11 @@ internal object ChatPresence {
      */
     suspend fun viewNewsfeedMessages(td: TdSender, chatId: Long, messageIds: LongArray): Boolean {
         if (messageIds.isEmpty()) return true
-        return viewMessages(
+        return viewMessagesForceIfClosed(
             td = td,
             chatId = chatId,
             messageIds = messageIds.toList(),
             source = TdApi.MessageSourceNewsfeed(),
-            forceRead = !isOpen(chatId),
         )
     }
 }

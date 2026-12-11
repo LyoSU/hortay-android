@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -175,5 +176,64 @@ class FollowedChannelsStoreTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test
+    fun `a pending hand-off leaves the followed set but stays on disk`() = runTest {
+        val disk = FakeDisk()
+        val store = FollowedChannelsStore(disk, backgroundScope)
+        store.add(entry(1L, cursor = 30L))
+        store.add(entry(2L, cursor = 5L))
+
+        assertTrue(store.markHandOffPending(1L))
+        assertFalse(store.markHandOffPending(1L), "already pending")
+
+        assertEquals(setOf(2L), store.ids.value)
+        assertEquals(mapOf(2L to 5L), store.readCursors.value)
+        assertEquals(setOf(2L), store.channels.value.keys)
+        assertEquals(30L, store.pendingHandOffs.value.getValue(1L).readCursor)
+        store.advanceReadCursor(1L, 40L)
+        assertEquals(30L, store.pendingHandOffs.value.getValue(1L).readCursor, "a pending entry's cursor is frozen")
+
+        val restarted = FollowedChannelsStore(disk, backgroundScope)
+        restarted.awaitLoaded()
+        assertEquals(setOf(2L), restarted.ids.value)
+        assertEquals(30L, restarted.pendingHandOffs.value.getValue(1L).readCursor)
+
+        assertEquals(30L, store.remove(1L)?.readCursor)
+        assertTrue(store.pendingHandOffs.value.isEmpty())
+        assertTrue(FollowedChannelsStore.decodeAll(disk.stored).pending.isEmpty())
+    }
+
+    @Test
+    fun `a list written before pending hand-offs existed decodes as followed`() {
+        val legacy = """[{"chatId":5,"username":"c5","title":"T","addedAtMs":1,"readCursor":9,""" +
+            """"lastSeenMessageId":10,"status":"Ok"}]"""
+        val decoded = FollowedChannelsStore.decodeAll(legacy)
+        assertEquals(9L, decoded.active.getValue(5L).readCursor)
+        assertTrue(decoded.pending.isEmpty())
+        assertEquals(decoded.active, FollowedChannelsStore.decode(legacy))
+    }
+
+    @Test
+    fun `following anew drops a stale pending hand-off and logout clears both`() = runTest {
+        val disk = FakeDisk()
+        val store = FollowedChannelsStore(disk, backgroundScope)
+        store.add(entry(1L, cursor = 30L))
+        store.markHandOffPending(1L)
+
+        assertEquals(AddResult.Added, store.add(entry(1L, cursor = 50L)))
+        assertTrue(store.pendingHandOffs.value.isEmpty())
+        assertEquals(50L, store.channels.value.getValue(1L).readCursor)
+
+        store.add(entry(2L))
+        store.markHandOffPending(2L)
+        store.beginSeeding(3L)
+        store.clear()
+        assertTrue(store.pendingHandOffs.value.isEmpty())
+        assertTrue(store.channels.value.isEmpty())
+        assertFalse(store.isSeeding(3L))
+        val persisted = FollowedChannelsStore.decodeAll(disk.stored)
+        assertTrue(persisted.active.isEmpty() && persisted.pending.isEmpty())
     }
 }

@@ -8,10 +8,14 @@ import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.warnUnlessCancelled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
 
 /**
@@ -30,6 +34,8 @@ class FollowedChannels(
     private val store: FollowedChannelsStore,
     private val posts: PostsRepository,
     private val nowMs: () -> Long = System::currentTimeMillis,
+    /** App in the foreground; a false → true edge retries the pending hand-offs. */
+    private val foreground: Flow<Boolean> = posts.foregroundState,
 ) {
     enum class FollowResult { Followed, AlreadyFollowed, LimitReached, AlreadyMember, NotPublicChannel, Unavailable }
 
@@ -37,6 +43,12 @@ class FollowedChannels(
 
     /** The current session's watchers; guarded by [startLock]. */
     private var sessionJob: Job? = null
+
+    /**
+     * One hand-off at a time: the join watcher and the foreground retry can reach the same
+     * chat together, and two pushes of one cursor would be one `ViewMessages` too many.
+     */
+    private val handOffLock = Mutex()
 
     /**
      * Follow [chatId]. Only a public CHANNEL the account is not a member of qualifies —
@@ -75,26 +87,33 @@ class FollowedChannels(
                 lastSeenMessageId = 0L,
                 status = FollowedChannel.Status.Ok,
             )
-        when (store.add(entry)) {
-            AddResult.AlreadyFollowed -> return FollowResult.AlreadyFollowed
-            AddResult.LimitReached -> return FollowResult.LimitReached
-            AddResult.Added -> Unit
-        }
-        val seed = suspendRunCatching {
-            posts.refreshFollowedChannel(chatId, limit = FOLLOWED_SEED_LIMIT, sinceMessageId = entry.lastSeenMessageId)
-        }.warnUnlessCancelled(TAG, "seed($chatId)").getOrDefault(FollowedRefresh.Failed)
-        when (seed) {
-            is FollowedRefresh.NewPosts -> {
-                if (entry.readCursor <= 0L) store.advanceReadCursor(chatId, seed.newestId)
-                store.markSeen(chatId, seed.newestId)
+        // Marked seeding BEFORE the entry is visible: the refresher wakes on the store's ids
+        // and must not send its own GetChatHistory for the channel while the seed's is out.
+        store.beginSeeding(chatId)
+        try {
+            when (store.add(entry)) {
+                AddResult.AlreadyFollowed -> return FollowResult.AlreadyFollowed
+                AddResult.LimitReached -> return FollowResult.LimitReached
+                AddResult.Added -> Unit
             }
-            FollowedRefresh.Unavailable -> {
-                store.remove(chatId)
-                return FollowResult.Unavailable
+            val seed = suspendRunCatching {
+                posts.refreshFollowedChannel(chatId, limit = FOLLOWED_SEED_LIMIT, sinceMessageId = entry.lastSeenMessageId)
+            }.warnUnlessCancelled(TAG, "seed($chatId)").getOrDefault(FollowedRefresh.Failed)
+            when (seed) {
+                is FollowedRefresh.NewPosts -> {
+                    if (entry.readCursor <= 0L) store.advanceReadCursor(chatId, seed.newestId)
+                    store.markSeen(chatId, seed.newestId)
+                }
+                FollowedRefresh.Unavailable -> {
+                    store.remove(chatId)
+                    return FollowResult.Unavailable
+                }
+                else -> Unit
             }
-            else -> Unit
+            return FollowResult.Followed
+        } finally {
+            store.endSeeding(chatId)
         }
-        return FollowResult.Followed
     }
 
     /** Stop following [chatId]; returns the removed entry for an undo ([follow] `restoring`). */
@@ -112,6 +131,7 @@ class FollowedChannels(
             sessionJob = scope.launch {
                 launch { restoreLocally() }
                 launch { watchJoins() }
+                launch { retryOnForeground() }
                 launch { watchMeta() }
             }
         }
@@ -131,31 +151,91 @@ class FollowedChannels(
      * pushed to Telegram first and only then is the entry dropped: the server held no cursor
      * for the account while it wasn't a member, so the joined channel would otherwise open
      * with every post unread. The push is NonCancellable inside the repository.
+     *
+     * A push that fails (offline, a FLOOD_WAIT outlasting the send timeout) used to drop the
+     * entry anyway — the one record of the read position — and the joined channel opened
+     * all-unread. Now the entry becomes a pending hand-off
+     * ([FollowedChannelsStore.markHandOffPending]) and is retried on the next emission of
+     * this watcher and on the next foreground edge ([retryOnForeground]) — never in a loop
+     * or on a timer. The emitted set is the joined followed channels PLUS the pending ones,
+     * so moving an entry from one to the other leaves it unchanged and does not re-fire.
      */
     private suspend fun watchJoins() {
-        combine(posts.mainChatIds, posts.archivedChatIds, posts.memberChatIds, store.ids) {
-                main, archived, members, followed ->
-            followed.filterTo(HashSet()) { it in main || it in archived || it in members }
+        combine(
+            posts.mainChatIds,
+            posts.archivedChatIds,
+            posts.memberChatIds,
+            store.ids,
+            store.pendingHandOffs,
+        ) { main, archived, members, followed, pending ->
+            followed.filterTo(HashSet()) { it in main || it in archived || it in members } + pending.keys
         }
             .distinctUntilChanged()
             .filter { it.isNotEmpty() }
             .collect { joined -> joined.forEach { handOff(it) } }
     }
 
+    /**
+     * Retries every pending hand-off when the app comes back to the foreground. The first
+     * value is skipped: at session start [watchJoins]' first emission already covers the
+     * pending entries restored from disk.
+     */
+    private suspend fun retryOnForeground() {
+        foreground.distinctUntilChanged().drop(1).filter { it }.collect {
+            store.pendingHandOffs.value.keys.forEach { handOff(it) }
+        }
+    }
+
+    /**
+     * Push [chatId]'s local read position and drop the entry, or park it as a pending
+     * hand-off when the push fails. Skips the push when the server's cursor is already at or
+     * past the local one — the reader caught up in another client, or an earlier push landed
+     * without its answer reaching us.
+     */
     private suspend fun handOff(chatId: Long) {
-        val entry = store.channels.value[chatId] ?: return
-        posts.pushFollowedReadPosition(chatId, entry.readCursor)
-        store.remove(chatId)
+        handOffLock.withLock {
+            val entry = store.channels.value[chatId] ?: store.pendingHandOffs.value[chatId] ?: return
+            if (serverCursorAtLeast(chatId, entry.readCursor) || posts.pushFollowedReadPosition(chatId, entry.readCursor)) {
+                store.remove(chatId)
+            } else {
+                store.markHandOffPending(chatId)
+            }
+        }
+    }
+
+    /** `chat.last_read_inbox_message_id` ≥ [cursor], from TDLib's local chat object (offline). */
+    private suspend fun serverCursorAtLeast(chatId: Long, cursor: Long): Boolean {
+        if (cursor <= 0L) return true
+        val chat = suspendRunCatching { td.send(TdApi.GetChat(chatId)) }.getOrNull() ?: return false
+        return chat.lastReadInboxMessageId >= cursor
+    }
+
+    /**
+     * A pending hand-off whose server cursor caught up needs no push: drop it. Not under
+     * [handOffLock] — this runs on the update collector, which must never wait behind a push
+     * parked on the FLOOD_WAIT gate. A push in flight for the same chat finds the entry gone
+     * afterwards, and both of its outcomes are then no-ops.
+     */
+    private suspend fun dropCaughtUp(chatId: Long, serverCursor: Long) {
+        val entry = store.pendingHandOffs.value[chatId] ?: return
+        if (serverCursor >= entry.readCursor) store.remove(chatId)
     }
 
     /**
      * Keeps the stored title and handle current from the update stream, so a list built from
      * the store (the Channels tab) does not show a renamed channel's old name. Cheap:
      * a non-followed chat is one map lookup, and the store writes only on a real change.
+     * Also drops a pending hand-off once `UpdateChatReadInbox` shows the server's cursor at
+     * or past the local one.
      */
     private suspend fun watchMeta() {
         td.updates.collect { update ->
             when (update) {
+                is TdApi.UpdateChatReadInbox -> {
+                    if (update.chatId in store.pendingHandOffs.value) {
+                        dropCaughtUp(update.chatId, update.lastReadInboxMessageId)
+                    }
+                }
                 is TdApi.UpdateChatTitle -> {
                     val entry = store.channels.value[update.chatId] ?: return@collect
                     store.updateMeta(update.chatId, update.title.orEmpty(), entry.username)

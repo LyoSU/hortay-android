@@ -35,7 +35,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * posts reset a channel to the first step; nothing new or a failure moves it one step on.
  * When the process starts every channel is due once, oldest
  * `lastSeenMessageId` first; a channel followed later is first due one step after its seed.
- * A channel the user has open is skipped (its updates stream live).
+ * A channel the user has open is skipped (its updates stream live), and so is one whose
+ * follow is still seeding it ([FollowedChannelsStore.isSeeding]). A joined channel whose
+ * read-position hand-off is still pending is no longer in [FollowedChannelsStore.channels],
+ * so it is never polled.
  *
  * **Unavailable is not final.** A check answering [FollowedRefresh.Unavailable] (400 / 403,
  * or the chat object missing from TDLib's store — e.g. after a cache clear) first gets ONE
@@ -153,6 +156,14 @@ class FollowedChannelsRefresher(
         if (entry == null || slot == null) return true
         if (isChatOpen(chatId)) {
             slot.dueAt = nowMs() + slot.interval()
+            return true
+        }
+        // A fresh follow's seed is fetching this channel's history right now; a check would
+        // be a second GetChatHistory for the same page. A forced sweep or a foreground resume
+        // can make a just-followed channel due during its seed, so the schedule alone does
+        // not prevent it. The seed counts as the check: next one a first step out.
+        if (store.isSeeding(chatId)) {
+            slot.dueAt = nowMs() + FOLLOWED_BACKOFF_STEPS_MS[0]
             return true
         }
         var result = fetch(entry)

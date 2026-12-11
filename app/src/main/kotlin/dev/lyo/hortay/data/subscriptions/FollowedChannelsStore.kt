@@ -119,6 +119,15 @@ private val Context.followedChannelsPrefs by preferencesDataStore(
  *
  * [ids] re-emits only when membership changes, not on every cursor move, so the feed's
  * subscription filter is not recomputed per read ack.
+ *
+ * **Pending hand-offs.** When the account joins a followed channel, [FollowedChannels] pushes
+ * the local read cursor to Telegram and then drops the entry. If that push fails (offline, a
+ * FLOOD_WAIT longer than the send timeout), dropping the entry would lose the only record of
+ * the read position and the joined channel would open all-unread. Such an entry moves to
+ * [pendingHandOffs] instead ([markHandOffPending]): out of [channels], [ids] and
+ * [readCursors] — so out of the feed's followed set, the refresher and the Channels tab —
+ * but persisted (the `pendingHandOff` flag, absent = false in lists written before it
+ * existed) until a retried push lands or the server's own cursor catches up.
  */
 class FollowedChannelsStore(
     private val disk: FollowedChannelsDisk,
@@ -130,6 +139,16 @@ class FollowedChannelsStore(
 
     private val _ids = MutableStateFlow<Set<Long>>(emptySet())
     val ids: StateFlow<Set<Long>> = _ids.asStateFlow()
+
+    /** Joined channels whose read-position push has not landed yet — see the class KDoc. */
+    private val _pendingHandOffs = MutableStateFlow<PersistentMap<Long, FollowedChannel>>(persistentMapOf())
+    val pendingHandOffs: StateFlow<PersistentMap<Long, FollowedChannel>> = _pendingHandOffs.asStateFlow()
+
+    /**
+     * Channels a fresh follow is seeding right now. In memory only: the refresher skips them,
+     * so its first check cannot race the seed's own `GetChatHistory` with a duplicate one.
+     */
+    private val seeding: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     /** Highest read position per channel — the shape `PostsRepository` max-merges into its cursors. */
     private val _readCursors = MutableStateFlow<Map<Long, Long>>(emptyMap())
@@ -151,11 +170,14 @@ class FollowedChannelsStore(
     init {
         scope.launch {
             val startGeneration = synchronized(pendingLock) { generation }
-            val decoded = runCatching { decode(disk.load()) }
+            val decoded = runCatching { decodeAll(disk.load()) }
                 .warnUnlessCancelled(TAG, "load")
-                .getOrDefault(persistentMapOf())
+                .getOrDefault(Decoded(persistentMapOf(), persistentMapOf()))
             synchronized(pendingLock) {
-                if (generation == startGeneration) publish(decoded)
+                if (generation == startGeneration) {
+                    _pendingHandOffs.value = decoded.pending
+                    publish(decoded.active)
+                }
             }
             loaded.complete(Unit)
         }
@@ -179,11 +201,19 @@ class FollowedChannelsStore(
             }
             if (result == AddResult.Added) current.put(entry.chatId, entry) else current
         }
-        if (result == AddResult.Added) commit()
+        if (result == AddResult.Added) {
+            // A pending hand-off of the same chat is stale: the account left it again and
+            // follows it anew, so the new entry's cursor is the one that counts.
+            _pendingHandOffs.update { it.remove(entry.chatId) }
+            commit()
+        }
         return result
     }
 
-    /** Remove [chatId]; returns the removed entry (for an undo) or null when it wasn't followed. */
+    /**
+     * Remove [chatId] — a followed entry or a pending hand-off; returns the removed entry (for
+     * an undo) or null when it was neither.
+     */
     suspend fun remove(chatId: Long): FollowedChannel? {
         awaitLoaded()
         var removed: FollowedChannel? = null
@@ -191,9 +221,43 @@ class FollowedChannelsStore(
             removed = current[chatId]
             current.remove(chatId)
         }
-        if (removed != null) commit()
-        return removed
+        var removedPending: FollowedChannel? = null
+        _pendingHandOffs.update { current ->
+            removedPending = current[chatId]
+            current.remove(chatId)
+        }
+        if (removed != null || removedPending != null) commit()
+        return removed ?: removedPending
     }
+
+    /**
+     * Move [chatId]'s followed entry to [pendingHandOffs]: its read-position push failed.
+     * False when it is not a followed entry (already pending, or gone).
+     *
+     * The entry is added to the pending map BEFORE it leaves [channels], so a watcher that
+     * unions both sets (the join hand-off) never sees it vanish for a moment — a set that
+     * shrank and grew back would look like a new emission and retry the push in a loop.
+     */
+    suspend fun markHandOffPending(chatId: Long): Boolean {
+        awaitLoaded()
+        val entry = _channels.value[chatId] ?: return false
+        _pendingHandOffs.update { it.put(chatId, entry) }
+        _channels.update { it.remove(chatId) }
+        commit()
+        return true
+    }
+
+    /** [chatId] is being seeded by a fresh follow; pair with [endSeeding]. */
+    fun beginSeeding(chatId: Long) {
+        seeding += chatId
+    }
+
+    fun endSeeding(chatId: Long) {
+        seeding -= chatId
+    }
+
+    /** Whether a fresh follow's seed of [chatId] is in flight — the refresher skips it. */
+    fun isSeeding(chatId: Long): Boolean = chatId in seeding
 
     /** Monotonic: a [messageId] at or below the stored cursor is ignored. Debounced write. */
     fun advanceReadCursor(chatId: Long, messageId: Long) {
@@ -232,6 +296,8 @@ class FollowedChannelsStore(
             pendingWrite?.cancel()
             pendingWrite = null
             generation++
+            _pendingHandOffs.value = persistentMapOf()
+            seeding.clear()
             publish(persistentMapOf())
         }
         persistNow()
@@ -286,7 +352,7 @@ class FollowedChannelsStore(
     private suspend fun persistNow() {
         writeLock.withLock {
             // Encoded under the lock from the CURRENT list — see the class KDoc.
-            val encoded = encode(_channels.value)
+            val encoded = encode(_channels.value, _pendingHandOffs.value)
             runCatching { disk.save(encoded) }.warnUnlessCancelled(TAG, "save")
         }
     }
@@ -300,6 +366,14 @@ class FollowedChannelsStore(
         val readCursor: Long = 0L,
         val lastSeenMessageId: Long = 0L,
         val status: String = FollowedChannel.Status.Ok.name,
+        /** Absent in lists written before pending hand-offs existed → an ordinary entry. */
+        val pendingHandOff: Boolean = false,
+    )
+
+    /** A decoded list: the followed entries and the pending hand-offs. */
+    internal class Decoded(
+        val active: PersistentMap<Long, FollowedChannel>,
+        val pending: PersistentMap<Long, FollowedChannel>,
     )
 
     internal companion object {
@@ -311,13 +385,21 @@ class FollowedChannelsStore(
          * Decode a stored list. Unreadable JSON resets to empty (logged) instead of throwing
          * — the same "corruption resets, never crashes" contract the DataStore file has.
          */
-        internal fun decode(raw: String?): PersistentMap<Long, FollowedChannel> {
-            if (raw.isNullOrBlank()) return persistentMapOf()
+        internal fun decode(raw: String?): PersistentMap<Long, FollowedChannel> = decodeAll(raw).active
+
+        /** [decode] with the pending hand-offs split out. */
+        internal fun decodeAll(raw: String?): Decoded {
+            if (raw.isNullOrBlank()) return Decoded(persistentMapOf(), persistentMapOf())
             val entries = runCatching { JSON.decodeFromString(SERIALIZER, raw) }
                 .onFailure { e -> runCatching { Log.w(TAG, "Unreadable followed-channels list, resetting", e) } }
                 .getOrDefault(emptyList())
-            return entries.asSequence()
                 .filter { it.chatId != 0L }
+            val (pending, active) = entries.partition { it.pendingHandOff }
+            return Decoded(active = toMap(active), pending = toMap(pending))
+        }
+
+        private fun toMap(entries: List<Entry>): PersistentMap<Long, FollowedChannel> =
+            entries.asSequence()
                 .map { e ->
                     FollowedChannel(
                         chatId = e.chatId,
@@ -333,15 +415,19 @@ class FollowedChannelsStore(
                 .take(FOLLOWED_CHANNELS_MAX)
                 .associateBy { it.chatId }
                 .toPersistentMap()
-        }
 
-        internal fun encode(map: Map<Long, FollowedChannel>): String =
+        internal fun encode(
+            map: Map<Long, FollowedChannel>,
+            pending: Map<Long, FollowedChannel> = emptyMap(),
+        ): String =
             JSON.encodeToString(
                 SERIALIZER,
-                map.values.map {
-                    Entry(it.chatId, it.username, it.title, it.addedAtMs, it.readCursor, it.lastSeenMessageId, it.status.name)
-                },
+                map.values.map { it.toEntry(pendingHandOff = false) } +
+                    pending.values.filter { it.chatId !in map }.map { it.toEntry(pendingHandOff = true) },
             )
+
+        private fun FollowedChannel.toEntry(pendingHandOff: Boolean) =
+            Entry(chatId, username, title, addedAtMs, readCursor, lastSeenMessageId, status.name, pendingHandOff)
     }
 }
 

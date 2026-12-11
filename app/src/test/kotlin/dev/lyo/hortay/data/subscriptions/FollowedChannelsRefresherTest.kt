@@ -327,4 +327,37 @@ class FollowedChannelsRefresherTest {
         advanceTimeBy(5 * minute + 1)
         assertEquals(listOf(6 * minute), rig.callTimes(9L))
     }
+
+    @Test
+    fun `a channel being seeded is skipped until its seed ends`() = runTest {
+        val rig = Rig(this)
+        rig.store.beginSeeding(1L)
+        rig.store.follow(1L)
+        backgroundScope.launch { rig.refresher.run() }
+        runCurrent()
+
+        // Present at loop start → due at once, but its seed is out: no second GetChatHistory.
+        rig.refresher.requestRefreshNow()
+        runCurrent()
+        assertEquals(emptyList<Long>(), rig.callTimes(1L))
+
+        rig.store.endSeeding(1L)
+        advanceTimeBy(5 * minute + 1)
+        assertEquals(listOf(5 * minute), rig.callTimes(1L))
+    }
+
+    @Test
+    fun `a pending hand-off is never polled`() = runTest {
+        val rig = Rig(this)
+        rig.store.follow(1L, seen = 3L)
+        rig.store.follow(2L)
+        rig.store.markHandOffPending(1L)
+        backgroundScope.launch { rig.refresher.run() }
+        runCurrent()
+        rig.refresher.requestRefreshNow()
+        advanceTimeBy(70 * minute)
+
+        assertEquals(emptyList<Long>(), rig.callTimes(1L))
+        assertTrue(rig.callTimes(2L).isNotEmpty())
+    }
 }
