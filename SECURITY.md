@@ -27,10 +27,16 @@ Out of scope:
 
 ## Verifying a download
 
-Every APK and AAB on the Releases page (and the rolling beta) carries signed build provenance: a Sigstore attestation that it was built by this repository's release workflow from the tagged commit, not uploaded by hand.
+Every APK and AAB on the Releases page (and the rolling beta) carries signed build provenance: a Sigstore attestation that it was built by this repository's release workflow from the tagged commit (the beta: by its beta workflow from a commit on `main`), not uploaded by hand.
 
 ```sh
 gh attestation verify hortay-0.15.0.apk --repo LyoSU/hortay-android
+```
+
+The same attestation is attached to each release as `hortay-X.intoto.jsonl` (on the beta, `hortay-beta-N.intoto.jsonl`), so it can also be checked against the downloaded bundle:
+
+```sh
+gh attestation verify hortay-0.17.1.apk --repo LyoSU/hortay-android --bundle hortay-0.17.1.intoto.jsonl
 ```
 
 Releases also list `SHA256SUMS`. The signing certificate's SHA-256 fingerprint is
