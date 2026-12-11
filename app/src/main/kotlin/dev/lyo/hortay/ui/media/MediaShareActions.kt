@@ -309,6 +309,16 @@ object MediaShareActions {
     }
 
     /**
+     * Deletes every picture under `cacheDir/shared/`. The TTL sweep in [writeSharedImage]
+     * only runs when the next screenshot is shared, so without this a screenshot of the
+     * previous account's post could outlive its logout; registered as an account-session
+     * end hook in [dev.lyo.hortay.AppGraph]. Blocking: call off the main thread.
+     */
+    fun clearSharedImages(context: Context) {
+        File(context.cacheDir, SHARED_IMAGES_DIR).deleteRecursively()
+    }
+
+    /**
      * Resolve [url] in Coil's disk cache → absolute file path on disk, or
      * null if Coil never loaded or evicted it. Lets the viewer route Save /
      * Copy / Share through the existing local-file pipeline for guest-mode

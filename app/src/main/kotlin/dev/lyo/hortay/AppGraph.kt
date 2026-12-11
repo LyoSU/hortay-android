@@ -645,6 +645,12 @@ class AppGraph(context: Context) {
         // Parsed TGS compositions are keyed by TDLib local file paths, which belong to the
         // outgoing account's database — drop them (and in-flight parses) on logout.
         session.onEnd("lottieCompositions") { dev.lyo.hortay.ui.media.LottieCompositionStore.clear() }
+        // Post screenshots handed to share targets sit in cacheDir/shared until the next
+        // screenshot's TTL sweep; the outgoing account's must not survive its logout.
+        val shareContext = context.applicationContext
+        session.onEnd("sharedImages") {
+            withContext(Dispatchers.IO) { dev.lyo.hortay.ui.media.MediaShareActions.clearSharedImages(shareContext) }
+        }
     }
 
     // Vector-silhouette cache for the outline → thumb → sticker visual ladder. TDLib's
