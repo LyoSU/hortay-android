@@ -93,6 +93,10 @@ class WebNotifyCheck(
         val muted = mutedWords()
         val adsHidden = hideAds()
         for (channel in channels) {
+            // The run takes a page per channel; the reader may open the app or sign in
+            // meanwhile, and the coordinator has then already cleared what was shown.
+            if (isForeground()) return Outcome.Foreground
+            if (!isGuestActive()) return Outcome.Disabled
             if (isGated()) return Outcome.Gated
             when (fetchNewest(channel.username)) {
                 WebFeedSource.BackgroundFetch.Gated -> return Outcome.Gated
@@ -129,6 +133,12 @@ class WebNotifyCheck(
         )
         val maxSeq = selection.maxSeq ?: return
         if (selection.previews.isNotEmpty()) {
+            // Last look before posting: the eligibility read above is a page fetch and a
+            // database pass old. Opening the app, signing in, turning the bell off or
+            // reading the channel (which moves the baseline) since then all mean nothing
+            // may be shown — and the coordinator's own clear has already run.
+            if (isForeground() || !isGuestActive()) return
+            if (store.notifiedSeqIfOn(channel.username) != baseline) return
             val lines = selection.previews.map { it.text ?: notifications.label(it.kind) }
             val shown = WebNotifySelection.merge(
                 previous = notifications.shown(channel.username),

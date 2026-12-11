@@ -365,6 +365,62 @@ class WebNotifyTest {
     }
 
     @Test
+    fun `a channel read during the run shows nothing`() = runTest {
+        val repo = newRepo()
+        seed(repo, 1L..2L)
+        repo.notify.setNotify(channel, on = true)
+        val notifications = FakeNotifications()
+        val readMeanwhile = WebNotifyCheck(
+            store = repo.notify,
+            isGuestActive = { true },
+            isForeground = { false },
+            isGated = { false },
+            fetchNewest = {
+                ingest(repo, (1L..4L).map { post(it) })
+                WebFeedSource.BackgroundFetch.Fresh
+            },
+            postsAfter = { username, after ->
+                repo.channelPostsAfter(username, after).also { repo.notify.advance(channel, 3L) }
+            },
+            isHidden = { false },
+            mutedWords = { emptySet() },
+            notifications = notifications,
+        )
+
+        readMeanwhile.run()
+
+        assertTrue(notifications.shownBy.isEmpty(), "the baseline moved while the run was selecting")
+    }
+
+    @Test
+    fun `opening the app during the run shows nothing`() = runTest {
+        val repo = newRepo()
+        seed(repo, 1L..2L)
+        repo.notify.setNotify(channel, on = true)
+        val notifications = FakeNotifications()
+        var foreground = false
+        val opened = WebNotifyCheck(
+            store = repo.notify,
+            isGuestActive = { true },
+            isForeground = { foreground },
+            isGated = { false },
+            fetchNewest = {
+                ingest(repo, (1L..4L).map { post(it) })
+                foreground = true
+                WebFeedSource.BackgroundFetch.Fresh
+            },
+            postsAfter = { username, after -> repo.channelPostsAfter(username, after) },
+            isHidden = { false },
+            mutedWords = { emptySet() },
+            notifications = notifications,
+        )
+
+        opened.run()
+
+        assertTrue(notifications.shownBy.isEmpty())
+    }
+
+    @Test
     fun `a channel without a baseline gets one instead of a notification`() = runTest {
         val repo = newRepo()
         repo.subscribe(channel)
