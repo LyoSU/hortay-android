@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -25,6 +26,7 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ServerSocket
 import java.net.URI
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -52,7 +54,7 @@ class WebProxyRoutingTest {
         state: MutableStateFlow<ProxyPoolUiState>,
         timeoutMs: Long = 2_000,
         held: MutableStateFlow<Int?> = MutableStateFlow(null),
-        lastRouteProxied: MutableStateFlow<Boolean?> = MutableStateFlow(false),
+        lastRouteProxied: StateFlow<Boolean?> = MutableStateFlow(false),
     ) = WebProxyRouting(
         state,
         scope,
@@ -334,11 +336,42 @@ class WebProxyRoutingTest {
     fun `a pool loaded later is picked up by the waiting caller`() {
         val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
         val r = routing(state, timeoutMs = 5_000)
-        thread {
-            Thread.sleep(50)
-            state.value = pool(entry(ProxyKind.Http("", "", httpOnly = false)))
-        }
+        // Published before or during the wait, the outcome is the same; the 5 s timeout is only a
+        // deadlock guard, so no sleep orders the two threads.
+        val publisher = thread { state.value = pool(entry(ProxyKind.Http("", "", httpOnly = false))) }
         assertTrue(r.current().route is WebProxyRoute.Http)
+        publisher.join()
+    }
+
+    @Test
+    fun `a concurrent first request never sees the initial direct route while the fallback is set`() {
+        val state = MutableStateFlow(ProxyPoolUiState(loaded = false))
+        // Parks the timed-out caller inside the fallback, after it took the route lock.
+        val insideFallback = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val remembered = object : StateFlow<Boolean?> by MutableStateFlow(true) {
+            override val value: Boolean?
+                get() {
+                    insideFallback.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    return true
+                }
+        }
+        val r = routing(state, timeoutMs = 50, lastRouteProxied = remembered)
+
+        var first: WebProxyRoute? = null
+        val firstCaller = thread { first = r.current().route }
+        assertTrue(insideFallback.await(5, TimeUnit.SECONDS))
+        var second: WebProxyRoute? = null
+        val secondCaller = thread { second = r.current().route }
+        // The second caller either already returned (the bug) or waits behind the lock.
+        secondCaller.join(200)
+        release.countDown()
+        firstCaller.join()
+        secondCaller.join()
+
+        assertEquals(WebProxyRoute.Blocked, first)
+        assertEquals(WebProxyRoute.Blocked, second)
     }
 
     @Test

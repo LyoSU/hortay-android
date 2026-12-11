@@ -160,14 +160,18 @@ class WebProxyRouting(
                 gateOpen = true
                 return
             }
-            gateOpen = true
-            if (lastRouteProxied.value == false) {
+            // The fallback route is published BEFORE the gate opens: [current] reads the snapshot
+            // without the lock once the gate is open, so an open gate over the initial Direct
+            // snapshot would hand a concurrent first request the direct route.
+            val fallback = if (lastRouteProxied.value == false) {
                 Log.w(TAG, "Proxy pool not loaded after ${loadTimeoutMs}ms; going direct (no proxy last time)")
                 null
             } else {
                 Log.w(TAG, "Proxy pool not loaded after ${loadTimeoutMs}ms; holding web traffic until it loads")
                 switchTo(WebProxyRoute.Blocked)
             }
+            gateOpen = true
+            fallback
         }
         changed?.let(::afterChange)
     }
