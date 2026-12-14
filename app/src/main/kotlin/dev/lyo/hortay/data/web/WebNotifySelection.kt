@@ -37,7 +37,8 @@ object WebNotifySelection {
     /**
      * The posts above the baseline that would reach the guest feed: none for a channel the
      * reader hid from the feed, and none containing a muted word — the feed's own
-     * predicates ([dev.lyo.hortay.data.IgnoredChannelsStore] by synthetic chat id,
+     * predicates ([channelHidden]: [dev.lyo.hortay.data.IgnoredChannelsStore] by synthetic
+     * chat id or, once known, real chat id — see [WebFeedSource.isChannelHiddenFromFeed];
      * [MutedWordsFilter.isMuted] on the caption, and ads when the reader hides them).
      */
     fun select(

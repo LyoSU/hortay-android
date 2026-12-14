@@ -2,6 +2,7 @@ package dev.lyo.hortay.data.web
 
 import android.util.Log
 import dev.lyo.hortay.data.FeedSource
+import dev.lyo.hortay.data.ChannelIdAlias
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -147,6 +149,56 @@ class WebFeedSource(
     private val subscriptionsMutex = Mutex()
 
     /**
+     * The channel table, read once for both [channels] and [channelAliases]. A replayed
+     * share rather than [channels] itself: that StateFlow starts from an empty list, and
+     * the feed composition must not run its hidden-channel filter on "no pairs known yet"
+     * — a channel hidden while signed in would flash into the feed until the table loaded.
+     */
+    private val channelRows: Flow<PersistentList<ChannelEntry>> =
+        repository.observeAllChannels()
+            .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /**
+     * Guest synthetic id ↔ real chat id for every channel whose real id a page fetch has
+     * read (`channel.channel_id`) — web.db's half of [IgnoredChannelsStore]'s cross-mode
+     * matching. Offline and free: the table is already observed for [channels]. The graph
+     * hands this to the store too, so TDLib mode's filter and un-hides can use the pairs.
+     */
+    val channelAliases: Flow<List<ChannelIdAlias>> =
+        channelRows
+            .map { rows -> rows.mapNotNull(::aliasOf) }
+            .distinctUntilChanged()
+
+    /**
+     * Chat ids the guest feed and its notifications treat as hidden: [IgnoredChannelsStore.ignored]
+     * expanded through [channelAliases], so a channel hidden while signed in (by its real
+     * id) also stays out of the guest feed once its real id is known. Built here from
+     * web.db's own pairs, not from the store's [IgnoredChannelsStore.ignoredAcrossModes],
+     * so the guest side doesn't depend on how the store's alias source is wired. For
+     * filtering and per-row hidden state; not for counting hidden channels.
+     */
+    val hiddenChatIds: Flow<ImmutableSet<Long>> =
+        if (ignoredChannels == null) {
+            flowOf(persistentSetOf())
+        } else {
+            combine(ignoredChannels.ignored, channelAliases) { hidden, pairs ->
+                IgnoredChannelsStore.expandAcrossModes(hidden, pairs)
+            }
+                .distinctUntilChanged()
+        }
+
+    /**
+     * Whether [username]'s posts are kept out of the guest feed — under its synthetic id
+     * or, once a fetch has read it, its real id. The notification check's eligibility test
+     * ([WebNotifyCheck]'s `isHidden`), so a channel hidden while signed in doesn't notify
+     * in guest mode either. One DataStore read and one indexed web.db lookup.
+     */
+    suspend fun isChannelHiddenFromFeed(username: String): Boolean {
+        val store = ignoredChannels ?: return false
+        return isHiddenIn(store.ignored.first(), username, repository.channelIdFor(username))
+    }
+
+    /**
      * Merged feed from the DB, mapped to [TimelinePost] so the existing
      * [dev.lyo.hortay.ui.timeline.PostCard] (and its children Avatar, HeaderRow,
      * PostBody, ActionRow, ReactionChip) renders web content with no parallel
@@ -170,10 +222,10 @@ class WebFeedSource(
             // alternative — pushing exclusion into the SQL `selectFeed` query —
             // would force a SQLDelight migration (`channel.is_ignored INTEGER`)
             // for a feature whose primary cost is a tiny in-memory set test.
-            // chatId comparison (not username) so the same hidden set works
-            // unchanged across TDLib + guest modes (see [IgnoredChannelsStore]
-            // for the cross-mode chatId design).
-            ignoredChannels?.ignored ?: flowOf(persistentSetOf()),
+            // chatId comparison against the cross-mode expansion ([hiddenChatIds]):
+            // guest rows keep their synthetic chat id, and a channel hidden while
+            // signed in is matched through its real id (see [IgnoredChannelsStore]).
+            hiddenChatIds,
             mutedWords?.rules ?: flowOf(dev.lyo.hortay.data.MuteRules.NONE),
         ) { feed, saved, ignored, muted ->
             // Muted words and ads leave the feed only; a saved post stays in Saved whatever it says.
@@ -220,7 +272,7 @@ class WebFeedSource(
 
     /** All known channels, with subscription + fetch status for UI affordances. */
     val channels: StateFlow<PersistentList<ChannelEntry>> =
-        repository.observeAllChannels()
+        channelRows
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), kotlinx.collections.immutable.persistentListOf())
 
     /**
@@ -1404,6 +1456,26 @@ class WebFeedSource(
 
         /** Minimum gap between [WebRepository.vacuum] runs. */
         private const val VACUUM_INTERVAL_MS = 24L * 60 * 60 * 1000
+
+        /**
+         * The cross-mode pair of a guest channel row, or null while no fetch has read its
+         * real id. `channel_id` is bare and positive; anything else is not an id.
+         */
+        internal fun aliasOf(entry: ChannelEntry): ChannelIdAlias? {
+            val bare = entry.channelId?.takeIf { it > 0 } ?: return null
+            return ChannelIdAlias(
+                guestChatId = WebPostAdapter.stableChatId(entry.info.username),
+                realChatId = WebPostAdapter.realChatId(bare),
+            )
+        }
+
+        /** [username] is hidden under its synthetic id, or under its real id [bareChannelId]. */
+        internal fun isHiddenIn(hidden: Set<Long>, username: String, bareChannelId: Long?): Boolean {
+            if (hidden.isEmpty()) return false
+            if (WebPostAdapter.stableChatId(username) in hidden) return true
+            val bare = bareChannelId?.takeIf { it > 0 } ?: return false
+            return WebPostAdapter.realChatId(bare) in hidden
+        }
 
         /**
          * Union of the (hidden-channel-filtered) feed window and the bookmarked rows,

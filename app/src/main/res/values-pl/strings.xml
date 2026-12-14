@@ -78,7 +78,7 @@
     <string name="web_channel_older_failed">Nie udało się wczytać wcześniejszych postów. Stuknij, żeby spróbować ponownie</string>
     <string name="web_comments_unavailable_title">Komentarze niedostępne</string>
     <string name="web_settings_privacy_title">Co Telegram widzi w tym trybie</string>
-    <string name="web_settings_privacy_body">Twój adres IP, tak jak przy otwieraniu strony kanału w przeglądarce. Żadnych ciasteczek, konta ani danych osobowych</string>
+    <string name="web_settings_privacy_body">Twój adres IP, tak jak przy otwieraniu strony kanału w przeglądarce. Bez konta i danych osobowych. Komentarze korzystają z tymczasowych ciasteczek Telegrama, trzymanych tylko w pamięci, dopóki są otwarte</string>
     <string name="web_add_validating">Sprawdzanie…</string>
     <string name="web_add_lookup">Znajdź</string>
     <string name="web_add_confirm">Dodaj</string>

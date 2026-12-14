@@ -3,7 +3,7 @@ package dev.lyo.hortay.data.web
 import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.BuildConfig
-import dev.lyo.hortay.data.warnUnlessCancelled
+import dev.lyo.hortay.data.warnRedactedUnlessCancelled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -292,7 +292,7 @@ class WebTelegramClient(
                 // doesn't cover) is this page's failure, never the caller's crash: the
                 // background check and the history loaders have no handler of their own.
                 val page = runCatching { withContext(PARSE_DISPATCHER) { TmePageParser.parse(body, username) } }
-                    .warnUnlessCancelled(TAG, "page parse")
+                    .warnRedactedUnlessCancelled(TAG, "page parse")
                     .getOrNull()
                 if (page == null) {
                     Log.w(TAG, "Parse failed (body length=${body.length})")

@@ -78,7 +78,7 @@
     <string name="web_channel_older_failed">Не вдалося завантажити попередні пости. Торкнись, щоб спробувати ще раз</string>
     <string name="web_comments_unavailable_title">Коментарі недоступні</string>
     <string name="web_settings_privacy_title">Що бачить Telegram у цьому режимі</string>
-    <string name="web_settings_privacy_body">Твою IP-адресу, як коли відкриваєш сторінку каналу в браузері. Без файлів cookie, акаунта чи персональних даних</string>
+    <string name="web_settings_privacy_body">Твою IP-адресу, як коли відкриваєш сторінку каналу в браузері. Без акаунта чи персональних даних. Коментарі використовують тимчасові cookie Telegram, які зберігаються лише в памʼяті, поки коментарі відкриті</string>
     <string name="web_add_validating">Перевіряємо…</string>
     <string name="web_add_lookup">Знайти</string>
     <string name="web_add_confirm">Додати</string>

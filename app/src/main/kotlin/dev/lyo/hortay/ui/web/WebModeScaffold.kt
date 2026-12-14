@@ -306,13 +306,13 @@ fun WebModeScaffold(graph: AppGraph) {
         }
     }
 
-    // Mirror the cross-mode bookmark set into web.db's is_bookmarked flag. Every guest
+    // Mirror guest mode's bookmark set into web.db's is_bookmarked flag. Every guest
     // toggle site (feed, Saved, channel, search, post detail) writes the one
     // BookmarkStore, so collecting it here covers them all; the first emission is the
     // idempotent backfill for bookmarks made before the flag was written. The flag
     // keeps saved posts out of vacuum / "Clear cache" and feeds the Saved tab.
     LaunchedEffect(graph) {
-        graph.bookmarkStore.bookmarks.collect { keys ->
+        graph.bookmarkStore.guestBookmarks.collect { keys ->
             try {
                 graph.webFeedSource.syncBookmarks(keys)
             } catch (t: Throwable) {

@@ -59,7 +59,11 @@ class WebNotifyCheck(
     private val isGated: () -> Boolean,
     private val fetchNewest: suspend (String) -> WebFeedSource.BackgroundFetch,
     private val postsAfter: suspend (username: String, afterSeq: Long) -> List<TimelinePost>,
-    /** Whether the reader hid the channel from the feed. */
+    /**
+     * Whether the reader hid the channel from the feed, in either mode: production passes
+     * [WebFeedSource.isChannelHiddenFromFeed], which also matches the real chat id a
+     * signed-in hide stored. A synthetic-id-only test misses those.
+     */
     private val isHidden: suspend (username: String) -> Boolean,
     private val mutedWords: suspend () -> Set<String>,
     private val hideAds: suspend () -> Boolean = { false },

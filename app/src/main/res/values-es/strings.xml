@@ -76,7 +76,7 @@
     <string name="web_channel_older_failed">No se pudieron cargar las publicaciones anteriores. Toca para reintentar</string>
     <string name="web_comments_unavailable_title">Comentarios no disponibles</string>
     <string name="web_settings_privacy_title">Qué ve Telegram en este modo</string>
-    <string name="web_settings_privacy_body">Tu dirección IP, igual que al abrir la página de un canal en el navegador. Sin cookies, sin cuenta, nada personal tuyo</string>
+    <string name="web_settings_privacy_body">Tu dirección IP, igual que al abrir la página de un canal en el navegador. Sin cuenta, nada personal tuyo. Los comentarios usan cookies temporales de Telegram, guardadas solo en memoria mientras están abiertos</string>
     <string name="web_add_validating">Comprobando…</string>
     <string name="web_add_lookup">Buscar</string>
     <string name="web_add_confirm">Añadir</string>

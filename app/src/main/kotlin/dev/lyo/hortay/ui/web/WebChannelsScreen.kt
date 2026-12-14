@@ -110,11 +110,10 @@ fun WebChannelsScreen(
     onAddChannel: () -> Unit = {},
 ) {
     val channels by graph.webFeedSource.channels.collectAsStateWithLifecycle()
-    // Hidden chatIds for the inline "hide from feed" toggle on each row. Same
-    // store as TDLib mode; chatIds for guest channels come from the username
-    // hash so a channel hidden in TDLib mode stays hidden if the user falls
-    // back to guest, and vice versa.
-    val hiddenChatIds by graph.ignoredChannels.ignored.collectAsStateWithLifecycle(
+    // Hidden chatIds for the inline "hide from feed" toggle on each row: the
+    // store's ids expanded through web.db's real-id pairs, so a channel hidden in
+    // TDLib mode shows hidden here too. The toggle judges the same cross-mode set.
+    val hiddenChatIds by graph.webFeedSource.hiddenChatIds.collectAsStateWithLifecycle(
         initialValue = persistentSetOf(),
     )
     val scope = rememberCoroutineScope()
@@ -238,7 +237,7 @@ fun WebChannelsScreen(
                     isHidden = chatId in hiddenChatIds,
                     onClick = { onChannelClick(entry.info.username) },
                     onRetryClick = { graph.webFeedSource.retry(entry.info.username) },
-                    onHideToggle = { scope.launch { graph.ignoredChannels.toggle(chatId) } },
+                    onHideToggle = { scope.launch { graph.ignoredChannels.toggle(chatId, acrossModes = true) } },
                     onNotifyToggle = { on -> setNotify(entry.info.username, on) },
                     onUnsubscribeClick = { pendingUnsubscribe = entry },
                     topic = topicAssignments[chatId]?.primary,

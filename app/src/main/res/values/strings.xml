@@ -80,7 +80,7 @@
     <string name="web_channel_older_failed">Couldn\'t load earlier posts. Tap to try again</string>
     <string name="web_comments_unavailable_title">Comments unavailable</string>
     <string name="web_settings_privacy_title">What Telegram sees in this mode</string>
-    <string name="web_settings_privacy_body">Your IP address, the same as when you open a channel\'s page in a browser. No cookies, no account, nothing about you personally</string>
+    <string name="web_settings_privacy_body">Your IP address, the same as when you open a channel\'s page in a browser. No account, nothing about you personally. Comments use Telegram\'s temporary cookies, kept in memory only while they are open</string>
     <string name="web_add_validating">Checking…</string>
     <string name="web_add_lookup">Find</string>
     <string name="web_add_confirm">Add</string>

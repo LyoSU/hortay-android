@@ -1,11 +1,18 @@
 package dev.lyo.hortay.data
 
+import android.util.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 
@@ -39,6 +46,7 @@ import java.util.concurrent.atomic.AtomicReference
 class AccountSession(private val parent: CoroutineScope) {
     private val hooks = CopyOnWriteArrayList<Pair<String, suspend () -> Unit>>()
     private val scopeRef = AtomicReference(newScope())
+    private val endMutex = Mutex()
 
     /** Scope of the current session; replaced (old one cancelled) by [end]. */
     val scope: CoroutineScope get() = scopeRef.get()
@@ -49,20 +57,47 @@ class AccountSession(private val parent: CoroutineScope) {
     }
 
     /**
-     * End the session on every [loggedOut] emission. Call once at graph build. [barrier] is
-     * completed once the hooks finished (see [LogoutBarrier]) — also when one failed, so a
-     * broken hook can't hold the next sign-in.
+     * End the session on every [loggedOut] emission. Call once at graph build, after every
+     * hook is registered. [barrier] is completed once the hooks finished (see
+     * [LogoutBarrier]) — also when one failed, so a broken hook can't hold the next sign-in.
+     *
+     * With a [barrier], a logout the previous process requested but never finished wiping
+     * ([LogoutBarrier.recoverPending], durable marker) runs the same session end once at
+     * startup, before the next account can go `Ready`. Ends never overlap ([endMutex]): the
+     * recovered wipe and a fresh logout's run one after the other, each completing its own
+     * request.
+     *
+     * A hook that fails still counts as a finished wipe (the marker is cleared): re-running a
+     * persistently failing hook on every start would wipe the NEXT account's state each
+     * launch. Only a cancelled end leaves the marker for the next process.
      */
-    fun bind(loggedOut: SharedFlow<Unit>, barrier: LogoutBarrier? = null) {
-        parent.launch {
-            loggedOut.collect {
-                val upTo = barrier?.latestRequest() ?: 0L
-                try {
-                    end()
-                } finally {
-                    barrier?.complete(upTo)
-                }
+    fun bind(
+        loggedOut: SharedFlow<Unit>,
+        barrier: LogoutBarrier? = null,
+        io: CoroutineDispatcher = Dispatchers.IO,
+    ) {
+        // Undispatched: subscribed before bind returns, so a logout emitted right after graph
+        // construction can't fall between the launch and the first collect (the flow has no
+        // replay).
+        parent.launch(start = CoroutineStart.UNDISPATCHED) {
+            loggedOut.collect { endAndComplete(barrier, barrier?.latestRequest() ?: 0L) }
+        }
+        if (barrier != null && barrier.isDurable) {
+            parent.launch {
+                val pending = withContext(io) { barrier.recoverPending() } ?: return@launch
+                Log.i(TAG, "finishing a logout cleanup the previous process left unfinished")
+                endAndComplete(barrier, pending)
             }
+        }
+    }
+
+    private suspend fun endAndComplete(barrier: LogoutBarrier?, upTo: Long) {
+        var finished = false
+        try {
+            endMutex.withLock { end() }
+            finished = true
+        } finally {
+            barrier?.complete(upTo, finished)
         }
     }
 

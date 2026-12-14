@@ -80,7 +80,7 @@
     <string name="web_channel_older_failed">تعذّر تحميل المنشورات السابقة. انقر للمحاولة مرة أخرى</string>
     <string name="web_comments_unavailable_title">التعليقات غير متاحة</string>
     <string name="web_settings_privacy_title">ما يراه Telegram في هذا الوضع</string>
-    <string name="web_settings_privacy_body">عنوان IP الخاص بك، كما عند فتح صفحة قناة في المتصفح. بدون ملفات تعريف ارتباط، ولا حساب، ولا بيانات شخصية</string>
+    <string name="web_settings_privacy_body">عنوان IP الخاص بك، كما عند فتح صفحة قناة في المتصفح. بلا حساب ولا بيانات شخصية. تستخدم التعليقات ملفات تعريف ارتباط مؤقتة من Telegram، تبقى في الذاكرة فقط ما دامت التعليقات مفتوحة</string>
     <string name="web_add_validating">جارٍ التحقق…</string>
     <string name="web_add_lookup">بحث</string>
     <string name="web_add_confirm">إضافة</string>

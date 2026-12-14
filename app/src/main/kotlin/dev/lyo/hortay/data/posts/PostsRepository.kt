@@ -636,7 +636,7 @@ class PostsRepository(
         // an un-hide propagates in a single coherent emission — no transient
         // frame where the chat is un-hidden but the filter hasn't recomputed.
         // No store wired (legacy callers) → empty set, filter is a no-op.
-        val ignoredFlow = ignoredChannels?.ignored
+        val ignoredFlow = ignoredChannels?.ignoredAcrossModes
             ?: kotlinx.coroutines.flow.flowOf(kotlinx.collections.immutable.persistentSetOf())
         // Hidden channels and muted words (with the ad switch) travel as one pair for the same reason as
         // `archiveAuxFlow` below: the typed `combine` stops at five flows.

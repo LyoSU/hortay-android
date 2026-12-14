@@ -13,7 +13,12 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 
@@ -23,12 +28,27 @@ import kotlinx.coroutines.flow.transformLatest
  * routing flip — the user's intent ("don't show me posts from this channel
  * in the home feed") is a preference, not session state.
  *
- * Single key space: `Long` chat id. Works in TDLib mode (real supergroup ids
- * like `-1001234567890`) AND in guest mode, where [dev.lyo.hortay.data.web.WebPostAdapter.stableChatId]
- * deterministically derives a `Long` from a username via hash + supergroup
- * offset. A user who hides a channel in TDLib mode and later switches into
- * guest mode (or vice versa) sees the same channel filtered in both, since
- * the same handle maps to the same chat id across modes.
+ * Key space: `Long` chat id, as the mode that hid the channel knew it. TDLib mode stores
+ * real supergroup ids (`-1001234567890`); guest mode stores the synthetic id
+ * [dev.lyo.hortay.data.web.WebPostAdapter.stableChatId] derives from the username
+ * (a hash, NOT the real id — the t.me page has no id when a channel is first added, and
+ * the guest post keys, bookmarks, read cursors and snapshot all depend on the synthetic id,
+ * so it stays the guest row identity). The two ids of one channel therefore differ, and a
+ * plain `chatId in ignored` test only matches the mode that did the hiding.
+ *
+ * Cross-mode matching goes through [ChannelIdAlias] pairs (guest id ↔ real id). The only
+ * offline source of such pairs is web.db: a guest page fetch reads the channel's real id
+ * from its view tokens into `channel.channel_id`
+ * ([dev.lyo.hortay.data.web.WebFeedSource.channelAliases]). [expandAcrossModes] adds the
+ * partner of every hidden id, so a feed filter fed by [ignoredAcrossModes] hides the
+ * channel whichever mode hid it. Un-hiding ([remove], [removeAll], [toggle]) drops the
+ * partners too, otherwise the other mode's entry would keep the channel hidden after the
+ * reader un-hid it. Hiding stores only the id it was given — [ignored] stays one entry per
+ * hide, so the Hidden channels count and list don't double up.
+ *
+ * Limitation: a pair exists only once guest mode has fetched the channel's page at least
+ * once (in either session). A channel hidden while signed in and never opened as a guest,
+ * or added as a guest but never fetched, matches in its own mode only until then.
  *
  * Scope: the filter only applies to the main feed surfaces — both
  * [PostsRepository.subscribedPosts] (TDLib) and the equivalent
@@ -58,6 +78,13 @@ import kotlinx.coroutines.flow.transformLatest
 class IgnoredChannelsStore(
     context: Context,
     private val now: () -> Long = System::currentTimeMillis,
+    /**
+     * Cross-mode id pairs (see the class KDoc). A provider, not a flow, so the graph can
+     * hand in a source built after this store (web.db's channel table); it is called
+     * lazily, on the first collection or un-hide, never during construction. The default
+     * knows no pairs: every id then matches in its own mode only.
+     */
+    private val aliases: () -> Flow<Collection<ChannelIdAlias>> = { flowOf(emptyList()) },
 ) {
 
     private val dataStore = context.applicationContext.ignoredChannelsDataStore
@@ -85,6 +112,30 @@ class IgnoredChannelsStore(
             }
         }
         .distinctUntilChanged()
+
+    /**
+     * [ignored] plus the other-mode id of every hidden channel whose pair is known
+     * ([expandAcrossModes]) — what a FEED FILTER (merged feed, notification eligibility)
+     * must test against. Not for counting or listing hidden channels: one channel can be
+     * in here under both of its ids. Timed hides expire here exactly as in [ignored], since
+     * it is derived from it.
+     */
+    val ignoredAcrossModes: Flow<ImmutableSet<Long>> =
+        combine(ignored, flow { emitAll(aliases()) }) { hidden, pairs -> expandAcrossModes(hidden, pairs) }
+            .distinctUntilChanged()
+
+    /**
+     * [chatId] and its other-mode partners. Read once per un-hide; a source that fails
+     * leaves just [chatId], so an un-hide never fails because web.db did.
+     */
+    private suspend fun withPartners(chatId: Long): Set<Long> = withPartners(setOf(chatId))
+
+    private suspend fun withPartners(chatIds: Set<Long>): Set<Long> {
+        val pairs = runCatching { aliases().first() }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            .getOrDefault(emptyList())
+        return expandAcrossModes(chatIds, pairs)
+    }
 
     /**
      * Running timed hides as chat id → wall-clock end (epoch millis), for showing when a
@@ -129,12 +180,14 @@ class IgnoredChannelsStore(
         }
     }
 
+    /** Un-hide [chatId] — and its other-mode id, so the other mode's entry can't keep it hidden. */
     suspend fun remove(chatId: Long) {
         if (chatId == 0L) return
+        val ids = withPartners(chatId)
         dataStore.edit { prefs ->
             val current = prefs[KEY_IGNORED] ?: emptySet()
-            prefs[KEY_IGNORED] = current - chatId.toString()
-            dropSnoozes(prefs, setOf(chatId))
+            prefs[KEY_IGNORED] = current - ids.map(Long::toString).toSet()
+            dropSnoozes(prefs, ids)
         }
     }
 
@@ -151,27 +204,42 @@ class IgnoredChannelsStore(
      * mode and its hidden channels must survive a signed-in "Show all".
      */
     suspend fun removeAll(chatIds: Collection<Long>) {
-        val keys = chatIds.map(Long::toString).toSet()
-        if (keys.isEmpty()) return
+        if (chatIds.isEmpty()) return
+        val ids = withPartners(chatIds.toSet())
+        val keys = ids.map(Long::toString).toSet()
         dataStore.edit { prefs ->
             prefs[KEY_IGNORED] = (prefs[KEY_IGNORED] ?: emptySet()) - keys
-            dropSnoozes(prefs, chatIds.toSet())
+            dropSnoozes(prefs, ids)
         }
     }
 
-    suspend fun toggle(chatId: Long): Boolean {
+    /**
+     * Flip [chatId]; returns whether it is hidden afterwards. Hiding stores [chatId] alone;
+     * un-hiding also drops its other-mode id, so the other mode's entry can't keep it hidden.
+     *
+     * [acrossModes] says which state the caller's row SHOWS, and so what "hidden now" means:
+     * false (default) — [ignored], the id itself; true — [ignoredAcrossModes], the id or its
+     * partner. It must match the caller's display: with a cross-mode display and an own-id
+     * check, a tap on a channel the other mode hid would store a second entry and change
+     * nothing on screen; with a raw display and a cross-mode check, a tap on "Hide" would
+     * un-hide it.
+     */
+    suspend fun toggle(chatId: Long, acrossModes: Boolean = false): Boolean {
         if (chatId == 0L) return false
+        val ids = withPartners(chatId)
+        val judged = if (acrossModes) ids else setOf(chatId)
         var resultingState = false
         dataStore.edit { prefs ->
             val current = prefs[KEY_IGNORED] ?: emptySet()
-            val key = chatId.toString()
-            val snoozed = (parseSnoozes(prefs[KEY_SNOOZED])[chatId] ?: 0L) > now()
-            if (key in current || snoozed) {
-                prefs[KEY_IGNORED] = current - key
-                dropSnoozes(prefs, setOf(chatId))
+            val snoozes = parseSnoozes(prefs[KEY_SNOOZED])
+            val at = now()
+            val hidden = judged.any { it.toString() in current || (snoozes[it] ?: 0L) > at }
+            if (hidden) {
+                prefs[KEY_IGNORED] = current - ids.map(Long::toString).toSet()
+                dropSnoozes(prefs, ids)
                 resultingState = false
             } else {
-                prefs[KEY_IGNORED] = current + key
+                prefs[KEY_IGNORED] = current + chatId.toString()
                 resultingState = true
             }
         }
@@ -206,11 +274,34 @@ class IgnoredChannelsStore(
         internal fun runningSnoozes(permanent: Set<Long>, snoozes: Map<Long, Long>, at: Long): ImmutableMap<Long, Long> =
             snoozes.filter { (id, until) -> until > at && id !in permanent }.toPersistentMap()
 
+        /**
+         * [hidden] plus the partner of every pair one of whose ids is in it. Pure; the
+         * common case (no pair touches the hidden set) returns [hidden]'s contents unchanged.
+         */
+        internal fun expandAcrossModes(hidden: Set<Long>, pairs: Collection<ChannelIdAlias>): ImmutableSet<Long> {
+            if (hidden.isEmpty() || pairs.isEmpty()) return hidden.toPersistentSet()
+            val out = HashSet(hidden)
+            for (pair in pairs) {
+                if (pair.guestChatId in hidden) out += pair.realChatId
+                if (pair.realChatId in hidden) out += pair.guestChatId
+            }
+            out -= 0L
+            return out.toPersistentSet()
+        }
+
         /** The hidden set at wall time [at]: permanent hides plus snoozes still running. */
         internal fun hiddenAt(permanent: Set<Long>, snoozes: Map<Long, Long>, at: Long): ImmutableSet<Long> =
             (permanent + snoozes.filterValues { it > at }.keys).toPersistentSet()
     }
 }
+
+/**
+ * One channel under both of [IgnoredChannelsStore]'s key spaces: [guestChatId] is the
+ * synthetic id guest mode keys it by ([dev.lyo.hortay.data.web.WebPostAdapter.stableChatId]),
+ * [realChatId] the TDLib chat id (`-100<channel id>`).
+ */
+@androidx.compose.runtime.Immutable
+data class ChannelIdAlias(val guestChatId: Long, val realChatId: Long)
 
 private val Context.ignoredChannelsDataStore by preferencesDataStore(
     name = "ignored_channels",

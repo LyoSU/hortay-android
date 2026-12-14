@@ -67,6 +67,14 @@ enum class AsrDownloadError { Network, Integrity, Storage }
  * the reader sees the pack's size next to the button and decides about mobile data there.
  * No background work, no prefetch. One download at a time ([downloadLock]).
  *
+ * Foreground only ([bindForeground]): when the app leaves the foreground the running (or
+ * queued) download is cancelled exactly like [cancel] — the partial file stays, the row
+ * shows the pack as not installed with its Download button — and it resumes from the
+ * partial file when the app comes back, since the reader's tap still stands. Running in the
+ * app scope alone kept the transfer going with the app closed. A pack already unpacking
+ * ([AsrPackState.Installing]) is left to finish: that is local work, and stopping it would
+ * only redo it.
+ *
  * Integrity: size + git blob SHA-1 of the `.gz` (+ SHA-256 when [AsrModelFile.sha256] is set)
  * are checked BEFORE unpacking; a mismatch deletes the file. The decompressed size is capped.
  *
@@ -116,6 +124,39 @@ class AsrModelStore(
     private val jobs = ConcurrentHashMap<String, Job>()
     private val downloadLock = Mutex()
 
+    // Packs whose download going to the background stopped, to resume on return.
+    private val resumeOnForeground: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Pause running downloads whenever [foreground] turns false and resume them when it turns
+     * true again (see the class KDoc). Call once.
+     */
+    fun bindForeground(foreground: Flow<Boolean>) {
+        scope.launch {
+            foreground.distinctUntilChanged().collect { fg ->
+                if (fg) resumeAfterBackground() else pauseForBackground()
+            }
+        }
+    }
+
+    private fun pauseForBackground() {
+        for ((id, job) in jobs) {
+            val pausable = job.isActive && _states.value[id] != AsrPackState.Installing && jobs.remove(id, job)
+            if (!pausable) continue
+            resumeOnForeground += id
+            job.cancel()
+            if (_states.value[id] !is AsrPackState.Installed) setState(id, AsrPackState.NotInstalled)
+        }
+    }
+
+    private fun resumeAfterBackground() {
+        val ids = resumeOnForeground.toList()
+        resumeOnForeground.removeAll(ids.toSet())
+        // [download] queues behind [downloadLock], so a stopped job still unwinding finishes
+        // with the `.part` file before the resumed one touches it.
+        for (id in ids) AsrPacks.ALL.firstOrNull { it.id == id }?.let(::download)
+    }
+
     init {
         scope.launch(ioDispatcher) { rescan() }
     }
@@ -162,6 +203,7 @@ class AsrModelStore(
 
     /** Stops a running download; the partial file is kept for a later resume. */
     fun cancel(pack: AsrPack) {
+        resumeOnForeground -= pack.id
         jobs.remove(pack.id)?.cancel()
         if (!isInstalled(pack)) setState(pack.id, AsrPackState.NotInstalled)
     }

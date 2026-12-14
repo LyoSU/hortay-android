@@ -76,7 +76,7 @@
     <string name="web_channel_older_failed">Frühere Beiträge konnten nicht geladen werden. Tippe, um es erneut zu versuchen</string>
     <string name="web_comments_unavailable_title">Kommentare nicht verfügbar</string>
     <string name="web_settings_privacy_title">Was Telegram in diesem Modus sieht</string>
-    <string name="web_settings_privacy_body">Deine IP-Adresse, wie beim Öffnen einer Kanalseite im Browser. Keine Cookies, kein Konto, keine persönlichen Daten</string>
+    <string name="web_settings_privacy_body">Deine IP-Adresse, wie beim Öffnen einer Kanalseite im Browser. Kein Konto, keine persönlichen Daten. Kommentare nutzen vorübergehende Cookies von Telegram, die nur im Arbeitsspeicher bleiben, solange sie geöffnet sind</string>
     <string name="web_add_validating">Wird geprüft…</string>
     <string name="web_add_lookup">Suchen</string>
     <string name="web_add_confirm">Hinzufügen</string>

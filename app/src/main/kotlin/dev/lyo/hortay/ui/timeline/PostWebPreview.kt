@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.lyo.hortay.data.TelegramLinkResolver
 import dev.lyo.hortay.data.WebPreview
 import dev.lyo.hortay.data.WebPreviewKind
 import dev.lyo.hortay.ui.components.MediaPlayBadge
@@ -30,6 +33,9 @@ import dev.lyo.hortay.ui.components.AccentFrame
 import dev.lyo.hortay.ui.components.rememberFrameAccent
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdMediaImage
+import dev.lyo.hortay.ui.text.LocalLinkConfirm
+import dev.lyo.hortay.ui.text.Unhandled
+import dev.lyo.hortay.ui.text.linkPreviewParts
 import dev.lyo.hortay.ui.theme.LocalPostAccent
 import dev.lyo.hortay.ui.theme.mediaFrame
 
@@ -48,44 +54,65 @@ import dev.lyo.hortay.ui.theme.mediaFrame
  *      the image payload, clamped to a readable range so extreme verticals
  *      don't take over the feed.
  *
- * Tap anywhere on the card opens [WebPreview.url] in the system handler. No
- * separate media-open path — link previews are link affordances, not media
- * affordances, even when they ship a video thumbnail. The user's expectation
- * is "tap → leave the app to the source", same as Telegram-Android's own
- * link-preview behaviour.
+ * Tap anywhere on the card opens [WebPreview.url]. No separate media-open path — link
+ * previews are link affordances, not media affordances, even when they ship a video
+ * thumbnail. The user's expectation is "tap → leave the app to the source", same as
+ * Telegram-Android's own link-preview behaviour.
+ *
+ * **Destination host.** The publisher's site name comes from the linked page itself
+ * (`og:site_name`, or the t.me page in guest mode), so a page on `evil.example` can call
+ * itself "PayPal". The card therefore always shows the host the tap really opens
+ * ([webPreviewDestination]), and when the visible name doesn't match that host's
+ * registrable domain — or the URL carries userinfo or an authority browsers and
+ * android.net.Uri read differently — the tap goes through the masked-link confirmation
+ * ([LocalLinkConfirm]), the same path as `[text](url)` links in a post body. Telegram links
+ * resolve in-app through that path without a dialog, so only real external mismatches ask.
+ * Signed-in (TDLib) and guest previews share this card, so the rule holds in both modes.
  */
 @Composable
 internal fun WebPreviewCard(preview: WebPreview) {
     val uriHandler = LocalUriHandler.current
-    val onClick = {
-        if (preview.url.isNotBlank()) runCatching { uriHandler.openUri(preview.url) }
-        Unit
+    val confirmMaskedLink = LocalLinkConfirm.current
+    val destination = remember(preview.url, preview.siteName, preview.displayUrl) {
+        webPreviewDestination(preview.url, preview.siteName, preview.displayUrl)
+    }
+    val onClick = remember(preview.url, destination, uriHandler, confirmMaskedLink) {
+        {
+            if (preview.url.isNotBlank()) {
+                if (destination.needsConfirm && confirmMaskedLink !== Unhandled) {
+                    confirmMaskedLink(preview.url)
+                } else {
+                    runCatching { uriHandler.openUri(preview.url) }
+                }
+            }
+            Unit
+        }
     }
     val showLarge = preview.image != null && preview.showLargeMedia
     if (showLarge) {
-        LargeWebPreview(preview, onClick = onClick)
+        LargeWebPreview(preview, destination, onClick = onClick)
     } else {
-        CompactWebPreview(preview, onClick = onClick)
+        CompactWebPreview(preview, destination, onClick = onClick)
     }
 }
 
 @Composable
-private fun CompactWebPreview(preview: WebPreview, onClick: () -> Unit) {
+private fun CompactWebPreview(preview: WebPreview, destination: WebPreviewDestination, onClick: () -> Unit) {
     WebPreviewQuoteFrame(enabled = preview.url.isNotBlank(), onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             WebPreviewLeading(preview)
             Spacer(Modifier.width(12.dp))
-            WebPreviewMetadata(preview, modifier = Modifier.weight(1f))
+            WebPreviewMetadata(preview, destination, modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun LargeWebPreview(preview: WebPreview, onClick: () -> Unit) {
+private fun LargeWebPreview(preview: WebPreview, destination: WebPreviewDestination, onClick: () -> Unit) {
     WebPreviewQuoteFrame(enabled = preview.url.isNotBlank(), onClick = onClick) {
         Column {
             val media = @Composable { LargeWebPreviewMedia(preview) }
-            val meta = @Composable { WebPreviewMetadata(preview, modifier = Modifier.fillMaxWidth()) }
+            val meta = @Composable { WebPreviewMetadata(preview, destination, modifier = Modifier.fillMaxWidth()) }
             if (preview.showMediaAboveDescription) {
                 media()
                 Spacer(Modifier.height(10.dp))
@@ -196,8 +223,12 @@ private fun WebPreviewLeading(preview: WebPreview) {
 }
 
 @Composable
-private fun WebPreviewMetadata(preview: WebPreview, modifier: Modifier = Modifier) {
-    val label = preview.siteName.ifBlank { preview.displayUrl }.ifBlank { preview.url }
+private fun WebPreviewMetadata(
+    preview: WebPreview,
+    destination: WebPreviewDestination,
+    modifier: Modifier = Modifier,
+) {
+    val label = destination.label
     Column(modifier = modifier) {
         if (label.isNotBlank()) {
             Text(
@@ -206,7 +237,23 @@ private fun WebPreviewMetadata(preview: WebPreview, modifier: Modifier = Modifie
                 // The site name is the frame's "name" line: the frame's own colour.
                 color = rememberFrameAccent(LocalPostAccent.current).color1,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                // When the label IS the host, keep its end (the registrable domain) visible.
+                overflow = if (destination.hostLine == null && label == destination.host) {
+                    TextOverflow.StartEllipsis
+                } else {
+                    TextOverflow.Ellipsis
+                },
+            )
+        }
+        // Where the tap really goes, quiet, under the publisher's own name. Start-ellipsis
+        // so an over-long `bank.example.login.evil.example` still ends on its real domain.
+        destination.hostLine?.let { host ->
+            Text(
+                text = host,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.StartEllipsis,
             )
         }
         if (preview.title.isNotBlank()) {
@@ -299,3 +346,91 @@ private fun webPreviewLargeAspect(width: Int, height: Int): Float {
     val raw = width.toFloat() / height.toFloat()
     return raw.coerceIn(4f / 3f, 21f / 9f)
 }
+
+/**
+ * What a link-preview card shows about where its tap goes, and whether that tap must be
+ * confirmed first. See [WebPreviewCard].
+ */
+@Immutable
+internal data class WebPreviewDestination(
+    /** Destination host as [linkPreviewParts] renders it (punycode, non-default port), or null. */
+    val host: String?,
+    /** The card's name line: the publisher's site name, else the destination host. */
+    val label: String,
+    /** The host as a second, quiet line — null when the label already is the host. */
+    val hostLine: String?,
+    /** True when the tap must go through the masked-link confirmation. */
+    val needsConfirm: Boolean,
+)
+
+internal fun webPreviewDestination(url: String, siteName: String, displayUrl: String): WebPreviewDestination {
+    // Judge the URL the way the browser will read it — the same normalisation the
+    // masked-link path applies before its dialog (`LinkAwareScaffold`).
+    val ambiguous = TelegramLinkResolver.hasAmbiguousAuthority(url)
+    val effective = if (ambiguous) TelegramLinkResolver.browserEquivalentUrl(url) else url
+    val parts = linkPreviewParts(effective)
+    val host = parts?.hostPort
+    val name = siteName.trim()
+    val label = name.ifBlank { host ?: displayUrl.ifBlank { url } }
+    // A site name that is the host itself (`example.com`) needs no second line.
+    val nameDomain = if (name.isNotBlank()) labelDomain(name) else null
+    val nameIsHost = host != null && nameDomain != null &&
+        (nameDomain == host || nameDomain == "www.$host" || host == "www.$nameDomain")
+    val hostLine = if (name.isNotBlank() && host != null && !nameIsHost) host else null
+    val needsConfirm = ambiguous ||
+        parts == null ||
+        parts.userInfo.isNotEmpty() ||
+        (name.isNotBlank() && !siteNameMatchesHost(name, parts.hostPort))
+    return WebPreviewDestination(host = host, label = label, hostLine = hostLine, needsConfirm = needsConfirm)
+}
+
+/**
+ * Whether a publisher's [siteName] plausibly names [hostPort]. A domain-shaped name
+ * (`bbc.co.uk`, `https://example.com/x`) must share the host's registrable domain; a plain
+ * name (`YouTube`, `BBC News`) must contain the registrable domain's own label (`youtube`,
+ * `bbc`), letters and digits only — never the reverse, so "PayPal" does not pass for
+ * `paypal-secure.example`. Labels shorter than three characters must match exactly.
+ *
+ * The app ships no public-suffix list, so [registrableDomain] is an approximation; it errs
+ * toward "no match", which only costs a confirmation tap — never a silent open. A site name
+ * in another script than the host (`Українська правда` on `pravda.com.ua`) can't be judged
+ * and asks too; the card shows the host either way.
+ */
+internal fun siteNameMatchesHost(siteName: String, hostPort: String): Boolean {
+    val host = hostPort.hostWithoutPort()
+    val registrable = registrableDomain(host)
+    labelDomain(siteName)?.let { return registrableDomain(it.hostWithoutPort()) == registrable }
+    val owner = registrable.substringBefore('.').filter { it.isLetterOrDigit() }
+    if (owner.isEmpty()) return false
+    val normalized = siteName.lowercase().filter { it.isLetterOrDigit() }
+    return normalized == owner || (owner.length >= 3 && owner in normalized)
+}
+
+/** The host of a domain-shaped label (`example.com`, `https://example.com/x`), or null for a plain name. */
+private fun labelDomain(label: String): String? {
+    val trimmed = label.trim()
+    if (trimmed.any { it.isWhitespace() } || '.' !in trimmed) return null
+    val withScheme = if ("://" in trimmed) trimmed else "https://$trimmed"
+    return linkPreviewParts(withScheme)?.hostPort?.takeIf { '.' in it }
+}
+
+private fun String.hostWithoutPort(): String =
+    if (startsWith("[")) substringBefore(']') + "]" else substringBefore(':')
+
+/**
+ * `news.bbc.co.uk` → `bbc.co.uk`, `en.wikipedia.org` → `wikipedia.org`: the last two labels,
+ * or three under a two-letter country code whose second level is a common public one
+ * (`co.uk`, `com.ua`, `org.pl`). IP literals and single labels stay as they are.
+ */
+internal fun registrableDomain(host: String): String {
+    val labels = host.trimEnd('.').split('.').filter { it.isNotEmpty() }
+    if (labels.size <= 2 || host.startsWith("[") || labels.all { label -> label.all { it.isDigit() } }) return host
+    val tld = labels.last()
+    val second = labels[labels.size - 2]
+    val keep = if (tld.length == 2 && second in COMMON_SECOND_LEVELS) 3 else 2
+    return labels.takeLast(keep).joinToString(".")
+}
+
+private val COMMON_SECOND_LEVELS = setOf(
+    "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gob", "gouv", "mil", "nic", "ltd", "plc", "biz", "info",
+)

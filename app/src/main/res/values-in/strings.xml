@@ -75,7 +75,7 @@
     <string name="web_channel_older_failed">Tidak dapat memuat postingan sebelumnya. Ketuk untuk mencoba lagi</string>
     <string name="web_comments_unavailable_title">Komentar tidak tersedia</string>
     <string name="web_settings_privacy_title">Apa yang dilihat Telegram di mode ini</string>
-    <string name="web_settings_privacy_body">Alamat IP-mu, sama seperti saat membuka halaman kanal di browser. Tanpa cookie, tanpa akun, tanpa data pribadimu</string>
+    <string name="web_settings_privacy_body">Alamat IP-mu, sama seperti saat membuka halaman kanal di browser. Tanpa akun, tanpa data pribadimu. Komentar memakai cookie sementara dari Telegram, yang hanya disimpan di memori selama komentar terbuka</string>
     <string name="web_add_validating">Memeriksa…</string>
     <string name="web_add_lookup">Cari</string>
     <string name="web_add_confirm">Tambah</string>

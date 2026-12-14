@@ -4,6 +4,7 @@ import dev.lyo.hortay.data.resolveActivePolicy
 import android.content.Context
 import dev.lyo.hortay.data.AuthStage
 import dev.lyo.hortay.data.AutoDownloadStore
+import dev.lyo.hortay.data.BookmarkOwner
 import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.data.LinkDialogState
@@ -104,6 +105,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -286,7 +288,8 @@ class AppGraph(context: Context) {
      * [postsRepository] / [webFeedSource] because both consume it for the
      * read-side filter applied to their respective merged-feed flows.
      */
-    val ignoredChannels: IgnoredChannelsStore = IgnoredChannelsStore(context)
+    val ignoredChannels: IgnoredChannelsStore =
+        IgnoredChannelsStore(context, aliases = { webFeedSource.channelAliases })
 
     /** Words whose posts stay out of the merged feed; see [dev.lyo.hortay.data.MutedWordsStore]. */
     val mutedWords: dev.lyo.hortay.data.MutedWordsStore = dev.lyo.hortay.data.MutedWordsStore(context)
@@ -340,6 +343,7 @@ class AppGraph(context: Context) {
             journal = archiveJournal,
             available = { archiveDriver.isAvailable },
             wipeStorage = { dev.lyo.hortay.data.archive.wipeArchiveStorage(context) },
+            readGate = { tdClient.logoutBarrier.awaitIdle() },
         )
 
     /**
@@ -374,7 +378,18 @@ class AppGraph(context: Context) {
         dev.lyo.hortay.data.archive.ArchivedMediaResolver(tdClient, archivedMediaStore)
     }
 
-    val bookmarkStore: BookmarkStore = BookmarkStore(context)
+    /** Persists "use the app without signing in" choice. See [GuestModeStore]. */
+    val guestMode: GuestModeStore = GuestModeStore(context)
+
+    /** Bookmarks, one set per owner (each account, guest mode); see [BookmarkOwner]. */
+    val bookmarkStore: BookmarkStore = BookmarkStore(
+        context,
+        owner = BookmarkOwner.flow(
+            auth = tdClient.authStage,
+            me = tdClient.me.map { it?.id },
+            isGuest = guestMode.isGuest,
+        ),
+    )
 
     /**
      * Public channels the account reads without joining (ARCHITECTURE.md → "Read without
@@ -685,9 +700,6 @@ class AppGraph(context: Context) {
     // TdClient's FLOOD_WAIT gate — never a fan-out or a prefetch.
     val audioQueue: dev.lyo.hortay.data.AudioQueueRepository = dev.lyo.hortay.data.AudioQueueRepository(tdClient)
 
-    private val lockScreenTrackDetails: StateFlow<Boolean> =
-        settingsStore.lockScreenTrackDetails.stateIn(appScope, SharingStarted.Eagerly, initialValue = true)
-
     // App-wide single-active-source session for audio tracks, voice messages and round
     // videos, shared by the feed, channels, comments and rich blocks. Owns one pooled audible
     // ExoPlayer that outlives the player rows, so playback survives scrolling; PlaybackService
@@ -734,7 +746,7 @@ class AppGraph(context: Context) {
                     }.getOrDefault(false)
                 },
                 floodGateArmed = { tdClient.floodWaitUntilMs.value > android.os.SystemClock.elapsedRealtime() },
-                lockScreenDetails = { lockScreenTrackDetails.value },
+                lockScreenDetailsUpdates = settingsStore.lockScreenTrackDetails,
                 chatTitle = { chatId -> channelDirectory.chatTitle(chatId) },
                 kindLabel = { kind ->
                     context.getString(
@@ -916,10 +928,15 @@ class AppGraph(context: Context) {
      * proxy routing; it follows redirects like a media client should, skips the OkHttp cache
      * (Coil has its own disk cache, streams aren't cached) and drops the call timeout, which
      * would otherwise cut a video stream after 20 s.
+     *
+     * Redirects are followed by [dev.lyo.hortay.data.web.PublicNetworkPolicy], not by OkHttp:
+     * these loads start without a tap from URLs a page named, so every hop's host and every
+     * resolved address must stay on the public internet — a public host redirecting to
+     * 192.168.1.1, or a public name resolving to 10.x, would otherwise have the phone probe the
+     * reader's own network. See that object's KDoc for how the proxy routes are treated.
      */
     val webMediaHttpClient: okhttp3.OkHttpClient = webHttpClient.newBuilder()
-        .followRedirects(true)
-        .followSslRedirects(true)
+        .let { dev.lyo.hortay.data.web.PublicNetworkPolicy.install(it, webProxyRouting) }
         .cache(null)
         .callTimeout(0, java.util.concurrent.TimeUnit.SECONDS)
         .build()
@@ -1035,9 +1052,6 @@ class AppGraph(context: Context) {
      */
     val webSubscriptions: SubscriptionsStore = SubscriptionsStore(context)
 
-    /** Persists "use the app without signing in" choice. See [GuestModeStore]. */
-    val guestMode: GuestModeStore = GuestModeStore(context)
-
     /**
      * Multi-channel orchestrator. Mirrors [webSubscriptions] into the channel
      * table, fans out parallel fetches into [webRepository.ingestPage], and
@@ -1134,9 +1148,7 @@ class AppGraph(context: Context) {
         isGated = { webClient.isGateActive },
         fetchNewest = webFeedSource::fetchNewestInBackground,
         postsAfter = { username, afterSeq -> webRepository.channelPostsAfter(username, afterSeq) },
-        isHidden = { username ->
-            dev.lyo.hortay.data.web.WebPostAdapter.stableChatId(username) in ignoredChannels.ignored.first()
-        },
+        isHidden = webFeedSource::isChannelHiddenFromFeed,
         mutedWords = { mutedWords.words.first() },
         hideAds = { mutedWords.hideAds.first() },
         notifications = webPostNotifier,

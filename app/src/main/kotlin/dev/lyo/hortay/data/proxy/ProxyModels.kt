@@ -61,6 +61,12 @@ data class ProxyPoolUiState(
     val entries: kotlinx.collections.immutable.PersistentList<ProxyUi> =
         kotlinx.collections.immutable.persistentListOf(),
     val loaded: Boolean = false,
+    /**
+     * The pool couldn't be re-read after a mutation ([ProxyRepository.refresh]), so [entries] may
+     * not show the proxy TDLib now uses. The app's HTTPS is held while set
+     * ([ProxyPoolUiState.webRoute] → [WebProxyRoute.Blocked]); the next successful load clears it.
+     */
+    val stale: Boolean = false,
 ) {
     val useProxy: Boolean get() = entries.any { it.isEnabled }
 }

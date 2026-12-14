@@ -416,10 +416,12 @@ object WebPostAdapter {
     }
 
     /**
-     * Username → Long chat id. Hash-based, deterministic across runs of the same
-     * process. The negative range matches the TDLib supergroup id convention
-     * (`-100<channelId>`) so the value stays consistent across guest / TDLib
-     * routing helpers.
+     * Username → Long chat id: guest mode's synthetic row identity. Hash-based and
+     * deterministic (String.hashCode is specified), but NOT the channel's real chat id —
+     * it only shares the TDLib supergroup range (`-100<channelId>`) so routing helpers
+     * that expect a channel-shaped id accept it. Matching against ids TDLib mode stored
+     * goes through [realChatId] once the real id is known (see
+     * [dev.lyo.hortay.data.IgnoredChannelsStore]).
      *
      * NB: the bit range `-1_000_000_000_000L - hash` overlaps real TDLib supergroup
      * chat ids (`-1_000_000_000_000 - <internal channelId>`). Do NOT use a chatId
@@ -432,6 +434,16 @@ object WebPostAdapter {
         val base = username.lowercase().hashCode().toLong() and 0xFFFFFFFFL
         return -1_000_000_000_000L - base
     }
+
+    /**
+     * The TDLib chat id (`-100<id>`) of a channel whose bare, positive Telegram id the
+     * page's view tokens gave (`channel.channel_id`). Not a guest row id — guest posts
+     * keep [stableChatId], which post keys, bookmarks and read cursors depend on; this is
+     * only for matching against ids TDLib mode stored, such as a channel hidden while
+     * signed in ([dev.lyo.hortay.data.IgnoredChannelsStore]).
+     */
+    fun realChatId(channelPeerId: Long): Long =
+        dev.lyo.hortay.data.subscriptions.supergroupChatId(channelPeerId)
 
     /**
      * Test-visible hook around [htmlToFormatted]. The walker is private (it owns

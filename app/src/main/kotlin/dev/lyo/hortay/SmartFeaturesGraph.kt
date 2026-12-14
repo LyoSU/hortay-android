@@ -64,7 +64,10 @@ class SmartFeaturesGraph internal constructor(
                 t.bind(appScope)
                 session.onEnd("speechTrial") { t.clear() }
             }
+    // Downloads only while the app is in the foreground: leaving it pauses a speech-pack
+    // transfer, coming back resumes it (README → Privacy: never in the background).
     val asrModels: AsrModelStore = AsrModelStore(context, httpClient = webMediaHttpClient, scope = appScope)
+        .also { it.bindForeground(foreground) }
     val onDeviceTranscriber: OnDeviceTranscriber =
         OnDeviceTranscriber(
             context,
@@ -85,9 +88,11 @@ class SmartFeaturesGraph internal constructor(
      */
     private val noBackupDir: File = File(context.applicationInfo.dataDir, "no_backup")
 
-    // Smart grouping (data/embed): an on-device text-embedding model, downloaded only on tap.
+    // Smart grouping (data/embed): an on-device text-embedding model, downloaded only on tap
+    // and only while the app is in the foreground (paused on leaving, resumed on return).
     val embeddingModelStore: EmbeddingModelStore =
         EmbeddingModelStore(context, appScope, httpClient = webHttpClient)
+            .also { it.bindForeground(foreground) }
     val embedderHolder: EmbedderHolder =
         EmbedderHolder(
             embeddingModelStore,

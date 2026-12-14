@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### Fixed
+- Without an account, a picture or video whose link redirects or resolves to an address inside your own network is no longer loaded.
+- Turning on a proxy and leaving the proxy screen right away no longer leaves the app's own connections without that proxy.
+- If the app is closed while signing out, the previous account's post archive and other data are erased the next time it opens, before anyone can see them.
+- Bookmarks belong to the account that saved them: another Telegram account, or reading without an account, no longer sees them.
+- A channel you hid while signed in stays hidden, and sends no notifications, when you read it without an account.
+- Turning off track details on the lock screen hides the playing track's title and cover at once.
+- Turning off view counting also stops a view report that was already being sent.
+- Model and speech-pack downloads pause when you leave the app and resume when you come back.
+- The app's logs no longer contain channel names or what you searched for.
+- The confirmation before opening a link shows the whole address, including the port and the site's real name for look-alike letters.
+- A link preview shows the site it opens, and asks first when its title names a different site.
+- The guest privacy note says that comments use Telegram's temporary cookies while they are open.
+- An update download cut off partway resumes instead of being thrown away as a broken file.
+
 ### Build
 - Every release and beta carries its signed build provenance as a downloadable file next to the APK, and the beta is built as the last step of the same checked run instead of a separate workflow.
 

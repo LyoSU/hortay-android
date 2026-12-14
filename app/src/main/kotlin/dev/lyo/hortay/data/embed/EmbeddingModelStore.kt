@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -78,6 +79,15 @@ enum class ModelDownloadError {
  * where it stopped (HTTP Range) from `<file>.part`; the hash is computed over the whole file
  * either way. The native engine validates the GGUF header again before loading.
  *
+ * Foreground only ([bindForeground]): a download pauses when the app leaves the foreground,
+ * keeping its partial file, and shows as paused (`Failed(Network)` with its bytes — the
+ * Settings row says "Paused" and offers Resume). The reader's tap is the request; it holds
+ * across the break, so the transfer resumes on its own when the app returns to the
+ * foreground, from where it stopped. Running in the app scope alone kept a 600 MB transfer
+ * going with the app closed, against the promise above. A download that is past the
+ * transfer (verifying the hash) is left to finish: no network is involved, and cancelling a
+ * hash halfway would only make the next attempt hash the whole file again.
+ *
  * Device-level, like the updater's store: a model is not account data, so logout keeps it.
  */
 class EmbeddingModelStore(
@@ -125,6 +135,63 @@ class EmbeddingModelStore(
     private var downloadJob: Job? = null
     private var downloadingId: String? = null
 
+    // A download the app's going to the background paused, to resume on return; and the
+    // job it stopped, which must be gone before the resumed one writes the same `.part`.
+    // Guarded by `this`.
+    private var resumeOnForeground: EmbeddingModel? = null
+    private var pausedJob: Job? = null
+
+    /**
+     * Pause the running download whenever [foreground] turns false and resume it when it turns
+     * true again (see the class KDoc). Call once.
+     */
+    fun bindForeground(foreground: Flow<Boolean>) {
+        scope.launch {
+            foreground.distinctUntilChanged().collect { fg ->
+                if (fg) resumeAfterBackground() else pauseForBackground()
+            }
+        }
+    }
+
+    private fun pauseForBackground() {
+        val (model, job) = synchronized(this) {
+            val id = downloadingId ?: return
+            // Past the transfer: no network left, let the hash finish.
+            if (_states.value[id] == ModelFileState.Verifying) return
+            val model = EmbeddingModels.byId(id) ?: return
+            val job = downloadJob
+            downloadJob = null
+            downloadingId = null
+            resumeOnForeground = model
+            pausedJob = job
+            model to job
+        }
+        job?.cancel()
+        scope.launch(Dispatchers.IO) {
+            job?.join()
+            settleCancelled(model)
+        }
+    }
+
+    private fun resumeAfterBackground() {
+        val (model, job) = synchronized(this) {
+            val model = resumeOnForeground ?: return
+            resumeOnForeground = null
+            model to pausedJob.also { pausedJob = null }
+        }
+        scope.launch {
+            job?.join()
+            // Unless the reader started, cancelled or deleted something in the meantime.
+            val stillPaused = synchronized(this@EmbeddingModelStore) { downloadingId == null }
+            if (stillPaused && _states.value[model.id] != ModelFileState.Installed) download(model)
+        }
+    }
+
+    /** Forget a pending resume of [model] (the reader cancelled, deleted or restarted it). */
+    private fun dropResumeLocked(model: EmbeddingModel? = null) {
+        if (model == null || resumeOnForeground?.id == model.id) resumeOnForeground = null
+    }
+
     suspend fun select(model: EmbeddingModel) = dataStore.edit { it[KEY_SELECTED] = model.id }
 
     /**
@@ -151,6 +218,7 @@ class EmbeddingModelStore(
      */
     fun download(model: EmbeddingModel) {
         synchronized(this) {
+            dropResumeLocked()
             downloadJob?.cancel()
             downloadingId = model.id
             downloadJob = scope.launch { runDownload(model) }
@@ -163,6 +231,7 @@ class EmbeddingModelStore(
      */
     fun cancel(model: EmbeddingModel) {
         val job = synchronized(this) {
+            dropResumeLocked(model)
             if (downloadingId != model.id) return
             downloadJob.also { downloadJob = null; downloadingId = null }
         }
@@ -175,16 +244,26 @@ class EmbeddingModelStore(
 
     /** After a cancel: paused with its kept bytes, unless a new download of it started since. */
     private fun settleCancelled(model: EmbeddingModel) {
+        // The stopped job may have installed the file just before it saw the cancel.
+        val installed = installedFile(model) != null
         val kept = partBytes(model)
         synchronized(this) {
             if (downloadingId == model.id) return
-            setState(model, if (kept > 0) paused(kept) else ModelFileState.NotDownloaded)
+            setState(
+                model,
+                when {
+                    installed -> ModelFileState.Installed
+                    kept > 0 -> paused(kept)
+                    else -> ModelFileState.NotDownloaded
+                },
+            )
         }
     }
 
     /** Deletes [model]'s file and any partial download. The caller closes a loaded embedder first. */
     suspend fun delete(model: EmbeddingModel) {
         val job = synchronized(this) {
+            dropResumeLocked(model)
             if (downloadingId != model.id) {
                 null
             } else {

@@ -24,9 +24,19 @@ import dev.lyo.hortay.R
  *
  * Triggered ONLY for external (non-Telegram) URLs. Inline `Url` spans where the visible
  * text already IS the URL skip this; internal `tg://` / `t.me` URIs route through
- * HortayUriHandler without a dialog because they're in-app navigation. The full URL
+ * HortayUriHandler without a dialog because they're in-app navigation. The URL
  * is rendered via [prettyLinkPreview] (same helper the long-press action sheet uses)
  * so the typography stays consistent across both anti-phishing surfaces.
+ *
+ * What the reader confirms must be what [url] opens: the whole authority is shown —
+ * userinfo, the full host (`www.` kept, internationalised names in punycode) and a
+ * non-default port — and only the path / query / fragment may be shortened. The Open
+ * button hands the very same [url] string to the [LocalUriHandler]; callers pass the
+ * browser-equivalent form for an ambiguous authority (`LinkAwareScaffold`), so the
+ * host shown is the host visited.
+ *
+ * Also reached from a link-preview card whose publisher name doesn't match its
+ * destination host (`WebPreviewCard`).
  */
 @Composable
 fun ExternalLinkConfirmDialog(

@@ -132,7 +132,7 @@ class ChannelDirectory(
         val cleaned = handle.removePrefix("@").trim()
         if (cleaned.isBlank()) return null
         return runCatching { td.send(TdApi.SearchPublicChat(cleaned)).id }
-            .warnUnlessCancelled(TAG, "resolvePublicChat($cleaned)")
+            .warnRedactedUnlessCancelled(TAG, "resolvePublicChat")
             .getOrNull()
     }
 
@@ -163,7 +163,7 @@ class ChannelDirectory(
         return if (code != null && code in PERMANENT_LOOKUP_CODES) {
             PublicChatLookup.NotFound
         } else {
-            Log.w(TAG, "lookupPublicChat($cleaned) failed", error)
+            Log.w(TAG, "lookupPublicChat failed: ${error.redactedDescription()}")
             PublicChatLookup.Failed
         }
     }
@@ -192,7 +192,7 @@ class ChannelDirectory(
         val cleaned = handle.removePrefix("@").trim()
         if (cleaned.isBlank()) return PublicHandleResult.NotFound
         val chat = runCatching { td.send(TdApi.SearchPublicChat(cleaned)) }
-            .warnUnlessCancelled(TAG, "resolvePublicHandle($cleaned)")
+            .warnRedactedUnlessCancelled(TAG, "resolvePublicHandle")
             .getOrNull() ?: return PublicHandleResult.NotFound
         return chat.toPublicHandleResult()
     }
@@ -254,7 +254,7 @@ class ChannelDirectory(
         val forAlbum = post.albumMessageIds.size > 1
         val query = TdApi.GetMessageLink(post.chatId, anchorId, 0, 0, "", forAlbum, false)
         val response = runCatching { td.send(query) }
-            .warnUnlessCancelled(TAG, "canonicalShareUrl(${post.chatId}, ${post.id})")
+            .warnUnlessCancelled(TAG, "canonicalShareUrl")
             .getOrNull()
         return response?.link?.takeIf { it.isNotBlank() }
     }

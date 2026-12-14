@@ -87,7 +87,7 @@ internal fun WebChannelInfoSheet(
     val info = entry?.info
     val title = info?.title?.takeIf { it.isNotBlank() } ?: "@$username"
     val chatId = remember(username) { WebPostAdapter.stableChatId(username) }
-    val ignored by graph.ignoredChannels.ignored.collectAsStateWithLifecycle(initialValue = persistentSetOf())
+    val ignored by graph.webFeedSource.hiddenChatIds.collectAsStateWithLifecycle(initialValue = persistentSetOf())
     val topicsEnabled by graph.settingsStore.channelTopics.collectAsStateWithLifecycle(initialValue = false)
     val isIgnored = chatId in ignored
     val isSubscribed = entry?.isSubscribed == true

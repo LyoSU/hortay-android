@@ -5,7 +5,7 @@ import android.util.Log
 import dev.lyo.hortay.data.ChannelActionsRepository
 import dev.lyo.hortay.data.ChannelDirectory
 import dev.lyo.hortay.data.PublicChatLookup
-import dev.lyo.hortay.data.warnUnlessCancelled
+import dev.lyo.hortay.data.warnRedactedUnlessCancelled
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -111,18 +111,18 @@ class ThrottledChannelJoiner(
         when (val lookup = channels.lookupPublicChat(cleaned)) {
             PublicChatLookup.NotFound -> {
                 // The handle is malformed or not taken (wrong handle, deleted channel).
-                Log.w(TAG, "SearchPublicChat($cleaned) found no chat")
+                Log.w(TAG, "SearchPublicChat found no chat")
                 notFound += cleaned
             }
             PublicChatLookup.Failed -> {
-                Log.w(TAG, "SearchPublicChat($cleaned) failed transiently")
+                Log.w(TAG, "SearchPublicChat failed transiently")
                 failed += cleaned
                 return false
             }
             is PublicChatLookup.Found -> {
                 // joinChat swallows (and surfaces) its own failure and reports it as false.
                 if (!channelActions.joinChat(lookup.chatId)) {
-                    Log.w(TAG, "JoinChat($cleaned) failed")
+                    Log.w(TAG, "JoinChat failed")
                     failed += cleaned
                     return false
                 }
@@ -136,7 +136,7 @@ class ThrottledChannelJoiner(
     /** [isAlreadyMember], with a failing check read as "not a member" (then we just join). */
     private suspend fun alreadyMember(cleaned: String): Boolean =
         runCatching { isAlreadyMember(cleaned) }
-            .warnUnlessCancelled(TAG, "membership check for $cleaned")
+            .warnRedactedUnlessCancelled(TAG, "membership check")
             .getOrDefault(false)
 
     private fun isFloodLimited(): Boolean = floodWaitUntilMs.value > nowMs()

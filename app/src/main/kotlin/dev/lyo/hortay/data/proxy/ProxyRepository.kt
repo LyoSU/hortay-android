@@ -10,6 +10,7 @@ import dev.lyo.hortay.data.UserMessageBus
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
 
@@ -69,6 +72,22 @@ import java.util.concurrent.ConcurrentHashMap
  * fails) a cold wake for the guest notify worker could otherwise send t.me direct while a SOCKS5
  * proxy is set because t.me is blocked. A failed load is retried on the next connection-state
  * change while the pool is still unloaded — never on a timer.
+ *
+ * **Mutations are the repository's, not the caller's.** Add / enable / disable / remove and the
+ * watchdog's automatic switch all run through [mutate]: in [scope], one at a time ([mutations]).
+ * A caller (the Proxy screen's composition scope, the watchdog's `collectLatest` block) only
+ * awaits the result. Cancelling the caller used to cancel the work between TDLib's mutation and
+ * the [refresh] that republishes the pool — but TDLib had already applied `enableProxy` (a
+ * cancelled continuation doesn't retract a native request), so the app's HTTPS kept the old
+ * route, possibly direct with a SOCKS5 proxy now in use. The serialisation keeps a reader's tap
+ * and a failover switch from interleaving their hold changes and enables.
+ *
+ * **A pool that couldn't be re-read after a mutation is stale.** If the reconciling `getProxies`
+ * fails, [ProxyPoolUiState.stale] is set and the app's HTTPS is held ([WebProxyRoute.Blocked]):
+ * the last loaded pool no longer says which proxy TDLib uses, and routing by it could send web
+ * traffic direct while TDLib runs through a proxy (the "never a silent direct fallback" rule of
+ * [WebProxyRouting]). It is retried on the next connection-state change — enabling a proxy
+ * always produces one — and the first successful load clears it.
  */
 class ProxyRepository(
     private val sender: TdSender,
@@ -119,6 +138,9 @@ class ProxyRepository(
     /** Proxies tried-and-stalled in the current failover cycle. Reset on a healthy connection. */
     private val failedThisCycle: MutableSet<Int> = java.util.Collections.synchronizedSet(mutableSetOf())
 
+    /** Serialises every pool mutation; see the class KDoc. */
+    private val mutations = Mutex()
+
     init {
         scope.launch {
             _webHoldProxyId.value = runCatching { webHoldStore.read() }
@@ -130,7 +152,8 @@ class ProxyRepository(
             refresh()
             // A failed first load (TDLib still starting, a send timeout) is retried on the next
             // connection-state change — TDLib is up by then. No timer, no loop once loaded.
-            connection.collect { if (!_state.value.loaded) refresh() }
+            // The same retry reconciles a pool left stale by a failed post-mutation reload.
+            connection.collect { if (!_state.value.loaded || _state.value.stale) refresh() }
         }
         scope.launch { runFailoverWatchdog() }
     }
@@ -142,20 +165,40 @@ class ProxyRepository(
      * generation so the watchdog restarts its stall timer even when the active id is unchanged.
      * The key update is the LAST statement on purpose: when called from inside the watchdog's
      * `collectLatest` block, the key change cancels that block, so nothing may suspend after it.
+     *
+     * Returns whether the pool was re-read. [afterMutation] (set by every [mutate] path) marks a
+     * failed re-read as stale, holding the app's HTTPS until a load succeeds (class KDoc).
      */
-    suspend fun refresh(rearmWatchdog: Boolean = false, beforeRearm: suspend () -> Unit = {}) {
+    suspend fun refresh(
+        rearmWatchdog: Boolean = false,
+        afterMutation: Boolean = false,
+        beforeRearm: suspend () -> Unit = {},
+    ): Boolean {
         val result = runCatching { sender.send(TdApi.GetProxies()) }
             .getOrElse { it.rethrowIfCancellation(); null }
         if (result != null) {
             rawProxies = result.proxies?.toList().orEmpty()
-            rebuild()
+            rebuild(stale = false)
+        } else if (afterMutation) {
+            Log.w(TAG, "Pool reload after a proxy change failed; holding web traffic until it loads")
+            _state.update { if (it.loaded) it.copy(stale = true) else it }
         }
         beforeRearm()
         val activeId = rawProxies.firstOrNull { it.isEnabled }?.id
         watchKey.update {
             WatchKey(activeId = activeId, generation = if (rearmWatchdog) it.generation + 1 else it.generation)
         }
+        return result != null
     }
+
+    /**
+     * Runs [block] in the repository's [scope] under [mutations] and awaits it: cancelling the
+     * caller cancels only the wait, never the mutation or its reconciling [refresh] (see the
+     * class KDoc). Failures are carried back to the caller rather than left to fail the async
+     * job in [scope].
+     */
+    private suspend fun <T> mutate(block: suspend () -> T): T =
+        scope.async { mutations.withLock { runCatching { block() } } }.await().getOrThrow()
 
     /** Keeps [webRouteProxied] and its persisted copy in step with every loaded pool. */
     private suspend fun recordWebRoute() {
@@ -174,28 +217,31 @@ class ProxyRepository(
             }
     }
 
-    private fun rebuild() {
+    /** [stale] stays as it was unless a fresh pool was just read (a health change isn't a load). */
+    private fun rebuild(stale: Boolean = _state.value.stale) {
         _state.value = ProxyPoolUiState(
             entries = rawProxies
                 .map { it.toUi(health[it.id] ?: ProxyHealth.Unknown) }
                 .toPersistentList(),
             loaded = true,
+            stale = stale,
         )
     }
 
     // ── Add ─────────────────────────────────────────────────────────────────────────────────
 
     /** Add from a pasted Telegram proxy link. Parsing is delegated entirely to TDLib. */
-    suspend fun addFromLink(link: String): AddResult {
+    suspend fun addFromLink(link: String): AddResult = mutate {
         val type = runCatching { sender.send(TdApi.GetInternalLinkType(link.trim())) }
-            .getOrElse { it.rethrowIfCancellation(); return AddResult.Error(genericError()) }
-        val proxy = (type as? TdApi.InternalLinkTypeProxy)?.proxy ?: return AddResult.NotAProxyLink
-        return addProxy(proxy, enable = rawProxies.isEmpty())
+            .getOrElse { it.rethrowIfCancellation(); return@mutate AddResult.Error(genericError()) }
+        val proxy = (type as? TdApi.InternalLinkTypeProxy)?.proxy ?: return@mutate AddResult.NotAProxyLink
+        addProxy(proxy, enable = rawProxies.isEmpty())
     }
 
     /** Add from manually-entered fields. */
-    suspend fun addManual(draft: ProxyDraft, enable: Boolean): AddResult =
+    suspend fun addManual(draft: ProxyDraft, enable: Boolean): AddResult = mutate {
         addProxy(draft.toTdProxy(), enable)
+    }
 
     private suspend fun addProxy(proxy: TdApi.Proxy, enable: Boolean): AddResult =
         try {
@@ -204,19 +250,21 @@ class ProxyRepository(
             if (enable) setWebHold(null)
             sender.send(TdApi.AddProxy(proxy, enable, null))
             if (enable) failedThisCycle.clear()
-            refresh()
+            refresh(afterMutation = true)
             AddResult.Success
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             if (e !is TdClient.TdException) Log.w(TAG, "addProxy failed", e)
+            // The add may have reached TDLib before the error (a send timeout): re-read the pool.
+            refresh(afterMutation = true)
             AddResult.Error(genericError())
         }
 
     // ── Mutations ───────────────────────────────────────────────────────────────────────────
 
     /** User-driven activation — resets the failover cycle. */
-    suspend fun enable(id: Int) {
+    suspend fun enable(id: Int): Unit = mutate {
         failedThisCycle.clear()
         // Released only once TDLib has switched: until then the held proxy is still the enabled
         // one, and releasing first would route the app's HTTPS direct in between.
@@ -224,29 +272,31 @@ class ProxyRepository(
     }
 
     /** Master toggle off → direct connection (the only path to "no proxy"; failover never does this). */
-    suspend fun disableProxy() {
+    suspend fun disableProxy(): Unit = mutate<Unit> {
         failedThisCycle.clear()
         setWebHold(null)
         runCatching { sender.send(TdApi.DisableProxy()) }
             .onFailure { it.rethrowIfCancellation() }
-        refresh()
+        refresh(afterMutation = true)
     }
 
-    suspend fun remove(id: Int) {
+    suspend fun remove(id: Int): Unit = mutate<Unit> {
         if (_webHoldProxyId.value == id) setWebHold(null)
         runCatching { sender.send(TdApi.RemoveProxy(id)) }
             .onFailure { it.rethrowIfCancellation() }
         health.remove(id)
-        refresh()
+        refresh(afterMutation = true)
     }
 
+    /** Caller holds [mutations] (runs inside [mutate]). */
     private suspend fun sendEnable(id: Int, afterEnable: suspend () -> Unit = {}) {
         runCatching { sender.send(TdApi.EnableProxy(id)) }
             .onFailure { it.rethrowIfCancellation() }
         // Re-arm the watchdog even when the id is unchanged (RetryCycle re-enables the pool
         // head, which may be the proxy that just stalled) — see [WatchKey]. [afterEnable] runs
-        // on the reloaded pool, before the re-arm, which may cancel the watchdog's own block.
-        refresh(rearmWatchdog = true, beforeRearm = afterEnable)
+        // on the reloaded pool, before the re-arm. The re-arm restarts the watchdog's block,
+        // which is only awaiting this mutation (see [mutate]), so the mutation itself finishes.
+        refresh(rearmWatchdog = true, afterMutation = true, beforeRearm = afterEnable)
     }
 
     // ── Reachability probes ─────────────────────────────────────────────────────────────────
@@ -361,9 +411,10 @@ class ProxyRepository(
      * Failover's enable. A new hold is set BEFORE TDLib switches (see [setWebHold]); an existing
      * hold is released only AFTER the reloaded pool shows a web-capable proxy enabled — released
      * first, the held non-web proxy would still be enabled without its hold and the app's HTTPS
-     * would go direct, for good if the enable failed.
+     * would go direct, for good if the enable failed. Runs through [mutate]: called from the
+     * watchdog's `collectLatest` block, which a connection change can cancel mid-switch.
      */
-    private suspend fun switchAutomatically(action: FailoverAction.SwitchTo, announce: Boolean = true) {
+    private suspend fun switchAutomatically(action: FailoverAction.SwitchTo, announce: Boolean = true): Unit = mutate {
         val wasHeld = _webHoldProxyId.value != null
         if (action.holdWebTraffic) setWebHold(action.proxyId)
         when {

@@ -1,0 +1,58 @@
+package dev.lyo.hortay.ui.timeline
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** Pins when a link-preview card shows its host and asks before opening. */
+class WebPreviewDestinationTest {
+
+    @Test
+    fun `site name that names the host opens directly and still shows the host`() {
+        val d = webPreviewDestination("https://www.youtube.com/watch?v=1", "YouTube", "youtube.com/watch?v=1")
+        assertEquals("YouTube", d.label)
+        assertEquals("www.youtube.com", d.hostLine)
+        assertFalse(d.needsConfirm)
+        assertFalse(webPreviewDestination("https://news.bbc.co.uk/a", "BBC News", "").needsConfirm)
+        assertFalse(webPreviewDestination("https://en.wikipedia.org/wiki/X", "Wikipedia", "").needsConfirm)
+    }
+
+    @Test
+    fun `site name of another brand asks first`() {
+        assertTrue(webPreviewDestination("https://paypal-secure.example/login", "PayPal", "").needsConfirm)
+        assertTrue(webPreviewDestination("https://evil.example/", "paypal.com", "").needsConfirm)
+    }
+
+    @Test
+    fun `domain-shaped site name compares registrable domains`() {
+        val d = webPreviewDestination("https://www.example.com/x", "example.com", "")
+        assertFalse(d.needsConfirm)
+        assertNull(d.hostLine)
+    }
+
+    @Test
+    fun `without a site name the label is the destination host`() {
+        val d = webPreviewDestination("https://example.com:8443/x", "", "example.com/x")
+        assertEquals("example.com:8443", d.label)
+        assertNull(d.hostLine)
+        assertFalse(d.needsConfirm)
+    }
+
+    @Test
+    fun `userinfo or an ambiguous authority always asks`() {
+        assertTrue(webPreviewDestination("https://bank.example@evil.example/", "", "").needsConfirm)
+        val ambiguous = webPreviewDestination("""https://evil.example\@t.me/x""", "", "")
+        assertTrue(ambiguous.needsConfirm)
+        assertEquals("evil.example", ambiguous.host)
+    }
+
+    @Test
+    fun `registrable domain approximation`() {
+        assertEquals("bbc.co.uk", registrableDomain("news.bbc.co.uk"))
+        assertEquals("pravda.com.ua", registrableDomain("www.pravda.com.ua"))
+        assertEquals("wikipedia.org", registrableDomain("en.wikipedia.org"))
+        assertEquals("10.0.0.1", registrableDomain("10.0.0.1"))
+    }
+}

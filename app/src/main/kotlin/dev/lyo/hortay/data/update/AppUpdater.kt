@@ -66,7 +66,17 @@ class AppUpdater(
     private val installedVersionCode: Int = BuildConfig.VERSION_CODE,
 ) {
     private val appContext = context.applicationContext
-    private val http by lazy(httpClient)
+    /**
+     * The shared media client keeps every hop on the public internet
+     * ([dev.lyo.hortay.data.web.PublicNetworkPolicy]). A debug build may point the updater at a
+     * local manifest (`-PhortayUpdateManifestUrl=`, an emulator host or a LAN machine), which
+     * that policy refuses by design, so debug lifts it; release builds only ever reach GitHub
+     * hosts ([UpdatePolicy]) and keep it.
+     */
+    private val http by lazy {
+        val client = httpClient()
+        if (BuildConfig.DEBUG) dev.lyo.hortay.data.web.PublicNetworkPolicy.lifted(client) else client
+    }
     /**
      * Downloaded APKs. Not `cacheDir`: Android purges it under storage pressure (seen on a
      * phone with < 1.5 GB free about once a minute), and the verified APK vanished before the
@@ -364,11 +374,11 @@ class AppUpdater(
     ): UpdateError? {
         var have = haveBefore
         call.execute().use { response ->
-            if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
-                part.delete()
-                throw IOException("range not satisfiable")
+            if (!response.isSuccessful) {
+                // A range past the file's end: the .part is stale, start over next time.
+                if (response.code == HTTP_RANGE_NOT_SATISFIABLE) part.delete()
+                throw IOException("HTTP ${response.code}")
             }
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val resumed = have > 0 && response.code == HTTP_PARTIAL_CONTENT
             if (resumed) {
                 hashInto(digest, part)
@@ -399,6 +409,11 @@ class AppUpdater(
                     }
                 }
             }
+            // EOF before the manifest's size is a cut-off transfer (a dropped connection, a proxy
+            // that closed early), not a bad file: the bytes so far stay in the .part for the next
+            // resume, and it surfaces as the same network error a thrown read does. Without this
+            // the short file went on to the hash check, failed it as Integrity and was deleted.
+            if (read != size) throw IOException("download ended early")
         }
         return null
     }

@@ -76,7 +76,7 @@
     <string name="web_channel_older_failed">Önceki gönderiler yüklenemedi. Tekrar denemek için dokun</string>
     <string name="web_comments_unavailable_title">Yorumlar kullanılamıyor</string>
     <string name="web_settings_privacy_title">Bu modda Telegram ne görüyor</string>
-    <string name="web_settings_privacy_body">IP adresin; tıpkı bir kanalın sayfasını tarayıcıda açtığındaki gibi. Çerez, hesap veya kişisel bilgi yok</string>
+    <string name="web_settings_privacy_body">IP adresin; tıpkı bir kanalın sayfasını tarayıcıda açtığındaki gibi. Hesap veya kişisel bilgi yok. Yorumlar, Telegram\'ın geçici çerezlerini kullanır; bunlar yalnızca yorumlar açıkken bellekte tutulur</string>
     <string name="web_add_validating">Kontrol ediliyor…</string>
     <string name="web_add_lookup">Bul</string>
     <string name="web_add_confirm">Ekle</string>

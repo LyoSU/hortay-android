@@ -78,7 +78,7 @@
     <string name="web_channel_older_failed">Не удалось загрузить предыдущие посты. Нажмите, чтобы попробовать ещё раз</string>
     <string name="web_comments_unavailable_title">Комментарии недоступны</string>
     <string name="web_settings_privacy_title">Что видит Telegram в этом режиме</string>
-    <string name="web_settings_privacy_body">Ваш IP-адрес — как при открытии страницы канала в браузере. Без куки, аккаунта и личных данных</string>
+    <string name="web_settings_privacy_body">Ваш IP-адрес — как при открытии страницы канала в браузере. Без аккаунта и личных данных. Комментарии используют временные куки Telegram, которые хранятся только в памяти, пока комментарии открыты</string>
     <string name="web_add_validating">Проверяем…</string>
     <string name="web_add_lookup">Найти</string>
     <string name="web_add_confirm">Добавить</string>

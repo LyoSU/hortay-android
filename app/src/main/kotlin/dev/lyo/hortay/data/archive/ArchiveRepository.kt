@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -90,6 +92,15 @@ class ArchiveRepository(
      * false; see [wipeArchiveStorage].
      */
     private val wipeStorage: () -> Unit = {},
+    /**
+     * Suspends every read until a pending logout wipe ran ([dev.lyo.hortay.data.LogoutBarrier]
+     * `.awaitIdle`, same 15 s cap). The archive has no account column: when the previous
+     * process died before its logout wipe reached [clear], the next process finishes that wipe
+     * at startup — and guest mode, which never waits for `AuthStage.Ready`, could otherwise open
+     * the archive browser (or rebuild feed tombstones) from the previous account's rows in the
+     * meantime. Writes are not gated: [clear] runs inside the wipe itself.
+     */
+    private val readGate: suspend () -> Unit = {},
 ) {
 
     internal val writeMutex = Mutex()
@@ -567,6 +578,15 @@ class ArchiveRepository(
 
     // --- Read API ---
 
+    /** [readGate] before the first emission; see its KDoc. */
+    private fun <T> Flow<T>.gated(): Flow<T> {
+        val upstream = this
+        return flow {
+            readGate()
+            emitAll(upstream)
+        }
+    }
+
     /**
      * A message's history, oldest first: its versions in timeline order, then — when the
      * message was deleted — a [SnapshotKind.DELETED] entry at the deletion time.
@@ -577,6 +597,7 @@ class ArchiveRepository(
             .asFlow()
             .mapToList(Dispatchers.IO)
             .map { rows -> revisionsOf(rows).toPersistentList() }
+            .gated()
 
     fun observeChannelIndex(): Flow<ImmutableList<ArchivedChannelEntry>> =
         db.archivedChannelQueries.countByChannel()
@@ -592,6 +613,7 @@ class ArchiveRepository(
                     )
                 }.toPersistentList()
             }
+            .gated()
 
     /**
      * The archive browser's list: one [ArchiveEntry] per deleted message (album = one) or
@@ -604,6 +626,7 @@ class ArchiveRepository(
             .asFlow().mapToList(Dispatchers.IO)
             .map { rows -> db.toArchiveEntries(rows) }
             .flowOn(Dispatchers.IO)
+            .gated()
 
     /**
      * Bytes the archive takes on disk: stored version blobs and thumbnails plus the media
@@ -613,7 +636,7 @@ class ArchiveRepository(
     fun observeStorageBytes(): Flow<Long> = combine(
         db.messageVersionQueries.storageBytes().asFlow().mapToOne(Dispatchers.IO),
         db.archivedMediaFileQueries.storageBytes().asFlow().mapToOne(Dispatchers.IO),
-    ) { rows, files -> rows + files }
+    ) { rows, files -> rows + files }.gated()
 
     /** Removes the messages [messageIds] (`ArchiveEntry.messageIds`) with their whole history. */
     suspend fun purge(messageIds: List<Long>) {
@@ -641,8 +664,9 @@ class ArchiveRepository(
      *
      * @return the number of messages written.
      */
-    suspend fun exportTo(out: java.io.OutputStream): Int = writeMutex.withLock {
-        withContext(Dispatchers.IO) { writeExport(out) }
+    suspend fun exportTo(out: java.io.OutputStream): Int {
+        readGate()
+        return writeMutex.withLock { withContext(Dispatchers.IO) { writeExport(out) } }
     }
 
     private fun writeExport(out: java.io.OutputStream): Int {
@@ -709,8 +733,9 @@ class ArchiveRepository(
         writer.endObject()
     }
 
-    suspend fun storageBytes(): Long = writeMutex.withLock {
-        db.messageVersionQueries.storageBytes().executeAsOne()
+    suspend fun storageBytes(): Long {
+        readGate()
+        return writeMutex.withLock { db.messageVersionQueries.storageBytes().executeAsOne() }
     }
 
     /**
@@ -726,6 +751,7 @@ class ArchiveRepository(
         db.archivedMessageQueries.selectTombstones()
             .asFlow().mapToList(Dispatchers.IO)
             .map { rows -> buildTombstones(rows).toPersistentList() }
+            .gated()
 
     /**
      * Emits a `(chatId, messageId) → editCount` map: versions beyond the first, per
@@ -748,6 +774,7 @@ class ArchiveRepository(
                 }
                 out
             }
+            .gated()
 
     private fun buildTombstones(rows: List<SelectTombstones>): List<TombstoneRecord> {
         val groups = LinkedHashMap<String, MutableList<SelectTombstones>>()
@@ -919,61 +946,61 @@ class ArchiveRepository(
         return out
     }
 
-    /**
-     * Serializes [WebPost] to a [JsonObject] without requiring [WebPost] to carry
-     * `@Serializable`. [WebPost] fields use [ImmutableList] which lacks a built-in
-     * serializer; the nested element types ([WebMedia], [WebPreview], etc.) are all
-     * `@Serializable` and are encoded via their generated serializers.
-     */
-    private fun webPostToJson(post: WebPost): JsonObject = buildJsonObject {
-        put("id", post.id)
-        put("seq", post.seq)
-        put("publishedAt", post.publishedAt)
-        put("textHtml", post.textHtml)
-        putJsonArray("media") {
-            post.media.forEach { add(Json.encodeToJsonElement(WebMedia.serializer(), it)) }
-        }
-        post.webPreview?.let { put("webPreview", Json.encodeToJsonElement(WebPreview.serializer(), it)) }
-        post.forwardedFrom?.let { put("forwardedFrom", Json.encodeToJsonElement(WebForwardSource.serializer(), it)) }
-        post.views?.let { put("views", it) }
-        putJsonArray("reactions") {
-            post.reactions.forEach { add(Json.encodeToJsonElement(WebReaction.serializer(), it)) }
-        }
-    }
-
-    /**
-     * Deserializes a [JsonObject] produced by [webPostToJson] back into a [WebPost].
-     * Missing optional fields default to empty/null.
-     */
-    private fun webPostFromJson(obj: JsonObject): WebPost {
-        val mediaList = obj["media"]?.let { el ->
-            Json.decodeFromJsonElement(ListSerializer(WebMedia.serializer()), el)
-        } ?: emptyList()
-        val reactionList = obj["reactions"]?.let { el ->
-            Json.decodeFromJsonElement(ListSerializer(WebReaction.serializer()), el)
-        } ?: emptyList()
-        return WebPost(
-            id = (obj["id"] as? JsonPrimitive)?.content ?: "",
-            seq = (obj["seq"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
-            publishedAt = (obj["publishedAt"] as? JsonPrimitive)?.content ?: "",
-            textHtml = (obj["textHtml"] as? JsonPrimitive)?.content ?: "",
-            media = mediaList.toPersistentList(),
-            webPreview = obj["webPreview"]?.let {
-                Json.decodeFromJsonElement(WebPreview.serializer(), it)
-            },
-            forwardedFrom = obj["forwardedFrom"]?.let {
-                Json.decodeFromJsonElement(WebForwardSource.serializer(), it)
-            },
-            views = (obj["views"] as? JsonPrimitive)?.content,
-            reactions = reactionList.toPersistentList(),
-        )
-    }
-
     private companion object {
         const val EXPORT_FORMAT = "hortay-post-archive"
         const val EXPORT_VERSION = 2L
         const val EXPORT_PAGE = 200L
     }
+}
+
+/**
+ * Serializes [WebPost] to a [JsonObject] without requiring [WebPost] to carry
+ * `@Serializable`. [WebPost] fields use [ImmutableList] which lacks a built-in
+ * serializer; the nested element types ([WebMedia], [WebPreview], etc.) are all
+ * `@Serializable` and are encoded via their generated serializers.
+ */
+private fun webPostToJson(post: WebPost): JsonObject = buildJsonObject {
+    put("id", post.id)
+    put("seq", post.seq)
+    put("publishedAt", post.publishedAt)
+    put("textHtml", post.textHtml)
+    putJsonArray("media") {
+        post.media.forEach { add(Json.encodeToJsonElement(WebMedia.serializer(), it)) }
+    }
+    post.webPreview?.let { put("webPreview", Json.encodeToJsonElement(WebPreview.serializer(), it)) }
+    post.forwardedFrom?.let { put("forwardedFrom", Json.encodeToJsonElement(WebForwardSource.serializer(), it)) }
+    post.views?.let { put("views", it) }
+    putJsonArray("reactions") {
+        post.reactions.forEach { add(Json.encodeToJsonElement(WebReaction.serializer(), it)) }
+    }
+}
+
+/**
+ * Deserializes a [JsonObject] produced by [webPostToJson] back into a [WebPost].
+ * Missing optional fields default to empty/null.
+ */
+private fun webPostFromJson(obj: JsonObject): WebPost {
+    val mediaList = obj["media"]?.let { el ->
+        Json.decodeFromJsonElement(ListSerializer(WebMedia.serializer()), el)
+    } ?: emptyList()
+    val reactionList = obj["reactions"]?.let { el ->
+        Json.decodeFromJsonElement(ListSerializer(WebReaction.serializer()), el)
+    } ?: emptyList()
+    return WebPost(
+        id = (obj["id"] as? JsonPrimitive)?.content ?: "",
+        seq = (obj["seq"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
+        publishedAt = (obj["publishedAt"] as? JsonPrimitive)?.content ?: "",
+        textHtml = (obj["textHtml"] as? JsonPrimitive)?.content ?: "",
+        media = mediaList.toPersistentList(),
+        webPreview = obj["webPreview"]?.let {
+            Json.decodeFromJsonElement(WebPreview.serializer(), it)
+        },
+        forwardedFrom = obj["forwardedFrom"]?.let {
+            Json.decodeFromJsonElement(WebForwardSource.serializer(), it)
+        },
+        views = (obj["views"] as? JsonPrimitive)?.content,
+        reactions = reactionList.toPersistentList(),
+    )
 }
 
 sealed interface ArchiveEvent {

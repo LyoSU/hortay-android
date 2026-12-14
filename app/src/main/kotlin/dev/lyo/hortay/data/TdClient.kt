@@ -97,9 +97,13 @@ class TdClient private constructor(
 
     /**
      * Requested with every [loggedOut] emission and completed by `AccountSession` once its
-     * wipe finished; `AuthStage.Ready` waits for it (see [LogoutBarrier]).
+     * wipe finished; `AuthStage.Ready` waits for it (see [LogoutBarrier]). Backed by a durable
+     * marker in `noBackupFilesDir` so a wipe cut off by process death is finished on the next
+     * start ([LogoutCleanupMarker]); the directory is resolved lazily, off the main thread.
      */
-    val logoutBarrier = LogoutBarrier()
+    val logoutBarrier = LogoutBarrier(
+        FileLogoutCleanupMarker { java.io.File(context.noBackupFilesDir, FileLogoutCleanupMarker.FILE_NAME) },
+    )
 
     private val _connection = MutableStateFlow(ConnectionStatus.Connecting)
     /**
@@ -440,6 +444,9 @@ class TdClient private constructor(
                 // TDLib's eventual Closed → spawnClient races create a fresh
                 // session that could otherwise read stale state. tryEmit on a
                 // BUFFERED+DROP_OLDEST flow is non-suspending and never fails.
+                // request() first: it writes the durable cleanup marker synchronously, so a
+                // process killed between here and the end of the wipe still owes it on the
+                // next start (TDLib's own database is gone by then and won't re-announce it).
                 logoutBarrier.request()
                 _loggedOut.tryEmit(Unit)
             }

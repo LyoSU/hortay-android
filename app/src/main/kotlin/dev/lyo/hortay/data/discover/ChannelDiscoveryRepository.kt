@@ -2,6 +2,7 @@ package dev.lyo.hortay.data.discover
 
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.TdSender
+import dev.lyo.hortay.data.warnRedactedUnlessCancelled
 import dev.lyo.hortay.data.warnUnlessCancelled
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -57,7 +58,7 @@ class ChannelDiscoveryRepository(
         resolveCache[key]?.let { return it }
         val chat = throttled {
             runCatching { td.send(TdApi.SearchPublicChat(username.removePrefix("@").trim())) }
-                .warnUnlessCancelled(TAG, "resolve($username)")
+                .warnRedactedUnlessCancelled(TAG, "resolve")
                 .getOrNull()
         } ?: return null
         return toCard(chat)?.also { resolveCache[key] = it }
@@ -70,7 +71,7 @@ class ChannelDiscoveryRepository(
         // TDLib 1.8.66 added a typeFilter arg to SearchPublicChats; null keeps the prior
         // behaviour (search every chat type, then narrow to channels in toCard).
         val chats = runCatching { td.send(TdApi.SearchPublicChats(cleaned, null)) }
-            .warnUnlessCancelled(TAG, "search($cleaned)")
+            .warnRedactedUnlessCancelled(TAG, "search")
             .getOrNull() ?: return emptyList()
         // GetChat is local after SearchPublicChats populated TDLib's cache, so this
         // fan-out is cheap (no per-result server round-trip). Subscriber counts are
@@ -95,7 +96,7 @@ class ChannelDiscoveryRepository(
     suspend fun similar(chatId: Long): List<DiscoverChannel> {
         similarCache[chatId]?.let { cached -> return cached.filterNot { it.isMember } }
         val chats = runCatching { td.send(TdApi.GetChatSimilarChats(chatId)) }
-            .warnUnlessCancelled(TAG, "similar($chatId)")
+            .warnUnlessCancelled(TAG, "similar")
             .getOrNull() ?: return emptyList()
         val out = ArrayList<DiscoverChannel>(chats.chatIds.size)
         for (id in chats.chatIds) {

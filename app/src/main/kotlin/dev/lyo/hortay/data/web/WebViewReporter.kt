@@ -1,10 +1,14 @@
 package dev.lyo.hortay.data.web
 
 import android.os.SystemClock
-import dev.lyo.hortay.data.warnUnlessCancelled
+import android.util.Log
+import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.ui.media.boundedLruCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
@@ -47,7 +51,12 @@ import kotlinx.coroutines.launch
  *
  * [enabled] combines the "Count my views" setting with being in guest mode: while it is
  * false nothing is recorded or sent, and the moment it turns false (setting off, sign-in,
- * leaving guest mode) everything held is dropped unsent.
+ * leaving guest mode) everything held is dropped unsent — including a request already on
+ * the wire: each request runs as its own job ([inFlight]), and [clear] cancels it, which
+ * cancels the OkHttp call underneath ([WebTelegramClient.postViews] runs it cancellably).
+ * Checking the generation before each request alone was not enough: the request that had
+ * already left the queue when the reader opted out still went out. A cancelled report is
+ * dropped, never retried.
  */
 class WebViewReporter(
     private val scope: CoroutineScope,
@@ -75,6 +84,9 @@ class WebViewReporter(
     // Bumped by [clear]: a flush already under way checks it before each request, so the
     // batches it took out of [queue] are dropped once the setting turns off mid-flush.
     private var generation = 0L
+
+    // Requests of the current generation still running; [clear] cancels them.
+    private val inFlight = HashSet<Deferred<Result<Unit>>>()
 
     /**
      * Flush everything when the app goes to the background, and drop everything once
@@ -123,9 +135,14 @@ class WebViewReporter(
         return true
     }
 
-    /** Drop every token, queued view and dedupe entry. */
+    /**
+     * Drop every token, queued view and dedupe entry, and cancel every request still out —
+     * a view the reader no longer agrees to must not reach t.me, even half-sent.
+     */
     fun clear() = synchronized(lock) {
         generation++
+        inFlight.forEach { it.cancel() }
+        inFlight.clear()
         tokens.clear()
         sent.clear()
         queue.clear()
@@ -156,22 +173,49 @@ class WebViewReporter(
             val (channel, batch) = entry
             // Re-checked before every request, not once per flush: the reader may turn view
             // counting off, or t.me may start rate-limiting, while an earlier batch is out.
-            val go = synchronized(lock) {
+            val request = synchronized(lock) {
                 when {
-                    gen != generation || !enabled.value -> false
+                    gen != generation || !enabled.value -> null
                     isGated() -> {
                         deferUntilMs = nowMs() + FLUSH_INTERVAL_MS
                         for ((ch, rest) in due.subList(index, due.size)) {
                             queue.getOrPut(ch) { Batch(now) }.tokens.addAll(rest)
                         }
-                        false
+                        null
                     }
-                    else -> true
+                    // Registered under the same lock as the generation check, so a [clear]
+                    // either comes before (no request) or sees the job and cancels it.
+                    else -> scope.async(start = CoroutineStart.LAZY) {
+                        suspendRunCatching { transport(channel, batch.map { it.value }) }
+                    }.also { inFlight += it }
                 }
-            }
-            if (!go) return
-            runCatching { transport(channel, batch.map { it.value }) }.warnUnlessCancelled(TAG, "view report for $channel")
+            } ?: return
+            if (!send(request)) return
         }
+    }
+
+    /**
+     * Run [request] and wait for it. False when it was cancelled by [clear]: the flush stops
+     * there, as the rest of its batches belong to the cleared generation. The caller's own
+     * cancellation cancels the request too and propagates.
+     */
+    private suspend fun send(request: Deferred<Result<Unit>>): Boolean {
+        try {
+            request.join()
+        } catch (e: CancellationException) {
+            // Our own coroutine was cancelled: take the request down with us.
+            request.cancel()
+            throw e
+        } finally {
+            synchronized(lock) { inFlight -= request }
+        }
+        // Cancelled by [clear]: drop it and stop this flush, without failing the caller
+        // (the background-flush collector must keep running).
+        if (request.isCancelled) return false
+        // Only the error class: a network failure's message can carry the URL, and the
+        // Referer names the channel.
+        request.await().exceptionOrNull()?.let { Log.w(TAG, "view report failed: ${it.javaClass.simpleName}") }
+        return true
     }
 
     private fun isDue(channel: String, batch: Batch, now: Long): Boolean {

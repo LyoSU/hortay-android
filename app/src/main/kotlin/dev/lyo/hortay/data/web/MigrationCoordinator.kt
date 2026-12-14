@@ -2,6 +2,7 @@ package dev.lyo.hortay.data.web
 
 import android.util.Log
 import dev.lyo.hortay.data.AuthStage
+import dev.lyo.hortay.data.redactedDescription
 import dev.lyo.hortay.data.subscriptions.ThrottledChannelJoiner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -130,7 +131,7 @@ class MigrationCoordinator(
             return
         }
         _titles.value = runCatching { channelTitles() }
-            .onFailure { Log.w(TAG, "migration: channel titles unavailable: ${it.message}") }
+            .onFailure { Log.w(TAG, "migration: channel titles unavailable: ${it.redactedDescription()}") }
             .getOrDefault(emptyMap())
             .filterKeys { it in candidates }
             .filterValues { it.isNotBlank() }
@@ -231,9 +232,9 @@ class MigrationCoordinator(
      */
     private suspend fun recordMigrated(username: String) = withContext(NonCancellable) {
         runCatching { migrationStore.addMigrated(listOf(username)) }
-            .onFailure { Log.w(TAG, "migration: addMigrated($username) failed: ${it.message}") }
+            .onFailure { Log.w(TAG, "migration: addMigrated failed: ${it.redactedDescription()}") }
         runCatching { subscriptions.remove(username) }
-            .onFailure { Log.w(TAG, "migration: subscriptions.remove($username) failed: ${it.message}") }
+            .onFailure { Log.w(TAG, "migration: subscriptions.remove failed: ${it.redactedDescription()}") }
     }
 
     /**

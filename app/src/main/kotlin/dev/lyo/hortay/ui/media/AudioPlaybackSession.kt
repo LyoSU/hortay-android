@@ -302,6 +302,15 @@ class AudioPlaybackSession(
         val floodGateArmed: () -> Boolean = { false },
         /** Settings → Privacy: show the track's title / cover on the lock screen. */
         val lockScreenDetails: () -> Boolean = { true },
+        /**
+         * The same setting as a stream. When given it wins over [lockScreenDetails]: the
+         * session reads it from here, starts from the conservative value (details HIDDEN)
+         * until the persisted value arrives, and republishes the loaded track's metadata the
+         * moment the reader flips the switch — reading the getter only when a media item was
+         * built left the title and cover of the track already playing on the lock screen
+         * after the reader turned details off.
+         */
+        val lockScreenDetailsUpdates: Flow<Boolean>? = null,
         /** The source chat's title from TDLib's local cache (Now playing sheet); `null` when unknown. */
         val chatTitle: (suspend (Long) -> String?)? = null,
         /** "Voice message" / "Audio track" / "Video message" for metadata without a title. */
@@ -390,6 +399,14 @@ class AudioPlaybackSession(
     private var videoHolds = 0
     private var resumeAfterHold = false
 
+    // The lock-screen details setting as last read from [Dependencies.lockScreenDetailsUpdates];
+    // false (hidden) until the persisted value arrives. Main thread only.
+    private var lockScreenDetailsShown = false
+
+    // The track whose metadata the player's current media item carries, for republishing it
+    // when the lock-screen setting changes. Set with the media item, null once it is cleared.
+    private var publishedTrack: TrackInfo? = null
+
     private var loadJob: Job? = null
     private var tickJob: Job? = null
     private var advanceJob: Job? = null
@@ -409,6 +426,18 @@ class AudioPlaybackSession(
             combine(_state, _queue) { _, _ -> canSkipToNext to canSkipToPrevious }
                 .distinctUntilChanged()
                 .collect { forwarding?.refreshAvailableCommands() }
+        }
+        // Settings → Privacy → lock-screen details: republish the loaded track's metadata on
+        // every change, so turning details off hides the playing track's title and cover at
+        // once (and turning them back on restores them) without touching playback.
+        deps.lockScreenDetailsUpdates?.let { updates ->
+            scope.launch {
+                updates.distinctUntilChanged().collect { shown ->
+                    if (shown == lockScreenDetailsShown) return@collect
+                    lockScreenDetailsShown = shown
+                    republishMetadata()
+                }
+            }
         }
         deps.speeds?.let { prefs ->
             scope.launch {
@@ -706,9 +735,10 @@ class AudioPlaybackSession(
             active.setMediaItem(
                 MediaItem.Builder()
                     .setUri(uri)
-                    .setMediaMetadata(trackMediaMetadata(track, deps, cache))
+                    .setMediaMetadata(trackMediaMetadata(track, deps, cache, showLockScreenDetails()))
                     .build(),
             )
+            publishedTrack = track
             bindSurface()
             active.prepare()
             if (start > 0L) active.seekTo(start)
@@ -1083,10 +1113,32 @@ class AudioPlaybackSession(
     private fun stopInternal() {
         loadJob?.cancel()
         tickJob?.cancel()
+        publishedTrack = null
         player?.let {
             it.stop()
             it.clearMediaItems()
         }
+    }
+
+    /** Whether lock-screen metadata may carry the track's title and cover (Settings → Privacy). */
+    private fun showLockScreenDetails(): Boolean =
+        if (deps.lockScreenDetailsUpdates != null) lockScreenDetailsShown else deps.lockScreenDetails()
+
+    /**
+     * Rebuild the current media item's metadata for the lock-screen setting now in force.
+     * `replaceMediaItem` with the same URI (same local configuration) is applied in place by
+     * ExoPlayer — the progressive source accepts the update without being re-created — so
+     * playback, buffer and position are untouched; the media session sees a metadata change
+     * through the forwarding player's listener and refreshes the notification / lock screen.
+     */
+    private fun republishMetadata() {
+        val p = player ?: return
+        val item = p.currentMediaItem ?: return
+        val track = publishedTrack ?: return
+        val updated = item.buildUpon()
+            .setMediaMetadata(trackMediaMetadata(track, deps, cache, showLockScreenDetails()))
+            .build()
+        p.replaceMediaItem(p.currentMediaItemIndex, updated)
     }
 
     /**
@@ -1171,11 +1223,12 @@ internal fun trackMediaMetadata(
     track: AudioPlaybackSession.TrackInfo?,
     deps: AudioPlaybackSession.Dependencies,
     cache: MediaCache,
+    showDetails: Boolean = deps.lockScreenDetails(),
 ): MediaMetadata {
     val kind = track?.kind ?: AudioPlaybackSession.TrackKind.Audio
     val label = deps.kindLabel(kind)
     val builder = MediaMetadata.Builder()
-    if (!deps.lockScreenDetails()) {
+    if (!showDetails) {
         return builder.setTitle(label).setArtist(deps.appName).build()
     }
     val isAudio = kind == AudioPlaybackSession.TrackKind.Audio

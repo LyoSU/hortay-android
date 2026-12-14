@@ -37,3 +37,22 @@ internal inline fun <T> suspendRunCatching(block: () -> T): Result<T> =
     } catch (e: Throwable) {
         Result.failure(e)
     }
+
+/**
+ * [warnUnlessCancelled] for operations on user-derived input — a channel handle, a search
+ * query, a link: logs [label] and only the error's class (with TDLib's numeric code), never
+ * the exception's message or stack trace. A message can repeat the input (an OkHttp error
+ * names the URL, a parser error the handle), and a release logcat capture would then list
+ * what the reader looked up or reads. Keep [label] itself free of user values too: name the
+ * operation, not its argument.
+ */
+internal fun <T> Result<T>.warnRedactedUnlessCancelled(tag: String, label: String): Result<T> {
+    val e = exceptionOrNull() ?: return this
+    if (e is CancellationException) throw e
+    Log.w(tag, "$label failed: ${e.redactedDescription()}")
+    return this
+}
+
+/** The class of this error and, for a TDLib error, its numeric code — nothing user-derived. */
+internal fun Throwable.redactedDescription(): String =
+    if (this is TdClient.TdException) "TdException $code" else javaClass.simpleName

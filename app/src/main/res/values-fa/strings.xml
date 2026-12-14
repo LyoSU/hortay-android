@@ -76,7 +76,7 @@
     <string name="web_channel_older_failed">بارگیری پست‌های قبلی ممکن نشد. برای تلاش دوباره ضربه بزنید</string>
     <string name="web_comments_unavailable_title">نظرات در دسترس نیست</string>
     <string name="web_settings_privacy_title">Telegram در این حالت چه می‌بیند</string>
-    <string name="web_settings_privacy_body">آدرس IP شما، مثل وقتی که صفحهٔ یک کانال را در مرورگر باز می‌کنید. بدون کوکی، بدون حساب، هیچ اطلاعات شخصی</string>
+    <string name="web_settings_privacy_body">آدرس IP شما، مثل وقتی که صفحهٔ یک کانال را در مرورگر باز می‌کنید. بدون حساب، هیچ اطلاعات شخصی. نظرها از کوکی‌های موقت Telegram استفاده می‌کنند که فقط تا وقتی نظرها باز هستند در حافظه می‌مانند</string>
     <string name="web_add_validating">در حال بررسی…</string>
     <string name="web_add_lookup">جستجو</string>
     <string name="web_add_confirm">افزودن</string>
