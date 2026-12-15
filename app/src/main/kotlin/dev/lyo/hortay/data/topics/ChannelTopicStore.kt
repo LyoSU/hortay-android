@@ -16,6 +16,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /** One channel's topics: what the classifier found, and the reader's own pick, which wins. */
@@ -141,11 +143,19 @@ class ChannelTopics(private val file: File, private val clock: () -> Long = Syst
 
     private fun loadedLocked(): Map<Long, Entry> {
         entries?.let { return it }
-        @Suppress("TooGenericExceptionCaught") // a broken file only costs one recomputation
-        val loaded = try {
-            if (file.isFile) json.decodeFromString(Stored.serializer(), file.readText()).entries else emptyMap()
-        } catch (_: Exception) {
+        val text = if (file.isFile) runCatching { file.readText() }.getOrNull() else null
+        // A file that won't decode costs the automatic topics one recomputation; the reader's
+        // picks are read back from it field by field ([salvageManual]) — they can't be
+        // recomputed, and the next commit would overwrite the file without them.
+        @Suppress("TooGenericExceptionCaught")
+        val loaded = if (text == null) {
             emptyMap()
+        } else {
+            try {
+                json.decodeFromString(Stored.serializer(), text).entries
+            } catch (_: Exception) {
+                salvageManual(text)
+            }
         }
         entries = loaded
         _assignments.value = loaded.toAssignments()
@@ -155,17 +165,20 @@ class ChannelTopics(private val file: File, private val clock: () -> Long = Syst
     private fun commitLocked(next: Map<Long, Entry>) {
         entries = next
         _assignments.value = next.toAssignments()
-        @Suppress("TooGenericExceptionCaught") // a failed write only costs a recomputation next launch
+        // A failed write (storage full) keeps the previous file: it holds the reader's picks
+        // up to the last write that worked, and memory keeps the new state for the next try.
+        // Until Dec 2026 the catch deleted the file, which lost every manual pick with it.
+        val tmp = tmpFile()
+        @Suppress("TooGenericExceptionCaught")
         try {
             file.parentFile?.mkdirs()
-            val tmp = tmpFile()
             tmp.writeText(json.encodeToString(Stored.serializer(), Stored(next)))
             if (!tmp.renameTo(file)) {
                 file.delete()
                 if (!tmp.renameTo(file)) tmp.delete()
             }
         } catch (_: Exception) {
-            file.delete()
+            tmp.delete()
         }
     }
 
@@ -190,6 +203,27 @@ class ChannelTopics(private val file: File, private val clock: () -> Long = Syst
 
         /** Below this many posts a result is "thin" and [MORE_POSTS_STEP] applies. */
         const val THIN_POSTS = 15
+
+        /**
+         * The reader's picks from a file [Stored] won't decode (a field of another shape): every
+         * `entries.<id>.manual` string that names a known topic, as an entry with no automatic
+         * result, so the next [refresh] recomputes the rest. Empty when it isn't JSON at all.
+         */
+        internal fun salvageManualPicks(text: String): Map<Long, String> {
+            val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return emptyMap()
+            val stored = root["entries"] as? JsonObject ?: return emptyMap()
+            val out = HashMap<Long, String>()
+            for ((key, value) in stored) {
+                val id = key.toLongOrNull()
+                val manual = ((value as? JsonObject)?.get("manual") as? JsonPrimitive)
+                    ?.takeIf { it.isString }?.content
+                if (id != null && manual != null && ChannelTopic.fromId(manual) != null) out[id] = manual
+            }
+            return out
+        }
+
+        private fun salvageManual(text: String): Map<Long, Entry> =
+            salvageManualPicks(text).mapValues { (_, manual) -> Entry(manual = manual) }
 
         private fun needsClassify(old: Entry?, input: ChannelTopicInput, now: Long): Boolean {
             if (old == null || old.at == 0L || old.version != ChannelTopicClassifier.VERSION) return true

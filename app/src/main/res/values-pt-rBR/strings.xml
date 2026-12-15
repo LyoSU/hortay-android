@@ -224,7 +224,7 @@
     <!-- Pílula de contador não lido (modo OldestUnreadFirst) -->
 
     <!-- Card de publicação -->
-    <string name="post_translated_chip">Traduzido · Ver original</string>
+    <string name="post_translated_chip">Traduzido, ver original</string>
     <string name="post_forwarded_from">Encaminhado de %1$s</string>
     <string name="post_forwarded_unknown">Fonte desconhecida</string>
     <string name="cd_post_forwarded_unknown">Encaminhado de uma fonte desconhecida</string>
@@ -287,7 +287,11 @@
     <string name="content_premium_gift">Presente Telegram Premium</string>
     <string name="content_gift">Presente</string>
     <string name="content_paid_locked">Mídia paga bloqueada</string>
-    <string name="content_paid_stars">%1$d estrelas</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d estrela</item>
+        <item quantity="many">%1$d de estrelas</item>
+        <item quantity="other">%1$d estrelas</item>
+    </plurals>
     <string name="content_open_in_telegram">Abrir no Telegram</string>
     <string name="poll_anonymous">Enquete anônima</string>
     <string name="poll_title">Enquete</string>
@@ -308,7 +312,7 @@
     <string name="poll_action_view_explanation">Por quê?</string>
     <string name="poll_action_add_option">Propor uma opção</string>
     <string name="content_giveaway_completed">🎁 Sorteio encerrado</string>
-    <string name="content_giveaway_winners">🎁 Sorteio · vencedores</string>
+    <string name="content_giveaway_winners">🎁 Sorteio, vencedores</string>
     <string name="content_paid">⭐ Conteúdo pago</string>
 
     <!-- Comentários -->
@@ -538,7 +542,7 @@
     <string name="err_flood_generic">O Telegram pediu para reduzir o ritmo. Tente novamente mais tarde</string>
     <string name="err_unauthorized">Você foi desconectado. Entre novamente</string>
     <string name="err_forbidden">O Telegram não permite %1$s</string>
-    <string name="err_not_found">Não encontrado: %1$s</string>
+    <string name="err_not_found">Não foi possível %1$s: não encontrado</string>
     <string name="err_server">O Telegram está com problemas agora. Tente de novo em um minuto</string>
     <string name="err_no_connection">Sem conexão. Verifique a internet e tente novamente</string>
     <string name="err_failed_op">Não foi possível %1$s</string>
@@ -790,7 +794,7 @@
     <string name="revision_reconciled_note">Encontrada depois que o app foi fechado, então pode ter havido outras edições no meio</string>
     <string name="revision_empty">Nenhuma versão anterior salva</string>
     <string name="revision_go_to_current">Ir para a atual</string>
-    <string name="revision_media_audio_caption">Áudio · %1$ds</string>
+    <string name="revision_media_audio_caption">Áudio, %1$ds</string>
     <string name="revision_media_document">Documento</string>
     <string name="revision_media_low_res_overlay">Somente prévia</string>
     <plurals name="revision_versions_count">
@@ -951,7 +955,7 @@
     <string name="audio_error_download_short">Falha no download</string>
     <string name="audio_error_decode_short">Não é possível reproduzir</string>
     <string name="audio_error_download">Não foi possível baixar o áudio. Verifique a conexão e tente novamente.</string>
-    <string name="audio_error_decode">Este arquivo de áudio não pode ser reproduzido.</string>
+    <string name="audio_error_decode">Este arquivo de áudio não pode ser reproduzido</string>
     <string name="audio_speed_pick">Escolher velocidade de reprodução</string>
     <string name="audio_mini_open_post">Abrir publicação</string>
     <string name="now_playing_title">Tocando agora</string>
@@ -1054,11 +1058,11 @@
     <string name="archive_excluded_empty">Os canais aparecem aqui assim que você vir uma publicação deles.</string>
     <string name="archive_unknown_channel">Canal desconhecido</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Editada · %d versão</item>
-        <item quantity="many">Editada · %d versões</item>
-        <item quantity="other">Editada · %d versões</item>
+        <item quantity="one">Editada, %d versão</item>
+        <item quantity="many">Editada, %d versões</item>
+        <item quantity="other">Editada, %d versões</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · comentário</string>
+    <string name="archive_row_status_comment">%1$s, comentário</string>
     <string name="archive_row_comment">Comentário</string>
     <string name="archive_row_no_text">Sem texto</string>
     <string name="archive_day_today">Hoje</string>
@@ -1172,4 +1176,7 @@
         <item quantity="other">Ativado em %d canais</item>
     </plurals>
     <string name="feed_all_read">Tudo lido</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, abrir no Telegram</string>
+    <string name="about_build">build %1$d</string>
 </resources>

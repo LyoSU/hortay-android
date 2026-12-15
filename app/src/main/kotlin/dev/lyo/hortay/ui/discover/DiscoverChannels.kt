@@ -337,6 +337,7 @@ fun ChannelDiscoverRow(
             // Un-hydrated rows fall back to name == "@handle"; repeating the same
             // string on the second line read as a rendering bug. Show the handle
             // only when it adds information beyond the title.
+            val separator = stringResource(R.string.meta_separator)
             val secondary = buildAnnotatedString {
                 if (!name.equals(handle, ignoreCase = true)) {
                     // LTR isolate: in Arabic / Persian the bidi algorithm otherwise moves the
@@ -346,7 +347,7 @@ fun ChannelDiscoverRow(
                     append('\u2069')
                 }
                 if (!subscribers.isNullOrBlank()) {
-                    if (length > 0) append("  ·  ")
+                    if (length > 0) append(separator)
                     append(subscribers)
                 }
             }

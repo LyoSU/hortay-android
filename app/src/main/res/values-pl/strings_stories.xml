@@ -25,12 +25,12 @@
     </plurals>
     <string name="stories_settings_title">Najważniejsze</string>
     <string name="stories_settings_row_subtitle">Tematy, o których pisało kilka twoich kanałów</string>
-    <string name="stories_settings_in_feed_title">Tematy w kanale</string>
+    <string name="stories_settings_in_feed_title">Tematy w feedzie</string>
     <string name="stories_settings_in_feed_subtitle">Posty kilku kanałów o jednym wydarzeniu pokazują się jako jeden</string>
     <string name="stories_settings_away_title">Karta „Gdy cię nie było”</string>
     <string name="stories_settings_away_subtitle">Po przerwie od 4 godzin najważniejsze tematy pojawiają się u góry zakładki „Wszystkie”</string>
     <string name="stories_settings_min_sources_title">Temat — gdy piszą co najmniej</string>
-    <string name="stories_settings_min_sources_hint">Kanały, które napisały o tym samodzielnie.</string>
+    <string name="stories_settings_min_sources_hint">Kanały, które napisały o tym samodzielnie</string>
     <string name="stories_settings_order_title">Kolejność</string>
     <string name="stories_settings_order_importance">Według wagi</string>
     <string name="stories_settings_order_time">Według czasu</string>

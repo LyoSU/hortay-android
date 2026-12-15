@@ -387,9 +387,11 @@ internal fun webPreviewDestination(url: String, siteName: String, displayUrl: St
 /**
  * Whether a publisher's [siteName] plausibly names [hostPort]. A domain-shaped name
  * (`bbc.co.uk`, `https://example.com/x`) must share the host's registrable domain; a plain
- * name (`YouTube`, `BBC News`) must contain the registrable domain's own label (`youtube`,
- * `bbc`), letters and digits only — never the reverse, so "PayPal" does not pass for
- * `paypal-secure.example`. Labels shorter than three characters must match exactly.
+ * name (`YouTube`, `BBC News`, `The Guardian`) must equal the registrable domain's own label
+ * (`youtube`, `bbc`, `theguardian`), letters and digits only, as a whole or as one of its
+ * words. Never a part of a word, either way: "PayPal" does not pass for `paypal-secure.example`
+ * nor for `pay.example`, "Apple" not for `app.example` — a short generic label is contained in
+ * many brand names, so the former substring rule let those open without asking.
  *
  * The app ships no public-suffix list, so [registrableDomain] is an approximation; it errs
  * toward "no match", which only costs a confirmation tap — never a silent open. A site name
@@ -402,8 +404,25 @@ internal fun siteNameMatchesHost(siteName: String, hostPort: String): Boolean {
     labelDomain(siteName)?.let { return registrableDomain(it.hostWithoutPort()) == registrable }
     val owner = registrable.substringBefore('.').filter { it.isLetterOrDigit() }
     if (owner.isEmpty()) return false
-    val normalized = siteName.lowercase().filter { it.isLetterOrDigit() }
-    return normalized == owner || (owner.length >= 3 && owner in normalized)
+    val name = siteName.lowercase()
+    if (name.filter { it.isLetterOrDigit() } == owner) return true
+    return name.wordsBy { !it.isLetterOrDigit() }.any { it == owner }
+}
+
+/** Splits at every character matching [isSeparator], dropping empty parts. */
+private inline fun String.wordsBy(isSeparator: (Char) -> Boolean): List<String> {
+    val parts = mutableListOf<String>()
+    val current = StringBuilder()
+    for (c in this) {
+        if (isSeparator(c)) {
+            if (current.isNotEmpty()) parts += current.toString()
+            current.clear()
+        } else {
+            current.append(c)
+        }
+    }
+    if (current.isNotEmpty()) parts += current.toString()
+    return parts
 }
 
 /** The host of a domain-shaped label (`example.com`, `https://example.com/x`), or null for a plain name. */

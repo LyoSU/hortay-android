@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -260,5 +261,31 @@ class FollowedChannelsStoreTest {
         assertFalse(store.isSeeding(3L))
         val persisted = FollowedChannelsStore.decodeAll(disk.stored)
         assertTrue(persisted.active.isEmpty() && persisted.pending.isEmpty())
+    }
+
+    @Test
+    fun `ids follow channels when read acks race an unfollow and a logout`() = runBlocking {
+        // Real threads: the race is between writers on different dispatcher threads.
+        repeat(200) { round ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val store = FollowedChannelsStore(FakeDisk(), scope, writeDebounceMs = 60_000L)
+            store.add(entry(1L))
+            store.add(entry(2L))
+            val acks = scope.launch {
+                for (id in 1L..200L) {
+                    store.advanceReadCursor(1L, id)
+                    store.markSeen(2L, id)
+                }
+            }
+            val unfollow = scope.launch { store.remove(1L) }
+            val logout = scope.launch { if (round % 2 == 0) store.clear() }
+            acks.join()
+            unfollow.join()
+            logout.join()
+
+            assertEquals(store.channels.value.keys, store.ids.value, "round $round")
+            assertEquals(store.channels.value.mapValues { it.value.readCursor }, store.readCursors.value, "round $round")
+            scope.cancel()
+        }
     }
 }

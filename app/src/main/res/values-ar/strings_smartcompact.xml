@@ -31,27 +31,27 @@
     <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
     <string name="headline_labelled">%1$s: %2$s</string>
     <plurals name="headline_album_photos">
-        <item quantity="zero">ألبوم · %d صورة</item>
-        <item quantity="one">ألبوم · %d صورة</item>
-        <item quantity="two">ألبوم · %d صورتان</item>
-        <item quantity="few">ألبوم · %d صور</item>
-        <item quantity="many">ألبوم · %d صورة</item>
-        <item quantity="other">ألبوم · %d صورة</item>
+        <item quantity="zero">ألبوم، %d صورة</item>
+        <item quantity="one">ألبوم، %d صورة</item>
+        <item quantity="two">ألبوم، %d صورتان</item>
+        <item quantity="few">ألبوم، %d صور</item>
+        <item quantity="many">ألبوم، %d صورة</item>
+        <item quantity="other">ألبوم، %d صورة</item>
     </plurals>
     <plurals name="headline_album_videos">
-        <item quantity="zero">ألبوم · %d فيديو</item>
-        <item quantity="one">ألبوم · %d فيديو</item>
-        <item quantity="two">ألبوم · %d فيديو</item>
-        <item quantity="few">ألبوم · %d فيديو</item>
-        <item quantity="many">ألبوم · %d فيديو</item>
-        <item quantity="other">ألبوم · %d فيديو</item>
+        <item quantity="zero">ألبوم، %d فيديو</item>
+        <item quantity="one">ألبوم، %d فيديو</item>
+        <item quantity="two">ألبوم، %d فيديو</item>
+        <item quantity="few">ألبوم، %d فيديو</item>
+        <item quantity="many">ألبوم، %d فيديو</item>
+        <item quantity="other">ألبوم، %d فيديو</item>
     </plurals>
     <plurals name="headline_album_items">
-        <item quantity="zero">ألبوم · %d عنصر</item>
-        <item quantity="one">ألبوم · %d عنصر</item>
-        <item quantity="two">ألبوم · %d عنصران</item>
-        <item quantity="few">ألبوم · %d عناصر</item>
-        <item quantity="many">ألبوم · %d عنصرًا</item>
-        <item quantity="other">ألبوم · %d عنصر</item>
+        <item quantity="zero">ألبوم، %d عنصر</item>
+        <item quantity="one">ألبوم، %d عنصر</item>
+        <item quantity="two">ألبوم، %d عنصران</item>
+        <item quantity="few">ألبوم، %d عناصر</item>
+        <item quantity="many">ألبوم، %d عنصرًا</item>
+        <item quantity="other">ألبوم، %d عنصر</item>
     </plurals>
 </resources>

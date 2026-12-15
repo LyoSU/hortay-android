@@ -36,7 +36,7 @@ enum class ModelLicense(val title: String, val url: String, val osiApproved: Boo
  * @property repack which matmul weights ggml copies into its repacked (interleaved) heap
  *   layout for faster matmuls ([WeightRepack]).
  * @property crossScriptLinkThreshold cosine at which two posts written in different scripts
- *   (Latin and Cyrillic, `Prepared.crossScript`) link WITHOUT word or picture confirmation, or
+ *   (one Latin, one Cyrillic, `Prepared.crossScriptLinkable`) link WITHOUT word or picture confirmation, or
  *   null (every model but [EmbeddingModels.BgeM3]): such a pair shares too few words for the
  *   corroboration [dev.lyo.hortay.ui.timeline.StoryClusterer] asks of every other model link.
  *   The link also merges groups past the density and anchor checks of

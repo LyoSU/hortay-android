@@ -275,13 +275,13 @@ fun WebModeScaffold(graph: AppGraph) {
                         // Hortay registers for tg:// and t.me itself, so a plain ACTION_VIEW
                         // with no Telegram client installed relaunches Hortay on the very link
                         // it just declined, in a loop. Target a foreign handler only; with
-                        // none, say the link needs Telegram.
-                        val opened = runCatching {
-                            dev.lyo.hortay.ui.main.openUriOutsideHortay(
-                                context,
-                                systemUriHandler,
-                                link.originalUrl,
-                            )
+                        // none, say the link needs Telegram. The URL handed out is the one
+                        // rebuilt from the parsed link, never the original string as tapped
+                        // (ARCHITECTURE.md hard rule; same as MainScaffold's fallback); with
+                        // nothing safe to open, the same message.
+                        val url = dev.lyo.hortay.data.TelegramLinkResolver.fallbackOpenUrl(link)
+                        val opened = url != null && runCatching {
+                            dev.lyo.hortay.ui.main.openUriOutsideHortay(context, systemUriHandler, url)
                         }.getOrDefault(false)
                         if (!opened) {
                             graph.userMessages.post(
@@ -310,17 +310,9 @@ fun WebModeScaffold(graph: AppGraph) {
     // toggle site (feed, Saved, channel, search, post detail) writes the one
     // BookmarkStore, so collecting it here covers them all; the first emission is the
     // idempotent backfill for bookmarks made before the flag was written. The flag
-    // keeps saved posts out of vacuum / "Clear cache" and feeds the Saved tab.
-    LaunchedEffect(graph) {
-        graph.bookmarkStore.guestBookmarks.collect { keys ->
-            try {
-                graph.webFeedSource.syncBookmarks(keys)
-            } catch (t: Throwable) {
-                if (t is kotlin.coroutines.cancellation.CancellationException) throw t
-                android.util.Log.w("WebModeScaffold", "bookmark sync failed", t)
-            }
-        }
-    }
+    // keeps saved posts out of vacuum / "Clear cache" and feeds the Saved tab. A set
+    // the store lost is restored from web.db's flags, never un-flagged.
+    LaunchedEffect(graph) { graph.webFeedSource.mirrorGuestBookmarks(graph.bookmarkStore) }
 
     // Back at the tab root (no drill on top) but not on Feed → return to Feed.
     // When a detail overlay is up, NavDisplay consumes back first (its predictive

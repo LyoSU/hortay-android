@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">بی‌صدا کردن اعلان‌ها در برنامه‌های تلگرام</string>
     <string name="channels_unmute_telegram">باصدا کردن اعلان‌ها در برنامه‌های تلگرام</string>
     <string name="channels_leave_confirm_title">از %1$s خارج می‌شوید؟</string>
-    <string name="channels_leave_confirm_public">هر زمان بخواهید می‌توانید دوباره عضو شوید.</string>
+    <string name="channels_leave_confirm_public">هر زمان بخواهید می‌توانید دوباره عضو شوید</string>
     <string name="channels_leave_confirm_private">این کانال خصوصی است: برای بازگشت به پیوند دعوت جدید نیاز دارید.</string>
     <string name="channels_leave_action">خروج</string>
     <string name="channels_add_state_added">افزوده شد</string>

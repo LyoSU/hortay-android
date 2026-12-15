@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">کارت «وقتی نبودید»</string>
     <string name="stories_settings_away_subtitle">پس از وقفهٔ ۴ ساعته یا بیشتر، مهم‌ترین خبرها در بالای فید «همه» می‌آیند</string>
     <string name="stories_settings_min_sources_title">یک خبر دست‌کم نیاز دارد به</string>
-    <string name="stories_settings_min_sources_hint">کانال‌هایی که مستقل دربارهٔ آن نوشته‌اند.</string>
+    <string name="stories_settings_min_sources_hint">کانال‌هایی که مستقل دربارهٔ آن نوشته‌اند</string>
     <string name="stories_settings_order_title">ترتیب</string>
     <string name="stories_settings_order_importance">بر اساس اهمیت</string>
     <string name="stories_settings_order_time">بر اساس زمان</string>

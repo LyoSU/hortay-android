@@ -212,7 +212,7 @@
     <!-- Pil penghitung belum dibaca (mode feed OldestUnreadFirst) -->
 
     <!-- Kartu kiriman -->
-    <string name="post_translated_chip">Diterjemahkan · Tampilkan asli</string>
+    <string name="post_translated_chip">Diterjemahkan, tampilkan asli</string>
     <string name="post_forwarded_from">Diteruskan dari %1$s</string>
     <string name="post_forwarded_unknown">Sumber tidak dikenal</string>
     <string name="cd_post_forwarded_unknown">Diteruskan dari sumber tidak dikenal</string>
@@ -264,14 +264,16 @@
     <string name="document_open_failed">Tidak dapat membuka file</string>
     <string name="voice_message">Pesan suara</string>
     <string name="content_audio_fallback">Trek audio</string>
-    <string name="content_invoice">Invoice</string>
+    <string name="content_invoice">Tagihan</string>
     <string name="content_giveaway">Giveaway</string>
-    <string name="content_game">Game</string>
+    <string name="content_game">Permainan</string>
     <string name="content_story">Story</string>
     <string name="content_premium_gift">Hadiah Telegram Premium</string>
     <string name="content_gift">Hadiah</string>
     <string name="content_paid_locked">Media berbayar terkunci</string>
-    <string name="content_paid_stars">%1$d bintang</string>
+    <plurals name="content_paid_stars">
+        <item quantity="other">%1$d bintang</item>
+    </plurals>
     <string name="content_open_in_telegram">Buka di Telegram</string>
     <string name="poll_anonymous">Jajak pendapat anonim</string>
     <string name="poll_title">Jajak pendapat</string>
@@ -285,12 +287,12 @@
     <plurals name="poll_total_votes_plural">
         <item quantity="other">%1$d suara</item>
     </plurals>
-    <string name="poll_action_vote">Vote</string>
+    <string name="poll_action_vote">Beri suara</string>
     <string name="poll_action_retract">Tarik suara</string>
     <string name="poll_action_view_explanation">Kenapa?</string>
     <string name="poll_action_add_option">Usulkan opsi</string>
     <string name="content_giveaway_completed">🎁 Giveaway selesai</string>
-    <string name="content_giveaway_winners">🎁 Giveaway · pemenang</string>
+    <string name="content_giveaway_winners">🎁 Giveaway, pemenang</string>
     <string name="content_paid">⭐ Konten berbayar</string>
 
     <!-- Komentar -->
@@ -360,7 +362,7 @@
     <string name="settings_feed_order_oldest_subtitle">Seperti obrolan Telegram — kiriman baru muncul di bawah</string>
     <string name="settings_feed_order_snackbar_to_newest">Feed diurutkan ulang — terbaru di atas</string>
     <string name="settings_feed_order_snackbar_to_oldest">Feed diurutkan ulang — terbaru di bawah, seperti obrolan</string>
-    <string name="settings_snap_scroll_title">Snap scroll</string>
+    <string name="settings_snap_scroll_title">Gulir per kiriman</string>
     <string name="settings_snap_scroll_subtitle">Setiap gesekan berhenti di kiriman berikutnya</string>
     <string name="settings_archive_in_all_title">Kanal yang diarsipkan di “Semua”</string>
     <string name="settings_group_forwards_title">Gabungkan teruskan</string>
@@ -508,7 +510,7 @@
     <string name="err_flood_generic">Telegram meminta kita melambat. Coba lagi nanti</string>
     <string name="err_unauthorized">Kamu telah keluar. Masuk kembali</string>
     <string name="err_forbidden">Telegram tidak mengizinkan %1$s</string>
-    <string name="err_not_found">Tidak ditemukan: %1$s</string>
+    <string name="err_not_found">Gagal %1$s: tidak ditemukan</string>
     <string name="err_server">Telegram sedang bermasalah saat ini. Coba lagi dalam semenit</string>
     <string name="err_no_connection">Tidak ada koneksi. Periksa internet dan coba lagi</string>
     <string name="err_failed_op">Gagal %1$s</string>
@@ -742,7 +744,7 @@
     <string name="revision_reconciled_note">Ditemukan setelah aplikasi ditutup, jadi mungkin ada pengeditan lain di antaranya</string>
     <string name="revision_empty">Belum ada versi sebelumnya yang tersimpan</string>
     <string name="revision_go_to_current">Ke versi saat ini</string>
-    <string name="revision_media_audio_caption">Audio · %1$d dtk</string>
+    <string name="revision_media_audio_caption">Audio, %1$d dtk</string>
     <string name="revision_media_document">Dokumen</string>
     <string name="revision_media_low_res_overlay">Hanya pratinjau</string>
     <plurals name="revision_versions_count">
@@ -897,7 +899,7 @@
     <string name="audio_error_download_short">Gagal mengunduh</string>
     <string name="audio_error_decode_short">Tidak dapat diputar</string>
     <string name="audio_error_download">Audio gagal diunduh. Periksa koneksi lalu coba lagi.</string>
-    <string name="audio_error_decode">File audio ini tidak dapat diputar.</string>
+    <string name="audio_error_decode">File audio ini tidak dapat diputar</string>
     <string name="audio_speed_pick">Pilih kecepatan pemutaran</string>
     <string name="audio_mini_open_post">Buka postingan</string>
     <string name="now_playing_title">Sedang diputar</string>
@@ -984,9 +986,9 @@
     <string name="archive_excluded_empty">Kanal akan muncul di sini setelah kamu melihat kirimannya.</string>
     <string name="archive_unknown_channel">Kanal tidak dikenal</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="other">Diedit · %d versi</item>
+        <item quantity="other">Diedit, %d versi</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · komentar</string>
+    <string name="archive_row_status_comment">%1$s, komentar</string>
     <string name="archive_row_comment">Komentar</string>
     <string name="archive_row_no_text">Tanpa teks</string>
     <string name="archive_day_today">Hari ini</string>
@@ -1078,4 +1080,7 @@
         <item quantity="other">Aktif untuk %d kanal</item>
     </plurals>
     <string name="feed_all_read">Semua sudah dibaca</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, buka di Telegram</string>
+    <string name="about_build">build %1$d</string>
 </resources>

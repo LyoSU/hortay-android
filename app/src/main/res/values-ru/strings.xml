@@ -229,7 +229,7 @@
     <!-- Unread counter pill (OldestUnreadFirst feed mode) -->
 
     <!-- Post card -->
-    <string name="post_translated_chip">Переведено · Показать оригинал</string>
+    <string name="post_translated_chip">Переведено, показать оригинал</string>
     <string name="post_forwarded_from">Переслано от %1$s</string>
     <string name="post_forwarded_unknown">Неизвестный источник</string>
     <string name="cd_post_forwarded_unknown">Переслано из неизвестного источника</string>
@@ -294,7 +294,12 @@
     <string name="content_premium_gift">Подарок Telegram Premium</string>
     <string name="content_gift">Подарок</string>
     <string name="content_paid_locked">Платный контент заблокирован</string>
-    <string name="content_paid_stars">%1$d звёзд</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d звезда</item>
+        <item quantity="few">%1$d звезды</item>
+        <item quantity="many">%1$d звёзд</item>
+        <item quantity="other">%1$d звезды</item>
+    </plurals>
     <string name="content_open_in_telegram">Открыть в Telegram</string>
     <string name="poll_anonymous">Анонимный опрос</string>
     <string name="poll_title">Опрос</string>
@@ -316,7 +321,7 @@
     <string name="poll_action_view_explanation">Почему?</string>
     <string name="poll_action_add_option">Предложить вариант</string>
     <string name="content_giveaway_completed">🎁 Розыгрыш завершён</string>
-    <string name="content_giveaway_winners">🎁 Розыгрыш · победители</string>
+    <string name="content_giveaway_winners">🎁 Розыгрыш, победители</string>
     <string name="content_paid">⭐ Платный контент</string>
 
     <!-- Comments -->
@@ -363,10 +368,10 @@
     <string name="channels_feed_menu">Действия со всеми каналами</string>
     <string name="channels_hide_all">Скрыть все из ленты</string>
     <string name="channels_show_all">Показать все в ленте</string>
-    <string name="channels_hide_all_confirm">Все каналы будут скрыты из ленты. Затем смахни в сторону те, которые хочешь оставить, чтобы вернуть их.</string>
+    <string name="channels_hide_all_confirm">Все каналы будут скрыты из ленты. Затем смахните в сторону те, которые хотите оставить, чтобы вернуть их.</string>
     <string name="channels_show_all_confirm">Скрытые каналы снова появятся в ленте</string>
     <string name="channels_search_hint">Поиск каналов</string>
-    <string name="channels_swipe_hint">Смахни канал в сторону, чтобы скрыть его из ленты</string>
+    <string name="channels_swipe_hint">Смахните канал в сторону, чтобы скрыть его из ленты</string>
     <string name="channels_hidden_label">Скрыт из ленты</string>
     <plurals name="channels_unread_count">
         <item quantity="one">%d непрочитанный пост</item>
@@ -525,8 +530,8 @@
     <string name="web_media_placeholder_document">[документ]</string>
     <string name="web_media_placeholder_sticker">[стикер]</string>
     <string name="web_media_placeholder_gif">[GIF]</string>
-    <string name="web_post_unsupported">К сожалению, без аккаунта Telegram не отдаёт этот пост — войди, чтобы его увидеть</string>
-    <string name="web_reactions_signin">Войди в Telegram, чтобы ставить реакции</string>
+    <string name="web_post_unsupported">К сожалению, без аккаунта Telegram не отдаёт этот пост — войдите, чтобы его увидеть</string>
+    <string name="web_reactions_signin">Войдите в Telegram, чтобы ставить реакции</string>
 
     <!-- Personal-author channel mode: "in <Channel>" subtitle under admin's name -->
     <string name="post_in_channel">в %1$s</string>
@@ -552,7 +557,7 @@
     <string name="err_flood_generic">Telegram просит притормозить. Попробуйте позже</string>
     <string name="err_unauthorized">Вы вышли из аккаунта. Войдите снова</string>
     <string name="err_forbidden">Telegram не позволяет %1$s</string>
-    <string name="err_not_found">Не найдено: %1$s</string>
+    <string name="err_not_found">Не удалось %1$s: не найдено</string>
     <string name="err_server">У Telegram сейчас временные сбои. Попробуйте через минуту</string>
     <string name="err_no_connection">Нет соединения. Проверьте интернет и попробуйте снова</string>
     <string name="err_failed_op">Не удалось %1$s</string>
@@ -808,7 +813,7 @@
     <string name="revision_reconciled_note">Это изменение замечено уже после того, как приложение было закрыто, поэтому между версиями могли быть и другие правки</string>
     <string name="revision_empty">Прежних версий нет</string>
     <string name="revision_go_to_current">К текущей</string>
-    <string name="revision_media_audio_caption">Аудио · %1$d с</string>
+    <string name="revision_media_audio_caption">Аудио, %1$d с</string>
     <string name="revision_media_document">Документ</string>
     <string name="revision_media_low_res_overlay">Только превью</string>
     <plurals name="revision_versions_count">
@@ -972,7 +977,7 @@
     <string name="audio_error_download_short">Не удалось загрузить</string>
     <string name="audio_error_decode_short">Не удаётся воспроизвести</string>
     <string name="audio_error_download">Не удалось загрузить аудио. Проверьте соединение и попробуйте ещё раз.</string>
-    <string name="audio_error_decode">Этот аудиофайл не удаётся воспроизвести.</string>
+    <string name="audio_error_decode">Этот аудиофайл не удаётся воспроизвести</string>
     <string name="audio_speed_pick">Выбрать скорость воспроизведения</string>
     <string name="audio_mini_open_post">Открыть пост</string>
     <string name="now_playing_title">Сейчас играет</string>
@@ -1083,12 +1088,12 @@
     <string name="archive_excluded_empty">Каналы появятся здесь, как только вы увидите в них хотя бы один пост.</string>
     <string name="archive_unknown_channel">Неизвестный канал</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Изменено · %d версия</item>
-        <item quantity="few">Изменено · %d версии</item>
-        <item quantity="many">Изменено · %d версий</item>
-        <item quantity="other">Изменено · %d версии</item>
+        <item quantity="one">Изменено, %d версия</item>
+        <item quantity="few">Изменено, %d версии</item>
+        <item quantity="many">Изменено, %d версий</item>
+        <item quantity="other">Изменено, %d версии</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · комментарий</string>
+    <string name="archive_row_status_comment">%1$s, комментарий</string>
     <string name="archive_row_comment">Комментарий</string>
     <string name="archive_row_no_text">Без текста</string>
     <string name="archive_day_today">Сегодня</string>
@@ -1213,4 +1218,7 @@
         <item quantity="other">Включено для %d канала</item>
     </plurals>
     <string name="feed_all_read">Всё прочитано</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, открыть в Telegram</string>
+    <string name="about_build">сборка %1$d</string>
 </resources>

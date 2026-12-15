@@ -27,15 +27,15 @@
     <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
     <string name="headline_labelled">%1$s: %2$s</string>
     <plurals name="headline_album_photos">
-        <item quantity="one">آلبوم · %d عکس</item>
-        <item quantity="other">آلبوم · %d عکس</item>
+        <item quantity="one">آلبوم، %d عکس</item>
+        <item quantity="other">آلبوم، %d عکس</item>
     </plurals>
     <plurals name="headline_album_videos">
-        <item quantity="one">آلبوم · %d ویدیو</item>
-        <item quantity="other">آلبوم · %d ویدیو</item>
+        <item quantity="one">آلبوم، %d ویدیو</item>
+        <item quantity="other">آلبوم، %d ویدیو</item>
     </plurals>
     <plurals name="headline_album_items">
-        <item quantity="one">آلبوم · %d مورد</item>
-        <item quantity="other">آلبوم · %d مورد</item>
+        <item quantity="one">آلبوم، %d مورد</item>
+        <item quantity="other">آلبوم، %d مورد</item>
     </plurals>
 </resources>

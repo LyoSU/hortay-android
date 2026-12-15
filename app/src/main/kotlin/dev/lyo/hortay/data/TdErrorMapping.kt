@@ -38,6 +38,10 @@ enum class TdErrorKind {
  * Translate any [Throwable] (TDLib-originated or otherwise) into a user-facing,
  * locale-resolved message tied to a specific [operationRes] verb in the infinitive
  * form (e.g. R.string.op_refresh_feed → "refresh the feed" / "оновити стрічку").
+ * Each locale shapes its `op_*` fragments to fit its own `err_failed_op` /
+ * `err_forbidden` / `err_not_found` frames: French fragments carry their own
+ * "de" / "d'" (the frame can't elide), Turkish ones are verbal nouns after a colon.
+ * A new frame must read with every existing fragment in every locale.
  * Returning a [Pair] keeps the [TdErrorKind] available for callers that want to
  * suppress presentation when the network is already known to be down.
  *

@@ -166,9 +166,25 @@ internal class SmartStoryClusterer(
     /** Posts dated before this take no part in [cluster]; group them by words instead. */
     fun embedCutoff(): Long = clock() - SMART_EMBED_WINDOW_MS
 
+    /** [cluster] with an embedder that is already open. */
     suspend fun cluster(
         all: List<StoryPost>,
         embedder: TextEmbedder,
+        status: SmartWorkStatus? = null,
+    ): Map<String, List<StoryPeer>>? = cluster(all, embedder.model, { embedder }, status)
+
+    /**
+     * One pass under [model]. [openEmbedder] is called only when a post of the pass has no
+     * vector in [cache] yet: a pass whose vectors are all kept (a restart, a return from the
+     * background after the model was closed), or one with too few posts to form a story,
+     * never opens the model — loading it maps a few hundred MB. Null from [openEmbedder]
+     * (the model won't load, or battery saver is on): the pass returns null and the caller
+     * groups by words.
+     */
+    suspend fun cluster(
+        all: List<StoryPost>,
+        model: EmbeddingModel,
+        openEmbedder: suspend () -> TextEmbedder?,
         status: SmartWorkStatus? = null,
     ): Map<String, List<StoryPeer>>? {
         val cutoff = embedCutoff()
@@ -176,10 +192,9 @@ internal class SmartStoryClusterer(
         val byKey = input.associateBy { it.key }
         val texts = SmartSimilarity.newestTexts(SmartSimilarity.embeddingTexts(input), byKey, cache.passLimit)
         if (texts.size < STORY_MIN_CHATS) {
-            status?.let { it.passFinished(it.passStarted(0, embedder.model.id), 0) }
+            status?.let { it.passFinished(it.passStarted(0, model.id), 0) }
             return emptyMap()
         }
-        val model = embedder.model
         cache.prepare(model)
         val vectors = HashMap<String, FloatArray>(texts.size)
         val missing = ArrayList<String>()
@@ -189,12 +204,18 @@ internal class SmartStoryClusterer(
             if (hit != null) vectors[key] = hit else missing += key
         }
         missing.sortWith(newestFirst(byKey))
+        val embedder = if (missing.isEmpty()) null else openEmbedder() ?: return null
+        // The selection may have changed while the model opened: vectors of another model
+        // would be compared with this model's threshold.
+        if (embedder != null && embedder.model.id != model.id) return null
         val token = status?.passStarted(missing.size, model.id)
         var finished = false
         try {
-            cache.withPinned(texts.keys) {
-                embedMissing(missing, texts, { byKey.getValue(it).version }, embedder, cache, vectors) { n, reused ->
-                    if (token != null) status?.processed(token, n, reused)
+            if (embedder != null) {
+                cache.withPinned(texts.keys) {
+                    embedMissing(missing, texts, { byKey.getValue(it).version }, embedder, cache, vectors) { n, reused ->
+                        if (token != null) status?.processed(token, n, reused)
+                    }
                 }
             }
             val peers = synchronized(clusterer) {

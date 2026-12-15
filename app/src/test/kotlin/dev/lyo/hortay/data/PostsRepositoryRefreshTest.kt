@@ -551,4 +551,28 @@ class PostsRepositoryRefreshTest {
         assertFalse(refreshing.isCancelled, "the refresh caller itself must not be cancelled")
         assertFalse(harness.repo.initialSyncDone.value)
     }
+
+    @Test
+    fun `a refresh queued behind the parked drain does not start a drain clear can't reach`() = runTest {
+        // A foreground refresh holds refreshMutex with its drain parked in the gate; a
+        // pull-to-refresh queues behind it; then logout. The mutex is fair, so the queued
+        // refresh takes the lock before clear(); it must stand down instead of parking a
+        // second, uncancelled drain in front of the logout cleanup.
+        val harness = PostsRepositoryTestHarness(this)
+        harness.td.onAnySuspending("LoadChats") { awaitCancellation() }
+
+        val first = launch { harness.repo.refresh() }
+        runCurrent()
+        val queued = launch { harness.repo.refresh() }
+        runCurrent()
+        assertEquals(1, harness.td.rpcCount("LoadChats"))
+
+        val clearing = launch { harness.repo.clear() }
+        runCurrent()
+        assertTrue(clearing.isCompleted, "clear() must not wait behind the queued refresh's drain")
+        harness.advanceUntilIdle()
+        assertEquals(1, harness.td.rpcCount("LoadChats"), "the queued refresh started no drain")
+        assertTrue(first.isCompleted && queued.isCompleted)
+        assertFalse(harness.repo.initialSyncDone.value)
+    }
 }

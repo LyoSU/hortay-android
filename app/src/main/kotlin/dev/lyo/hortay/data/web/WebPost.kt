@@ -46,7 +46,8 @@ data class WebChannelPage(
     /**
      * Seq of every post the page LISTS (service rows excluded), whether or not it could
      * be parsed. A page is a contiguous slice of the channel, so a stored post whose seq
-     * falls inside this range but is not in the list was deleted — see
+     * falls inside this range but is not in the list was deleted, and on the channel's
+     * newest page fresh from the server so was one above it — see
      * `WebRepository.ingestPage`. Empty when the caller built the page by hand.
      */
     val listedSeqs: ImmutableList<Long> = persistentListOf(),

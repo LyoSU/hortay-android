@@ -108,7 +108,7 @@ import kotlinx.collections.immutable.toImmutableList
 /**
  * One story of the digest, read top to bottom without opening a post:
  *
- *  1. The top bar names the screen ("Story"), the story's size and start ("3 channels · since
+ *  1. The top bar names the screen ("Story"), the story's size and start ("3 channels, since
  *     18:09") and carries the one action — mark the whole story read ([onMarkRead]; the caller
  *     runs `StoriesRepository.markRead` in the session scope).
  *  2. The lead post ([Story.representative], the one that sums the story up best) as a real

@@ -797,13 +797,14 @@ private fun ChannelRow(
                         )
                     }
                 } else if (feedOnly) {
-                    // "Feed only · excerpt": the mark leads, slightly heavier, same quiet tone.
+                    // "Feed only, excerpt": the mark leads, slightly heavier, same quiet tone.
                     val excerpt = channel.lastPostExcerpt
-                    val text = remember(feedOnlyLabel, excerpt) {
+                    val separator = stringResource(R.string.meta_separator)
+                    val text = remember(feedOnlyLabel, excerpt, separator) {
                         buildAnnotatedString {
                             withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append(feedOnlyLabel) }
                             if (excerpt.isNotBlank()) {
-                                append(" · ")
+                                append(separator)
                                 append(excerpt)
                             }
                         }
@@ -1167,7 +1168,7 @@ private fun ChannelsFilterChips(
                 ),
                 label = {
                     Text(
-                        text = if (f == ChannelsFilter.All) stringResource(f.label) else "${stringResource(f.label)} · $count",
+                        text = if (f == ChannelsFilter.All) stringResource(f.label) else "${stringResource(f.label)} $count",
                         style = MaterialTheme.typography.labelLarge.tabularFigures(),
                     )
                 },

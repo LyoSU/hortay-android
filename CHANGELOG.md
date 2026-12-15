@@ -18,9 +18,41 @@
 - A link preview shows the site it opens, and asks first when its title names a different site.
 - The guest privacy note says that comments use Telegram's temporary cookies while they are open.
 - An update download cut off partway resumes instead of being thrown away as a broken file.
+- Signing out, or going back from the code or password step, keeps your proxies, and the app never connects without them in between.
+- Going back from the code or password step no longer erases the post archive and other data you kept without an account.
+- Channels you read without joining show their new posts while the app is open, even when none of their posts is on screen.
+- A fullscreen video you paused stays paused when you come back to the app or unlock the phone.
+- With the screen off, the next voice message or track in a channel starts on its own instead of the queue stopping after one.
+- A video that fails to play tries once more and then shows a retry button instead of sitting frozen.
+- Picking a language in the app on Android 12 and older also switches error messages and notifications right away.
+- A link preview whose title names a different site asks first even when the address starts with a short part of that site's name.
+- Without an account, a post the channel deleted disappears from the feed even when it was the channel's newest.
+- Without an account, saved posts are no longer lost when the app's bookmark file gets damaged.
+- Without an account, the posts of a channel you stopped following are removed from the device a day later, except the ones you saved.
+- The home-screen widget, voice transcription settings and the topics you picked for channels survive a damaged data file or a full storage.
+- Top stories no longer joins posts in Arabic or other untested scripts, or two posts in one language full of Latin tickers, into one story on the model alone.
+- A story's source count no longer includes daily roundups that only mention it.
+- With “Hide ads” on, news headlines that start with “Реклама:” or “Реклама —” are no longer hidden, while ad footers written that way still are.
+- After a restart, Top stories keeps the stories you saw instead of rebuilding them.
+- Smart grouping no longer stays off until the next restart after you come back to the app while it was freeing the model.
+- A caption edited in a photo album updates right away even while Telegram is rate-limiting the app.
+- Signing out while Telegram is rate-limiting the app no longer waits behind a pending refresh before the account's data is erased.
+- A paid post priced at one star says “1 star” instead of “1 stars”, in every language.
+- Error messages read as whole sentences in French and Turkish, and “not found” errors say which action failed.
+- The Polish Feed tab is no longer called “Kanał” next to the Channels tab.
+- The Russian app addresses you the same way on every screen, and the Ukrainian app uses one word each for “post” and “hide”.
+- A few labels left in English in Indonesian and French are translated.
+- Short labels and meta lines no longer use “·” or end with a full stop, and “build” on the About screen is translated.
+
+### Performance
+- A channel you opened is no longer kept open while the phone is locked, the app is in the background or you've opened another channel from it.
+- Opening or scrolling a channel full of replies no longer waits to load every post they reply to.
+- With smart grouping on, the app no longer loads the grouping model when it has nothing to read or in battery saver, and never keeps a second copy of it in memory.
+- Without an account, a channel whose newest post was deleted is no longer re-downloaded on every refresh, and the daily clean-up of old posts takes a fraction of the time.
 
 ### Build
 - Every release and beta carries its signed build provenance as a downloadable file next to the APK, and the beta is built as the last step of the same checked run instead of a separate workflow.
+- The WebM decoder's ffmpeg and libvpx sources are checked against pinned commits, the release's permission check fails closed, and the rolling beta is updated in place.
 
 ## [0.17.0] — 2026-12-11
 

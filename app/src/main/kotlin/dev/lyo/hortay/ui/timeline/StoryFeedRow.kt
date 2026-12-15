@@ -51,6 +51,7 @@ import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.media.TdMediaImage
+import dev.lyo.hortay.ui.stories.SEPARATOR
 import dev.lyo.hortay.ui.stories.storyChannelCount
 import dev.lyo.hortay.ui.stories.storyClock
 import dev.lyo.hortay.ui.theme.HortayMotion
@@ -131,7 +132,7 @@ internal fun StoryFeedRow(
 /** The strings every view of a story row needs, resolved once per row. */
 private class StoryRowTexts(
     val title: String,
-    /** "Story · 3 channels". */
+    /** "Story, 3 channels". */
     val label: String,
     val unreadState: String,
     val openLabel: String,
@@ -151,7 +152,7 @@ private fun Modifier.storyRowButton(
     }
 
 /**
- * Cards: a calm two-line card of its own — the faces with "Story · 3 channels" and the
+ * Cards: a calm two-line card of its own — the faces with "Story, 3 channels" and the
  * relative time in the top end corner (as a post card's header carries its time), then the
  * headline with the story's photo as a 76 dp thumbnail on the end. No "New at … from …" line:
  * the story's screen shows its developments. No unread tone — the card is its own surface;
@@ -187,7 +188,7 @@ private fun StoryCardRow(
 
 /**
  * The Cards card's content: one header line that never wraps (faces, "Story" in the accent,
- * " · 3 channels" quiet and ellipsized, the relative time pinned to the end), then the headline
+ * "3 channels" quiet and ellipsized, the relative time pinned to the end), then the headline
  * top-aligned with the 76 dp thumbnail.
  */
 @Composable
@@ -199,10 +200,11 @@ private fun StoryCardContent(
     val colors = MaterialTheme.colorScheme
     val storyLabel = stringResource(R.string.story_feed_label)
     val channels = storyChannelCount(story.channels.size)
-    val label = remember(storyLabel, channels, colors.primary) {
+    val separator = SEPARATOR
+    val label = remember(storyLabel, separator, channels, colors.primary) {
         buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.primary)) { append(storyLabel) }
-            append(SEPARATOR)
+            append(separator)
             append(channels)
         }
     }
@@ -253,7 +255,7 @@ private fun StoryCardContent(
 }
 
 /**
- * Big photos: the photo on top, then the faces with "Story · 3 channels · 18:09–21:17", the
+ * Big photos: the photo on top, then the faces with "Story, 3 channels, 18:09–21:17", the
  * headline, "New at 19:15: …" and a "Read story ›" line. Without a photo the headline is one
  * step smaller, as in a post's Big photos row.
  */
@@ -355,7 +357,7 @@ private fun StoryBigRow(
 
 /**
  * List: a List row (same paddings, unread tone and hairline) — the faces with
- * "Story · 3 channels · 21:17" in the accent, the headline, "New at 19:15 from Channel", and the
+ * "Story, 3 channels, 21:17" in the accent, the headline, "New at 19:15 from Channel", and the
  * story's photo as the 64 dp thumbnail.
  */
 @Composable
@@ -394,7 +396,7 @@ private fun StoryListRow(
 
 /**
  * The List row's compact story layout: the faces with
- * "Story · 3 channels · 21:17" in the accent, the bold headline, "New at 19:15 from Channel",
+ * "Story, 3 channels, 21:17" in the accent, the bold headline, "New at 19:15 from Channel",
  * and the story's photo as the 64 dp thumbnail on the end. [ring] is the surface under the
  * faces.
  */
@@ -569,7 +571,6 @@ internal fun StoriesHeaderButton(count: Int, onClick: () -> Unit, modifier: Modi
     }
 }
 
-private const val SEPARATOR = " · "
 private const val STORY_FACES = 3
 private const val INNER_DIVIDER_ALPHA = 0.6f
 private val CARD_SHAPE = RoundedCornerShape(20.dp)

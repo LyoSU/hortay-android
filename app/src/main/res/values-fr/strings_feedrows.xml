@@ -11,7 +11,6 @@
         <item quantity="many">%d de chaînes en parlent</item>
         <item quantity="other">%d chaînes en parlent</item>
     </plurals>
-    <string name="feed_row_meta_separator">· %1$s</string>
     <string name="feed_row_swipe_save">Enregistrer</string>
     <string name="feed_row_swipe_unsave">Retirer des enregistrements</string>
     <string name="feed_row_action_mark_read">Marquer la chaîne comme lue</string>

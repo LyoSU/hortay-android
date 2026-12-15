@@ -119,7 +119,8 @@ internal class WebChannelHistoryLoader(
         val load = synchronized(inFlight) {
             inFlight[key]?.takeIf { it.isActive } ?: scope.async(start = CoroutineStart.LAZY) {
                 suspendRunCatching { lockFor(key).withLock { loadLocked(key) } }
-                    .warnUnlessCancelled(TAG, "older page of $key")
+                    // No handle in the label: a release logcat must not list the channels a guest reads.
+                    .warnUnlessCancelled(TAG, "older page")
                     .getOrElse { OlderPageResult.Failed }
             }.also { created ->
                 inFlight[key] = created

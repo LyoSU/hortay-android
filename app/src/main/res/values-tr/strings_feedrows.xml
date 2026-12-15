@@ -9,7 +9,6 @@
         <item quantity="one">%d kanal bundan bahsediyor</item>
         <item quantity="other">%d kanal bundan bahsediyor</item>
     </plurals>
-    <string name="feed_row_meta_separator">· %1$s</string>
     <string name="feed_row_swipe_save">Kaydet</string>
     <string name="feed_row_swipe_unsave">Kaydedilenlerden çıkar</string>
     <string name="feed_row_action_mark_read">Kanalı okundu olarak işaretle</string>

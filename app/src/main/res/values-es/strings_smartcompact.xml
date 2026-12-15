@@ -27,15 +27,15 @@
     <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
     <string name="headline_labelled">%1$s: %2$s</string>
     <plurals name="headline_album_photos">
-        <item quantity="one">Álbum · %d foto</item>
-        <item quantity="other">Álbum · %d fotos</item>
+        <item quantity="one">Álbum, %d foto</item>
+        <item quantity="other">Álbum, %d fotos</item>
     </plurals>
     <plurals name="headline_album_videos">
-        <item quantity="one">Álbum · %d vídeo</item>
-        <item quantity="other">Álbum · %d vídeos</item>
+        <item quantity="one">Álbum, %d vídeo</item>
+        <item quantity="other">Álbum, %d vídeos</item>
     </plurals>
     <plurals name="headline_album_items">
-        <item quantity="one">Álbum · %d elemento</item>
-        <item quantity="other">Álbum · %d elementos</item>
+        <item quantity="one">Álbum, %d elemento</item>
+        <item quantity="other">Álbum, %d elementos</item>
     </plurals>
 </resources>

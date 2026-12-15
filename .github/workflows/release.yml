@@ -233,11 +233,23 @@ jobs:
           AAPT2: ${{ steps.apk.outputs.aapt2 }}
         run: |
           set -euo pipefail
-          has_perm() { "$AAPT2" dump permissions "$1" | grep -q 'android.permission.REQUEST_INSTALL_PACKAGES'; }
+          # Fail closed: each tool's whole output is captured first, then matched. Piping into
+          # `grep -q` let grep exit at the first match and the producer die of SIGPIPE, which
+          # pipefail reports as "no match" — exactly when the permission leaked. set -e is off
+          # inside a function called from `if` / `||`, so a failing dump exits explicitly.
+          has_perm() {
+            local perms
+            perms=$("$AAPT2" dump permissions "$1") || { echo "::error::aapt2 could not read $1"; exit 1; }
+            [ -n "$perms" ] || { echo "::error::aapt2 printed no permissions for $1"; exit 1; }
+            grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' <<<"$perms"
+          }
           has_perm "$OUT/hortay-$VERSION.apk" || { echo "::error::GitHub APK lacks REQUEST_INSTALL_PACKAGES"; exit 1; }
           if has_perm "$OUT/hortay-$VERSION-fdroid.apk"; then echo "::error::F-Droid APK carries REQUEST_INSTALL_PACKAGES"; exit 1; fi
           # The AAB's base manifest is protobuf, but permission names sit in it as plain UTF-8.
-          if unzip -p "$OUT/hortay-$VERSION.aab" base/manifest/AndroidManifest.xml | grep -a -q 'REQUEST_INSTALL_PACKAGES'; then
+          manifest="$RUNNER_TEMP/play-base-manifest.pb"
+          unzip -p "$OUT/hortay-$VERSION.aab" base/manifest/AndroidManifest.xml > "$manifest"
+          [ -s "$manifest" ] || { echo "::error::could not read the Play AAB's base manifest"; exit 1; }
+          if grep -a -q 'REQUEST_INSTALL_PACKAGES' "$manifest"; then
             echo "::error::Play AAB carries REQUEST_INSTALL_PACKAGES"; exit 1
           fi
           echo "Play AAB + F-Droid APK: no install permission. GitHub APK: updater on."

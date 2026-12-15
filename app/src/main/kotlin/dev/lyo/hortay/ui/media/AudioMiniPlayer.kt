@@ -199,10 +199,11 @@ private fun MiniPlayerStrip(
     val totalSec = ((durationMs + 500L) / 1000L).toInt()
     val timeText = stringResource(R.string.audio_time_elapsed_total, formatDuration(elapsedSec), formatDuration(totalSec))
     val performer = if (kind == AudioPlaybackSession.TrackKind.Audio) track?.performer?.takeIf { it.isNotBlank() } else null
+    val separator = stringResource(R.string.meta_separator)
     val secondary = when (error) {
         AudioPlaybackSession.PlaybackError.Download -> stringResource(R.string.audio_error_download_short)
         AudioPlaybackSession.PlaybackError.Decode -> stringResource(R.string.audio_error_decode_short)
-        null -> if (performer != null) "$timeText · $performer" else timeText
+        null -> if (performer != null) timeText + separator + performer else timeText
     }
     val longAudio = kind == AudioPlaybackSession.TrackKind.Audio && isResumable(durationMs) && error == null
 

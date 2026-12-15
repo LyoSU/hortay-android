@@ -2,10 +2,12 @@ package dev.lyo.hortay.data.web
 
 import android.util.Log
 import dev.lyo.hortay.data.FeedSource
+import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.ChannelIdAlias
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.warnUnlessCancelled
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.PersistentList
@@ -304,15 +306,33 @@ class WebFeedSource(
     private var bookmarksSynced = false
 
     /**
-     * Mirror the cross-mode bookmark key set into web.db (see
-     * [WebRepository.syncBookmarks]). Driven by the guest scaffold, which
-     * collects [dev.lyo.hortay.data.BookmarkStore.bookmarks] — every toggle site
-     * (feed, Saved, channel, search, post detail) writes that one store, so one
-     * collector covers them all, and its first emission is the backfill.
+     * Mirror guest mode's bookmark key set into web.db (see
+     * [WebRepository.syncBookmarks]), treating [keys] as the reader's whole set. Every
+     * toggle site (feed, Saved, channel, search, post detail) writes the one store, so one
+     * collector covers them all, and its first emission is the backfill. The guest scaffold
+     * should run [mirrorGuestBookmarks], which also survives a replaced bookmarks file.
      */
     suspend fun syncBookmarks(keys: Set<String>) {
         repository.syncBookmarks(keys)
         bookmarksSynced = true
+    }
+
+    /**
+     * The guest bookmark mirror, run by the guest scaffold until it leaves composition:
+     * [syncBookmarks] for every emission of [BookmarkStore.guestBookmarkState], except that
+     * a set the store doesn't know (guest key missing — e.g. the bookmarks file was corrupt
+     * and replaced by an empty one) never un-flags web.db's saved posts; their keys are
+     * written back into the store instead, whose next emission is then a no-op sync.
+     * A failed round is logged and the next emission retries.
+     */
+    suspend fun mirrorGuestBookmarks(store: BookmarkStore) {
+        store.guestBookmarkState.collect { state ->
+            suspendRunCatching {
+                val kept = repository.syncBookmarks(state.keys, authoritative = state.known)
+                bookmarksSynced = true
+                if (kept.isNotEmpty()) store.restoreGuestBookmarks(kept)
+            }.warnUnlessCancelled(TAG, "bookmark sync")
+        }
     }
 
     /** Wall-clock of the last [WebRepository.vacuum]; process-local, so the first good sweep of a launch runs it. */
@@ -959,8 +979,9 @@ class WebFeedSource(
     /**
      * Tier-3 background check of one channel for new-post notifications ([WebNotifyCheck]).
      * Deliberately narrower than a sweep's [fetchOne]:
-     *  - the newest page only, revalidated through the HTTP cache (a quiet channel costs a
-     *    304) — no `?after=` walk and no gap back-fill. A hole it opens is recorded
+     *  - the newest page only — no `?after=` walk and no gap back-fill. t.me/s/ sends
+     *    `no-store` without validators (see [fetchNewerOnly]), so even a quiet channel costs
+     *    the full newest page (~130 KB) per run, not a 304. A hole it opens is recorded
      *    ([WebRepository.saveGap]) for the next foreground sweep to close;
      *  - never waits on the rate-limit gate: with it up, the caller ends the run and tries
      *    again next period;
@@ -983,6 +1004,7 @@ class WebFeedSource(
                     etag = result.etag,
                     lastModified = result.lastModified,
                     fetchedAtMs = fetchedAtMs,
+                    pruneAboveNewest = result.fromNetwork,
                 )
                 val pageFloor = posts.minOf { it.seq }
                 if (storedMaxSeq != null && pageFloor > storedMaxSeq + 1) {
@@ -1117,6 +1139,9 @@ class WebFeedSource(
                         // still persists the fresh URL. A plain pull-to-refresh keeps the
                         // guard — see the callers in doRefresh / refetchForStalePost.
                         forceMediaRefresh = forceMediaRefresh,
+                        // The newest page, fresh from the server: a stored post above it
+                        // was deleted (see WebRepository.dropDeletedPosts).
+                        pruneAboveNewest = result.fromNetwork,
                     )
                     // The page doesn't reach down to what was stored: record the hole
                     // (replacing an older unfinished one — the newest hole is the one

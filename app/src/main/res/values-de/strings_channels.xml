@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Benachrichtigungen in den Telegram-Apps stummschalten</string>
     <string name="channels_unmute_telegram">Benachrichtigungen in den Telegram-Apps einschalten</string>
     <string name="channels_leave_confirm_title">%1$s verlassen?</string>
-    <string name="channels_leave_confirm_public">Du kannst jederzeit wieder beitreten.</string>
+    <string name="channels_leave_confirm_public">Du kannst jederzeit wieder beitreten</string>
     <string name="channels_leave_confirm_private">Dieser Kanal ist privat: Um zurückzukehren, brauchst du einen neuen Einladungslink.</string>
     <string name="channels_leave_action">Verlassen</string>
     <string name="channels_add_state_added">Hinzugefügt</string>

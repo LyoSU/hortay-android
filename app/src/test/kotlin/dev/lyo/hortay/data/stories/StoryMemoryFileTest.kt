@@ -52,4 +52,19 @@ class StoryMemoryFileTest {
         engine.clear()
         assertEquals(StoryMemory(emptyMap(), emptyMap()), engine.memory())
     }
+
+    @Test
+    fun `restored memory of posts the first passes can't see yet is carried, then dropped`() {
+        val engine = StoryEngine()
+        engine.restore(memory)
+        val now = 10L * 24 * 60 * 60 * 1000
+        // After a restart the pool fills in later: an empty first pass keeps the memory.
+        engine.compute(emptyList(), emptySet(), StoriesPrefs(), null, now)
+        assertEquals(memory, engine.memory())
+        engine.compute(emptyList(), emptySet(), StoriesPrefs(), null, now + STORY_RESTORED_HOLD_MS - 1)
+        assertEquals(memory, engine.memory())
+        // Past the hold, posts still missing are gone.
+        engine.compute(emptyList(), emptySet(), StoriesPrefs(), null, now + STORY_RESTORED_HOLD_MS)
+        assertEquals(StoryMemory(emptyMap(), emptyMap()), engine.memory())
+    }
 }

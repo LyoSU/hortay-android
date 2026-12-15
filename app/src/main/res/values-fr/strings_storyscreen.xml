@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Sujet</string>
     <string name="storyscreen_mark_all_read_action">Marquer tout le sujet comme lu</string>
-    <string name="storyscreen_gone">Ce sujet n’est plus dans l’appli.</string>
+    <string name="storyscreen_gone">Ce sujet n’est plus dans l’appli</string>
     <string name="storyscreen_lead_caption">Le récit le plus complet</string>
     <string name="storyscreen_more_photos">Plus de photos d’autres chaînes</string>
     <string name="storyscreen_photo">Photo du sujet</string>
@@ -15,9 +15,9 @@
     <string name="storyscreen_mark_read">Marquer le sujet comme lu</string>
     <string name="storyscreen_all_read">Tout est lu</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d chaîne · depuis %2$s</item>
-        <item quantity="many">%1$d chaînes · depuis %2$s</item>
-        <item quantity="other">%1$d chaînes · depuis %2$s</item>
+        <item quantity="one">%1$d chaîne, depuis %2$s</item>
+        <item quantity="many">%1$d chaînes, depuis %2$s</item>
+        <item quantity="other">%1$d chaînes, depuis %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">%d autre chaîne a écrit la même chose</item>

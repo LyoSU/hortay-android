@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stories_chip_numbers">Нові дані: %2$s %3$s (раніше писали %1$s)</string>
-    <string name="stories_chip_update">Нові подробиці · %1$s</string>
+    <string name="stories_chip_update">Нові подробиці, %1$s</string>
     <string name="stories_chip_trending">Читають набагато більше, ніж зазвичай</string>
     <string name="stories_chip_updated_short">Оновлено %1$s</string>
     <string name="stories_chip_trending_short">Популярне</string>

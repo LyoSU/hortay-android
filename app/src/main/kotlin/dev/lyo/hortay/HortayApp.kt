@@ -3,6 +3,8 @@ package dev.lyo.hortay
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Resources
+import android.os.Build
 import android.os.StrictMode
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -42,8 +44,37 @@ class HortayApp : Application(), SingletonImageLoader.Factory, Configuration.Pro
     // this wrap; without it, only the activity-scoped lookups would localise. No-op on
     // API 33+ — see [LocaleStore].
     override fun attachBaseContext(base: Context) {
+        unwrappedBase = base
         super.attachBaseContext(LocaleStore.wrap(base))
     }
+
+    /** The context the system attached, before [LocaleStore.wrap]; re-wrapped on a language pick. */
+    private var unwrappedBase: Context? = null
+
+    /** The application context re-wrapped after an in-app language pick; null until one. */
+    @Volatile
+    private var relocalized: Context? = null
+
+    /**
+     * Re-localise the application's resources after an in-app language pick (API 26-32).
+     *
+     * The base context is wrapped once, at process start, and can't be swapped; a pick only
+     * recreated the activity. Everything resolved through the application context — TDLib and
+     * proxy errors, mapped placeholders, guest notifications, the update notification — stayed
+     * in the old language until the process died. From here on [getResources] answers from a
+     * context wrapped with the new choice instead (its configuration is kept up to date by the
+     * system like any configuration context, so rotation or dark mode don't undo it), and the
+     * graph's string resolvers read [getResources] on every lookup. Components with a context
+     * of their own (a service, a broadcast receiver) are outside this and follow the next start.
+     * On API 33+ the platform re-localises the whole process itself.
+     */
+    fun onAppLanguageChanged() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        val base = unwrappedBase ?: return
+        relocalized = LocaleStore.wrap(base)
+    }
+
+    override fun getResources(): Resources = relocalized?.resources ?: super.getResources()
 
     override fun onCreate() {
         super.onCreate()

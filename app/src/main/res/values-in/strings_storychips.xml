@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stories_chip_numbers">Angka baru: %2$s %3$s (sebelumnya %1$s)</string>
-    <string name="stories_chip_update">Detail baru · %1$s</string>
+    <string name="stories_chip_update">Detail baru, %1$s</string>
     <string name="stories_chip_trending">Dibaca jauh lebih banyak dari biasanya</string>
     <string name="stories_chip_updated_short">Diperbarui %1$s</string>
     <string name="stories_chip_trending_short">Populer</string>

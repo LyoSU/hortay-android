@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -636,12 +637,16 @@ internal fun PaidMediaBlock(
     albumBleed: Dp = 0.dp,
 ) {
     val caption = translation ?: content.caption
-    val starsLabel = stringResource(R.string.content_paid_stars, content.starCount)
+    val starsLabel = pluralStringResource(
+        R.plurals.content_paid_stars,
+        content.starCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        content.starCount,
+    )
     if (content.isLocked) {
         NonPlayableFileRow(
             symbol = "lock",
             primary = stringResource(R.string.content_paid_locked),
-            secondary = "$starsLabel · ${stringResource(R.string.content_open_in_telegram)}",
+            secondary = stringResource(R.string.content_paid_locked_detail, starsLabel),
             onClick = onOpenInSource,
         )
         MediaCaption(caption, maxLines, above = false, show = true)

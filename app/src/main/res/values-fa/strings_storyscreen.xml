@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">خبر</string>
     <string name="storyscreen_mark_all_read_action">علامت‌گذاری کل خبر به‌عنوان خوانده‌شده</string>
-    <string name="storyscreen_gone">این خبر دیگر در برنامه نیست.</string>
+    <string name="storyscreen_gone">این خبر دیگر در برنامه نیست</string>
     <string name="storyscreen_lead_caption">کامل‌ترین گزارش</string>
     <string name="storyscreen_more_photos">عکس‌های بیشتر از کانال‌های دیگر</string>
     <string name="storyscreen_photo">عکسی از خبر</string>
@@ -15,8 +15,8 @@
     <string name="storyscreen_mark_read">علامت‌گذاری خبر به‌عنوان خوانده‌شده</string>
     <string name="storyscreen_all_read">همه خوانده شد</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d کانال · از %2$s</item>
-        <item quantity="other">%1$d کانال · از %2$s</item>
+        <item quantity="one">%1$d کانال، از %2$s</item>
+        <item quantity="other">%1$d کانال، از %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">%d کانال دیگر همین را نوشت</item>

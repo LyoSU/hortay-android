@@ -97,7 +97,15 @@ class FollowedChannels(
                 AddResult.Added -> Unit
             }
             val seed = suspendRunCatching {
-                posts.refreshFollowedChannel(chatId, limit = FOLLOWED_SEED_LIMIT, sinceMessageId = entry.lastSeenMessageId)
+                // No catch-up hold: the user is waiting, and a channel TDLib has no tail for
+                // is fetched from the server by the page itself. The refresher's first check
+                // catches up one that had a stale tail.
+                posts.refreshFollowedChannel(
+                    chatId,
+                    limit = FOLLOWED_SEED_LIMIT,
+                    sinceMessageId = entry.lastSeenMessageId,
+                    catchUp = false,
+                )
             }.warnUnlessCancelled(TAG, "seed($chatId)").getOrDefault(FollowedRefresh.Failed)
             when (seed) {
                 is FollowedRefresh.NewPosts -> {

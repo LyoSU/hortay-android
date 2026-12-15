@@ -225,7 +225,7 @@
     </plurals>
 
     <!-- Post card -->
-    <string name="post_translated_chip">Перекладено · Показати оригінал</string>
+    <string name="post_translated_chip">Перекладено, показати оригінал</string>
     <string name="post_forwarded_from">Переслано від %1$s</string>
     <string name="post_forwarded_unknown">Невідоме джерело</string>
     <string name="cd_post_forwarded_unknown">Переслано з невідомого джерела</string>
@@ -290,7 +290,12 @@
     <string name="content_premium_gift">Подарунок Telegram Premium</string>
     <string name="content_gift">Подарунок</string>
     <string name="content_paid_locked">Платний контент</string>
-    <string name="content_paid_stars">%1$d ⭐</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d зірка</item>
+        <item quantity="few">%1$d зірки</item>
+        <item quantity="many">%1$d зірок</item>
+        <item quantity="other">%1$d зірки</item>
+    </plurals>
     <string name="content_open_in_telegram">Відкрити в Telegram</string>
     <string name="poll_anonymous">Анонімне опитування</string>
     <string name="poll_title">Опитування</string>
@@ -311,11 +316,11 @@
     <string name="poll_action_view_explanation">Пояснення</string>
     <string name="poll_action_add_option">Запропонувати варіант</string>
     <string name="content_giveaway_completed">🎁 Розіграш завершено</string>
-    <string name="content_giveaway_winners">🎁 Розіграш · переможці</string>
+    <string name="content_giveaway_winners">🎁 Розіграш, переможці</string>
     <string name="content_paid">⭐ Платний контент</string>
 
     <!-- Comments -->
-    <string name="comments_title">Допис</string>
+    <string name="comments_title">Пост</string>
     <string name="comments_loading">Завантажуємо…</string>
     <plurals name="comments_count">
         <item quantity="one">%d коментар</item>
@@ -362,7 +367,7 @@
     <string name="channels_show_all_confirm">Сховані канали знову зʼявляться у стрічці</string>
     <string name="channels_search_hint">Пошук каналів</string>
     <string name="channels_swipe_hint">Проведи канал убік, щоб сховати його зі стрічки</string>
-    <string name="channels_hidden_label">Приховано зі стрічки</string>
+    <string name="channels_hidden_label">Сховано зі стрічки</string>
     <plurals name="channels_unread_count">
         <item quantity="one">%d непрочитаний пост</item>
         <item quantity="few">%d непрочитані пости</item>
@@ -547,7 +552,7 @@
     <string name="err_flood_generic">Telegram просить пригальмувати. Спробуй пізніше</string>
     <string name="err_unauthorized">Вхід скинувся. Увійди в акаунт знову</string>
     <string name="err_forbidden">Telegram не дозволяє %1$s</string>
-    <string name="err_not_found">Не знайдено: %1$s</string>
+    <string name="err_not_found">Не вдалося %1$s: не знайдено</string>
     <string name="err_server">У Telegram зараз тимчасові збої. Спробуй за хвилину</string>
     <string name="err_no_connection">Немає мережі. Перевір інтернет і спробуй ще раз</string>
     <string name="err_failed_op">Не вдалося %1$s</string>
@@ -562,7 +567,7 @@
     <string name="op_mute">вимкнути сповіщення</string>
     <string name="op_unmute">увімкнути сповіщення</string>
     <string name="op_join_channel">підписатися на канал</string>
-    <string name="op_leave_channel">відписатися від каналу</string>
+    <string name="op_leave_channel">покинути канал</string>
     <string name="op_translate">перекласти повідомлення</string>
     <string name="op_search">шукати в каналі</string>
 
@@ -748,11 +753,11 @@
     <string name="user_profile_status_was_long_ago">давно не в мережі</string>
 
     <!-- Приховані канали (виключення зі стрічки) -->
-    <string name="settings_hidden_channels_title">Приховані канали</string>
-    <string name="hidden_channels_title">Приховані канали</string>
-    <string name="hidden_channels_empty_title">Нічого не приховано</string>
-    <string name="hidden_channels_empty_body">Пости з прихованих каналів не показуються в головній стрічці. Ти все одно бачитимеш їх, коли відкриватимеш канал напряму.</string>
-    <string name="hidden_channels_unknown">Прихований канал</string>
+    <string name="settings_hidden_channels_title">Сховані канали</string>
+    <string name="hidden_channels_title">Сховані канали</string>
+    <string name="hidden_channels_empty_title">Нічого не сховано</string>
+    <string name="hidden_channels_empty_body">Пости зі схованих каналів не показуються в головній стрічці. Ти все одно бачитимеш їх, коли відкриватимеш канал напряму.</string>
+    <string name="hidden_channels_unknown">Схований канал</string>
     <string name="hidden_channels_id_placeholder">id %1$d</string>
     <string name="hidden_channels_unhide_for">Повернути %1$s у стрічку</string>
 
@@ -786,7 +791,7 @@
     <string name="revision_reconciled_note">Цю зміну помічено вже після того, як застосунок був закритий, тож між версіями могли бути й інші правки</string>
     <string name="revision_go_to_current">До поточної</string>
     <string name="revision_open_in_telegram">Відкрити в Telegram</string>
-    <string name="revision_media_audio_caption">Аудіо · %1$dс</string>
+    <string name="revision_media_audio_caption">Аудіо, %1$dс</string>
     <string name="revision_media_document">Документ</string>
     <string name="revision_media_unavailable">Фото чи відео не збереглося</string>
     <string name="revision_media_low_res_overlay">Лише превʼю</string>
@@ -979,7 +984,7 @@
     <string name="audio_error_download_short">Не вдалося завантажити</string>
     <string name="audio_error_decode_short">Не вдається відтворити</string>
     <string name="audio_error_download">Не вдалося завантажити аудіо. Перевір зʼєднання й спробуй ще раз.</string>
-    <string name="audio_error_decode">Цей аудіофайл не вдається відтворити.</string>
+    <string name="audio_error_decode">Цей аудіофайл не вдається відтворити</string>
     <string name="audio_speed_pick">Вибрати швидкість відтворення</string>
     <string name="audio_mini_open_post">Відкрити пост</string>
     <string name="now_playing_title">Зараз грає</string>
@@ -1090,12 +1095,12 @@
     <string name="archive_excluded_empty">Канали зʼявляться тут, щойно ти побачиш хоча б один їхній пост.</string>
     <string name="archive_unknown_channel">Невідомий канал</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Змінено · %d версія</item>
-        <item quantity="few">Змінено · %d версії</item>
-        <item quantity="many">Змінено · %d версій</item>
-        <item quantity="other">Змінено · %d версії</item>
+        <item quantity="one">Змінено, %d версія</item>
+        <item quantity="few">Змінено, %d версії</item>
+        <item quantity="many">Змінено, %d версій</item>
+        <item quantity="other">Змінено, %d версії</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · коментар</string>
+    <string name="archive_row_status_comment">%1$s, коментар</string>
     <string name="archive_row_comment">Коментар</string>
     <string name="archive_row_no_text">Без тексту</string>
     <string name="archive_day_today">Сьогодні</string>
@@ -1220,4 +1225,7 @@
         <item quantity="other">Увімкнено для %d каналу</item>
     </plurals>
     <string name="feed_all_read">Усе прочитано</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, відкрити в Telegram</string>
+    <string name="about_build">збірка %1$d</string>
 </resources>

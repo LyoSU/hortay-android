@@ -100,12 +100,17 @@ class LlamaTextEmbedder private constructor(
 
     override suspend fun close() {
         if (!closed.compareAndSet(false, true)) return
-        withContext(NonCancellable + dispatcher) {
-            val h = handle
-            handle = 0L
-            if (h != 0L) EmbedNative.nativeClose(h)
+        try {
+            withContext(NonCancellable + dispatcher) {
+                val h = handle
+                handle = 0L
+                if (h != 0L) EmbedNative.nativeClose(h)
+            }
+        } finally {
+            // Also when the withContext above throws on return to a cancelled caller: the
+            // handle is freed by then, and the thread must not outlive it.
+            dispatcher.close()
         }
-        dispatcher.close()
     }
 
     companion object {
@@ -131,7 +136,12 @@ class LlamaTextEmbedder private constructor(
                     runnable.run()
                 }, "hortay-embed").apply { isDaemon = true }
             }.asCoroutineDispatcher()
-            val opened = withContext(dispatcher) {
+            // NonCancellable: the native load runs to its end anyway; a cancelled caller gets
+            // the result (and owns the handle) instead of a CancellationException that drops it.
+            // Callers that may be cancelled wrap the call and its hand-off in NonCancellable
+            // too ([EmbedderHolder.current]): a dispatcher-changing withContext can still throw
+            // on return to a cancelled caller.
+            val opened = withContext(NonCancellable + dispatcher) {
                 val error = arrayOfNulls<String>(1)
                 val threads = threadCount()
                 val flags = when (model.repack) {

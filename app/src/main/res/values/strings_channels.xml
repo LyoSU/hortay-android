@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Mute notifications in Telegram apps</string>
     <string name="channels_unmute_telegram">Unmute notifications in Telegram apps</string>
     <string name="channels_leave_confirm_title">Leave %1$s?</string>
-    <string name="channels_leave_confirm_public">You can join it again at any time.</string>
+    <string name="channels_leave_confirm_public">You can join it again at any time</string>
     <string name="channels_leave_confirm_private">This channel is private: to come back, you\'ll need a new invite link.</string>
     <string name="channels_leave_action">Leave</string>
     <string name="channels_add_state_added">Added</string>

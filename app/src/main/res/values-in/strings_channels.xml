@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Bisukan notifikasi di aplikasi Telegram</string>
     <string name="channels_unmute_telegram">Bunyikan notifikasi di aplikasi Telegram</string>
     <string name="channels_leave_confirm_title">Keluar dari %1$s?</string>
-    <string name="channels_leave_confirm_public">Kamu bisa bergabung lagi kapan saja.</string>
+    <string name="channels_leave_confirm_public">Kamu bisa bergabung lagi kapan saja</string>
     <string name="channels_leave_confirm_private">Kanal ini privat: untuk kembali, kamu perlu tautan undangan baru.</string>
     <string name="channels_leave_action">Keluar</string>
     <string name="channels_add_state_added">Ditambahkan</string>

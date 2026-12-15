@@ -540,7 +540,7 @@ private fun SettingsMain(
                     SettingsRow(
                         symbol = "palette",
                         title = stringResource(R.string.settings_section_appearance),
-                        subtitle = stringResource(appearance.themeMode.labelRes()) + " · " +
+                        subtitle = stringResource(appearance.themeMode.labelRes()) + stringResource(R.string.meta_separator) +
                             stringResource(feedViewPrefs.defaultView.labelRes()),
                         chevron = true,
                         grouped = true,

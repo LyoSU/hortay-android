@@ -21,7 +21,7 @@
     <string name="transcribe_settings_delete">حذف</string>
     <string name="transcribe_settings_cancel">إلغاء</string>
     <string name="transcribe_settings_delete_title">حذف %1$s؟</string>
-    <string name="transcribe_settings_delete_body">يمكنك تنزيل الحزمة مجددًا في أي وقت.</string>
+    <string name="transcribe_settings_delete_body">يمكنك تنزيل الحزمة مجددًا في أي وقت</string>
     <string name="transcribe_settings_installing">جارٍ التثبيت…</string>
     <string name="transcribe_settings_failed_network">تعذّر التنزيل. تحقّق من اتصالك وانقر لإعادة المحاولة</string>
     <string name="transcribe_settings_failed_integrity">كان التنزيل تالفًا وحُذف. انقر لإعادة المحاولة</string>

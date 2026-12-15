@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">خبر</string>
     <string name="storyscreen_mark_all_read_action">وضع علامة مقروء على الخبر كله</string>
-    <string name="storyscreen_gone">لم يعد هذا الخبر في التطبيق.</string>
+    <string name="storyscreen_gone">لم يعد هذا الخبر في التطبيق</string>
     <string name="storyscreen_lead_caption">الرواية الأكمل</string>
     <string name="storyscreen_more_photos">صور أخرى من قنوات أخرى</string>
     <string name="storyscreen_photo">صورة من الخبر</string>
@@ -15,12 +15,12 @@
     <string name="storyscreen_mark_read">وضع علامة مقروء على الخبر</string>
     <string name="storyscreen_all_read">كل شيء مقروء</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="zero">%1$d قناة · منذ %2$s</item>
-        <item quantity="one">قناة واحدة · منذ %2$s</item>
-        <item quantity="two">قناتان · منذ %2$s</item>
-        <item quantity="few">%1$d قنوات · منذ %2$s</item>
-        <item quantity="many">%1$d قناة · منذ %2$s</item>
-        <item quantity="other">%1$d قناة · منذ %2$s</item>
+        <item quantity="zero">%1$d قناة، منذ %2$s</item>
+        <item quantity="one">قناة واحدة، منذ %2$s</item>
+        <item quantity="two">قناتان، منذ %2$s</item>
+        <item quantity="few">%1$d قنوات، منذ %2$s</item>
+        <item quantity="many">%1$d قناة، منذ %2$s</item>
+        <item quantity="other">%1$d قناة، منذ %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="zero">%d قناة أخرى كتبت الشيء نفسه</item>

@@ -26,6 +26,21 @@ class WebPreviewDestinationTest {
     }
 
     @Test
+    fun `a short host label inside a brand name asks first`() {
+        assertTrue(webPreviewDestination("https://pay.example/login", "PayPal", "").needsConfirm)
+        assertTrue(webPreviewDestination("https://app.example/", "Apple", "").needsConfirm)
+        assertTrue(webPreviewDestination("https://goo.example/", "Google", "").needsConfirm)
+    }
+
+    @Test
+    fun `the host label as a whole name or one of its words matches`() {
+        assertTrue(siteNameMatchesHost("The Guardian", "www.theguardian.com"))
+        assertTrue(siteNameMatchesHost("BBC News", "news.bbc.co.uk"))
+        assertTrue(siteNameMatchesHost("Wikipedia, the free encyclopedia", "en.wikipedia.org"))
+        assertFalse(siteNameMatchesHost("PayPal", "pay.example"))
+    }
+
+    @Test
     fun `domain-shaped site name compares registrable domains`() {
         val d = webPreviewDestination("https://www.example.com/x", "example.com", "")
         assertFalse(d.needsConfirm)

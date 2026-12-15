@@ -35,6 +35,15 @@ internal class StoryTermHistory(private val file: File?) {
     private var dirty = false
     private var lastSaveMs = 0L
 
+    /**
+     * Bumped by [wipe]. A pass reads it before it tokenises ([observe]'s `since`): a pass of the
+     * previous account still running when logout wipes the history must not write that
+     * account's word counts back into the fresh, empty one.
+     */
+    @Volatile
+    var epoch: Long = 0L
+        private set
+
     /** Word use of the stored days that end before [fromMs] (the pass's oldest post). */
     @Synchronized
     fun background(fromMs: Long): StoryBackground {
@@ -50,9 +59,13 @@ internal class StoryTermHistory(private val file: File?) {
         return if (total == 0.0) StoryBackground.EMPTY else StoryBackground(df, total)
     }
 
-    /** Records a pass's posts ([dates] and [tokens] in step); see the class KDoc. */
+    /**
+     * Records a pass's posts ([dates] and [tokens] in step); see the class KDoc. Nothing when
+     * [wipe] ran since [since] (the [epoch] the pass read before building its input).
+     */
     @Synchronized
-    fun observe(dates: List<Long>, tokens: List<Set<String>>, nowMs: Long = System.currentTimeMillis()) {
+    fun observe(dates: List<Long>, tokens: List<Set<String>>, nowMs: Long = System.currentTimeMillis(), since: Long = epoch) {
+        if (since != epoch) return
         load()
         val byDay = HashMap<Long, MutableList<Int>>()
         for (i in dates.indices) {
@@ -80,6 +93,7 @@ internal class StoryTermHistory(private val file: File?) {
     /** Forgets every day and deletes the file (logout). */
     @Synchronized
     fun wipe() {
+        epoch++
         days.clear()
         loaded = true
         dirty = false

@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">Tarjeta «Mientras no estabas»</string>
     <string name="stories_settings_away_subtitle">Tras una pausa de 4 horas o más, las noticias principales aparecen arriba en «Todo»</string>
     <string name="stories_settings_min_sources_title">Una noticia necesita al menos</string>
-    <string name="stories_settings_min_sources_hint">Canales que escribieron sobre ello por su cuenta.</string>
+    <string name="stories_settings_min_sources_hint">Canales que escribieron sobre ello por su cuenta</string>
     <string name="stories_settings_order_title">Orden</string>
     <string name="stories_settings_order_importance">Por importancia</string>
     <string name="stories_settings_order_time">Por hora</string>

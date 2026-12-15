@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Temat</string>
     <string name="storyscreen_mark_all_read_action">Oznacz cały temat jako przeczytany</string>
-    <string name="storyscreen_gone">Tego tematu nie ma już w aplikacji.</string>
+    <string name="storyscreen_gone">Tego tematu nie ma już w aplikacji</string>
     <string name="storyscreen_lead_caption">Najpełniejsza relacja</string>
     <string name="storyscreen_more_photos">Więcej zdjęć z innych kanałów</string>
     <string name="storyscreen_photo">Zdjęcie z tematu</string>
@@ -15,10 +15,10 @@
     <string name="storyscreen_mark_read">Oznacz temat jako przeczytany</string>
     <string name="storyscreen_all_read">Wszystko przeczytane</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d kanał · od %2$s</item>
-        <item quantity="few">%1$d kanały · od %2$s</item>
-        <item quantity="many">%1$d kanałów · od %2$s</item>
-        <item quantity="other">%1$d kanału · od %2$s</item>
+        <item quantity="one">%1$d kanał, od %2$s</item>
+        <item quantity="few">%1$d kanały, od %2$s</item>
+        <item quantity="many">%1$d kanałów, od %2$s</item>
+        <item quantity="other">%1$d kanału, od %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">Jeszcze %d kanał napisał to samo</item>

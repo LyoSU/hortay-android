@@ -125,8 +125,11 @@ internal fun LanguageRow(
                 LocaleStore.write(context, tag)
                 // On API 33+ the platform LocaleManager recreates the activity stack
                 // itself; on older API levels we have to do it so attachBaseContext
-                // re-wraps with the new locale.
+                // re-wraps with the new locale — and re-localise the application context,
+                // which the activity's recreation doesn't touch (strings resolved outside
+                // the UI: error messages, notifications).
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    (context.applicationContext as? dev.lyo.hortay.HortayApp)?.onAppLanguageChanged()
                     (context as? Activity)?.recreate()
                 }
             },

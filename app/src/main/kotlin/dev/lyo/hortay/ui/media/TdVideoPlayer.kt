@@ -212,6 +212,13 @@ fun TdVideoPlayer(
     // a fresh data-class instance per throttled progress tick; keying on the whole object
     // re-launched this effect on every tick (harmless — it early-returned — but churny).
     val readyPath = binding.readyPath
+    // Decoder-side failure handling for [Player.Listener.onPlayerError] below: one silent
+    // re-prepare per source, then [playbackFailed] shows the retry disc. A new source
+    // starts with a fresh budget (reset by the source swap below). Not keyed on the
+    // source: the listener is attached once per player and must keep writing the same
+    // state objects across a quality switch.
+    var decoderRetryUsed by remember { mutableStateOf(false) }
+    var playbackFailed by remember { mutableStateOf(false) }
     LaunchedEffect(readyPath, fileId, isRemote, remoteUrl) {
         val uri: String = if (isRemote) {
             // K2 smart-casts remoteUrl to String via the isRemote val above
@@ -223,6 +230,8 @@ fun TdVideoPlayer(
             val path = readyPath ?: return@LaunchedEffect
             android.net.Uri.fromFile(java.io.File(path)).toString()
         }
+        decoderRetryUsed = false
+        playbackFailed = false
         val resumeAt = exoPlayer.currentPosition.coerceAtLeast(0L)
         val wasPlaying = exoPlayer.playWhenReady
         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
@@ -270,16 +279,30 @@ fun TdVideoPlayer(
     val latestPip = rememberUpdatedState(pip)
 
     DisposableEffect(exoPlayer) {
+        // Whether the lifecycle itself paused a playing video. ON_RESUME restarts only
+        // such a video: a resume that called play() whenever `autoPlay` held also
+        // restarted, with sound, a fullscreen video the reader had paused before locking
+        // the phone or leaving the app (autoPlay stays true for the viewer's active page).
+        var resumeOnReturn = false
         val lifecycleObserver = LifecycleEventObserver { _, event ->
             when (event) {
                 // Entering PiP pauses the activity; the attached video keeps playing there.
                 Lifecycle.Event.ON_PAUSE ->
-                    if (latestPip.value?.keepsPlaying(exoPlayer) != true) exoPlayer.pause()
+                    if (latestPip.value?.keepsPlaying(exoPlayer) != true) {
+                        resumeOnReturn = resumeOnReturn || exoPlayer.playWhenReady
+                        exoPlayer.pause()
+                    }
                 // Safety net: a leave hint that armed PiP but never entered it (PiP turned off
                 // for the app in system settings) must not leave sound running in the background.
                 Lifecycle.Event.ON_STOP ->
-                    if (pipController?.isInPipNow() != true) exoPlayer.pause()
-                Lifecycle.Event.ON_RESUME -> if (currentAutoPlay) exoPlayer.play()
+                    if (pipController?.isInPipNow() != true) {
+                        resumeOnReturn = resumeOnReturn || exoPlayer.playWhenReady
+                        exoPlayer.pause()
+                    }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (resumeOnReturn && currentAutoPlay) exoPlayer.play()
+                    resumeOnReturn = false
+                }
                 else -> Unit
             }
         }
@@ -312,13 +335,22 @@ fun TdVideoPlayer(
 
             // Without this a failed player sat silent on its poster forever. A local file
             // that vanished (storage sweep, "Clear cache") is downloaded again; an expired
-            // guest-mode CDN link is reported so the post gets a fresh one.
+            // guest-mode CDN link is reported so the post gets a fresh one. Any other
+            // error on a local file (decoder init failure, a codec reclaimed while the app
+            // was in the background, a corrupt stream) gets one re-prepare from the same
+            // position, then the retry disc: an idle player ignores play(), so the
+            // controls alone left the reader with a dead video and no explanation.
             override fun onPlayerError(error: PlaybackException) {
                 val remote = latestRemoteUrl.value
                 if (remote != null) {
                     onStaleMedia?.invoke(remote)
                 } else if (error.errorCode in FILE_GONE_ERRORS) {
                     latestBinding.value.invalidate(priority)
+                } else if (!decoderRetryUsed) {
+                    decoderRetryUsed = true
+                    exoPlayer.prepare()
+                } else {
+                    playbackFailed = true
                 }
             }
         }
@@ -411,7 +443,18 @@ fun TdVideoPlayer(
             ) {
                 MediaIndeterminateIndicator()
             }
-            is MediaState.Ready -> Unit
+            is MediaState.Ready -> if (playbackFailed && !inPip) Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                MediaFailedOverlay(
+                    onRetry = {
+                        playbackFailed = false
+                        exoPlayer.prepare()
+                        exoPlayer.play()
+                    },
+                )
+            }
         }
         // Mid-playback rebuffer overlay. Uses the same M3 Expressive
         // LoadingIndicator (polygon cycle) as the pre-download path, so a
@@ -440,7 +483,7 @@ fun TdVideoPlayer(
         // owns its own ready-state — so the chrome mounts as soon as the
         // composable enters: any pre-roll buffering is handled via the
         // player's STATE_BUFFERING listener inside [VideoPlayerControls].
-        if (showControls && !inPip && (isRemote || mediaState is MediaState.Ready)) {
+        if (showControls && !inPip && !playbackFailed && (isRemote || mediaState is MediaState.Ready)) {
             VideoPlayerControls(
                 player = exoPlayer,
                 extraControls = controlsExtras,

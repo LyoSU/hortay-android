@@ -310,7 +310,7 @@ private fun TrialNote() {
     val t = trial ?: return
     if (t.weeklyCount <= 0) return
     Text(
-        text = " · " + pluralStringResource(R.plurals.transcribe_trial_left, t.leftCount, t.leftCount),
+        text = stringResource(R.string.meta_separator) + pluralStringResource(R.plurals.transcribe_trial_left, t.leftCount, t.leftCount),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

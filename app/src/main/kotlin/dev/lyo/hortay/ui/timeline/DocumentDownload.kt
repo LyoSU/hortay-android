@@ -265,7 +265,7 @@ private fun documentMetaText(meta: DocumentMeta, units: Array<String>): String? 
     )
     is DocumentMeta.Failed -> {
         val failed = stringResource(R.string.document_download_failed)
-        if (meta.bytes > 0L) "${formatByteSize(meta.bytes, units)} · $failed" else failed
+        if (meta.bytes > 0L) formatByteSize(meta.bytes, units) + stringResource(R.string.meta_separator) + failed else failed
     }
 }
 

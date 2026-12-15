@@ -43,6 +43,11 @@ class AdDetectorTest {
         assertTrue(AdDetector.isAd("Интенсив в 19:00.\n\nРеклама. ООО «ФИНАНСЫ.АНАЛИТИКА.НОВОСТИ». ИНН 9710095814"))
         assertTrue(AdDetector.isAd("Экскурсии по офису.\n\nРеклама, 18+ АО «РОСБИЗНЕСКОНСАЛТИНГ»"))
         assertTrue(AdDetector.isAd("Умный контроль бюджета.\n\nРеклама. ПАО «Сбербанк», 6+"))
+        // A colon or a dash after the label: the footer names its advertiser in full.
+        assertTrue(AdDetector.isAd("Скидки недели.\n\nРеклама: ООО «Ромашка», ИНН 7701234567"))
+        assertTrue(AdDetector.isAd("Скидки недели.\n\nРеклама — ИП Иванов И. И., ИНН 771234567890"))
+        assertTrue(AdDetector.isAd("Курс по аналитике.\n\nРеклама – АО «Тинькофф Банк», erid 2SDnjdLrLrX"))
+        assertTrue(AdDetector.isAd("Курс по аналитике.\n\nРеклама: ОГРНИП 321774600123456"))
         assertTrue(AdDetector.isAd("Квартиры у моря.\nРекламодатель и застройщик ООО «СЗ Ливадия», ИНН: 7730646840."))
     }
 
@@ -77,6 +82,12 @@ class AdDetectorTest {
         assertFalse(AdDetector.isAd("Перегляд без реклами і списання трафіку — тестуємо YouTube Premium Lite."))
         assertFalse(AdDetector.isAd("A версия без цензуры и рекламы уже доступна на Patreon."))
         assertFalse(AdDetector.isAd("The FTC fined the company over a misleading advertisement campaign."))
+        // A headline opening with the word, a colon or a dash: news, not the legal footer.
+        assertFalse(AdDetector.isAd("Реклама: рекламодатель теперь обязан указывать ИНН в каждом креативе"))
+        assertFalse(AdDetector.isAd("Реклама — 12+ примеров удачных кампаний"))
+        assertFalse(AdDetector.isAd("Реклама | рекламодатель и агентство отвечают вместе"))
+        assertFalse(AdDetector.isAd("Реклама: как бренды тратят бюджеты в 2026 году"))
+        assertFalse(AdDetector.isAd("Реклама — двигатель торговли, и рынок вырос на 18%"))
     }
 
     @Test

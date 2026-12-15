@@ -386,7 +386,7 @@ private val ART_MAX_HEIGHT = 150.dp
 
 /**
  * The lead story — the tab's one expressive moment: a deep tonal card ([leadContainerColors])
- * with the photo inset on top, "Top story · since 06:40", the headline in the display face, a
+ * with the photo inset on top, "Top story, since 06:40", the headline in the display face, a
  * quote from a second source, what changed in plain words, and a full-width button with the
  * channels' faces that opens the story with its sources. Unlike the rows it never fades when
  * read — only the headline weight drops.
@@ -575,7 +575,7 @@ private fun SourceFaces(channels: ImmutableList<ChannelBadge>, ringColor: Color)
 
 /**
  * Every other story: a single-column row on a card tile — an optional "Read more than usual"
- * label, the headline (up to three lines), "4 channels · 2 h", and a square thumbnail at the
+ * label, the headline (up to three lines), "4 channels, 2 h", and a square thumbnail at the
  * end when the story has a picture. Rows sit 2 dp apart; the group's outer corners are round,
  * the inner ones tight, so the list reads as one block under the lead.
  */
@@ -685,7 +685,7 @@ private fun storyReadFasterThanUsual(story: Story): Boolean =
     story.trending || story.velocityRatio >= TRENDING_RATIO
 
 /**
- * A meta line ("Channel · 54 min") that, for a post or story read far faster than usual,
+ * A meta line ("Channel, 54 min") that, for a post or story read far faster than usual,
  * starts with a small trending-up glyph drawn inside the text (an inline placeholder sized
  * in `em`, so it follows the font scale, wraps with the words and mirrors in RTL). The glyph
  * replaced a "Read far more than usual" label above the title, which wrapped to two lines

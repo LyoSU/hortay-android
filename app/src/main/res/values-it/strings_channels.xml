@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Silenzia le notifiche nelle app di Telegram</string>
     <string name="channels_unmute_telegram">Riattiva le notifiche nelle app di Telegram</string>
     <string name="channels_leave_confirm_title">Uscire da %1$s?</string>
-    <string name="channels_leave_confirm_public">Puoi unirti di nuovo in qualsiasi momento.</string>
+    <string name="channels_leave_confirm_public">Puoi unirti di nuovo in qualsiasi momento</string>
     <string name="channels_leave_confirm_private">Questo canale è privato: per tornare ti servirà un nuovo link d\'invito.</string>
     <string name="channels_leave_action">Esci</string>
     <string name="channels_add_state_added">Aggiunto</string>

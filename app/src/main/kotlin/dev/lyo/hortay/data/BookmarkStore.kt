@@ -91,6 +91,30 @@ class BookmarkStore internal constructor(
     /** Guest mode's bookmarks, whatever the current mode. */
     val guestBookmarks: Flow<Set<String>> = setFor(BookmarkOwner.Guest, GUEST_KEY)
 
+    /**
+     * Guest mode's set for the web.db mirror, with whether it is [GuestBookmarks.known]: the
+     * guest key exists in the file. An empty set is then the reader's own doing; a missing key
+     * means guest mode never wrote one here — a fresh install, the pre-namespace set claimed by
+     * an account, or a corrupt file replaced by an empty one (the handler below). In that state
+     * the mirror must not un-flag web.db's saved posts: vacuum and "Clear cache" would then
+     * delete the only copy left. It restores the set from those flags instead
+     * ([restoreGuestBookmarks]).
+     */
+    val guestBookmarkState: Flow<GuestBookmarks> = flow {
+        claimLegacyIfAny(BookmarkOwner.Guest)
+        emitAll(
+            dataStore.data
+                .map { prefs -> prefs[GUEST_KEY].let { GuestBookmarks(it ?: emptySet(), known = it != null) } }
+                .distinctUntilChanged(),
+        )
+    }
+
+    /** Adds [keys] to guest mode's set, writing the key if it was missing; see [guestBookmarkState]. */
+    suspend fun restoreGuestBookmarks(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        dataStore.edit { prefs -> restoreGuestIn(prefs, keys) }
+    }
+
     private fun setFor(o: BookmarkOwner, key: Preferences.Key<Set<String>>): Flow<Set<String>> = flow {
         claimLegacyIfAny(o)
         emitAll(dataStore.data.map { prefs -> prefs[key] ?: emptySet() }.distinctUntilChanged())
@@ -138,6 +162,12 @@ class BookmarkStore internal constructor(
             prefs.remove(LEGACY_KEY)
         }
 
+        /** Merges [keys] into guest mode's set (after [claimLegacy], like [toggleIn]). */
+        fun restoreGuestIn(prefs: MutablePreferences, keys: Set<String>) {
+            claimLegacy(prefs, BookmarkOwner.Guest)
+            prefs[GUEST_KEY] = (prefs[GUEST_KEY] ?: emptySet()) + keys
+        }
+
         /** [claimLegacy] first, so a toggle before any read can't strand the legacy set. */
         fun toggleIn(prefs: MutablePreferences, o: BookmarkOwner, postKey: String) {
             val key = keyFor(o) ?: return
@@ -148,6 +178,11 @@ class BookmarkStore internal constructor(
     }
 }
 
+/** Guest mode's bookmark set; [known] = the set was ever written (see [BookmarkStore.guestBookmarkState]). */
+data class GuestBookmarks(val keys: Set<String>, val known: Boolean)
+
+// A corrupt file is replaced by an empty one: every owner's set is lost, and guest mode's is
+// rebuilt from web.db's saved flags (see [BookmarkStore.guestBookmarkState]).
 private val Context.bookmarkDataStore by preferencesDataStore(
     name = "bookmarks",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },

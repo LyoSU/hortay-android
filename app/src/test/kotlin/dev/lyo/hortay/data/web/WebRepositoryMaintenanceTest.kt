@@ -260,4 +260,117 @@ class WebRepositoryMaintenanceTest {
 
         assertTrue(db.postQueries.searchPlain("%привіт%", 10).executeAsList().isEmpty())
     }
+
+    /** A real newest page: lists [listed] as the parser does from the DOM. */
+    private fun listedPage(username: String, listed: List<Long>) = page(
+        username,
+        *listed.map { post(username, it) }.toTypedArray(),
+    ).copy(listedSeqs = persistentListOf(*listed.toTypedArray()))
+
+    private fun WebDatabase.seqsOf(username: String): List<Long> =
+        postQueries.selectRawByChannel(username).executeAsList().map { it.seq }.sorted()
+
+    @Test
+    fun ingestPage_freshNewestPage_dropsDeletedNewestPostButKeepsBookmarks() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("chan")
+        repo.ingestPage(listedPage("chan", listOf(1, 2, 3, 4)), null, null, fetchedAtMs = 1_000L)
+        repo.syncBookmarks(setOf("${WebPostAdapter.stableChatId("chan")}/4"))
+
+        // #3 and #4 deleted: the page now tops out at #2.
+        repo.ingestPage(
+            listedPage("chan", listOf(1, 2)), null, null, fetchedAtMs = 2_000L,
+            pruneAboveNewest = true,
+        )
+
+        assertEquals(listOf(1L, 2L, 4L), db.seqsOf("chan"))
+    }
+
+    @Test
+    fun ingestPage_withoutPrune_keepsPostsAboveThePage() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("chan")
+        repo.ingestPage(listedPage("chan", listOf(1, 2, 3)), null, null, fetchedAtMs = 1_000L)
+
+        // A cached or otherwise possibly older copy of page 1 must not prune.
+        repo.ingestPage(listedPage("chan", listOf(1, 2)), null, null, fetchedAtMs = 2_000L)
+
+        assertEquals(listOf(1L, 2L, 3L), db.seqsOf("chan"))
+    }
+
+    @Test
+    fun staleMedia_ignoresABookmarkedNewestPostThePageNoLongerLists() = runTest {
+        val (repo, _) = newRepo()
+        repo.subscribe("chan")
+        repo.ingestPage(listedPage("chan", listOf(1, 2, 3)), null, null, fetchedAtMs = 1_000L)
+        repo.syncBookmarks(setOf("${WebPostAdapter.stableChatId("chan")}/3"))
+        // #3 deleted; it survives as a bookmark and is never re-stamped again. The refetch
+        // is the media-TTL sweep's forced one: an unforced ingest leaves unchanged posts'
+        // stamps alone (fingerprint guard), so #2 would rightly still be stale.
+        repo.ingestPage(
+            listedPage("chan", listOf(1, 2)), null, null, fetchedAtMs = 100_000L,
+            forceMediaRefresh = true,
+            pruneAboveNewest = true,
+        )
+
+        assertTrue(repo.channelsWithStaleMedia(olderThanMs = 50_000L).isEmpty())
+    }
+
+    @Test
+    fun vacuum_keepsTheNewestPerChannelInFeedOrderPlusBookmarks() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("chan")
+        repo.subscribe("small")
+        // Same second for #2..#4, so the seq tie-break decides.
+        val posts = listOf(
+            post("chan", 1, publishedAt = "2026-01-01T00:00:00+00:00"),
+            post("chan", 2, publishedAt = "2026-01-01T00:00:05+00:00"),
+            post("chan", 3, publishedAt = "2026-01-01T00:00:05+00:00"),
+            post("chan", 4, publishedAt = "2026-01-01T00:00:05+00:00"),
+            post("chan", 5, publishedAt = "2026-01-01T00:00:09+00:00"),
+        )
+        repo.ingestPage(page("chan", *posts.toTypedArray()), null, null, fetchedAtMs = 1_000L)
+        repo.ingestPage(page("small", post("small", 1)), null, null, fetchedAtMs = 1_000L)
+        repo.syncBookmarks(setOf("${WebPostAdapter.stableChatId("chan")}/1"))
+
+        repo.vacuum(keepPerChannel = 3L, nowMs = 2_000L)
+
+        assertEquals(listOf(1L, 3L, 4L, 5L), db.seqsOf("chan"))
+        assertEquals(listOf(1L), db.seqsOf("small"))
+    }
+
+    @Test
+    fun vacuum_dropsAnUnfollowedChannelsPostsOnlyAfterTheGrace() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("gone")
+        repo.subscribe("kept")
+        repo.ingestPage(page("gone", post("gone", 1), post("gone", 2)), null, null, fetchedAtMs = 1_000L)
+        repo.ingestPage(page("kept", post("kept", 1)), null, null, fetchedAtMs = 1_000L)
+        repo.saveGap("gone", WebRepository.PendingGap(beforeSeq = 2, untilSeq = 1))
+        repo.syncBookmarks(setOf("${WebPostAdapter.stableChatId("gone")}/2"))
+        repo.unsubscribe("gone")
+
+        repo.vacuum(nowMs = 1_000L + WebRepository.RETIRED_CHANNEL_GRACE_MS - 1)
+        assertEquals(listOf(1L, 2L), db.seqsOf("gone"), "within the grace an unfollow loses nothing")
+
+        repo.vacuum(nowMs = 1_000L + WebRepository.RETIRED_CHANNEL_GRACE_MS + 1)
+        assertEquals(listOf(2L), db.seqsOf("gone"), "the saved post outlives the unfollow")
+        assertNull(db.channelGapQueries.selectByUsername("gone").executeAsOneOrNull())
+        assertEquals(listOf(1L), db.seqsOf("kept"))
+    }
+
+    @Test
+    fun syncBookmarks_notAuthoritative_neverUnflagsAndReturnsTheFlaggedKeys() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("chan")
+        repo.ingestPage(page("chan", post("chan", 1), post("chan", 2)), null, null, fetchedAtMs = 1_000L)
+        val chatId = WebPostAdapter.stableChatId("chan")
+        repo.syncBookmarks(setOf("$chatId/1"))
+
+        // The store came back empty (a replaced file): nothing may be un-flagged.
+        val kept = repo.syncBookmarks(setOf("$chatId/2"), authoritative = false)
+
+        assertEquals(setOf("$chatId/1"), kept)
+        assertEquals(setOf("chan/1", "chan/2"), db.postQueries.selectBookmarkedIds().executeAsList().toSet())
+    }
 }

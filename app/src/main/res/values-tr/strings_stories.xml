@@ -6,7 +6,7 @@
     <string name="stories_strip_away">Sen yokken (%1$s): %2$s</string>
     <string name="stories_strip_recent">Son %1$s: %2$s</string>
     <string name="stories_lead_label">Ana haber</string>
-    <string name="stories_view_sources">Kaynaklara bak · %1$s</string>
+    <string name="stories_view_sources">Kaynaklara bak (%1$s)</string>
     <string name="stories_since">%1$s itibarıyla</string>
     <string name="stories_quote">“%1$s” — %2$s</string>
     <string name="stories_open_story">Haberi aç</string>
@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">“Sen yokken” kartı</string>
     <string name="stories_settings_away_subtitle">4 saat veya daha uzun bir aradan sonra öne çıkan haberler “Tümü” akışının başında görünür</string>
     <string name="stories_settings_min_sources_title">Bir haber için en az</string>
-    <string name="stories_settings_min_sources_hint">Bu konuda kendi başına yazan kanallar.</string>
+    <string name="stories_settings_min_sources_hint">Bu konuda kendi başına yazan kanallar</string>
     <string name="stories_settings_order_title">Sıralama</string>
     <string name="stories_settings_order_importance">Öneme göre</string>
     <string name="stories_settings_order_time">Saate göre</string>

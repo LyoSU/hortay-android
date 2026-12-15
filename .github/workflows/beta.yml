@@ -161,6 +161,7 @@ jobs:
       - name: Publish rolling beta pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           ARTIFACT_DIR: ${{ steps.apk.outputs.dir }}
           CODE: ${{ steps.apk.outputs.code }}
           SHA: ${{ github.sha }}
@@ -171,13 +172,37 @@ jobs:
           # JSON): verifiable offline with `gh attestation verify <apk> --bundle <file>`, and
           # the provenance file OpenSSF Scorecard's Signed-Releases check looks for.
           jq -c . "$BUNDLE" > "$ARTIFACT_DIR/hortay-beta-$CODE.intoto.jsonl"
-          # Rolling "beta" release: drop the previous one (and its tag) so a single
-          # pre-release always points at the newest main commit.
-          gh release delete beta --yes --cleanup-tag 2>/dev/null || true
           short="${SHA:0:7}"
-          gh release create beta \
-            --prerelease \
-            --target "$SHA" \
-            --title "Hortay beta (build $CODE · $short)" \
-            --notes "Automated beta from main @ \`$short\` (versionCode $CODE). Install alongside the Play build — package \`dev.lyo.hortay.beta\`." \
-            "$ARTIFACT_DIR"/*
+          title="Hortay beta (build $CODE · $short)"
+          notes="Automated beta from main @ \`$short\` (versionCode $CODE). Install alongside the Play build — package \`dev.lyo.hortay.beta\`."
+          # One rolling "beta" pre-release, always at the newest main commit. It is replaced IN
+          # PLACE so it never disappears: a run cancelled by a newer push (cancel-in-progress)
+          # or a failed API call between "delete" and "create" used to leave no beta — and
+          # releases/download/beta/update.json 404 — until the next green push. Order: move the
+          # tag, upload the new build's assets, update.json last (it names the new APK, already
+          # there), then retitle and drop the previous build's assets. Until update.json is
+          # replaced, installed betas still see the previous build, whose APK is still attached.
+          if gh release view beta --repo "$REPO" > /dev/null 2>&1 \
+             && gh api -X PATCH "repos/$REPO/git/refs/tags/beta" -f sha="$SHA" -F force=true > /dev/null; then
+            shopt -s nullglob
+            assets=("$ARTIFACT_DIR"/*)
+            uploads=()
+            for f in "${assets[@]}"; do [ "$(basename "$f")" = update.json ] || uploads+=("$f"); done
+            gh release upload beta --repo "$REPO" --clobber "${uploads[@]}"
+            gh release upload beta --repo "$REPO" --clobber "$ARTIFACT_DIR/update.json"
+            gh release edit beta --repo "$REPO" --prerelease --target "$SHA" --title "$title" --notes "$notes"
+            keep=$(for f in "${assets[@]}"; do basename "$f"; done)
+            gh release view beta --repo "$REPO" --json assets --jq '.assets[].name' | while IFS= read -r name; do
+              grep -qxF -- "$name" <<<"$keep" || gh release delete-asset beta "$name" --repo "$REPO" --yes
+            done
+          else
+            # No beta yet, or the tag could not be moved in place: start a fresh release (the
+            # previous one, if any, is dropped right before, so only this path has a gap).
+            gh release delete beta --repo "$REPO" --yes --cleanup-tag 2>/dev/null || true
+            gh release create beta --repo "$REPO" \
+              --prerelease \
+              --target "$SHA" \
+              --title "$title" \
+              --notes "$notes" \
+              "$ARTIFACT_DIR"/*
+          fi

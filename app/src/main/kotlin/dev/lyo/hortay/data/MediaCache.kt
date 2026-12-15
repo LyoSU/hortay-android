@@ -247,6 +247,19 @@ class MediaCache(
          * CAS, but serialised through the reducer instead of a direct slot write.
          */
         data class ResetUnlessReady(val fileId: Int, val to: MediaState) : FileEvent
+        /**
+         * ensureSlow's DownloadFile went out at [priority]: record it in `activePriority`
+         * and seed the watchdog tracker — only while the slot is still Idle or
+         * Downloading. The bookkeeping used to be written from ensureSlow's own coroutine
+         * after the RPC returned; when the UpdateFile that finished the download was
+         * reduced first (a priority upgrade of a nearly complete file), the writes landed
+         * on a Ready slot and nothing ever removed them — the watchdog stayed on its 2 s
+         * cadence for the session, the slot was pinned against eviction, and a later
+         * storage-optimiser deletion left a 0 % spinner because [ensure] early-returned
+         * on the stale priority. Inside the reducer the state check and the writes are
+         * one step against the UpdateFile stream.
+         */
+        data class DownloadIssued(val fileId: Int, val priority: Int) : FileEvent
     }
     private val fileEvents = Channel<FileEvent>(capacity = Channel.UNLIMITED)
 
@@ -284,6 +297,7 @@ class MediaCache(
                         reduceReset(event.fileId, event.to)
                     }
                 }
+                is FileEvent.DownloadIssued -> reduceDownloadIssued(event.fileId, event.priority)
             }
         }
 
@@ -534,6 +548,25 @@ class MediaCache(
             activePriority.remove(fileId)
             tracks.remove(fileId)
         }
+    }
+
+    /**
+     * Reducer side of [FileEvent.DownloadIssued]. A slot that already reached Ready,
+     * Failed or Paused (the user cancelled while the RPC was in flight) keeps no
+     * download record. The tracker seed gives the watchdog something to compare against
+     * even if the very first UpdateFile is dropped (SharedFlow boundary, hot restart, or
+     * TDLib silence under bad network — see #2585). isActive=false initially because we
+     * have no proof TDLib has started actually transferring yet — the next reducer event
+     * flips it from `file.local.isDownloadingActive`.
+     */
+    private fun reduceDownloadIssued(fileId: Int, priority: Int) {
+        val current = states[fileId]?.value ?: return
+        if (current !is MediaState.Idle && current !is MediaState.Downloading) return
+        activePriority[fileId] = priority
+        tracks.putIfAbsent(
+            fileId,
+            Track(0L, clock(), retries = 0, lastEmitMs = 0L, isActive = false),
+        )
     }
 
     /**
@@ -795,16 +828,9 @@ class MediaCache(
                 if (file.local.isDownloadingCompleted && file.local.path.orEmpty().isNotEmpty()) return
             }
             td.send(TdApi.DownloadFile(fileId, priority.tdValue, 0, 0, /* synchronous */ false))
-            activePriority[fileId] = priority.tdValue
-            // Seed the watchdog tracker so it has something to compare against even if
-            // the very first UpdateFile is dropped (SharedFlow boundary, hot restart,
-            // or TDLib silence under bad network — see #2585). isActive=false initially
-            // because we have no proof TDLib has started actually transferring yet — the
-            // first reducer event will flip this from `file.local.isDownloadingActive`.
-            tracks.putIfAbsent(
-                fileId,
-                Track(0L, clock(), retries = 0, lastEmitMs = 0L, isActive = false),
-            )
+            // Priority record + watchdog seed go through the reducer, see
+            // [FileEvent.DownloadIssued].
+            fileEvents.send(FileEvent.DownloadIssued(fileId, priority.tdValue))
         } catch (t: Throwable) {
             // A Composable leaving composition cancels its LaunchedEffect — that surfaces
             // here as LeftCompositionCancellationException (a CancellationException). Don't

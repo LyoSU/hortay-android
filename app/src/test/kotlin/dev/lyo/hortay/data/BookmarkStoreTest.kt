@@ -92,4 +92,31 @@ class BookmarkStoreTest {
         assertEquals(setOf("1/1"), store.bookmarks.first(), "signing back in brings the account's set back")
         scope.cancel()
     }
+
+    @Test
+    fun `guest state is unknown until guest mode writes its set`(@TempDir dir: File) = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope) { File(dir, "bookmarks.preferences_pb") }
+        val store = BookmarkStore(dataStore, MutableStateFlow(BookmarkOwner.Guest))
+
+        assertEquals(GuestBookmarks(emptySet(), known = false), store.guestBookmarkState.first())
+
+        store.restoreGuestBookmarks(setOf("-7/3"))
+        assertEquals(GuestBookmarks(setOf("-7/3"), known = true), store.guestBookmarkState.first())
+
+        // The reader removing the last one leaves a known, empty set: the mirror may un-flag.
+        dataStore.edit { BookmarkStore.toggleIn(it, BookmarkOwner.Guest, "-7/3") }
+        assertEquals(GuestBookmarks(emptySet(), known = true), store.guestBookmarkState.first())
+        scope.cancel()
+    }
+
+    @Test
+    fun `restoring merges into the guest set after claiming the legacy one`() {
+        val prefs = mutablePreferencesOf()
+        prefs[BookmarkStore.LEGACY_KEY] = setOf("1/1")
+        BookmarkStore.restoreGuestIn(prefs, setOf("2/2"))
+
+        assertEquals(setOf("1/1", "2/2"), prefs[BookmarkStore.GUEST_KEY])
+        assertNull(prefs[BookmarkStore.LEGACY_KEY])
+    }
 }

@@ -2,6 +2,7 @@ package dev.lyo.hortay.ui.media
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.PowerManager
 import androidx.media3.common.Player
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -50,6 +51,15 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
     private var mediaSession: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var pauseTimer: Job? = null
+
+    // Hand-over wake lock (see [AudioPlaybackSession.PlaybackHost.setHandOverAwake]): not
+    // reference-counted, always acquired with a timeout, released on destroy.
+    private val handOverWake: PowerManager.WakeLock by lazy {
+        (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Hortay:playbackHandOver")
+            .apply { setReferenceCounted(false) }
+    }
+    private var handOverWakeCreated = false
 
     private val audio: AudioPlaybackSession
         get() = (application as HortayApp).graph.audioPlaybackSession
@@ -125,6 +135,15 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
         addSession(session)
     }
 
+    override fun setHandOverAwake(awake: Boolean) {
+        if (awake) {
+            handOverWakeCreated = true
+            handOverWake.acquire(HAND_OVER_WAKE_TIMEOUT_MS)
+        } else if (handOverWakeCreated && handOverWake.isHeld) {
+            handOverWake.release()
+        }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -136,6 +155,7 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
 
     override fun onDestroy() {
         audio.detachHost(this)
+        setHandOverAwake(false)
         scope.cancel()
         releaseSession()
         super.onDestroy()
@@ -143,6 +163,7 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
 
     private fun stopService() {
         audio.detachHost(this)
+        setHandOverAwake(false)
         releaseSession()
         stopSelf()
     }
@@ -186,5 +207,12 @@ class PlaybackService : MediaSessionService(), AudioPlaybackSession.PlaybackHost
     companion object {
         /** A paused track keeps its notification this long, then the service stops (5 min). */
         const val PAUSE_STOP_MS = 5L * 60_000L
+
+        /**
+         * Upper bound of one hand-over's wake lock: the queue look-up's 5 s cap plus the
+         * next file's download. Released as soon as the next track plays or the hand-over
+         * ends; the timeout only bounds a hand-over that never reports back.
+         */
+        const val HAND_OVER_WAKE_TIMEOUT_MS = 60_000L
     }
 }

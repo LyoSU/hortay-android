@@ -5,6 +5,9 @@ import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.BuildConfig
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.proxy.FileProxyCarryOverStore
+import dev.lyo.hortay.data.proxy.ProxyPoolCarryOver
+import dev.lyo.hortay.data.proxy.ProxyPoolEpoch
 import dev.lyo.hortay.data.record.TdSessionRecorder
 import dev.lyo.hortay.data.record.TdTap
 import kotlinx.coroutines.CancellationException
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
@@ -43,7 +47,7 @@ class TdClient private constructor(
     private val settings: SettingsStore,
 ) : TdSender {
 
-    private val strings: StringResolver = context.resources.toStringResolver()
+    private val strings: StringResolver = ApplicationStringResolver(context)
 
 
     // Logging handler: a throwing fire-and-forget launch here must not crash the process
@@ -78,7 +82,8 @@ class TdClient private constructor(
      * MigrationStore proposal flag, etc.) before TDLib's spawnClient
      * rebuilds a fresh native client. This keeps account A's cached data
      * from leaking into account B if the user signs into a different
-     * Telegram account afterward.
+     * Telegram account afterward. Not emitted when the client that logs out never reached
+     * Ready (an unfinished sign-in has no account data; see the `LoggingOut` branch).
      *
      * SharedFlow with replay=0, extraBufferCapacity=1 + DROP_OLDEST, emitted via
      * tryEmit from the auth-state handler so the JNI-driven dispatcher never
@@ -104,6 +109,56 @@ class TdClient private constructor(
     val logoutBarrier = LogoutBarrier(
         FileLogoutCleanupMarker { java.io.File(context.noBackupFilesDir, FileLogoutCleanupMarker.FILE_NAME) },
     )
+
+    /**
+     * The proxy pool carried across a logout, which destroys TDLib's database and the pool
+     * with it — see [ProxyPoolCarryOver]. Captured in [logOut] and on
+     * [TdApi.AuthorizationStateLoggingOut]; re-added to the next client before its
+     * [TdApi.SetTdlibParameters]. [dev.lyo.hortay.data.proxy.ProxyRepository] feeds it the
+     * pool it loads.
+     */
+    val proxyCarryOver = ProxyPoolCarryOver(
+        FileProxyCarryOverStore { java.io.File(context.noBackupFilesDir, FileProxyCarryOverStore.FILE_NAME) },
+    )
+
+    private val _proxyPoolEpoch = MutableStateFlow(ProxyPoolEpoch(generation = 0, reconciled = false))
+
+    /**
+     * Whether the current native client's proxy pool can be read yet: unreconciled from
+     * [spawnClient] until that client's [TdApi.SetTdlibParameters] (with the carried pool
+     * re-added in front of it) was answered. [dev.lyo.hortay.data.proxy.ProxyRepository] holds
+     * the app's HTTPS in between instead of routing by the dead client's pool.
+     */
+    val proxyPoolEpoch: StateFlow<ProxyPoolEpoch> = _proxyPoolEpoch.asStateFlow()
+
+    /**
+     * Guards the [_authStage] writes of the auth consumer and of [cancelAuth], together with
+     * [phoneReentry] and [tdAuthState].
+     */
+    private val stageLock = Any()
+
+    /** TDLib's latest authorization state for the current client; read by [cancelAuth]. */
+    @Volatile
+    private var tdAuthState: TdApi.AuthorizationState? = null
+
+    /**
+     * Set by [cancelAuth] while TDLib still waits for a code, password, … : the phone form is
+     * shown on top of that state, and TDLib accepts a new `setAuthenticationPhoneNumber` there.
+     * Cleared by the next authorization state TDLib reports.
+     */
+    @Volatile
+    private var phoneReentry = false
+
+    /**
+     * Per native client: whether it reported an unauthorised waiting state (phone, code,
+     * password, …) and whether it reached [TdApi.AuthorizationStateReady]. A client that waited
+     * for sign-in and never got there had no account, so its `LoggingOut` owes no account wipe.
+     */
+    @Volatile
+    private var clientAwaitedSignIn = false
+
+    @Volatile
+    private var clientReachedReady = false
 
     private val _connection = MutableStateFlow(ConnectionStatus.Connecting)
     /**
@@ -316,6 +371,13 @@ class TdClient private constructor(
         // After the assignment: a gate waiter that sees the new generation must also see the
         // new [client] (both volatile, written in this order).
         clientGeneration++
+        synchronized(stageLock) {
+            tdAuthState = null
+            phoneReentry = false
+        }
+        clientAwaitedSignIn = false
+        clientReachedReady = false
+        _proxyPoolEpoch.value = ProxyPoolEpoch(generation = clientGeneration, reconciled = false)
     }
 
     private fun handleUpdate(update: TdApi.Update) {
@@ -349,7 +411,23 @@ class TdClient private constructor(
         else -> ConnectionStatus.Connecting
     }
 
+    /**
+     * The stage TDLib's own state maps to. Written only by [onAuthState]; dropped while
+     * [phoneReentry] shows the phone form over that state (see [cancelAuth]).
+     */
+    private var tdStage: AuthStage
+        get() = _authStage.value
+        set(value) = synchronized(stageLock) {
+            if (!phoneReentry) _authStage.value = value
+        }
+
     private suspend fun onAuthState(state: TdApi.AuthorizationState) {
+        // A new state supersedes an earlier "Change number" over the previous one.
+        synchronized(stageLock) {
+            tdAuthState = state
+            phoneReentry = false
+        }
+        if (state.isSignInWait()) clientAwaitedSignIn = true
         when (state) {
             is TdApi.AuthorizationStateWaitTdlibParameters -> {
                 val params = TdApi.SetTdlibParameters().apply {
@@ -371,6 +449,15 @@ class TdClient private constructor(
                     systemVersion = "Android ${android.os.Build.VERSION.RELEASE}"
                     applicationVersion = BuildConfig.VERSION_NAME
                 }
+                // A logout destroyed the previous client's proxy pool with its database. Put it
+                // back BEFORE the parameters: TDLib queues proxy requests sent before
+                // initialisation and runs them before it opens any connection, so this client
+                // never dials Telegram directly (see [ProxyPoolCarryOver]).
+                // [enqueue] touches [client] directly: the first client's update can arrive
+                // before [start] finished assigning it.
+                if (!started.isCompleted) started.await()
+                val restores = runCatching { proxyCarryOver.restoreRequests() }.getOrDefault(emptyList())
+                    .map { enqueue(it) }
                 // Failure here is unrecoverable from inside the auth loop — bad apiId/apiHash,
                 // unwritable database directory, etc. Surface a stage the UI can render
                 // ("Збій конфігурації…") instead of leaving the user on Loading forever,
@@ -380,21 +467,28 @@ class TdClient private constructor(
                     .onFailure { err ->
                         if (err is CancellationException) throw err
                         Log.e(TAG, "SetTdlibParameters failed", err)
-                        _authStage.value = AuthStage.Error(
+                        tdStage = AuthStage.Error(
                             strings.getString(R.string.auth_err_init_failure),
                             resolvedInTelegram = false,
                         )
                     }
                     .isSuccess
+                // Dropped once answered, whatever the answer (a proxy TDLib refused would be
+                // refused again); kept when the client never initialised, for the next start.
+                if (restores.isNotEmpty() && ok) {
+                    withTimeoutOrNull(SEND_TIMEOUT_MS) { restores.forEach { it.await() } }
+                    runCatching { proxyCarryOver.restored() }
+                }
+                _proxyPoolEpoch.value = ProxyPoolEpoch(generation = clientGeneration, reconciled = true)
                 if (ok) applyReadOnlyClientOptions()
             }
-            is TdApi.AuthorizationStateWaitPhoneNumber -> _authStage.value = AuthStage.WaitPhone
+            is TdApi.AuthorizationStateWaitPhoneNumber -> tdStage = AuthStage.WaitPhone
             is TdApi.AuthorizationStateWaitCode -> {
                 val info = state.codeInfo
                 // Prefer TDLib's normalized phone (with proper formatting); fall back to the
                 // raw input if TDLib didn't echo one.
                 val phone = info.phoneNumber.orEmpty().ifBlank { lastAttemptedPhone }
-                _authStage.value = AuthStage.WaitCode(
+                tdStage = AuthStage.WaitCode(
                     phoneNumber = phone,
                     codeLength = info.type.numericLength() ?: DEFAULT_CODE_LENGTH,
                     channelLabel = info.type.toLabel(strings, phone),
@@ -404,18 +498,19 @@ class TdClient private constructor(
                     deliveredInApp = info.type is TdApi.AuthenticationCodeTypeTelegramMessage,
                 )
             }
-            is TdApi.AuthorizationStateWaitPassword -> _authStage.value =
+            is TdApi.AuthorizationStateWaitPassword -> tdStage =
                 AuthStage.WaitPassword(
                     hint = state.passwordHint.orEmpty(),
                     hasRecoveryEmail = state.hasRecoveryEmailAddress,
                     recoveryEmailPattern = state.recoveryEmailAddressPattern.orEmpty(),
                 )
             is TdApi.AuthorizationStateReady -> {
+                clientReachedReady = true
                 // A logout's wipe may still be running (the new client spawns right after
                 // Closed): publishing Ready now would start the next account's collectors
                 // under it. Suspends only this auth-state consumer, so later states keep order.
                 if (!logoutBarrier.awaitIdle()) Log.w(TAG, "Logout cleanup still running; going Ready anyway")
-                _authStage.value = AuthStage.Ready
+                tdStage = AuthStage.Ready
                 // [maybeOptimizeStorage] runs from [TdLifecycleBridge.goOnline]
                 // instead — that fires whenever (auth.Ready && foreground=true)
                 // becomes true, which is the same edge as cold-start completion
@@ -434,12 +529,25 @@ class TdClient private constructor(
                 }
             }
             is TdApi.AuthorizationStateLoggingOut -> {
-                _authStage.value = AuthStage.Loading
+                tdStage = AuthStage.Loading
                 // Drop the hero user before any UI recompose so a logout that
                 // races with a Settings recomposition can't briefly render the
                 // outgoing account's name / avatar on top of the loading state.
                 _me.value = null
-                // User-initiated logout: signal AppGraph to wipe per-account
+                // TDLib is about to destroy its database and the proxy pool in it. [logOut]
+                // already captured a fresh copy; a logout TDLib started itself (the session
+                // was terminated elsewhere) falls back to the pool last loaded.
+                runCatching { proxyCarryOver.captureIfNone() }
+                    .onFailure { Log.w(TAG, "couldn't keep the proxy pool", it) }
+                // A client that waited for a sign-in and never reached Ready had no account:
+                // there is nothing to wipe, and wiping would erase guest-mode data (the post
+                // archive among it) with no sign-out ever shown. Only a fallback [cancelAuth]
+                // gets here that way; a client restored mid-logout reports no wait first.
+                if (clientAwaitedSignIn && !clientReachedReady) {
+                    Log.i(TAG, "Logging out of an unfinished sign-in; no account data to wipe")
+                    return
+                }
+                // Logout of an account: signal AppGraph to wipe per-account
                 // in-memory caches + the on-disk timeline snapshot BEFORE
                 // TDLib's eventual Closed → spawnClient races create a fresh
                 // session that could otherwise read stale state. tryEmit on a
@@ -450,13 +558,13 @@ class TdClient private constructor(
                 logoutBarrier.request()
                 _loggedOut.tryEmit(Unit)
             }
-            is TdApi.AuthorizationStateClosing -> _authStage.value = AuthStage.Loading
+            is TdApi.AuthorizationStateClosing -> tdStage = AuthStage.Loading
             is TdApi.AuthorizationStateClosed -> {
                 // Native client is dead at this point; respawn so TDLib re-emits
                 // WaitTdlibParameters and the user lands on a fresh phone form instead
                 // of staring at an indefinite spinner. Stays in Loading until the new
                 // client emits its first auth state.
-                _authStage.value = AuthStage.Loading
+                tdStage = AuthStage.Loading
                 lastAttemptedPhone = ""
                 // The FLOOD_WAIT deadline was earned by the client that just died (and, after
                 // a logout, by the outgoing account). The fresh client starts with no known
@@ -474,21 +582,35 @@ class TdClient private constructor(
             // of silently leaving the user on a Loading spinner forever. Telegram now
             // commonly requires email-2FA on first sign-in, so WaitEmail* hits real users.
             is TdApi.AuthorizationStateWaitEmailAddress,
-            is TdApi.AuthorizationStateWaitEmailCode -> _authStage.value =
+            is TdApi.AuthorizationStateWaitEmailCode -> tdStage =
                 AuthStage.Error(strings.getString(R.string.auth_err_email_required))
-            is TdApi.AuthorizationStateWaitRegistration -> _authStage.value =
+            is TdApi.AuthorizationStateWaitRegistration -> tdStage =
                 AuthStage.Error(strings.getString(R.string.auth_err_phone_unregistered))
-            is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> _authStage.value =
+            is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> tdStage =
                 AuthStage.Error(strings.getString(R.string.auth_err_other_device))
             // TDLib emits this when sign-in requires a Telegram Premium purchase to
             // continue (a server-side rule for some fresh accounts / regions). The
             // purchase has to go through the official client's in-app billing — we
             // can't complete it ourselves. Surface that explicitly so the user isn't
             // left on a blank Loading.
-            is TdApi.AuthorizationStateWaitPremiumPurchase -> _authStage.value =
+            is TdApi.AuthorizationStateWaitPremiumPurchase -> tdStage =
                 AuthStage.Error(strings.getString(R.string.auth_err_premium_required))
             else -> Unit
         }
+    }
+
+    /** A state in which TDLib waits for the reader to sign in (phone, code, password, …). */
+    private fun TdApi.AuthorizationState.isSignInWait(): Boolean = when (this) {
+        is TdApi.AuthorizationStateWaitPhoneNumber,
+        is TdApi.AuthorizationStateWaitCode,
+        is TdApi.AuthorizationStateWaitPassword,
+        is TdApi.AuthorizationStateWaitRegistration,
+        is TdApi.AuthorizationStateWaitEmailAddress,
+        is TdApi.AuthorizationStateWaitEmailCode,
+        is TdApi.AuthorizationStateWaitPremiumPurchase,
+        is TdApi.AuthorizationStateWaitOtherDeviceConfirmation,
+        -> true
+        else -> false
     }
 
     /**
@@ -597,14 +719,56 @@ class TdClient private constructor(
     }
 
     /**
-     * Drop the current half-finished auth attempt and bounce back to the phone screen.
-     * Implemented as a logout because TDLib has no "cancel and stay anonymous" call —
-     * the tdlib daemon then re-emits AuthorizationStateWaitPhoneNumber and the UI rests
-     * on the phone form again with cleared state.
+     * Drop the current half-finished auth attempt and go back to the phone form ("Change
+     * number", Back on the code / password step, Retry on a sign-in requirement).
+     *
+     * NOT a logout. `logOut` destroys TDLib's whole database — the proxy pool in it too, so the
+     * respawned client dialled Telegram directly — and was reported as `LoggingOut`, which ran
+     * the account wipe (a guest reader's post archive among it) for an account that never
+     * existed. TDLib instead accepts `setAuthenticationPhoneNumber` again from the code,
+     * password, registration, e-mail and Premium-purchase states while no auth query is in
+     * flight (`AuthManager::set_phone_number`), so the phone form is shown over that state
+     * ([phoneReentry]) and the next submit starts the new attempt; the next state TDLib
+     * reports replaces it. A submit while a code check is still in flight is refused by TDLib
+     * and shows as an ordinary auth error.
+     *
+     * The two waiting states without that way back keep the old logout, which [onAuthState]
+     * then treats as the end of an unfinished sign-in (no account wipe) and [logOut] keeps the
+     * proxy pool across. Past the sign-in (Ready, logging out) it does nothing.
      */
     suspend fun cancelAuth() {
         _authError.value = null
-        runCatching { send(TdApi.LogOut()) }
+        val needsLogOut = synchronized(stageLock) {
+            when (tdAuthState) {
+                is TdApi.AuthorizationStateWaitPhoneNumber -> {
+                    _authStage.value = AuthStage.WaitPhone
+                    false
+                }
+                is TdApi.AuthorizationStateWaitCode,
+                is TdApi.AuthorizationStateWaitPassword,
+                is TdApi.AuthorizationStateWaitRegistration,
+                is TdApi.AuthorizationStateWaitEmailAddress,
+                is TdApi.AuthorizationStateWaitEmailCode,
+                is TdApi.AuthorizationStateWaitPremiumPurchase,
+                -> {
+                    phoneReentry = true
+                    _authStage.value = AuthStage.WaitPhone
+                    false
+                }
+                // A QR confirmation (which the app never starts) takes no phone number.
+                is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> true
+                // Parameters that failed to apply: TDLib has no database open to lose and
+                // refuses `logOut` before initialisation; sent as before, as the error's Retry.
+                is TdApi.AuthorizationStateWaitTdlibParameters -> {
+                    scope.launch { runCatching { send(TdApi.LogOut()) } }
+                    false
+                }
+                // Ready, logging out, closing: the attempt is already over — a tap racing a
+                // finished sign-in must not sign the new account out.
+                else -> false
+            }
+        }
+        if (needsLogOut) logOut()
     }
 
     /**
@@ -626,8 +790,37 @@ class TdClient private constructor(
         }
     }
 
+    /**
+     * Sign out. TDLib destroys its database, the proxy pool with it, so the pool is captured
+     * first ([ProxyPoolCarryOver]) and re-added to the next client before it connects.
+     * `getProxies` and `logOut` are local requests and skip the FLOOD_WAIT gate.
+     */
     suspend fun logOut() {
-        runCatching { send(TdApi.LogOut()) }
+        val pool = runCatching { send(TdApi.GetProxies()).proxies?.toList() }
+            .getOrElse { if (it is CancellationException) throw it else null }
+        withContext(Dispatchers.IO) {
+            runCatching { proxyCarryOver.capture(pool) }
+                .onFailure { Log.w(TAG, "couldn't keep the proxy pool", it) }
+        }
+        runCatching { send(TdApi.LogOut()) }.onFailure { err ->
+            // Refused: the database stays, and a copy left behind would put back, on the next
+            // start, a proxy removed in the meantime. A timeout may still be logging out.
+            if (err is TdException && err.code != SEND_TIMEOUT_CODE) {
+                withContext(Dispatchers.IO) { runCatching { proxyCarryOver.restored() } }
+            }
+        }
+    }
+
+    /**
+     * Hand [query] to the native client at once, without awaiting the answer, so requests
+     * issued one after another in one coroutine reach TDLib in that order (a suspending [send]
+     * could not be followed by another before its answer). For local requests only: no
+     * FLOOD_WAIT gate, no timeout, no tap.
+     */
+    private fun enqueue(query: TdApi.Function<*>): CompletableDeferred<TdApi.Object> {
+        val answer = CompletableDeferred<TdApi.Object>()
+        client.send(query) { result -> answer.complete(result) }
+        return answer
     }
 
     /**
@@ -1067,4 +1260,20 @@ private fun TdApi.AuthenticationCodeType.toLabel(res: StringResolver, phone: Str
     is TdApi.AuthenticationCodeTypeFirebaseAndroid,
     is TdApi.AuthenticationCodeTypeFirebaseIos -> res.getString(R.string.auth_channel_firebase)
     else -> res.getString(R.string.auth_channel_other)
+}
+
+/**
+ * [StringResolver] over the application context that reads [Context.getResources] on every
+ * lookup instead of capturing one [android.content.res.Resources]: after an in-app language
+ * pick on API 26-32 the application answers with re-localised resources
+ * ([dev.lyo.hortay.HortayApp.onAppLanguageChanged]), and a captured object would keep the old
+ * language for the rest of the process.
+ */
+internal class ApplicationStringResolver(private val context: Context) : StringResolver {
+    override fun getString(id: Int): String = context.resources.getString(id)
+
+    override fun getString(id: Int, vararg args: Any?): String = context.resources.getString(id, *args)
+
+    override fun getQuantityString(id: Int, count: Int, vararg args: Any?): String =
+        context.resources.getQuantityString(id, count, *args)
 }

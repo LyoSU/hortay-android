@@ -470,10 +470,10 @@ internal fun FeedRowMeta(
                     modifier = Modifier
                         .weight(1f, fill = false),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Text(
-                text = if (channel != null) stringResource(R.string.feed_row_meta_separator, time) else time,
+                text = time,
                 style = style.nameStyle.copy(fontWeight = FontWeight.Normal),
                 color = colors.onSurfaceVariant,
                 maxLines = 1,

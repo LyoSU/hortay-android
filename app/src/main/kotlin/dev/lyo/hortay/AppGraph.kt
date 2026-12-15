@@ -12,7 +12,6 @@ import dev.lyo.hortay.data.report.ReportDialogState
 import dev.lyo.hortay.data.report.ReportExplainerStore
 import dev.lyo.hortay.data.report.ReportLogStore
 import dev.lyo.hortay.data.report.ReportRepository
-import dev.lyo.hortay.data.toStringResolver
 import dev.lyo.hortay.ui.report.GuestReportDelegator
 import dev.lyo.hortay.data.AccountSession
 import dev.lyo.hortay.data.ChannelActionsRepository
@@ -119,7 +118,10 @@ import kotlinx.coroutines.withContext
  */
 class AppGraph(context: Context) {
 
-    private val res = context.resources.toStringResolver()
+    // Reads the application's resources on every lookup, so an in-app language pick reaches
+    // the data layer's strings too (see [dev.lyo.hortay.data.ApplicationStringResolver]).
+    private val res: dev.lyo.hortay.data.StringResolver =
+        dev.lyo.hortay.data.ApplicationStringResolver(context.applicationContext)
 
     /**
      * The [CoroutineExceptionHandler] is a last-resort net: a fire-and-forget launch whose body
@@ -602,8 +604,10 @@ class AppGraph(context: Context) {
     /**
      * Proxy support (SOCKS5 / HTTP / MTProto). A thin driver over TDLib's native proxy API plus
      * a failover watchdog; see [dev.lyo.hortay.data.proxy.ProxyRepository] KDoc. The pool lives in
-     * TDLib's own database — NOT cleared on logout (you may need the proxy to reach the sign-in
-     * screen), so it is deliberately absent from [runLogoutCleanup].
+     * TDLib's own database, which a logout destroys; it is NOT an account's data (you may need the
+     * proxy to reach the sign-in screen), so [TdClient] carries it over to the next client
+     * ([dev.lyo.hortay.data.proxy.ProxyPoolCarryOver]) and it is deliberately absent from
+     * [runLogoutCleanup].
      */
     val proxyRepository: dev.lyo.hortay.data.proxy.ProxyRepository =
         dev.lyo.hortay.data.proxy.ProxyRepository(
@@ -613,6 +617,8 @@ class AppGraph(context: Context) {
             scope = appScope,
             res = res,
             webHoldStore = dev.lyo.hortay.data.proxy.DataStoreProxyWebHoldStore(context),
+            poolEpoch = tdClient.proxyPoolEpoch,
+            carryOver = tdClient.proxyCarryOver,
         )
 
     // Lazy: only the sign-in phone form reads it, and [CountryRepository.load] is its only work.
@@ -1368,6 +1374,9 @@ class AppGraph(context: Context) {
         //
         // Registered last, so these run after the hooks registered at construction.
         session.onEnd("graph") { runLogoutCleanup() }
+        // Again after the pool is cleared: a story pass that was still running during
+        // the first wipe can have written the previous account's words back.
+        session.onEnd("storyTermsAfterPool") { storyTermHistory.wipe() }
         session.onEnd("minithumbTints") { dev.lyo.hortay.ui.media.MinithumbTints.clear() }
         session.bind(tdClient.loggedOut, tdClient.logoutBarrier)
     }

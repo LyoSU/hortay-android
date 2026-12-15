@@ -16,6 +16,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.NonCancellable
@@ -220,6 +221,25 @@ class ChannelViewModel(
     private val membershipRecheck = MutableStateFlow(0)
 
     /**
+     * Whether the screen is on top and at least STARTED ([setScreenVisible]). True from
+     * construction: the VM is created by the screen's first composition, and the first
+     * `OpenChat` must precede the cold history load (see the presence block in `init`).
+     */
+    private val screenVisible = MutableStateFlow(true)
+
+    /** Completed once the first `OpenChat` attempt has returned (or was cancelled before it ran). */
+    private val firstOpenAttempted = CompletableDeferred<Unit>()
+
+    /**
+     * Called by [ChannelScreen] from its lifecycle: `true` on START while composed, `false`
+     * on STOP and when the screen leaves composition (another entry pushed on top — its VM
+     * survives on the back stack). Drives the chat's `OpenChat` / `CloseChat`.
+     */
+    fun setScreenVisible(visible: Boolean) {
+        screenVisible.value = visible
+    }
+
+    /**
      * Whether this account is a member of the channel, reads it without joining, or could
      * do either. Re-read (offline) whenever the followed set or the chat lists change: a
      * join lands the channel in the main list, a leave takes it out, and the follow hand-off
@@ -279,8 +299,8 @@ class ChannelViewModel(
                 .filter { it == chatId }
                 .collectLatest { _pinned.value = repo.pinnedMessages(chatId) }
         }
-        // OpenChat for the lifetime of this VM, with the history loads
-        // issued inside the open window. Per TDLib (Aliaksei Levin /
+        // OpenChat while the screen is visible, with the cold history loads
+        // issued inside the first open window. Per TDLib (Aliaksei Levin /
         // [tdlib/td#2937] + the [TdApi.OpenChat] docstring):
         //
         //   "Informs TDLib that the chat is opened by the user. Many
@@ -312,123 +332,136 @@ class ChannelViewModel(
         // still flushes the close — same discipline TimelineScreen's
         // focus tracker and CommentsRepository use.
         //
+        // Lifecycle-gated like the feed's focus tracker: the chat is open only while
+        // [screenVisible] — closed on STOP (locked phone, app in the background) and
+        // while another entry covers this one, reopened on return. Bound to the VM alone,
+        // the chat stayed open for the whole background period, and every channel stacked
+        // on the back stack (A → forwarded source B → C) held its own open chat until
+        // popped — streaming updates nobody saw and breaking the "one chat opened"
+        // invariant the comment above relies on.
+        //
         // History note: the pre-refactor TimelineScreen did this dance
         // inline (LaunchedEffect: openChat → loadChannelHistory →
         // awaitCancellation → closeChat); commit d2e3509 extracted the
         // screen but dropped the open/close pair. This block restores it.
         viewModelScope.launch {
-            // Close only a reference we actually hold: a failed OpenChat already rolled its
-            // refcount back, and an unconditional close would release the reference another
-            // holder (the feed focus tracker, a comments overlay) owns on this chat.
-            var opened = false
-            try {
-                opened = repo.openChat(chatId)
-                // Cold-load: transition Loading → Loaded atomically once
-                // [loadChannelHistory] returns. The slice is read from
-                // [repo.posts.value] inside the finally block, so by the
-                // time the [_data.value = Loaded(...)] write happens
-                // the deep slice IS in the repository. Compose's next
-                // recomposition sees [ChannelData.Loaded(80)] directly;
-                // no intermediate [ChannelData.Loaded(staleSlice)]
-                // emission is possible because [_data] is never written
-                // with a partial slice — Loading is the only pre-load
-                // state, and Loaded only ever holds the current full
-                // slice. The whole race window between "posts updated"
-                // and "loading flipped" that the old two-flow design
-                // suffered from is gone by construction.
-                //
-                // Skipped when we're already Loaded (warm re-entry from
-                // [initialData] — see [ChannelData] KDoc).
-                //
-                // Bounded: [loadChannelHistory] waits out an armed FLOOD_WAIT gate (up
-                // to minutes) and an offline connection, and Loading had no other way
-                // out — the screen showed a skeleton for the whole wait although the
-                // repository already held this channel's posts (the feed's cold-start
-                // post, the snapshot, an earlier visit). Past [LOADING_REVEAL_MS] the
-                // slice on hand is shown and the load keeps running; the live-ingest
-                // pump below then folds its result in. A load that returns inside the
-                // bound (the common case, and every open after the channel-push
-                // prefetch) still lands atomically as one full slice.
-                //
-                // When the wait is certain — the FLOOD_WAIT gate is armed or there is no
-                // connection ([PostsRepository.historyLoadBlocked]) — the cached slice is
-                // shown at once instead of after [LOADING_REVEAL_MS]: the load cannot land
-                // inside the bound anyway, so holding the skeleton only delays content.
-                if (_data.value is ChannelData.Loading) {
-                    val earlyReveal = launch {
-                        withTimeoutOrNull(LOADING_REVEAL_MS) { repo.historyLoadBlocked.first { it } }
-                        val slice = channelSlice.first { it.isNotEmpty() }
-                        if (_data.value is ChannelData.Loading) _data.value = ChannelData.Loaded(slice)
-                    }
-                    launch {
-                        try {
-                            repo.loadChannelHistory(chatId)
-                        } finally {
-                            earlyReveal.cancel()
-                            _data.value = ChannelData.Loaded(channelSliceNow())
-                        }
-                    }
+            screenVisible.collectLatest { visible ->
+                if (!visible) return@collectLatest
+                // Close only a reference we actually hold: a failed OpenChat already rolled
+                // its refcount back, and an unconditional close would release the reference
+                // another holder (the feed focus tracker, a comments overlay) owns.
+                var opened = false
+                try {
+                    opened = repo.openChat(chatId)
+                    firstOpenAttempted.complete(Unit)
+                    awaitCancellation()
+                } finally {
+                    firstOpenAttempted.complete(Unit)
+                    if (opened) withContext(NonCancellable) { repo.closeChat(chatId) }
                 }
-
-                // Live-ingest: keep [_data] in sync with [repo.posts] for
-                // the lifetime of the VM. Drops emissions while we're in
-                // Loading so the screen doesn't paint a partial slice
-                // before the cold-load transition above — once Loaded
-                // lands, every subsequent slice change (UpdateNewMessage,
-                // interaction updates, pagination, PTR) propagates as a
-                // new [ChannelData.Loaded] value.
+            }
+        }
+        viewModelScope.launch {
+            // The loads run inside the first open window: [firstOpenAttempted] completes
+            // after the first OpenChat returns.
+            firstOpenAttempted.await()
+            // Cold-load: transition Loading → Loaded atomically once
+            // [loadChannelHistory] returns. The slice is read from
+            // [repo.posts.value] inside the finally block, so by the
+            // time the [_data.value = Loaded(...)] write happens
+            // the deep slice IS in the repository. Compose's next
+            // recomposition sees [ChannelData.Loaded(80)] directly;
+            // no intermediate [ChannelData.Loaded(staleSlice)]
+            // emission is possible because [_data] is never written
+            // with a partial slice — Loading is the only pre-load
+            // state, and Loaded only ever holds the current full
+            // slice. The whole race window between "posts updated"
+            // and "loading flipped" that the old two-flow design
+            // suffered from is gone by construction.
+            //
+            // Skipped when we're already Loaded (warm re-entry from
+            // [initialData] — see [ChannelData] KDoc).
+            //
+            // Bounded: [loadChannelHistory] waits out an armed FLOOD_WAIT gate (up
+            // to minutes) and an offline connection, and Loading had no other way
+            // out — the screen showed a skeleton for the whole wait although the
+            // repository already held this channel's posts (the feed's cold-start
+            // post, the snapshot, an earlier visit). Past [LOADING_REVEAL_MS] the
+            // slice on hand is shown and the load keeps running; the live-ingest
+            // pump below then folds its result in. A load that returns inside the
+            // bound (the common case, and every open after the channel-push
+            // prefetch) still lands atomically as one full slice.
+            //
+            // When the wait is certain — the FLOOD_WAIT gate is armed or there is no
+            // connection ([PostsRepository.historyLoadBlocked]) — the cached slice is
+            // shown at once instead of after [LOADING_REVEAL_MS]: the load cannot land
+            // inside the bound anyway, so holding the skeleton only delays content.
+            if (_data.value is ChannelData.Loading) {
+                val earlyReveal = launch {
+                    withTimeoutOrNull(LOADING_REVEAL_MS) { repo.historyLoadBlocked.first { it } }
+                    val slice = channelSlice.first { it.isNotEmpty() }
+                    if (_data.value is ChannelData.Loading) _data.value = ChannelData.Loaded(slice)
+                }
                 launch {
-                    channelSlice.collect { slice ->
-                        val current = _data.value
-                        if (current is ChannelData.Loaded && current.posts != slice) {
-                            _data.value = ChannelData.Loaded(slice)
-                        }
+                    try {
+                        repo.loadChannelHistory(chatId)
+                    } finally {
+                        earlyReveal.cancel()
+                        _data.value = ChannelData.Loaded(channelSliceNow())
                     }
                 }
+            }
 
-                // Deep-link around-load: if the caller supplied a
-                // scrollToMessageId, check whether the target is already
-                // in the global feed slice (from the cold-start
-                // harvest). If not, issue loadHistoryAround exactly
-                // once. The repo returns `true` when the around-window
-                // landed (the target post should reach the posts flow
-                // shortly), `false` when the chat is inaccessible /
-                // FLOOD_WAIT exhausted / permission revoked — no point
-                // waiting on a post that will never come, so skip the
-                // timeout and flip [_attemptedAround] immediately so
-                // [buildChannelUiState] can transition to Missing.
-                if (scrollToMessageId != null) {
-                    launch {
-                        val initialMatch = repo.posts.value.any { p ->
-                            p.chatId == chatId &&
-                                (p.id == scrollToMessageId || scrollToMessageId in p.albumMessageIds)
-                        }
-                        if (!initialMatch) {
-                            val landed = runCatching {
-                                repo.loadHistoryAround(chatId, scrollToMessageId)
-                            }.getOrDefault(false)
-                            if (landed) {
-                                withTimeoutOrNull(1_500L) {
-                                    repo.posts.first { all ->
-                                        all.any { p ->
-                                            p.chatId == chatId &&
-                                                (p.id == scrollToMessageId || scrollToMessageId in p.albumMessageIds)
-                                        }
+            // Live-ingest: keep [_data] in sync with [repo.posts] for
+            // the lifetime of the VM. Drops emissions while we're in
+            // Loading so the screen doesn't paint a partial slice
+            // before the cold-load transition above — once Loaded
+            // lands, every subsequent slice change (UpdateNewMessage,
+            // interaction updates, pagination, PTR) propagates as a
+            // new [ChannelData.Loaded] value.
+            launch {
+                channelSlice.collect { slice ->
+                    val current = _data.value
+                    if (current is ChannelData.Loaded && current.posts != slice) {
+                        _data.value = ChannelData.Loaded(slice)
+                    }
+                }
+            }
+
+            // Deep-link around-load: if the caller supplied a
+            // scrollToMessageId, check whether the target is already
+            // in the global feed slice (from the cold-start
+            // harvest). If not, issue loadHistoryAround exactly
+            // once. The repo returns `true` when the around-window
+            // landed (the target post should reach the posts flow
+            // shortly), `false` when the chat is inaccessible /
+            // FLOOD_WAIT exhausted / permission revoked — no point
+            // waiting on a post that will never come, so skip the
+            // timeout and flip [_attemptedAround] immediately so
+            // [buildChannelUiState] can transition to Missing.
+            if (scrollToMessageId != null) {
+                launch {
+                    val initialMatch = repo.posts.value.any { p ->
+                        p.chatId == chatId &&
+                            (p.id == scrollToMessageId || scrollToMessageId in p.albumMessageIds)
+                    }
+                    if (!initialMatch) {
+                        val landed = runCatching {
+                            repo.loadHistoryAround(chatId, scrollToMessageId)
+                        }.getOrDefault(false)
+                        if (landed) {
+                            withTimeoutOrNull(1_500L) {
+                                repo.posts.first { all ->
+                                    all.any { p ->
+                                        p.chatId == chatId &&
+                                            (p.id == scrollToMessageId || scrollToMessageId in p.albumMessageIds)
                                     }
                                 }
                             }
                         }
-                        _attemptedAround.value = true
                     }
+                    _attemptedAround.value = true
                 }
-                // Hold OpenChat for the screen's lifetime — TDLib keeps
-                // streaming updates until CloseChat. The launches above
-                // complete on their own; awaitCancellation lets them
-                // finish then suspends here until viewModelScope is
-                // cancelled.
-                awaitCancellation()
-            } finally {
-                if (opened) withContext(NonCancellable) { repo.closeChat(chatId) }
             }
         }
 

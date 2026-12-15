@@ -21,7 +21,7 @@
     <string name="transcribe_settings_delete">Delete</string>
     <string name="transcribe_settings_cancel">Cancel</string>
     <string name="transcribe_settings_delete_title">Delete %1$s?</string>
-    <string name="transcribe_settings_delete_body">You can download the pack again at any time.</string>
+    <string name="transcribe_settings_delete_body">You can download the pack again at any time</string>
     <string name="transcribe_settings_installing">Installing…</string>
     <string name="transcribe_settings_failed_network">Couldn\'t download. Check your connection and tap to try again</string>
     <string name="transcribe_settings_failed_integrity">The download was damaged and was deleted. Tap to try again</string>

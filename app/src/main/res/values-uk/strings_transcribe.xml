@@ -21,7 +21,7 @@
     <string name="transcribe_settings_delete">Видалити</string>
     <string name="transcribe_settings_cancel">Скасувати</string>
     <string name="transcribe_settings_delete_title">Видалити %1$s?</string>
-    <string name="transcribe_settings_delete_body">Пакет можна завантажити знову будь-коли.</string>
+    <string name="transcribe_settings_delete_body">Пакет можна завантажити знову будь-коли</string>
     <string name="transcribe_settings_installing">Встановлюю…</string>
     <string name="transcribe_settings_failed_network">Не вдалося завантажити. Перевір інтернет і торкнись, щоб повторити</string>
     <string name="transcribe_settings_failed_integrity">Завантаження пошкоджене й видалене. Торкнись, щоб спробувати ще</string>

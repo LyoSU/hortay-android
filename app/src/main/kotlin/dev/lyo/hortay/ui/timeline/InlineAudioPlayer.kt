@@ -114,7 +114,7 @@ internal fun InlineAudioPlayerRow(
     val fallbackSecondary = if (isVoice) {
         formatDuration(durationSec)
     } else {
-        listOfNotNull(performer, formatDuration(durationSec)).joinToString(" · ")
+        listOfNotNull(performer, formatDuration(durationSec)).joinToString(stringResource(R.string.meta_separator))
     }
     val url = remoteUrl?.takeIf { fileId == null && it.isNotBlank() }
     if (fileId == null && url == null) {
@@ -326,7 +326,7 @@ private fun AudioMetaLine(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text(text = " · ", style = textStyle, color = color, maxLines = 1)
+                Text(text = stringResource(R.string.meta_separator), style = textStyle, color = color, maxLines = 1)
             }
             PlaybackTimeText(style = style, progress = progress, color = color, textStyle = textStyle)
             if (unlistened) {

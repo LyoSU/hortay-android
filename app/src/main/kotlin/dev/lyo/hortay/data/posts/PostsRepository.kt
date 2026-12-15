@@ -14,6 +14,7 @@ import dev.lyo.hortay.data.MessageMapper
 import dev.lyo.hortay.data.InlineKeyboardMapper
 import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.ReplyNetworkBudget
 import dev.lyo.hortay.data.markOpened
 import dev.lyo.hortay.data.FormattedText
 import dev.lyo.hortay.data.PostFilterStrategy
@@ -77,6 +78,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -240,6 +242,15 @@ class PostsRepository(
     /** The chat-list drain [runTriggerInitialSync] is awaiting under [refreshMutex], if any. */
     @Volatile
     private var activeChatListDrain: Job? = null
+
+    /**
+     * [clear] calls announced but not finished. [runTriggerInitialSync] takes
+     * [refreshMutex] and returns without draining while it is non-zero: the mutex is fair,
+     * so a refresh queued before a clear gets the lock first, and the drain it started was
+     * one [clear]'s single cancel of [activeChatListDrain] could no longer reach — logout
+     * cleanup then waited out the whole FLOOD_WAIT sanction behind it.
+     */
+    private val pendingClears = java.util.concurrent.atomic.AtomicInteger(0)
 
     /**
      * Chat / supergroup metadata lives in [registry] ([ChatRegistry]). This class writes
@@ -465,6 +476,32 @@ class PostsRepository(
      */
     private val _sessionGeneration = MutableStateFlow(0L)
     override val sessionGeneration: StateFlow<Long> = _sessionGeneration.asStateFlow()
+
+    /**
+     * `_posts.update` for a write that captured [epoch] before suspending (a fetch, a mapper
+     * pass). The epoch is read INSIDE the CAS lambda: a plain check before the update left a
+     * window in which [clear] wiped the pool and the write then put the previous account's
+     * posts back. With [clear] bumping the epoch before it wipes, a lambda that runs against
+     * the wiped list sees the new epoch, and one that ran against the old list loses its
+     * compare-and-set to the wipe and re-runs. Still a pure function of the snapshot within
+     * one session (the epoch only ever moves on). Returns whether [transform] was applied.
+     */
+    private inline fun updatePostsInSession(
+        epoch: Long,
+        crossinline transform: (PersistentList<TimelinePost>) -> PersistentList<TimelinePost>,
+    ): Boolean {
+        var applied = false
+        _posts.update { current ->
+            if (sessionEpoch.get() != epoch) {
+                applied = false
+                current
+            } else {
+                applied = true
+                transform(current)
+            }
+        }
+        return applied
+    }
 
     /**
      * Per-message single-flight guard for [ensureFullRichMessage]. A partial
@@ -1122,7 +1159,7 @@ class PostsRepository(
         if (sessionEpoch.get() != epoch) return false
 
         val mappedFeed = mapped.toPersistentList()
-        _posts.update { current ->
+        updatePostsInSession(epoch) { current ->
             // Snapshot is the weaker side: the live feed (fresher) wins every id it
             // already holds, the snapshot only contributes the history those cold-start
             // stubs are missing. Pure function of `current` — safe in the StateFlow CAS
@@ -1263,6 +1300,9 @@ class PostsRepository(
         // work for this account, so the durable Saved hydration may run.
         savedHydrationArmed.value = true
         refreshMutex.withLock {
+            // A logout's [clear] is waiting behind us: draining now would hand the mutex to
+            // a drain [clear] already missed with its one-shot cancel (see [pendingClears]).
+            if (pendingClears.get() > 0) return
             // The drain runs as its own child job so [clear] can abort it without cancelling
             // the CALLER (AppGraph's auth-edge collector, a PTR coroutine): a drain parked in
             // TdClient's FLOOD_WAIT gate held this mutex — and logout's [clear] behind it —
@@ -1689,14 +1729,15 @@ class PostsRepository(
             } else {
                 retriedNothingNew = false
                 val raw = albums.coalesce(chatId, page, onlyLocal = false)
-                val mappedPage = raw.map { mapper.toChannelPost(it, chat) }
+                val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
+                val mappedPage = raw.map { mapper.toChannelPost(it, chat, replyBudget = replyBudget) }
                 // Session-epoch guard (see [ingest]): a logout that wiped the feed while
                 // the networked fetch above was in flight must not re-inject account A's
                 // history.
                 if (sessionEpoch.get() != epoch) return false
                 val mapped = mappedPage.withoutRecentlyDeleted()
                 if (mapped.isNotEmpty()) {
-                    _posts.update { current -> foldRawIntoCurrent(current, mapped) }
+                    updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }
                     landed = true
                 }
                 // The walk starts at the newest message and each page continues from the
@@ -1754,7 +1795,8 @@ class PostsRepository(
         // On-demand deep-link / next-unread jump: networked surround fetch is fine.
         val window = history.messages.orEmpty().toList()
         val raw = albums.coalesce(chatId, window, onlyLocal = false)
-        val mappedAll = raw.map { mapper.toChannelPost(it, chat) }
+        val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
+        val mappedAll = raw.map { mapper.toChannelPost(it, chat, replyBudget = replyBudget) }
         if (mappedAll.isEmpty()) return false
 
         // Session-epoch guard (see [ingest]): don't re-inject a logged-out account's
@@ -1766,7 +1808,7 @@ class PostsRepository(
         if (window.isNotEmpty()) ranges.record(chatId, window.minOf { it.id }, window.maxOf { it.id })
         val mapped = mappedAll.withoutRecentlyDeleted()
         if (mapped.isEmpty()) return false
-        _posts.update { current -> foldRawIntoCurrent(current, mapped) }
+        updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }
         return true
     }
 
@@ -1939,7 +1981,8 @@ class PostsRepository(
             cursor = raw.minOf { it.id }
             // Pagination scroll-down inside one channel: networked surround fetch is fine.
             val coalesced = albums.coalesce(chatId, raw, onlyLocal = false)
-            val mappedPage = coalesced.map { mapper.toChannelPost(it, chat) }
+            val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
+            val mappedPage = coalesced.map { mapper.toChannelPost(it, chat, replyBudget = replyBudget) }
 
             // Session-epoch guard (see [ingest]): a logout during the fetch above must not
             // re-inject the previous account's older posts into the wiped feed.
@@ -1949,7 +1992,7 @@ class PostsRepository(
             val mapped = mappedPage.withoutRecentlyDeleted()
             var prevChannelSize = 0
             var nextChannelSize = 0
-            _posts.update { current ->
+            updatePostsInSession(epoch) { current ->
                 prevChannelSize = current.count { it.chatId == chatId }
                 val result = foldRawIntoCurrent(current, mapped)
                 nextChannelSize = result.count { it.chatId == chatId }
@@ -2011,13 +2054,14 @@ class PostsRepository(
         val raw = messages.filter { it.id >= fromMessageId }
         if (raw.none { it.id > fromMessageId }) return 0
         val coalesced = albums.coalesce(chatId, raw, onlyLocal = false)
-        val mappedPage = coalesced.map { mapper.toChannelPost(it, chat) }
+        val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
+        val mappedPage = coalesced.map { mapper.toChannelPost(it, chat, replyBudget = replyBudget) }
         if (sessionEpoch.get() != epoch) return 0
         ranges.record(chatId, fromMessageId, raw.maxOf { it.id })
         val mapped = mappedPage.withoutRecentlyDeleted()
         var prevChannelSize = 0
         var nextChannelSize = 0
-        _posts.update { current ->
+        updatePostsInSession(epoch) { current ->
             prevChannelSize = current.count { it.chatId == chatId }
             val result = foldRawIntoCurrent(current, mapped)
             nextChannelSize = result.count { it.chatId == chatId }
@@ -2433,9 +2477,25 @@ class PostsRepository(
      * ([dev.lyo.hortay.data.subscriptions.FollowedChannelsRefresher] and
      * the seed on follow both call it). See ARCHITECTURE.md → "Read without joining".
      *
-     * Exactly ONE networked `GetChatHistory` (from the top, [limit] messages). Never a
-     * multi-page walk: TDLib may serve a short page, but the refresher re-checks on its own
-     * schedule and a walk would multiply the call count the shared window budgets for.
+     * **Catch-up first.** A from-the-end `GetChatHistory` on a chat whose last message TDLib
+     * already knows never reaches the server: `MessagesManager::get_history_impl` returns
+     * early ("if the last message is known, there are no reasons to get message history from
+     * server from the end"), `OrderedMessages::get_history` clamps every request at or past
+     * `last_message_id` to that tail, and a closed non-member channel gets no updates that
+     * would move it. The page alone answered every check after the seed from TDLib's memory,
+     * so a followed channel whose cards were off screen never learnt of a new post. So when
+     * the chat is not already open, [catchUpFollowedChannel] holds a brief `OpenChat` /
+     * `CloseChat` pair first — `open_dialog` runs `channels.getDifference`, Telegram's own way
+     * to bring a channel preview up to date, and the new posts arrive as ordinary updates —
+     * and only then reads the page. [catchUp] = false skips it (the seed on follow: the user
+     * is waiting, and a chat TDLib has no tail for is fetched from the server by the page).
+     *
+     * Exactly ONE page (from the top, [limit] messages); it goes to the server only when
+     * TDLib has no tail for the chat (the seed), otherwise it reads what the catch-up
+     * brought. Never a multi-page walk: TDLib may serve a short page, but the refresher
+     * re-checks on its own schedule and a walk would multiply the call count the shared
+     * window budgets for. Nothing is sent while the FLOOD_WAIT gate is armed: the check
+     * answers [FollowedRefresh.FloodWait] at once and the sweep stops.
      * Albums are coalesced OFFLINE only ([AlbumCoalescer.coalesceWithProof], no network
      * budget); one the local store can't prove complete is flagged ([albumVerdicts]) and
      * completed by the Layer-2 focus repair when the user reads it.
@@ -2455,10 +2515,18 @@ class PostsRepository(
         chatId: Long,
         limit: Int = FOLLOWED_REFRESH_LIMIT,
         sinceMessageId: Long = 0L,
+        catchUp: Boolean = true,
     ): FollowedRefresh {
         val epoch = sessionEpoch.get()
         val chat = registry.chat(chatId) ?: return FollowedRefresh.Unavailable
         if (!chat.isChannel()) return FollowedRefresh.Unavailable
+        // OpenChat bypasses the gate, and the page would only park on it.
+        if (isFloodGateArmed(floodWaitUntil?.value ?: 0L)) return FollowedRefresh.FloodWait
+        // Fixed before the catch-up: posts its updates fold into the pool while the chat is
+        // held open are new to the caller too, not "already in the feed".
+        val knownNewest = maxOf(sinceMessageId, newestPooledMessageId(chatId))
+        if (catchUp) catchUpFollowedChannel(chatId)
+        if (sessionEpoch.get() != epoch) return FollowedRefresh.Failed
         val result = suspendRunCatching { td.send(TdApi.GetChatHistory(chatId, 0, 0, limit, false)) }
         val err = result.exceptionOrNull()
         if (err != null) {
@@ -2467,8 +2535,9 @@ class PostsRepository(
         }
         val page = result.getOrNull()?.messages.orEmpty().toList()
         if (page.isEmpty()) return FollowedRefresh.NoChange
-        // The page's newest message is the chat's newest: a followed chat gets no
-        // UpdateChatLastMessage, so this is where its newest id becomes known.
+        // The page's newest message is the chat's newest: outside the catch-up hold a
+        // followed chat gets no UpdateChatLastMessage, so this is where its newest id
+        // becomes known.
         newestMessageIds.merge(chatId, page.maxOf { it.id }) { a, b -> maxOf(a, b) }
         val proof = albums.coalesceWithProof(chatId, page, newestKnownId = newestKnownId(chatId))
         // Background refresh: reply previews stay offline like the album coalesce.
@@ -2479,18 +2548,7 @@ class PostsRepository(
         recordAlbumVerdicts(chatId, proof)
         val fresh = mapped.withoutRecentlyDeleted()
         val pageNewest = page.maxOf { it.id }
-        var knownNewest = sinceMessageId
-        _posts.update { current ->
-            // Pure: reads only `current` and locals fixed before the update.
-            var newest = sinceMessageId
-            for (post in current) {
-                if (post.chatId != chatId) continue
-                val id = post.albumMessageIds.maxOrNull() ?: post.id
-                if (id > newest) newest = id
-            }
-            knownNewest = newest
-            if (fresh.isEmpty()) current else foldRawIntoCurrent(current, fresh)
-        }
+        if (fresh.isNotEmpty()) updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, fresh) }
         return when {
             pageNewest > knownNewest -> FollowedRefresh.NewPosts(pageNewest)
             // Never seen before (the seed on follow, or a channel whose seed failed), yet the
@@ -2500,6 +2558,56 @@ class PostsRepository(
             // later seeded the cursor past themselves and entered as read, unseen.
             sinceMessageId <= 0L -> FollowedRefresh.NewPosts(maxOf(pageNewest, knownNewest))
             else -> FollowedRefresh.NoChange
+        }
+    }
+
+    /** Highest message id (album members and tombstones included) the pool holds for [chatId]; 0 when none. */
+    private fun newestPooledMessageId(chatId: Long): Long {
+        var newest = 0L
+        for (post in _posts.value) {
+            if (post.chatId != chatId) continue
+            val id = post.albumMessageIds.maxOrNull() ?: post.id
+            if (id > newest) newest = id
+        }
+        return newest
+    }
+
+    /**
+     * Bring a closed followed channel up to date before [refreshFollowedChannel] reads its
+     * page (see that KDoc for why the page alone can't): `OpenChat`, wait until TDLib
+     * announces a newer message for the chat or [FOLLOWED_CATCH_UP_HOLD_MS] passes, then
+     * `CloseChat`. The arrivals reach the pool through the ordinary live ingest
+     * (`UpdateNewMessage`); the page read afterwards sees them too, because TDLib has moved
+     * the chat's last message.
+     *
+     * The pair goes through [ChatPresence] (refcounted, the close under [NonCancellable]), so
+     * a cancelled sweep — the app leaving the foreground — never leaves the chat open, and a
+     * chat some screen already holds open is not touched at all: its updates stream already.
+     * At most one such hold runs at a time (the refresher checks channels in sequence), next
+     * to the feed's one focused chat. **Don't** lengthen the hold or keep the chat open
+     * between checks: an open chat streams every update of the channel for nothing.
+     *
+     * The wait listens for `UpdateChatLastMessage` / `UpdateNewMessage` of [chatId],
+     * subscribed before `OpenChat` is sent so a fast difference can't be missed. TDLib sends
+     * nothing when the channel has nothing new, so a quiet channel costs the full hold.
+     */
+    private suspend fun catchUpFollowedChannel(chatId: Long) {
+        if (ChatPresence.isOpen(chatId)) return
+        coroutineScope {
+            val arrival = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(FOLLOWED_CATCH_UP_HOLD_MS) {
+                    td.updates.first { update ->
+                        (update is TdApi.UpdateChatLastMessage && update.chatId == chatId) ||
+                            (update is TdApi.UpdateNewMessage && update.message.chatId == chatId)
+                    }
+                }
+            }
+            val opened = ChatPresence.openChat(td, chatId)
+            try {
+                if (opened) arrival.await() else arrival.cancel()
+            } finally {
+                if (opened) withContext(NonCancellable) { ChatPresence.closeChat(td, chatId) }
+            }
         }
     }
 
@@ -2585,7 +2693,7 @@ class PostsRepository(
         if (restored.isEmpty() || sessionEpoch.get() != epoch) return
         val fresh = restored.withoutRecentlyDeleted().toPersistentList()
         if (fresh.isEmpty()) return
-        _posts.update { current -> foldRawIntoCurrent(current = fresh, raw = current) }
+        updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current = fresh, raw = current) }
     }
 
     /**
@@ -3194,7 +3302,7 @@ class PostsRepository(
         // a degraded card gained here — and the recorder drops unedited non-new messages.
         var addedForEmit: List<TimelinePost> = emptyList()
         var addedMemberIds: Set<Long> = emptySet()
-        _posts.update { current ->
+        updatePostsInSession(epoch) { current ->
             val before = current.mapTo(HashSet()) { it.chatId to it.id }
             val next = foldRawIntoCurrent(current, newPosts)
             addedForEmit = next.filter { (it.chatId to it.id) !in before }
@@ -3349,14 +3457,15 @@ class PostsRepository(
             }
             return
         }
-        val mappedAll = outcome.messages.map { mapper.toChannelPost(it, chat) }
+        val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
+        val mappedAll = outcome.messages.map { mapper.toChannelPost(it, chat, replyBudget = replyBudget) }
             .filter { it.content !is PostContent.Unsupported }
         // Logout may have wiped state during the networked coalesce/map suspension —
         // don't re-inject the previous account's posts into a freshly-cleared feed.
         if (sessionEpoch.get() != epoch) return
         val mapped = mappedAll.withoutRecentlyDeleted()
         if (mapped.isEmpty()) return
-        _posts.update { foldRawIntoCurrent(it, mapped) }
+        updatePostsInSession(epoch) { foldRawIntoCurrent(it, mapped) }
     }
 
     /**
@@ -3739,16 +3848,22 @@ class PostsRepository(
      * whose siblings never loaded) whose anchor was deleted while other members survive.
      * Such a card carries only its anchor's content (see [PostFilterStrategy]), so the
      * survivors can't be re-rendered from it; they are read
-     * back from TDLib's local database — one [TdApi.GetMessage] per album, siblings via the
-     * offline coalesce — and ingested as a fresh album. Without this the remaining files
-     * vanished from the feed until the next refresh of that channel.
+     * back from TDLib's local database — ONE survivor per album with `GetMessageLocally`
+     * (offline, never behind the FLOOD_WAIT gate), its siblings via the offline coalesce —
+     * and ingested as a fresh album. The next survivor is tried only when one isn't held
+     * locally. Without this the remaining files vanished from the feed until the next
+     * refresh of that channel. Formerly one gated `GetMessage` and one full album ingest per
+     * survivor.
      */
     private fun reingestAlbumSurvivors(chatId: Long, memberIds: Set<Long>) {
         scope.launch {
-            for (id in memberIds) {
-                suspendRunCatching {
-                    ingest(chatId, listOf(td.send(TdApi.GetMessage(chatId, id))))
-                }.warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
+            for (id in memberIds.sorted()) {
+                val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, id)) }
+                    .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
+                    .getOrNull() ?: continue
+                suspendRunCatching { ingest(chatId, listOf(message)) }
+                    .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
+                return@launch
             }
         }
     }
@@ -3805,7 +3920,7 @@ class PostsRepository(
         }
 
         // Album member edit (anchor OR sibling). Re-ingest the whole album
-        // so the merged card stays consistent: GetMessage(touched id) →
+        // so the merged card stays consistent: GetMessageLocally(touched id) →
         // handleNewMessage → debounce → ingest → AlbumCoalescer.coalesce
         // rescues the siblings → foldRawIntoCurrent replaces the merged
         // anchor cleanly with the freshly-coalesced 5-member set carrying
@@ -3817,9 +3932,14 @@ class PostsRepository(
         // content; any intermediate "edited" badge would beat the
         // official update only by a frame and isn't worth the
         // read-modify-write on _posts.
+        //
+        // Local read: TDLib just announced this message, so it holds it, and live ingest
+        // stays offline. The gated `GetMessage` parked here for the whole sanction under
+        // FLOOD_WAIT (the card kept its old caption) and could reach the server for a
+        // message deleted meanwhile.
         scope.launch {
-            val msg = runCatching { td.send(TdApi.GetMessage(update.chatId, update.messageId)) }
-                .warnUnlessCancelled(TAG, "getMessage(${update.chatId},${update.messageId})")
+            val msg = runCatching { td.send(TdApi.GetMessageLocally(update.chatId, update.messageId)) }
+                .warnUnlessCancelled(TAG, "getMessageLocally(${update.chatId},${update.messageId})")
                 .getOrNull() ?: return@launch
             handleNewMessage(msg, fromNewMessage = false)
             // revisionCount intentionally not bumped here. The paired
@@ -4176,8 +4296,30 @@ class PostsRepository(
         // calls that can sit in the FLOOD_WAIT gate for minutes, and logout cleanup must not
         // queue behind them (it would then run against the next account). The drain's
         // owner sees the cancellation as "session ended" and stamps nothing.
-        activeChatListDrain?.cancel()
+        //
+        // A sync caller already queued on [refreshMutex] (a pull-to-refresh behind a parked
+        // foreground refresh) would take the lock before this clear and start a NEW drain
+        // nobody cancels: [pendingClears] tells it to stand down instead.
+        pendingClears.incrementAndGet()
+        try {
+            activeChatListDrain?.cancel()
+            clearLocked()
+        } finally {
+            pendingClears.decrementAndGet()
+        }
+        snapshotMutex.withLock {
+            runCatching { snapshotStore.clear() }
+                .warnUnlessCancelled(TAG, "snapshotStore.clear")
+        }
+    }
+
+    /** [clear]'s wipe, under [refreshMutex]. */
+    private suspend fun clearLocked() {
         refreshMutex.withLock {
+            // Bump FIRST: a write that captured the old epoch and runs from here on sees the
+            // change inside its CAS ([updatePostsInSession]); bumped after the wipe, an ingest
+            // passing its check during the ~35 field wipes below re-added its post.
+            val generation = sessionEpoch.incrementAndGet()
             _posts.value = persistentListOf()
             // The registry (chats, supergroups, users) is wiped by AppGraph right AFTER
             // this returns, so a history load racing the logout can't refill it.
@@ -4221,15 +4363,9 @@ class PostsRepository(
             pendingArchiveEdits.clear()
             _initialSyncDone.value = false
             newsfeedSeeded.set(false)
-            // Bump last, inside the mutex: any ingest that captured the old epoch and
-            // is parked on a suspend point will see the change and bail before writing.
-            // The flow mirror follows, so a consumer reacting to it (TimelineViewModel's
-            // session reset) already sees the wiped state.
-            _sessionGeneration.value = sessionEpoch.incrementAndGet()
-        }
-        snapshotMutex.withLock {
-            runCatching { snapshotStore.clear() }
-                .warnUnlessCancelled(TAG, "snapshotStore.clear")
+            // The flow mirror is published last, so a consumer reacting to it
+            // (TimelineViewModel's session reset) already sees the wiped state.
+            _sessionGeneration.value = generation
         }
     }
 
@@ -4630,6 +4766,15 @@ const val ALBUM_COMPLETION_WINDOW_CEILING = 12
 /** In-channel search hits ([PostsRepository.searchInChannel]) whose albums may be completed over the network. */
 const val SEARCH_ALBUM_NETWORK_BUDGET = 6
 
+/**
+ * Networked reply-target reads (`GetMessage` for a parent missing from TDLib's local store)
+ * one on-demand history page may spend while it is mapped — channel open, paging, a jump,
+ * an album repair. The reads are sequential and hold the page's fold; past the budget a
+ * missing parent's preview shows without its text, as on every offline path, and the
+ * reply peek sheet still reads it on tap.
+ */
+const val PAGE_REPLY_NETWORK_BUDGET = 4
+
 /** Album completeness verdicts [PostsRepository] keeps per session (LRU beyond this). */
 const val ALBUM_VERDICTS_MAX = 512
 
@@ -4639,6 +4784,16 @@ const val ALBUM_VERDICTS_MAX = 512
  * checks at the shortest backoff step without pulling deep history into the feed.
  */
 const val FOLLOWED_REFRESH_LIMIT = 10
+
+/**
+ * Longest a followed channel is held open by [PostsRepository.refreshFollowedChannel]'s
+ * catch-up while TDLib asks the server for its difference. One `channels.getDifference`
+ * round trip, proxies included, fits well inside it; a channel with news ends the hold at
+ * its first update, a quiet one costs all of it. Sequential checks of quiet channels thus
+ * run at most ~12 per 30 s, close to what [dev.lyo.hortay.data.subscriptions.FOLLOWED_WINDOW_CEILING]
+ * already allowed.
+ */
+const val FOLLOWED_CATCH_UP_HOLD_MS = 2_500L
 
 /** Outcome of [PostsRepository.refreshFollowedChannel]. */
 sealed interface FollowedRefresh {

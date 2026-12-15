@@ -95,7 +95,7 @@ private fun StoryCoverageRow(item: StoryCoverageItem, onClick: () -> Unit) {
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Text(
-                    text = " · ",
+                    text = stringResource(R.string.meta_separator),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

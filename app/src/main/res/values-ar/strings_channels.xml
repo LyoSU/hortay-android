@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">كتم الإشعارات في تطبيقات تيليجرام</string>
     <string name="channels_unmute_telegram">إلغاء كتم الإشعارات في تطبيقات تيليجرام</string>
     <string name="channels_leave_confirm_title">مغادرة %1$s؟</string>
-    <string name="channels_leave_confirm_public">يمكنك الانضمام مجددًا في أي وقت.</string>
+    <string name="channels_leave_confirm_public">يمكنك الانضمام مجددًا في أي وقت</string>
     <string name="channels_leave_confirm_private">هذه القناة خاصة: للعودة ستحتاج إلى رابط دعوة جديد.</string>
     <string name="channels_leave_action">مغادرة</string>
     <string name="channels_add_state_added">تمت الإضافة</string>

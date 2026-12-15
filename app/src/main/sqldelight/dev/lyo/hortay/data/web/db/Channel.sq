@@ -2,9 +2,12 @@
 --
 -- We keep both subscribed channels (is_subscribed = 1) and recently-seen channels
 -- (is_subscribed = 0) in a single table. The soft-delete via flag means that:
---   • Re-subscribing to a channel restores all its cached posts instantly (no refetch).
---   • Posts from unsubscribed channels are filtered out of the feed but remain
---     reachable via search until vacuum.
+--   • Re-subscribing to a channel soon after leaving it restores its cached posts
+--     instantly (no refetch).
+--   • Posts from unsubscribed channels are filtered out of the feed and search, and
+--     the daily vacuum deletes them (bookmarks excepted) once a day passed without a
+--     fetch of the channel (Post.sq selectRetiredChannels). The channel row stays: the
+--     bookmark mirror and the read cursor resolve through it.
 --
 -- last_etag / last_modified persist across cold starts so conditional GET keeps
 -- working — the previous in-memory HashMap forgot every restart and forced a full

@@ -29,16 +29,18 @@
 #    scripts/tinyasr-version.txt (RUST_TOOLCHAIN) — the archive's bytes depend on it, so the
 #    reproducible build needs exactly that rustc; `build` installs it with rustup into $HOME.
 #    tinyasr picks its CPU kernels at run time, so no -C target-cpu is passed.
-#  * scandelete removes the binaries the submodules carry and the build never reads:
-#    llama.cpp's vocab test models (models/*.gguf), its Android example (with a
-#    gradle-wrapper.jar), docs / media / UI assets and the tools tree (test audio, video,
-#    images); tinyasr's speech packs (models/*.tzf.gz, *.onnx.gz, *.bin.gz — downloaded by the
-#    app on demand, from the same pinned commit, only after a tap) and its prebuilt web demo
-#    (web/*.wasm). LLAMA_BUILD_EXAMPLES / TOOLS / UI are off, so none of it is referenced.
+#  * scandelete removes the binaries tinyasr carries and the build never reads: its speech
+#    packs (models/*.tzf.gz, *.onnx.gz, *.bin.gz — downloaded by the app on demand, from the
+#    same pinned commit, only after a tap) and its prebuilt web demo (web/*.wasm). llama.cpp
+#    needs no entry: its binaries (vocab test models, the Android example's
+#    gradle-wrapper.jar, docs / media / UI / tools assets) are never fetched in this build, and
+#    fdroiddata's scanner rejects a scandelete path that matches nothing.
+#    LLAMA_BUILD_EXAMPLES / TOOLS / UI are off, so none of it would be referenced anyway.
 #  * The F-Droid build offers only OSI-licensed embedding models for smart grouping, downloaded
 #    after a tap from a pinned Hugging Face revision; none is bundled.
 #    OpenSSL, FFmpeg and libvpx come from fdroiddata's existing srclibs; the scripts check
-#    each against the pin in scripts/ and download nothing. A new OpenSSL in
+#    each against the pin in scripts/ (FFmpeg / libvpx: the tag's commit in
+#    scripts/build-ffmpeg.sh, so a srclib checkout at another commit fails) and download nothing. A new OpenSSL in
 #    scripts/tdlib-version.txt (OPENSSL_VERSION) needs the OpenSSL srclib ref moved with it.
 #  * versionName needs no gradle property: the release commit (scripts/release/prepare.sh)
 #    writes it into app/build.gradle.kts, so `AutoUpdateMode: Version v%v` builds new tags as is.

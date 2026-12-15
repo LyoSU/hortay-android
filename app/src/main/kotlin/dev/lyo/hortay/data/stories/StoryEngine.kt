@@ -32,6 +32,13 @@ import kotlin.math.max
 /** Posts older than this take no part in the digest at all (the clusterer's hard cap too). */
 internal const val STORY_POOL_HORIZON_MS = 36L * 60 * 60 * 1000
 
+/**
+ * How long after a restart the restored story memory of posts the pool doesn't hold yet is
+ * kept ([StoryEngine.restore]): the side list's offline read-back lands within seconds; a
+ * post still missing after this is gone (deleted, its channel hidden) or past the window.
+ */
+internal const val STORY_RESTORED_HOLD_MS = 10L * 60 * 1000
+
 /** The shortest "while you were away" window; a shorter break shows the last 6 h instead. */
 internal const val STORY_MIN_WINDOW_MS = 6L * 60 * 60 * 1000
 
@@ -174,7 +181,7 @@ internal fun storyWindowStart(nowMs: Long, brk: StoryBreak?): Long {
  * flags single-event posts with a list (a nominations list, a phone's feature list), and the
  * labelled dec07 / dec07v pairs lost 20 same-event pairs each with no wrong pair saved.
  *
- * A cross-script model link ([StoryLink.crossScript], BGE-M3 only: two scripts, cosine ≥ the
+ * A cross-script model link ([StoryLink.crossScript], BGE-M3 only: Latin vs Cyrillic, cosine ≥ the
  * model's [dev.lyo.hortay.data.embed.EmbeddingModel.crossScriptLinkThreshold]) merges past
  * the density and anchor checks — the roundup rule still holds. It also joins two formed
  * groups: a story told in two languages first forms one group per language, and joining them
@@ -935,6 +942,18 @@ internal class StoryEngine(
     /** The previous "Importance" ordering ([rankStories]), so close scores don't reshuffle. */
     private var rankState = StoryRankState()
 
+    /**
+     * Restored memory ([restore]) of posts no pass has seen yet: after a restart the pool
+     * fills in over the first seconds (the side list is read back offline only once local
+     * reads are ready), and a first pass that cleared every entry it couldn't see re-grouped
+     * those stories with no memory — new ids, new first dates — and wrote the trimmed memory
+     * over the file. Each entry is carried until a pass sees its post or [restoredUntilMs].
+     */
+    private val restoredPending = HashMap<String, String>()
+
+    /** End of the carry ([STORY_RESTORED_HOLD_MS] after the first pass that follows [restore]); 0 = not set. */
+    private var restoredUntilMs = 0L
+
     /** The cross-pass memory, copied, for [StoryMemoryFile]. */
     fun memory(): StoryMemory = StoryMemory(HashMap(membership), HashMap(firstDates))
 
@@ -946,17 +965,39 @@ internal class StoryEngine(
         if (membership.isNotEmpty() || firstDates.isNotEmpty()) return
         membership.putAll(memory.membership)
         firstDates.putAll(memory.firstDates)
+        restoredPending.putAll(memory.membership)
+        restoredUntilMs = 0L
     }
 
     /** Forget everything (logout: the next account shares nothing with this one). */
     fun clear() {
         membership.clear()
         firstDates.clear()
+        restoredPending.clear()
+        restoredUntilMs = 0L
         rankState = StoryRankState()
         clusterer.clear()
         (hasher as? MinithumbPictureHasher)?.clear()
         urlHasher?.clear()
         languages?.clear()
+    }
+
+    /**
+     * Puts the [restoredPending] entries this pass couldn't see ([present] lacks their post)
+     * back into [membership], their stories' ids into [usedIds] (so their first dates stay),
+     * while the carry lasts; an entry whose post the pass saw is settled by the pass itself.
+     */
+    private fun carryRestored(present: Set<String>, nowMs: Long, usedIds: MutableSet<String>) {
+        if (restoredPending.isEmpty()) return
+        if (restoredUntilMs == 0L) restoredUntilMs = nowMs + STORY_RESTORED_HOLD_MS
+        restoredPending.keys.removeAll(present)
+        if (nowMs >= restoredUntilMs) {
+            restoredPending.clear()
+            return
+        }
+        for ((key, id) in restoredPending) {
+            if (membership.putIfAbsent(key, id) == null) usedIds += id
+        }
     }
 
     /**
@@ -1001,6 +1042,7 @@ internal class StoryEngine(
             val earliest = keys.minOf(dateOf)
             firstDates[id] = minOf(firstDates[id] ?: Long.MAX_VALUE, earliest)
         }
+        carryRestored(byKey.keys, nowMs, usedIds)
         firstDates.keys.retainAll(usedIds)
 
         val tokensOf = HashMap<String, Set<String>>(graph.posts.size)
@@ -1033,7 +1075,7 @@ internal class StoryEngine(
             val sources = storySources(posts, tokens, prefs.reprintsOneSource, affiliations, reprints)
             val sourceCount = sources.filterIndexed { k, _ -> posts[k].feedKey() !in digests }.toSet().size
             if (sourceCount < prefs.minSources) return@forEachIndexed
-            stories += buildStory(ids[i], posts, tokens, reprints, sources, degree, velocity, readerMatch, digests)
+            stories += buildStory(ids[i], posts, tokens, reprints, sources, sourceCount, degree, velocity, readerMatch, digests)
                 .copy(copies = copies.toImmutableList())
             members.forEach { inStories += it.feedKey() }
         }
@@ -1107,6 +1149,8 @@ internal class StoryEngine(
         tokens: List<Set<String>>,
         reprints: IntArray,
         sources: List<String>,
+        /** Independent sources without the roundups ([digests]): the count the gate passed. */
+        sourceCount: Int,
         degree: Map<String, Int>,
         velocity: ChannelVelocity,
         readerMatch: ((TimelinePost) -> StoryReaderMatch)?,
@@ -1153,7 +1197,9 @@ internal class StoryEngine(
             representative = representative,
             photoPost = photoPost,
             channels = channels.toImmutableList(),
-            sourceCount = sources.toSet().size,
+            // A roundup in the group is a member post, never a source: shown and ranked by
+            // the count the min-sources gate used.
+            sourceCount = sourceCount,
             firstDate = posts.first().date,
             lastDate = posts.last().date,
             update = update,

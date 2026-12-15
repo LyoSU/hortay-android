@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">“While you were away” card</string>
     <string name="stories_settings_away_subtitle">After a break of 4 hours or more, top stories appear at the top of “All”</string>
     <string name="stories_settings_min_sources_title">A story needs at least</string>
-    <string name="stories_settings_min_sources_hint">Channels that wrote about it on their own.</string>
+    <string name="stories_settings_min_sources_hint">Channels that wrote about it on their own</string>
     <string name="stories_settings_order_title">Order</string>
     <string name="stories_settings_order_importance">Importance</string>
     <string name="stories_settings_order_time">Time</string>

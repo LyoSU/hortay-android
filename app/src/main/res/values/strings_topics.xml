@@ -2,7 +2,7 @@
 <resources>
     <!-- Channel topics (Channels tab filter chips, topic picker, info card row). Short, plain words. -->
     <!-- A topic filter chip: the topic's name and how many channels it holds (a localised number). -->
-    <string name="topic_chip_count">%1$s · %2$s</string>
+    <string name="topic_chip_count">%1$s %2$s</string>
 
     <string name="topic_news">News</string>
     <string name="topic_war">War</string>

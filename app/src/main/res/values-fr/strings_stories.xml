@@ -29,7 +29,7 @@
     <string name="stories_settings_away_title">Carte « Pendant votre absence »</string>
     <string name="stories_settings_away_subtitle">Après une pause de 4 heures ou plus, les sujets principaux s’affichent en haut de « Tout »</string>
     <string name="stories_settings_min_sources_title">Un sujet demande au moins</string>
-    <string name="stories_settings_min_sources_hint">Des chaînes qui en ont parlé indépendamment.</string>
+    <string name="stories_settings_min_sources_hint">Des chaînes qui en ont parlé indépendamment</string>
     <string name="stories_settings_order_title">Ordre</string>
     <string name="stories_settings_order_importance">Par importance</string>
     <string name="stories_settings_order_time">Par heure</string>

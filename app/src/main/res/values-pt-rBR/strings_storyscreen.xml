@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Notícia</string>
     <string name="storyscreen_mark_all_read_action">Marcar toda a notícia como lida</string>
-    <string name="storyscreen_gone">Esta notícia não está mais no app.</string>
+    <string name="storyscreen_gone">Esta notícia não está mais no app</string>
     <string name="storyscreen_lead_caption">O relato mais completo</string>
     <string name="storyscreen_more_photos">Mais fotos de outros canais</string>
     <string name="storyscreen_photo">Foto da notícia</string>
@@ -15,9 +15,9 @@
     <string name="storyscreen_mark_read">Marcar notícia como lida</string>
     <string name="storyscreen_all_read">Tudo lido</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d canal · desde %2$s</item>
-        <item quantity="many">%1$d canais · desde %2$s</item>
-        <item quantity="other">%1$d canais · desde %2$s</item>
+        <item quantity="one">%1$d canal, desde %2$s</item>
+        <item quantity="many">%1$d canais, desde %2$s</item>
+        <item quantity="other">%1$d canais, desde %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">Mais %d canal escreveu o mesmo</item>

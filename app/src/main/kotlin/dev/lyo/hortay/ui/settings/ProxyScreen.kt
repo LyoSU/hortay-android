@@ -326,7 +326,7 @@ private fun ProxyRow(
                             .background(healthColor(entry.health)),
                     )
                     Text(
-                        text = "${entry.kind.protocolLabel()} · ${healthLabel(entry.health)}",
+                        text = entry.kind.protocolLabel() + stringResource(R.string.meta_separator) + healthLabel(entry.health),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

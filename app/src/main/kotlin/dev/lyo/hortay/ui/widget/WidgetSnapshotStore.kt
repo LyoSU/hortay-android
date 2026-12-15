@@ -2,6 +2,7 @@ package dev.lyo.hortay.ui.widget
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -62,4 +63,9 @@ class WidgetSnapshotStore(context: Context) {
     }
 }
 
-private val Context.widgetDataStore by preferencesDataStore(name = "widget_snapshot")
+// A corrupt file is replaced by an empty one: the snapshot is re-derived on the next push. Without
+// the handler every `edit` kept throwing and the widget silently stopped updating for good.
+private val Context.widgetDataStore by preferencesDataStore(
+    name = "widget_snapshot",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)

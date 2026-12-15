@@ -27,7 +27,7 @@
     <string name="stories_settings_away_title">Kartu “Selama Anda pergi”</string>
     <string name="stories_settings_away_subtitle">Setelah jeda 4 jam atau lebih, berita utama muncul di bagian atas “Semua”</string>
     <string name="stories_settings_min_sources_title">Sebuah berita butuh setidaknya</string>
-    <string name="stories_settings_min_sources_hint">Kanal yang menulisnya secara mandiri.</string>
+    <string name="stories_settings_min_sources_hint">Kanal yang menulisnya secara mandiri</string>
     <string name="stories_settings_order_title">Urutan</string>
     <string name="stories_settings_order_importance">Menurut kepentingan</string>
     <string name="stories_settings_order_time">Menurut waktu</string>

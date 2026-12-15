@@ -237,7 +237,7 @@
     <!-- عداد المنشورات غير المقروءة (وضع الأقدم-أولاً) -->
 
     <!-- بطاقة المنشور -->
-    <string name="post_translated_chip">مترجَم · عرض الأصل</string>
+    <string name="post_translated_chip">مترجَم، عرض الأصل</string>
     <string name="post_forwarded_from">مُعاد إرساله من %1$s</string>
     <string name="post_forwarded_unknown">مصدر غير معروف</string>
     <string name="cd_post_forwarded_unknown">مُعاد توجيهه من مصدر غير معروف</string>
@@ -306,7 +306,14 @@
     <string name="content_premium_gift">هدية تيليجرام بريميوم</string>
     <string name="content_gift">هدية</string>
     <string name="content_paid_locked">محتوى مدفوع مقفل</string>
-    <string name="content_paid_stars">%1$d نجمة</string>
+    <plurals name="content_paid_stars">
+        <item quantity="zero">%1$d نجمة</item>
+        <item quantity="one">%1$d نجمة</item>
+        <item quantity="two">%1$d نجمتان</item>
+        <item quantity="few">%1$d نجوم</item>
+        <item quantity="many">%1$d نجمة</item>
+        <item quantity="other">%1$d نجمة</item>
+    </plurals>
     <string name="content_open_in_telegram">فتح في Telegram</string>
     <string name="poll_anonymous">استطلاع مجهول الهوية</string>
     <string name="poll_title">استطلاع</string>
@@ -330,7 +337,7 @@
     <string name="poll_action_view_explanation">لماذا؟</string>
     <string name="poll_action_add_option">اقتراح خيار</string>
     <string name="content_giveaway_completed">🎁 انتهت المسابقة</string>
-    <string name="content_giveaway_winners">🎁 المسابقة · الفائزون</string>
+    <string name="content_giveaway_winners">🎁 المسابقة، الفائزون</string>
     <string name="content_paid">⭐ محتوى مدفوع</string>
 
     <!-- التعليقات -->
@@ -578,7 +585,7 @@
     <string name="err_flood_generic">طلب Telegram منّا التمهّل. أعد المحاولة لاحقاً</string>
     <string name="err_unauthorized">تم تسجيل خروجك. سجّل الدخول مجددًا</string>
     <string name="err_forbidden">لا يسمح Telegram بـ%1$s</string>
-    <string name="err_not_found">غير موجود: %1$s</string>
+    <string name="err_not_found">تعذّر %1$s: غير موجود</string>
     <string name="err_server">يواجه Telegram مشكلة الآن. أعد المحاولة بعد دقيقة</string>
     <string name="err_no_connection">لا اتصال. تحقق من الإنترنت وأعد المحاولة</string>
     <string name="err_failed_op">تعذّر %1$s</string>
@@ -849,7 +856,7 @@
     <string name="revision_reconciled_note">اكتُشف هذا التغيير بعد إغلاق التطبيق، لذا ربما جرت تعديلات أخرى بينهما</string>
     <string name="revision_empty">لا توجد نسخ سابقة محفوظة</string>
     <string name="revision_go_to_current">الانتقال إلى الحالية</string>
-    <string name="revision_media_audio_caption">صوت · %1$d ث</string>
+    <string name="revision_media_audio_caption">صوت، %1$d ث</string>
     <string name="revision_media_document">مستند</string>
     <string name="revision_media_low_res_overlay">معاينة فقط</string>
     <plurals name="revision_versions_count">
@@ -1019,7 +1026,7 @@
     <string name="audio_error_download_short">تعذّر التنزيل</string>
     <string name="audio_error_decode_short">تعذّر التشغيل</string>
     <string name="audio_error_download">تعذّر تنزيل الصوت. تحقق من الاتصال وحاول مرة أخرى.</string>
-    <string name="audio_error_decode">لا يمكن تشغيل هذا الملف الصوتي.</string>
+    <string name="audio_error_decode">لا يمكن تشغيل هذا الملف الصوتي</string>
     <string name="audio_speed_pick">اختيار سرعة التشغيل</string>
     <string name="audio_mini_open_post">فتح المنشور</string>
     <string name="now_playing_title">قيد التشغيل</string>
@@ -1146,14 +1153,14 @@
     <string name="archive_excluded_empty">تظهر القنوات هنا بمجرد أن ترى منشورًا منها.</string>
     <string name="archive_unknown_channel">قناة غير معروفة</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="zero">معدّل · %d نسخة</item>
-        <item quantity="one">معدّل · %d نسخة</item>
-        <item quantity="two">معدّل · %d نسختان</item>
-        <item quantity="few">معدّل · %d نسخ</item>
-        <item quantity="many">معدّل · %d نسخة</item>
-        <item quantity="other">معدّل · %d نسخة</item>
+        <item quantity="zero">معدّل، %d نسخة</item>
+        <item quantity="one">معدّل، %d نسخة</item>
+        <item quantity="two">معدّل، %d نسختان</item>
+        <item quantity="few">معدّل، %d نسخ</item>
+        <item quantity="many">معدّل، %d نسخة</item>
+        <item quantity="other">معدّل، %d نسخة</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · تعليق</string>
+    <string name="archive_row_status_comment">%1$s، تعليق</string>
     <string name="archive_row_comment">تعليق</string>
     <string name="archive_row_no_text">بلا نص</string>
     <string name="archive_day_today">اليوم</string>
@@ -1300,4 +1307,7 @@
         <item quantity="other">مفعّل لـ %d قناة</item>
     </plurals>
     <string name="feed_all_read">تمت قراءة الكل</string>
+    <string name="meta_separator">"، "</string>
+    <string name="content_paid_locked_detail">%1$s، فتح في Telegram</string>
+    <string name="about_build">البناء %1$d</string>
 </resources>

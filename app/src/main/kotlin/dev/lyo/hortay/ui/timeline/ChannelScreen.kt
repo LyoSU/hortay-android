@@ -247,6 +247,20 @@ fun ChannelScreen(
             }
         },
     )
+    // The chat is open in TDLib only while this entry is composed and STARTED: STOP (lock,
+    // background) and leaving composition (another entry pushed on top; the VM lives on in
+    // the back stack) close it. See the presence block in [ChannelViewModel]'s init.
+    val presenceLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(vm, presenceLifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
+            vm.setScreenVisible(presenceLifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
+        }
+        presenceLifecycle.addObserver(observer)
+        onDispose {
+            presenceLifecycle.removeObserver(observer)
+            vm.setScreenVisible(false)
+        }
+    }
     // Posts deleted live while on screen dissolve (see [DissolveController]).
     val dissolve = rememberDissolveController(repo.liveDeletions)
 

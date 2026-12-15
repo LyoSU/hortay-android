@@ -1,6 +1,7 @@
 package dev.lyo.hortay.ui.stories
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,7 @@ internal fun storyDuration(durationMs: Long): String {
 @Composable
 internal fun storyChannelCount(count: Int): String = pluralStringResource(R.plurals.stories_channels, count, count)
 
-/** "New figure: 5 dead (earlier 4)" for a before / after pair, "New details · 09:40" otherwise. */
+/** "New figure: 5 dead (earlier 4)" for a before / after pair, "New details, 09:40" otherwise. */
 @Composable
 internal fun storyUpdateLabel(update: StoryUpdate): String {
     val from = update.from
@@ -66,7 +67,10 @@ internal fun storyUpdateLabel(update: StoryUpdate): String {
 @Composable
 internal fun storyTrendingLabel(ratio: Double): String = stringResource(R.string.stories_chip_trending)
 
-internal const val SEPARATOR = " · "
+/** Joins two meta facts ("Story, 3 channels"): the reader's own comma, never a middle dot. */
+internal val SEPARATOR: String
+    @Composable @ReadOnlyComposable
+    get() = stringResource(R.string.meta_separator)
 
 /**
  * The chip's short text, in words. A before / after pair is the full sentence ("New figure:

@@ -1,8 +1,6 @@
 package dev.lyo.hortay.ui.timeline
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.animateBounds
-import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -75,6 +73,14 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.round
+import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -1633,7 +1639,7 @@ private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
     // under the forwarding channel, which read as if the post had no source at all. The
     // forward glyph already says "forwarded", so the line is just "Unknown source"; screen
     // readers, which skip the glyph, get the full sentence.
-    val source = forwardLabel(origin)
+    val source = forwardLabel(origin, stringResource(R.string.meta_separator))
     val unknown = source.isBlank()
     val label = if (unknown) stringResource(R.string.post_forwarded_unknown)
     else stringResource(R.string.post_forwarded_from, source)
@@ -1672,9 +1678,10 @@ private fun ForwardChip(origin: ForwardOrigin, onClick: (() -> Unit)?) {
     }
 }
 
-private fun forwardLabel(origin: ForwardOrigin): String = when (origin) {
+private fun forwardLabel(origin: ForwardOrigin, separator: String): String = when (origin) {
     is ForwardOrigin.User -> origin.userName
-    is ForwardOrigin.Channel -> origin.channelName + (origin.authorSignature?.let { " · $it" } ?: "")
+    is ForwardOrigin.Channel ->
+        listOfNotNull(origin.channelName, origin.authorSignature).filter { it.isNotBlank() }.joinToString(separator)
     is ForwardOrigin.HiddenUser -> origin.senderName
     is ForwardOrigin.Chat -> origin.chatName
 }
@@ -1779,6 +1786,7 @@ private fun ActionRow(
     // when the card composes (scroll, cold start) are just drawn.
     val settled = remember { booleanArrayOf(false) }
     LaunchedEffect(Unit) { settled[0] = true }
+    val chipsGlide = !rememberReducedMotion()
     // `commentCount == null` = channel has no linked discussion group (comments
     // fundamentally disabled). `commentCount == 0` = group exists but no replies
     // yet. Both read as "nothing to see" to the user, so we collapse them into
@@ -1942,12 +1950,12 @@ private fun ActionRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
             // TDLib re-ranks the buckets on every update, so chips trade places while the
-            // reader watches. Inside this lookahead scope each chip glides to its new slot
-            // instead of teleporting. The scope is local to the chips: scrolling the feed
-            // moves the scope with them and starts nothing, unlike the retired `animateItem`
-            // on whole feed rows (see TimelineFeedColumn). The views slot stays outside it.
-            LookaheadScope {
-            val chipBounds = this
+            // reader watches; each chip glides to its new slot instead of teleporting
+            // ([glideOnReorder]). Positions are taken inside this inner Row, so neither the
+            // strip's own scroll nor the feed's scrolling starts anything, unlike the retired
+            // `animateItem` on whole feed rows (see TimelineFeedColumn). The views slot stays
+            // outside it. No `LookaheadScope` / `animateBounds` here: lookahead inside a lazy
+            // feed row is ruled out (ARCHITECTURE.md → Feed views).
             Row(verticalAlignment = Alignment.CenterVertically) {
             // Every chip reserves a [REACTION_TOUCH_MIN_HEIGHT] touch box around its drawn
             // pill (see [ReactionChip]).
@@ -1990,14 +1998,13 @@ private fun ActionRow(
                         item,
                         modifier = Modifier
                             .padding(start = HortaySpacing.sm)
-                            .animateBounds(chipBounds)
+                            .glideOnReorder(enabled = chipsGlide)
                             .popIn(animate = settled[0]),
                         onClick = tapHandler,
                         disabled = isPaid,
                         effectRequest = effectRequest,
                     )
                 }
-            }
             }
             }
             }
@@ -3106,3 +3113,52 @@ private const val HIGHLIGHT_PEAK_ALPHA = 0.3f
 
 /** How long the reduced-motion jump highlight stays before it is removed. */
 private const val HIGHLIGHT_STATIC_MS = 700L
+
+/**
+ * Glides a reaction chip from its previous x/y inside its parent Row to the new one when
+ * the chips re-rank, without lookahead: the placement block reads the node's position in
+ * its parent (the parent has already placed it) and offsets the content by the animated
+ * remainder. A chip's first placement — and a node reused for another post's chip by the
+ * lazy list — starts at rest, so only a real move animates. Quiet tier, no overshoot.
+ */
+private fun Modifier.glideOnReorder(enabled: Boolean): Modifier =
+    if (enabled) this then ChipGlideElement else this
+
+private data object ChipGlideElement : ModifierNodeElement<ChipGlideNode>() {
+    override fun create() = ChipGlideNode()
+    override fun update(node: ChipGlideNode) = Unit
+}
+
+private class ChipGlideNode : Modifier.Node(), LayoutModifierNode {
+    private var glide: Animatable<IntOffset, AnimationVector2D>? = null
+
+    override fun onReset() {
+        glide = null
+    }
+
+    override fun onDetach() {
+        glide = null
+    }
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            val target = coordinates?.positionInParent()?.round()
+            val anim = glide
+            val offset = when {
+                target == null -> IntOffset.Zero
+                anim == null -> {
+                    glide = Animatable(target, IntOffset.VectorConverter)
+                    IntOffset.Zero
+                }
+                else -> {
+                    if (anim.targetValue != target) {
+                        coroutineScope.launch { anim.animateTo(target, HortayMotion.quietSpatial()) }
+                    }
+                    anim.value - target
+                }
+            }
+            placeable.place(offset)
+        }
+    }
+}

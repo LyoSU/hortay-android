@@ -21,7 +21,10 @@ package dev.lyo.hortay.data
  *     hashtag on that line. A hashtag inside a sentence, or next to topic hashtags
  *     (`#реклама #маркетинг`, also as the opening line), is a topic, not a mark.
  *  4. **The Russian legal footer** — a line starting “Реклама.” / “Реклама,” / “Реклама 18+”
- *     that names an advertiser (ИНН, ОГРН, ЄДРПОУ, “ООО «…»”, an age mark), or
+ *     that names an advertiser (ИНН, ОГРН, ЄДРПОУ, “ООО «…»”, an age mark); a line starting
+ *     “Реклама:” / “Реклама —” (also “;”, “–”, “-”, “|”) only with a strong token — a registry
+ *     number with its digits (“ИНН 7701234567”), an erid or a quoted entity (“ООО «…»”,
+ *     “ИП «…»”), since such a line opens a headline as often (“Реклама: как бренды…”); or
  *     “Рекламодатель … ИНН 1234567890” anywhere.
  *
  * **Not counted on purpose** — measured on 2 571 posts from 41 public channels in ten
@@ -148,8 +151,9 @@ object AdDetector {
         val rest = line.substring(start + word.length)
         if (rest.firstOrNull()?.isLetterOrDigit() == true) return false
         val afterSpace = rest.trimStart()
-        val opensWithMark = afterSpace.firstOrNull()?.let { it in LEGAL_PUNCTUATION } == true ||
-            AGE_MARK.matchesAt(afterSpace, 0)
+        val opener = afterSpace.firstOrNull()
+        if (opener != null && opener in HEADLINE_PUNCTUATION) return STRONG_LEGAL_TOKEN.containsMatchIn(rest)
+        val opensWithMark = opener?.let { it in LEGAL_PUNCTUATION } == true || AGE_MARK.matchesAt(afterSpace, 0)
         return opensWithMark && LEGAL_TOKEN.containsMatchIn(rest)
     }
 
@@ -176,12 +180,29 @@ object AdDetector {
     private val WHITESPACE = Regex("\\s+")
     private val CONTACT = Regex("(?<![$L])@[a-z0-9_]{4,}|(?:https?://|(?<![$L.])t\\.me/)\\S+")
     private val AGE_MARK = Regex("(?:0|6|12|16|18)\\+")
-    private val LEGAL_PUNCTUATION = setOf('.', ',', ':', ';', '—', '–', '-', '|')
+    // The law's own footer form ("Реклама." / "Реклама,"): any advertiser token after it counts.
+    private val LEGAL_PUNCTUATION = setOf('.', ',')
+
+    // A colon, a dash or a bar opens a headline as often as a footer ("Реклама: как бренды…",
+    // "Реклама — 12+ примеров…"); after one only a STRONG token counts ([STRONG_LEGAL_TOKEN]),
+    // so "Реклама: ООО «…», ИНН 7701234567" still hides and news about advertising doesn't.
+    private val HEADLINE_PUNCTUATION = setOf(':', ';', '—', '–', '-', '|')
     private val LEGAL_WORDS = listOf("реклама", "реклами")
     private val LEGAL_TOKEN = Regex(
         "(?<![$L])(?:инн|інн|огрн|єдрпоу|едрпоу|рекламодатель|рекламодавець|erid)(?![$L])" +
             "|(?<![$L])(?:ооо|оао|пао|зао|ао|ип|тов|прат|пат|фоп)\\s*[«\"“„]" +
             "|(?<![$L+])(?:0|6|12|16|18)\\+",
+    )
+
+    /**
+     * An advertiser's registry number (ИНН / ОГРН / ОГРНИП / ЄДРПОУ followed by its digits), an
+     * erid, or a quoted legal entity (ООО «…», ИП «…», АО «…») — what a footer names and a
+     * headline doesn't. A bare "ИНН", "рекламодатель" or "18+" is not enough here.
+     */
+    private val STRONG_LEGAL_TOKEN = Regex(
+        "(?<![$L])(?:инн|інн|огрнип|огрн|єдрпоу|едрпоу)\\s*:?\\s*\\d{8,15}(?![$L])" +
+            "|(?<![$L])erid(?![$L])" +
+            "|(?<![$L])(?:ооо|оао|пао|зао|ао|ип|тов|прат|пат|фоп)\\s*[«\"“„]",
     )
 
     /** A whole line saying only this marks the post as advertising. Lower-case, single spaces. */

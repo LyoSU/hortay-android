@@ -69,6 +69,12 @@ class TimelineViewModel(
     private val bookmarks: BookmarkStore,
     /** Smart grouping's on-device embedder, or null when no model is installed / loadable. */
     private val smartEmbedder: suspend () -> dev.lyo.hortay.data.embed.TextEmbedder? = { null },
+    /**
+     * The installed model without opening it ([dev.lyo.hortay.data.embed.EmbedderHolder.installedModel]):
+     * the pass opens [smartEmbedder] only when the vector cache misses a post. Null: no such
+     * lookup is wired, and the pass opens the embedder to learn its model.
+     */
+    private val smartModel: (suspend () -> dev.lyo.hortay.data.embed.EmbeddingModel?)? = null,
     /** Where smart grouping's passes report their progress (Settings → Feed). */
     private val smartWorkStatus: dev.lyo.hortay.data.embed.SmartWorkStatus? = null,
     /** Post vectors shared with the "Головне" digest ([dev.lyo.hortay.data.embed.EmbedderHolder.cache]). */
@@ -393,8 +399,10 @@ class TimelineViewModel(
         // With a downloaded model the embedding pass decides; it falls back to the lexical
         // clusterer when the model can't be used (null).
         // The model reads only the last day ([SmartStoryClusterer.embedCutoff]); older posts
-        // keep the word-matching annotation.
-        val smart = smartEmbedder()?.let { smartStoryClusterer.cluster(input, it, smartWorkStatus) }
+        // keep the word-matching annotation. The model is opened only when a post's vector
+        // isn't cached yet, as for the digest: a restart or a scope with too few posts maps
+        // nothing.
+        val smart = smartStoryPeers(input)
         if (generation != storyClusterer.currentGeneration) return persistentMapOf()
         val peers = if (smart == null) {
             storyClusterer.cluster(input, generation) ?: return persistentMapOf()
@@ -409,6 +417,12 @@ class TimelineViewModel(
             older + smart
         }
         return peers.mapValues { it.value.toImmutableList() }.toImmutableMap()
+    }
+
+    private suspend fun smartStoryPeers(input: List<StoryPost>): Map<String, List<StoryPeer>>? {
+        val lookup = smartModel ?: return smartEmbedder()?.let { smartStoryClusterer.cluster(input, it, smartWorkStatus) }
+        val model = lookup() ?: return null
+        return smartStoryClusterer.cluster(input, model, smartEmbedder, smartWorkStatus)
     }
 
     init {

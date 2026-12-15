@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Wycisz powiadomienia w aplikacjach Telegram</string>
     <string name="channels_unmute_telegram">Włącz powiadomienia w aplikacjach Telegram</string>
     <string name="channels_leave_confirm_title">Opuścić %1$s?</string>
-    <string name="channels_leave_confirm_public">Możesz dołączyć ponownie w każdej chwili.</string>
+    <string name="channels_leave_confirm_public">Możesz dołączyć ponownie w każdej chwili</string>
     <string name="channels_leave_confirm_private">To prywatny kanał: aby wrócić, potrzebny będzie nowy link z zaproszeniem.</string>
     <string name="channels_leave_action">Opuść</string>
     <string name="channels_add_state_added">Dodano</string>

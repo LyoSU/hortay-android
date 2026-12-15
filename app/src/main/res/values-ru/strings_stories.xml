@@ -30,7 +30,7 @@
     <string name="stories_settings_away_title">Карточка «Пока вас не было»</string>
     <string name="stories_settings_away_subtitle">После перерыва от 4 часов главные сюжеты появляются вверху ленты «Все»</string>
     <string name="stories_settings_min_sources_title">Сюжет — когда пишут минимум</string>
-    <string name="stories_settings_min_sources_hint">Каналы, написавшие об этом самостоятельно.</string>
+    <string name="stories_settings_min_sources_hint">Каналы, написавшие об этом самостоятельно</string>
     <string name="stories_settings_order_title">Порядок</string>
     <string name="stories_settings_order_importance">По важности</string>
     <string name="stories_settings_order_time">По времени</string>

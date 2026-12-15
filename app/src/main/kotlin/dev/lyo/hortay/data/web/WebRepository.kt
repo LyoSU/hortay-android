@@ -323,6 +323,11 @@ class WebRepository(
      * + N post upserts. Triggers exactly one round of observer notifications
      * downstream — the merged feed Flow re-emits *once* even if 20 new posts
      * appeared.
+     *
+     * [pruneAboveNewest]: [page] is the channel's newest page as the server answered it
+     * just now ([FetchResult.Page.fromNetwork]), so a stored post newer than everything it
+     * lists was deleted — see [dropDeletedPosts]. Never set it for a page that may be an
+     * older copy: it would drop posts an `?after=` walk stored since.
      */
     suspend fun ingestPage(
         page: WebChannelPage,
@@ -330,6 +335,7 @@ class WebRepository(
         lastModified: String?,
         fetchedAtMs: Long,
         forceMediaRefresh: Boolean = false,
+        pruneAboveNewest: Boolean = false,
     ) = withContext(ioDispatcher) {
         val countersJson = encodeCounters(page.channel.counters)
         db.transaction {
@@ -365,23 +371,36 @@ class WebRepository(
             for (post in page.posts) {
                 ingestPost(post, ch.username, fetchedAtMs, forceMediaRefresh)
             }
-            dropDeletedPosts(ch.username, page.listedSeqs)
+            dropDeletedPosts(ch.username, page.listedSeqs, pruneAboveNewest)
         }
     }
 
     /**
-     * Remove stored posts that the page's seq range no longer lists (deleted by the
-     * channel). Needs at least two listed posts to have a range at all; SQLite's bound
-     * variable limit is far above a page's ~20 ids.
+     * Remove stored posts the channel deleted: those inside the page's seq range that the
+     * page no longer lists, and — when [aboveNewest] says the page is the channel's current
+     * newest page — those newer than its newest listed post.
+     *
+     * The range alone never caught a deleted NEWEST post: it stayed in the feed until the
+     * channel posted again, and as the channel's highest seq it was on no page, so its
+     * `fetched_at_ms` was never re-stamped and `selectChannelsWithStaleMedia` flagged the
+     * channel on every sweep after the media TTL — a forced, guard-bypassing full re-ingest
+     * each time, which also reported Fresh and kept the scheduler's backoff at its floor.
+     *
+     * The range needs at least two listed posts; the upper prune one. SQLite's bound
+     * variable limit is far above a page's ~20 ids. Bookmarks survive both.
      */
-    private fun dropDeletedPosts(username: String, listedSeqs: List<Long>) {
-        if (listedSeqs.size < 2) return
-        postQueries.deleteMissingInRange(
-            channelUsername = username,
-            minSeq = listedSeqs.min(),
-            maxSeq = listedSeqs.max(),
-            listedSeqs = listedSeqs,
-        )
+    private fun dropDeletedPosts(username: String, listedSeqs: List<Long>, aboveNewest: Boolean) {
+        if (listedSeqs.isEmpty()) return
+        val maxSeq = listedSeqs.max()
+        if (listedSeqs.size >= 2) {
+            postQueries.deleteMissingInRange(
+                channelUsername = username,
+                minSeq = listedSeqs.min(),
+                maxSeq = maxSeq,
+                listedSeqs = listedSeqs,
+            )
+        }
+        if (aboveNewest) postQueries.deleteAboveNewest(channelUsername = username, maxSeq = maxSeq)
     }
 
     /**
@@ -659,6 +678,10 @@ class WebRepository(
         }
     }
 
+    /**
+     * Only flips the subscription flag, so an unfollow (or a move to the account) can be
+     * undone with the posts intact; [vacuum] deletes them a day later.
+     */
     suspend fun unsubscribe(username: String) = withContext(ioDispatcher) {
         channelQueries.unsubscribe(username)
     }
@@ -754,8 +777,19 @@ class WebRepository(
      *
      * The flag is load-bearing: vacuum and "Clear cache" keep bookmarked rows,
      * and [observeBookmarked] feeds the Saved tab from it.
+     *
+     * [authoritative] = false when [keys] may not be the reader's set (the store's guest
+     * key is missing — e.g. a corrupt file replaced by an empty one, see
+     * [dev.lyo.hortay.data.BookmarkStore.guestBookmarkState]): flags are only added, never
+     * cleared, and the keys of the flagged rows [keys] lacks are returned so the caller can
+     * write them back into the store. Un-flagging them would let the next vacuum or "Clear
+     * cache" delete saved posts whose only other copy was just lost. Returns an empty set
+     * when [authoritative].
      */
-    suspend fun syncBookmarks(keys: Set<String>) = withContext(ioDispatcher) {
+    suspend fun syncBookmarks(
+        keys: Set<String>,
+        authoritative: Boolean = true,
+    ): Set<String> = withContext(ioDispatcher) {
         val usernameByChatId = channelQueries.selectAllUsernames().executeAsList()
             .associateBy { WebPostAdapter.stableChatId(it) }
         val target = keys.mapNotNullTo(HashSet()) { key ->
@@ -764,15 +798,26 @@ class WebRepository(
             val username = chatId?.let { usernameByChatId[it] }
             if (username != null && seq != null) "$username/$seq" else null
         }
-        db.transaction {
+        db.transactionWithResult<Set<String>> {
             val current = postQueries.selectBookmarkedIds().executeAsList().toHashSet()
             for (id in target) {
                 if (id !in current) postQueries.setBookmark(true, id)
             }
-            for (id in current) {
-                if (id !in target) postQueries.setBookmark(false, id)
+            val extra = current.filterTo(HashSet()) { it !in target }
+            if (authoritative) {
+                for (id in extra) postQueries.setBookmark(false, id)
+                emptySet<String>()
+            } else {
+                extra.mapNotNullTo(HashSet(), ::bookmarkKeyForPostId)
             }
         }
+    }
+
+    /** `"<username>/<seq>"` → the store's `"<stableChatId>/<seq>"`; null for a malformed id. */
+    private fun bookmarkKeyForPostId(id: String): String? {
+        val username = id.substringBeforeLast('/', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
+        val seq = id.substringAfterLast('/').toLongOrNull()
+        return if (username != null && seq != null) "${WebPostAdapter.stableChatId(username)}/$seq" else null
     }
 
     /** Every bookmarked post, regardless of subscription or feed window — the Saved tab source. */
@@ -925,8 +970,12 @@ class WebRepository(
     /**
      * Periodic maintenance, driven at most daily by [WebFeedSource] after a
      * successful sweep:
+     *  - drops the non-bookmarked posts (and the gap record) of unfollowed channels no
+     *    fetch touched for [RETIRED_CHANNEL_GRACE_MS] — unfollowing only flips the
+     *    subscription flag, so without this every channel the reader ever tried stayed
+     *    in web.db; the channel row stays (the bookmark mirror resolves through it);
      *  - drops old non-bookmarked posts beyond [keepPerChannel] per channel to
-     *    bound DB growth;
+     *    bound DB growth, channel by channel (see `channelsOverRetention` in Post.sq);
      *  - rewrites any `text_plain` not yet stored lowercased (rows ingested before
      *    ingest folded case — and unchanged since, so the fingerprint guard never
      *    re-wrote them), so non-ASCII search matches them too. Runs only while
@@ -936,9 +985,15 @@ class WebRepository(
     suspend fun vacuum(
         keepPerChannel: Long = DEFAULT_KEEP_PER_CHANNEL,
         foldSearchText: Boolean = true,
+        nowMs: Long = System.currentTimeMillis(),
     ) = withContext(ioDispatcher) {
         db.transaction {
-            postQueries.deleteOldPerChannel(keepPerChannel)
+            val retired = postQueries.selectRetiredChannels(nowMs - RETIRED_CHANNEL_GRACE_MS).executeAsList()
+            for (username in retired) {
+                postQueries.deleteByChannel(username)
+                db.channelGapQueries.deleteByUsername(username)
+            }
+            applyRetention(keepPerChannel)
             // One-shot legacy backfill: the caller ([WebFeedSource.maybeVacuum])
             // persists a done flag after the first successful pass, so steady-state
             // launches skip this full-table read entirely.
@@ -948,6 +1003,23 @@ class WebRepository(
                     if (folded != row.text_plain) postQueries.updateSearchText(folded, row.id)
                 }
             }
+        }
+    }
+
+    /** Keeps the newest [keepPerChannel] non-bookmarked posts of every channel; inside [vacuum]'s transaction. */
+    private fun applyRetention(keepPerChannel: Long) {
+        if (keepPerChannel <= 0L) {
+            postQueries.deleteAllExceptBookmarked()
+            return
+        }
+        for (username in postQueries.channelsOverRetention(keepPerChannel).executeAsList()) {
+            val cutoff = postQueries.selectRetentionCutoff(username, offset = keepPerChannel - 1)
+                .executeAsOneOrNull() ?: continue
+            postQueries.deleteBelowRetentionCutoff(
+                username = username,
+                cutMs = cutoff.published_at_ms,
+                cutSeq = cutoff.seq,
+            )
         }
     }
 
@@ -1196,6 +1268,9 @@ class WebRepository(
          * is negligible (~50 KB) and they remain searchable from local history.
          */
         const val DEFAULT_KEEP_PER_CHANNEL = 200L
+
+        /** How long [vacuum] keeps the posts of an unfollowed channel after its last fetch. */
+        const val RETIRED_CHANNEL_GRACE_MS = 24L * 60 * 60 * 1000
     }
 }
 

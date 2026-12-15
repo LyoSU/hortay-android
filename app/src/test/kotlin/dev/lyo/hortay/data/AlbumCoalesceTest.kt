@@ -248,11 +248,9 @@ class AlbumCoalesceTest {
             val q = req as TdApi.GetMessageLocally
             full.firstOrNull { it.id == q.messageId } ?: TdApi.Error(404, "not local")
         }
-        // Anchor re-ingest path (the fix) performs a GetMessage(chatId, M1)
-        // before handing the result back through handleNewMessage. Make the
-        // fake respond with the post-edit anchor message so the test passes
-        // once the fix is in place; on the buggy path this responder simply
-        // isn't consulted.
+        // The anchor re-ingest path reads M1 with GetMessageLocally (the
+        // responder above) before handing it back through handleNewMessage;
+        // the networked GetMessage must not be consulted for a live update.
         harness.td.onAny("GetMessage") { req ->
             val q = req as TdApi.GetMessage
             harness.fakePhotoAlbumMessage(
@@ -284,6 +282,7 @@ class AlbumCoalesceTest {
             photo = TdApi.Photo(false, null, emptyArray())
             caption = TdApi.FormattedText("edited caption", emptyArray())
         }
+        val networkedBefore = harness.td.rpcCount("GetMessage")
         harness.td.emitUpdate(
             TdApi.UpdateMessageContent(chatId, /* messageId */ 1L * stride, editedAnchorContent),
         )
@@ -301,6 +300,7 @@ class AlbumCoalesceTest {
             items.size,
             "anchor edit must keep the 5 photo items in the merged card",
         )
+        assertEquals(networkedBefore, harness.td.rpcCount("GetMessage"), "live re-ingest reads locally")
     }
 
     @Test

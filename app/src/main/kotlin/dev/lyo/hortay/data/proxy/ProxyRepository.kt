@@ -34,8 +34,11 @@ import java.util.concurrent.ConcurrentHashMap
  *  - **The pool and its persistence are TDLib's.** `addProxy` / `editProxy` / `removeProxy` /
  *    `enableProxy` / `disableProxy` / `getProxies` store the proxy list in TDLib's own database
  *    and the *enabled* proxy is restored and reconnected on every launch automatically. We keep
- *    NO DataStore mirror — TDLib is the single source of truth. (Consequence: clearing TDLib's
- *    database clears the pool, which is consistent with the app's privacy-as-feature stance.)
+ *    NO DataStore mirror — TDLib is the single source of truth. The one exception is a logout,
+ *    which destroys that database: the pool is carried over to the next client and re-added
+ *    before it connects ([ProxyPoolCarryOver]), and the pool is re-read once that client is
+ *    reconciled ([followClientRespawns]) — the proxy a reader needs to reach Telegram survives
+ *    signing out.
  *  - **Link parsing is TDLib's.** `getInternalLinkType` turns any `tg://proxy`, `tg://socks`,
  *    `https://t.me/proxy`, `https://t.me/socks` link into a ready [TdApi.Proxy] — we never parse
  *    proxy URLs by hand. Manual entry maps straight onto `addProxy`.
@@ -96,6 +99,9 @@ class ProxyRepository(
     private val scope: CoroutineScope,
     private val res: StringResolver,
     private val webHoldStore: ProxyWebHoldStore = ProxyWebHoldStore.InMemory(),
+    private val poolEpoch: StateFlow<ProxyPoolEpoch> =
+        MutableStateFlow(ProxyPoolEpoch(generation = 0, reconciled = true)),
+    private val carryOver: ProxyPoolCarryOver? = null,
 ) {
     private val _state = MutableStateFlow(ProxyPoolUiState())
     val state: StateFlow<ProxyPoolUiState> = _state.asStateFlow()
@@ -156,6 +162,35 @@ class ProxyRepository(
             connection.collect { if (!_state.value.loaded || _state.value.stale) refresh() }
         }
         scope.launch { runFailoverWatchdog() }
+        scope.launch { followClientRespawns() }
+    }
+
+    /**
+     * A logout destroys TDLib's database, so the client spawned after it starts from an empty
+     * pool until [TdClient] has re-added the carried one ([ProxyPoolCarryOver]). In between, the
+     * loaded pool belongs to a dead client: it is marked stale (the app's HTTPS held, never
+     * direct) when it had proxies, and no `getProxies` answer is published as a load
+     * ([refresh]). Once the new client is reconciled the pool is re-read — the ids are the new
+     * client's — and a web-traffic hold follows the proxy that is enabled now.
+     */
+    private suspend fun followClientRespawns() {
+        poolEpoch.collect { epoch ->
+            if (!epoch.reconciled) {
+                _state.update { if (it.loaded && rawProxies.isNotEmpty()) it.copy(stale = true) else it }
+            } else if (epoch.generation > 0) {
+                mutate {
+                    refresh(rearmWatchdog = true, afterMutation = true)
+                    remapWebHold()
+                }
+            }
+        }
+    }
+
+    /** Caller holds [mutations]. Keeps a hold on the enabled proxy after its id changed. */
+    private suspend fun remapWebHold() {
+        if (_webHoldProxyId.value == null) return
+        val enabled = rawProxies.firstOrNull { it.isEnabled }
+        setWebHold(enabled?.takeIf { it.proxy?.type?.toKind()?.carriesWebTraffic() == false }?.id)
     }
 
     // ── Pool reads ──────────────────────────────────────────────────────────────────────────
@@ -174,11 +209,18 @@ class ProxyRepository(
         afterMutation: Boolean = false,
         beforeRearm: suspend () -> Unit = {},
     ): Boolean {
-        val result = runCatching { sender.send(TdApi.GetProxies()) }
+        val epoch = poolEpoch.value
+        val answer = runCatching { sender.send(TdApi.GetProxies()) }
             .getOrElse { it.rethrowIfCancellation(); null }
+        // An answer from a client that respawned, or isn't reconciled yet, may predate the
+        // carried pool's re-add: never publish it (see [followClientRespawns]).
+        val result = answer?.takeIf { epoch.reconciled && poolEpoch.value == epoch }
         if (result != null) {
             rawProxies = result.proxies?.toList().orEmpty()
+            carryOver?.remember(rawProxies)
             rebuild(stale = false)
+        } else if (answer != null) {
+            _state.update { if (it.loaded && rawProxies.isNotEmpty()) it.copy(stale = true) else it }
         } else if (afterMutation) {
             Log.w(TAG, "Pool reload after a proxy change failed; holding web traffic until it loads")
             _state.update { if (it.loaded) it.copy(stale = true) else it }

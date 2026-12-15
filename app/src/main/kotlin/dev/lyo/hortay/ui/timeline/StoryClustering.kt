@@ -486,6 +486,49 @@ internal fun dominantStoryScript(text: String): Character.UnicodeScript? {
 }
 
 /**
+ * The script of [text] for the cross-script model link ([StoryVectors.crossScriptLinkThreshold]):
+ * Latin or Cyrillic when that script holds at least [STORY_CROSS_SCRIPT_MIN_SHARE] of the
+ * text's letters, else null. Only that pair was measured (an English and a Ukrainian or
+ * Russian post), and only a post written in one of them: a Russian crypto post made mostly of
+ * tickers and exchange names ("BTC", "ETH", "Binance") is still Russian — its dominant script
+ * alone would call it Latin, and two same-template posts of one language would link on the
+ * cosine, the lookalike case the rule must stay away from.
+ * Links and @handles don't vote.
+ */
+internal fun storyLinkScript(text: String): Character.UnicodeScript? {
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(text, " "), " ")
+    var latin = 0
+    var cyrillic = 0
+    var letters = 0
+    var i = 0
+    while (i < plain.length) {
+        val cp = plain.codePointAt(i)
+        if (Character.isLetter(cp)) {
+            when (Character.UnicodeScript.of(cp)) {
+                Character.UnicodeScript.LATIN -> { latin++; letters++ }
+                Character.UnicodeScript.CYRILLIC -> { cyrillic++; letters++ }
+                Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED -> Unit
+                else -> letters++
+            }
+        }
+        i += Character.charCount(cp)
+    }
+    if (letters == 0) return null
+    return when {
+        latin >= STORY_CROSS_SCRIPT_MIN_SHARE * letters -> Character.UnicodeScript.LATIN
+        cyrillic >= STORY_CROSS_SCRIPT_MIN_SHARE * letters -> Character.UnicodeScript.CYRILLIC
+        else -> null
+    }
+}
+
+/**
+ * Share of a post's letters its script must hold for [storyLinkScript]. A Ukrainian news post
+ * naming a few Latin brands or places stays well above it; a post that is half tickers or an
+ * English quote falls below and gets no cross-script link.
+ */
+internal const val STORY_CROSS_SCRIPT_MIN_SHARE = 0.8
+
+/**
  * True for a line that only lists names: at least [NAME_LIST_MIN_ITEMS] items split by a
  * middle dot or a bullet ("NV · Цензор.НЕТ · РБК-Україна · Главком · …"), none longer than
  * [NAME_LIST_MAX_ITEM_WORDS] words. Aggregator channels close each post with such a list of
@@ -647,6 +690,8 @@ internal class StoryClusterer(
         val script: Character.UnicodeScript?,
         /** [storyIsRoundup] of the post's text. */
         val roundup: Boolean,
+        /** [storyLinkScript] of the post's text. */
+        val linkScript: Character.UnicodeScript?,
     ) {
         /**
          * [latinTokens] of the post, computed on first use (the anchors and the model pass ask
@@ -684,7 +729,7 @@ internal class StoryClusterer(
             // A line without tokens can neither match nor, as a footer, remove anything.
             .filter { it.tokens.isNotEmpty() }
             .toList()
-        return CachedPost(post.version, hash, lines, dominantStoryScript(post.text), storyIsRoundup(post.text))
+        return CachedPost(post.version, hash, lines, dominantStoryScript(post.text), storyIsRoundup(post.text), storyLinkScript(post.text))
             .also { cache[post.key] = it }
     }
 
@@ -730,6 +775,8 @@ internal class StoryClusterer(
         val lead: List<Set<String>> = emptyList(),
         /** Per post, the [lead] tokens written as names ([LineTokens.leadNames]). */
         val leadNames: List<Set<String>> = emptyList(),
+        /** Per post, [storyLinkScript]; empty = none (no cross-script model link). */
+        val linkScript: List<Character.UnicodeScript?> = emptyList(),
     ) {
         private val subjects = arrayOfNulls<String>(posts.size)
         private val subjectKnown = BooleanArray(posts.size)
@@ -800,6 +847,17 @@ internal class StoryClusterer(
 
         /** Is the pair written in two different scripts (an English and a Ukrainian post)? */
         fun crossScript(a: Int, b: Int): Boolean = script[a] != null && script[b] != null && script[a] != script[b]
+
+        /**
+         * May the pair take the model's cross-script link: one post written in Latin, the other
+         * in Cyrillic, each by [storyLinkScript] — the only pair the rule was measured on.
+         * [crossScript] stays generic for the word weights ([comparableWeight]).
+         */
+        fun crossScriptLinkable(a: Int, b: Int): Boolean {
+            val sa = linkScript.getOrNull(a) ?: return false
+            val sb = linkScript.getOrNull(b) ?: return false
+            return sa != sb
+        }
 
         /**
          * Summed IDF of the words of post [x] that post [y] could share at all: numbers and words in
@@ -884,6 +942,9 @@ internal class StoryClusterer(
     }
 
     private fun prepare(input: List<StoryPost>, minPosts: Int): Prepared? {
+        val hist = history()
+        // Read before the work: a logout wiping the history meanwhile drops this pass's counts.
+        val historyEpoch = hist?.epoch ?: 0L
         val posts = input.distinctBy { it.key }.sortedBy { it.key }
         if (posts.size < minPosts) return null
         val cachedPosts = posts.map { cached(it) }
@@ -929,9 +990,8 @@ internal class StoryClusterer(
             for (w in tokens[i]) if ((df[w] ?: 0) >= 2) byToken.getOrPut(w) { ArrayList() } += posts[i].date
         }
         val tokenDates = byToken.mapValues { (_, list) -> list.toLongArray().also { it.sort() } }
-        val hist = history()
         val background = if (hist == null || dates.isEmpty()) StoryBackground.EMPTY else hist.background(dates.first())
-        hist?.observe(posts.map { it.date }, tokens)
+        hist?.observe(posts.map { it.date }, tokens, since = historyEpoch)
         val scripts = tokens.map { set -> set.mapNotNullTo(HashSet()) { storyTokenScript(it) } }
         val alias = HashMap<String, String>()
         val latin = posts.indices.map { i ->
@@ -950,6 +1010,7 @@ internal class StoryClusterer(
             alias = alias,
             lead = kept.map { k -> k.firstOrNull()?.lead.orEmpty() },
             leadNames = kept.map { k -> k.firstOrNull()?.leadNames.orEmpty() },
+            linkScript = cachedPosts.map { it.linkScript },
         )
     }
 
@@ -1454,9 +1515,11 @@ internal class StoryClusterer(
      * picture link, and its density rule still decides whether two groups merge.
      *
      * **One exception, per model** ([StoryVectors.crossScriptLinkThreshold], set only for
-     * BGE-M3): a pair written in two different scripts (`Prepared.crossScript`: an English
-     * and a Ukrainian post — never Ukrainian and Russian, one script, where the same-template
-     * lookalikes live) links on its cosine alone at or above that threshold, marked
+     * BGE-M3): a pair written in two different scripts (`Prepared.crossScriptLinkable`: one
+     * post in Latin and one in Cyrillic, each holding [STORY_CROSS_SCRIPT_MIN_SHARE] of its
+     * letters — never Ukrainian and Russian, one script, where the same-template lookalikes
+     * live, never a script the measurement didn't cover, never a one-language post made
+     * mostly of Latin tickers or names) links on its cosine alone at or above that threshold, marked
      * [StoryLink.crossScript]; groupStoryGraph lets such a link merge past its density and
      * anchor checks. Two languages share only names and figures, so the word bars above and
      * the group checks kept these pairs apart however close their vectors. Measured (Dec 07
@@ -1509,7 +1572,7 @@ internal class StoryClusterer(
             val byPicture = !byWords && samePicture(pictureHashes[posts[a].key], pictureHashes[posts[b].key])
             if (byWords || byPicture) return StoryLink(a, b, similarity, s, byPicture, byModel = true)
             val crossBar = sv.crossScriptLinkThreshold
-            val byScript = crossBar != null && cosine >= crossBar && prep.crossScript(a, b)
+            val byScript = crossBar != null && cosine >= crossBar && prep.crossScriptLinkable(a, b)
             return if (byScript) StoryLink(a, b, similarity, s, byPicture = false, byModel = true, crossScript = true) else null
         }
         val out = ArrayList<StoryLink>()

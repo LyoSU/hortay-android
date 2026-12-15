@@ -18,7 +18,7 @@
     <string name="auth_continue">Continuer</string>
     <string name="auth_continue_without_login">Lire sans compte</string>
     <string name="auth_trust_privacy_link">Politique de confidentialité</string>
-    <string name="auth_trust_source_link">Open source</string>
+    <string name="auth_trust_source_link">Code source ouvert</string>
     <string name="auth_code_share_note">L\'avertissement de Telegram de ne pas partager le code concerne les autres personnes. Le saisir ici te connecte à Hortay.</string>
     <string name="auth_title_init_failure">Impossible de lancer la connexion</string>
     <string name="auth_subtitle_init_failure">Le problème vient de l\'app, pas de ton compte Telegram</string>
@@ -224,7 +224,7 @@
     <!-- Pastille non lus (mode fil OldestUnreadFirst) -->
 
     <!-- Carte de publication -->
-    <string name="post_translated_chip">Traduit · Voir l\'original</string>
+    <string name="post_translated_chip">Traduit, voir l\'original</string>
     <string name="post_forwarded_from">Transféré depuis %1$s</string>
     <string name="post_forwarded_unknown">Source inconnue</string>
     <string name="cd_post_forwarded_unknown">Transféré depuis une source inconnue</string>
@@ -287,7 +287,11 @@
     <string name="content_premium_gift">Cadeau Telegram Premium</string>
     <string name="content_gift">Cadeau</string>
     <string name="content_paid_locked">Média payant verrouillé</string>
-    <string name="content_paid_stars">%1$d étoiles</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d étoile</item>
+        <item quantity="many">%1$d d’étoiles</item>
+        <item quantity="other">%1$d étoiles</item>
+    </plurals>
     <string name="content_open_in_telegram">Ouvrir dans Telegram</string>
     <string name="poll_anonymous">Sondage anonyme</string>
     <string name="poll_title">Sondage</string>
@@ -308,7 +312,7 @@
     <string name="poll_action_view_explanation">Pourquoi ?</string>
     <string name="poll_action_add_option">Proposer une option</string>
     <string name="content_giveaway_completed">🎁 Concours terminé</string>
-    <string name="content_giveaway_winners">🎁 Concours · gagnants</string>
+    <string name="content_giveaway_winners">🎁 Concours, gagnants</string>
     <string name="content_paid">⭐ Contenu payant</string>
 
     <!-- Commentaires -->
@@ -537,25 +541,25 @@
     <string name="err_flood_with_time">Telegram nous a demandé de ralentir. Réessaie dans %1$s</string>
     <string name="err_flood_generic">Telegram nous a demandé de ralentir. Réessaie plus tard</string>
     <string name="err_unauthorized">Tu as été déconnecté. Reconnecte-toi</string>
-    <string name="err_forbidden">Telegram ne permet pas de %1$s</string>
-    <string name="err_not_found">Introuvable : %1$s</string>
+    <string name="err_forbidden">Telegram ne permet pas %1$s</string>
+    <string name="err_not_found">Impossible %1$s : introuvable</string>
     <string name="err_server">Telegram rencontre un problème en ce moment. Réessaie dans une minute</string>
     <string name="err_no_connection">Pas de connexion. Vérifie internet et réessaie</string>
-    <string name="err_failed_op">Impossible de %1$s</string>
+    <string name="err_failed_op">Impossible %1$s</string>
 
     <!-- Libellés d\'opérations (verbe à l\'infinitif, utilisé dans les modèles d\'erreur) -->
-    <string name="op_refresh_feed">actualiser le fil</string>
-    <string name="op_load_channel">charger la chaîne</string>
-    <string name="op_load_older">charger les publications plus anciennes</string>
-    <string name="op_change_reaction">modifier la réaction</string>
-    <string name="op_vote_in_poll">voter dans le sondage</string>
-    <string name="op_close_poll">clore le sondage</string>
-    <string name="op_mute">désactiver les notifications</string>
-    <string name="op_unmute">réactiver les notifications</string>
-    <string name="op_join_channel">s\'abonner à la chaîne</string>
-    <string name="op_leave_channel">quitter la chaîne</string>
-    <string name="op_translate">traduire le message</string>
-    <string name="op_search">rechercher dans la chaîne</string>
+    <string name="op_refresh_feed">d\'actualiser le fil</string>
+    <string name="op_load_channel">de charger la chaîne</string>
+    <string name="op_load_older">de charger les publications plus anciennes</string>
+    <string name="op_change_reaction">de modifier la réaction</string>
+    <string name="op_vote_in_poll">de voter dans le sondage</string>
+    <string name="op_close_poll">de clore le sondage</string>
+    <string name="op_mute">de désactiver les notifications</string>
+    <string name="op_unmute">de réactiver les notifications</string>
+    <string name="op_join_channel">de s\'abonner à la chaîne</string>
+    <string name="op_leave_channel">de quitter la chaîne</string>
+    <string name="op_translate">de traduire le message</string>
+    <string name="op_search">de rechercher dans la chaîne</string>
 
     <!-- Feuille de migration anonyme → authentifié -->
     <string name="migration_title">Transférer tes chaînes vers ce compte ?</string>
@@ -787,7 +791,7 @@
     <string name="revision_reconciled_note">Repéré après la fermeture de l\'app, d\'autres modifications ont donc pu avoir lieu entre-temps</string>
     <string name="revision_empty">Aucune version précédente enregistrée</string>
     <string name="revision_go_to_current">Aller à la version actuelle</string>
-    <string name="revision_media_audio_caption">Audio · %1$ds</string>
+    <string name="revision_media_audio_caption">Audio, %1$ds</string>
     <string name="revision_media_document">Document</string>
     <string name="revision_media_low_res_overlay">Aperçu uniquement</string>
     <plurals name="revision_versions_count">
@@ -904,8 +908,8 @@
     <string name="channels_filter_unread">Non lues</string>
     <string name="channels_filter_today">Aujourd’hui</string>
     <string name="channels_filter_hidden">Masquées</string>
-    <string name="op_summarize">résumer la publication</string>
-    <string name="op_search_all">rechercher dans vos chaînes</string>
+    <string name="op_summarize">de résumer la publication</string>
+    <string name="op_search_all">de rechercher dans vos chaînes</string>
     <string name="post_summarize">Résumer</string>
     <string name="post_summary_title">Résumé</string>
     <string name="media_download">Télécharger</string>
@@ -948,7 +952,7 @@
     <string name="audio_error_download_short">Échec du téléchargement</string>
     <string name="audio_error_decode_short">Lecture impossible</string>
     <string name="audio_error_download">Impossible de télécharger l\'audio. Vérifiez la connexion et réessayez.</string>
-    <string name="audio_error_decode">Ce fichier audio ne peut pas être lu.</string>
+    <string name="audio_error_decode">Ce fichier audio ne peut pas être lu</string>
     <string name="audio_speed_pick">Choisir la vitesse de lecture</string>
     <string name="audio_mini_open_post">Ouvrir la publication</string>
     <string name="now_playing_title">Lecture en cours</string>
@@ -1051,11 +1055,11 @@
     <string name="archive_excluded_empty">Les chaînes apparaissent ici dès que tu as vu une de leurs publications.</string>
     <string name="archive_unknown_channel">Chaîne inconnue</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Modifiée · %d version</item>
-        <item quantity="many">Modifiée · %d versions</item>
-        <item quantity="other">Modifiée · %d versions</item>
+        <item quantity="one">Modifiée, %d version</item>
+        <item quantity="many">Modifiée, %d versions</item>
+        <item quantity="other">Modifiée, %d versions</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · commentaire</string>
+    <string name="archive_row_status_comment">%1$s, commentaire</string>
     <string name="archive_row_comment">Commentaire</string>
     <string name="archive_row_no_text">Sans texte</string>
     <string name="archive_day_today">Aujourd\'hui</string>
@@ -1068,7 +1072,7 @@
     <string name="archive_no_matches_title">Aucun résultat</string>
     <string name="archive_no_matches_body">Essaie un autre filtre ou une autre recherche</string>
     <string name="archive_remove_action">Retirer de l\'archive</string>
-    <string name="op_press_button">appuyer sur le bouton</string>
+    <string name="op_press_button">d\'appuyer sur le bouton</string>
     <string name="inline_button_pending">En attente du bot</string>
     <string name="content_location">Position</string>
     <string name="content_live_location">Position en direct</string>
@@ -1169,4 +1173,7 @@
         <item quantity="other">Activé pour %d chaînes</item>
     </plurals>
     <string name="feed_all_read">Tout est lu</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, ouvrir dans Telegram</string>
+    <string name="about_build">build %1$d</string>
 </resources>

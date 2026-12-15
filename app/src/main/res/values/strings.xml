@@ -221,7 +221,7 @@
     </plurals>
 
     <!-- Post card -->
-    <string name="post_translated_chip">Translated · Show original</string>
+    <string name="post_translated_chip">Translated, show original</string>
     <string name="post_forwarded_from">Forwarded from %1$s</string>
     <string name="post_forwarded_unknown">Unknown source</string>
     <string name="cd_post_forwarded_unknown">Forwarded from an unknown source</string>
@@ -282,7 +282,10 @@
     <string name="content_premium_gift">Telegram Premium gift</string>
     <string name="content_gift">Gift</string>
     <string name="content_paid_locked">Locked paid media</string>
-    <string name="content_paid_stars">%1$d stars</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
     <string name="content_open_in_telegram">Open in Telegram</string>
     <string name="poll_anonymous">Anonymous poll</string>
     <string name="poll_title">Poll</string>
@@ -302,7 +305,7 @@
     <string name="poll_action_view_explanation">Why?</string>
     <string name="poll_action_add_option">Propose an option</string>
     <string name="content_giveaway_completed">🎁 Giveaway completed</string>
-    <string name="content_giveaway_winners">🎁 Giveaway · winners</string>
+    <string name="content_giveaway_winners">🎁 Giveaway, winners</string>
     <string name="content_paid">⭐ Paid content</string>
 
     <!-- Comments -->
@@ -540,7 +543,7 @@
     <string name="err_flood_generic">Telegram asked us to slow down. Try again later</string>
     <string name="err_unauthorized">You were signed out. Sign in again</string>
     <string name="err_forbidden">Telegram doesn\'t allow you to %1$s</string>
-    <string name="err_not_found">Not found: %1$s</string>
+    <string name="err_not_found">Couldn\'t %1$s: not found</string>
     <string name="err_server">Telegram is having trouble right now. Try again in a minute</string>
     <string name="err_no_connection">No connection. Check the internet and try again</string>
     <string name="err_failed_op">Couldn\'t %1$s</string>
@@ -772,7 +775,7 @@
     <string name="revision_reconciled_note">Found after the app had been closed, so there may have been other edits in between</string>
     <string name="revision_go_to_current">Go to current</string>
     <string name="revision_open_in_telegram">Open in Telegram</string>
-    <string name="revision_media_audio_caption">Audio · %1$ds</string>
+    <string name="revision_media_audio_caption">Audio, %1$ds</string>
     <string name="revision_media_document">Document</string>
     <string name="revision_media_unavailable">Photo or video wasn\'t saved</string>
     <string name="revision_media_low_res_overlay">Preview only</string>
@@ -960,7 +963,7 @@
     <string name="audio_error_download_short">Couldn\'t download</string>
     <string name="audio_error_decode_short">Can\'t play this file</string>
     <string name="audio_error_download">Couldn\'t download the audio. Check the connection and try again.</string>
-    <string name="audio_error_decode">This audio file can\'t be played.</string>
+    <string name="audio_error_decode">This audio file can\'t be played</string>
     <string name="audio_speed_pick">Choose playback speed</string>
     <string name="audio_mini_open_post">Open post</string>
     <string name="now_playing_title">Now playing</string>
@@ -1056,10 +1059,10 @@
     <string name="archive_excluded_empty">Channels appear here once you\'ve seen a post from them.</string>
     <string name="archive_unknown_channel">Unknown channel</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Edited · %d version</item>
-        <item quantity="other">Edited · %d versions</item>
+        <item quantity="one">Edited, %d version</item>
+        <item quantity="other">Edited, %d versions</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · comment</string>
+    <string name="archive_row_status_comment">%1$s, comment</string>
     <string name="archive_row_comment">Comment</string>
     <string name="archive_row_no_text">No text</string>
     <string name="archive_day_today">Today</string>
@@ -1072,8 +1075,8 @@
     <string name="archive_no_matches_title">Nothing found</string>
     <string name="archive_no_matches_body">Try another filter or search</string>
     <string name="archive_remove_action">Remove from archive</string>
-    <string name="archive_open_summary" translatable="false">%1$s · %2$s</string>
-    <string name="archive_filter_count" translatable="false">%1$s · %2$d</string>
+    <string name="archive_open_summary" translatable="false">%1$s, %2$s</string>
+    <string name="archive_filter_count" translatable="false">%1$s %2$d</string>
     <string name="op_press_button">press the button</string>
     <string name="inline_button_pending">Waiting for the bot</string>
     <string name="content_location">Location</string>
@@ -1166,4 +1169,7 @@
     </plurals>
     <!-- Message after a long press on the feed's "↓ N" button marked every channel of the tab read. -->
     <string name="feed_all_read">All read</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, open in Telegram</string>
+    <string name="about_build">build %1$d</string>
 </resources>

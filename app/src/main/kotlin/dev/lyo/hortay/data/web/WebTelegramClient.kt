@@ -312,6 +312,9 @@ class WebTelegramClient(
                     page = page,
                     etag = response.header("ETag"),
                     lastModified = response.header("Last-Modified"),
+                    // A body OkHttp served from its disk cache without asking the wire can
+                    // be an older copy of the page; see [FetchResult.Page.fromNetwork].
+                    fromNetwork = response.networkResponse != null,
                 )
             }
             404 -> return FetchResult.NotFound
@@ -716,6 +719,13 @@ sealed interface FetchResult {
         val page: WebChannelPage,
         val etag: String?,
         val lastModified: String?,
+        /**
+         * The body came from the server in this request (a 200, or a 304 that revalidated
+         * the cached copy), not from OkHttp's cache alone. Only such a newest page proves
+         * what the channel's newest posts are now — the condition for dropping stored posts
+         * above it ([dev.lyo.hortay.data.web.WebRepository.ingestPage] `pruneAboveNewest`).
+         */
+        val fromNetwork: Boolean = true,
     ) : FetchResult
     /** Conditional GET hit — caller's existing data is still valid. */
     data object NotModified : FetchResult

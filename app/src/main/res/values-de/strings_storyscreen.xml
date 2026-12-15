@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Thema</string>
     <string name="storyscreen_mark_all_read_action">Ganzes Thema als gelesen markieren</string>
-    <string name="storyscreen_gone">Dieses Thema ist nicht mehr in der App.</string>
+    <string name="storyscreen_gone">Dieses Thema ist nicht mehr in der App</string>
     <string name="storyscreen_lead_caption">Der ausführlichste Bericht</string>
     <string name="storyscreen_more_photos">Weitere Fotos aus anderen Kanälen</string>
     <string name="storyscreen_photo">Foto aus dem Thema</string>
@@ -15,8 +15,8 @@
     <string name="storyscreen_mark_read">Thema als gelesen markieren</string>
     <string name="storyscreen_all_read">Alles gelesen</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d Kanal · seit %2$s</item>
-        <item quantity="other">%1$d Kanäle · seit %2$s</item>
+        <item quantity="one">%1$d Kanal, seit %2$s</item>
+        <item quantity="other">%1$d Kanäle, seit %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">%d weiterer Kanal schrieb dasselbe</item>

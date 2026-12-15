@@ -12,8 +12,22 @@
 #
 # Requires: git, make, and the Android NDK (sdkmanager "ndk;27.2.12479018").
 set -euo pipefail
-FFMPEG_REF="${1:-n7.1}"
-VPX_REF="${2:-v1.14.1}"
+# Each tag is pinned to the commit it named when it was adopted (annotated tags, peeled), and
+# the build refuses a source tree at any other commit — cloned here or supplied by the F-Droid
+# srclibs — as build-tdlib-host.sh / build-tinyasr.sh do for theirs. A re-pointed upstream tag,
+# or a stale build/ffmpeg-src/ left from an older pin, fails instead of being built. Keep the
+# same pins in .clusterfuzzlite/Dockerfile and the F-Droid srclib refs. Another ref on the
+# command line needs its commit too: build-ffmpeg.sh <ffmpeg-ref> <vpx-ref> <ffmpeg-sha> <vpx-sha>.
+DEFAULT_FFMPEG_REF="n7.1"
+DEFAULT_FFMPEG_COMMIT="b08d7969c550a804a59511c7b83f2dd8cc0499b8"
+DEFAULT_VPX_REF="v1.14.1"
+DEFAULT_VPX_COMMIT="12f3a2ac603e8f10742105519e0cd03c3b8f71dd"
+FFMPEG_REF="${1:-$DEFAULT_FFMPEG_REF}"
+VPX_REF="${2:-$DEFAULT_VPX_REF}"
+if [ "$FFMPEG_REF" = "$DEFAULT_FFMPEG_REF" ]; then FFMPEG_COMMIT="${3:-$DEFAULT_FFMPEG_COMMIT}"; else FFMPEG_COMMIT="${3:-}"; fi
+if [ "$VPX_REF" = "$DEFAULT_VPX_REF" ]; then VPX_COMMIT="${4:-$DEFAULT_VPX_COMMIT}"; else VPX_COMMIT="${4:-}"; fi
+[[ "$FFMPEG_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: ffmpeg $FFMPEG_REF needs its full commit sha (3rd argument)"; exit 1; }
+[[ "$VPX_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: libvpx $VPX_REF needs its full commit sha (4th argument)"; exit 1; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 find_ndk() {
@@ -45,6 +59,15 @@ SRC="$ROOT/build/ffmpeg-src"
 mkdir -p "$SRC"
 [ -d "$SRC/libvpx/.git" ] || git clone --depth 1 --branch "$VPX_REF" https://chromium.googlesource.com/webm/libvpx "$SRC/libvpx"
 [ -d "$SRC/ffmpeg/.git" ] || git clone --depth 1 --branch "$FFMPEG_REF" https://github.com/FFmpeg/FFmpeg.git "$SRC/ffmpeg"
+verify_commit() {
+  local dir="$1" want="$2" name="$3" have
+  have="$(git -C "$dir" rev-parse --verify 'HEAD^{commit}' 2>/dev/null)" ||
+    { echo "ERROR: $dir is not a git checkout; can't verify $name against its pin"; exit 1; }
+  [ "$have" = "$want" ] ||
+    { echo "ERROR: $name in $dir is at $have, the pin is $want. Remove $dir to fetch the pinned tree."; exit 1; }
+}
+verify_commit "$SRC/libvpx" "$VPX_COMMIT" "libvpx $VPX_REF"
+verify_commit "$SRC/ffmpeg" "$FFMPEG_COMMIT" "ffmpeg $FFMPEG_REF"
 WORK="/tmp/hortay-native/ffmpeg"
 rm -rf "$WORK"; mkdir -p "$WORK"
 cp -a "$SRC/libvpx" "$SRC/ffmpeg" "$WORK/"

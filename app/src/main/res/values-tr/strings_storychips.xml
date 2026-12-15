@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stories_chip_numbers">Yeni rakam: %2$s %3$s (önce %1$s)</string>
-    <string name="stories_chip_update">Yeni ayrıntılar · %1$s</string>
+    <string name="stories_chip_update">Yeni ayrıntılar, %1$s</string>
     <string name="stories_chip_trending">Her zamankinden çok daha fazla okunuyor</string>
     <string name="stories_chip_updated_short">Güncellendi %1$s</string>
     <string name="stories_chip_trending_short">Popüler</string>

@@ -274,7 +274,7 @@ private fun UpdateHeader(state: UpdateState, release: UpdateManifest, modifier: 
     }
 }
 
-/** "25.6 MB · 2 days ago"; day granularity ("Today", "Yesterday"), minutes are noise for a release. */
+/** "25.6 MB, 2 days ago"; day granularity ("Today", "Yesterday"), minutes are noise for a release. */
 @Composable
 internal fun releaseFacts(release: UpdateManifest): String {
     val size = formatByteSize(release.apk.size, stringArrayResource(R.array.size_units))
@@ -283,7 +283,7 @@ internal fun releaseFacts(release: UpdateManifest): String {
     }?.let { ms ->
         DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
     }
-    return listOfNotNull(size, published).joinToString(" · ")
+    return listOfNotNull(size, published).joinToString(stringResource(R.string.meta_separator))
 }
 
 @Composable

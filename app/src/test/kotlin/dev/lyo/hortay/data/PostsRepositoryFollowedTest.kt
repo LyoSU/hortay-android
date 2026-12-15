@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data
 
+import dev.lyo.hortay.data.posts.FOLLOWED_CATCH_UP_HOLD_MS
 import dev.lyo.hortay.data.posts.FollowedRefresh
 import dev.lyo.hortay.testutil.PostsRepositoryTestHarness
 import kotlinx.coroutines.CompletableDeferred
@@ -8,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -106,6 +108,82 @@ class PostsRepositoryFollowedTest {
         collector.cancel()
     }
 
+    private fun PostsRepositoryTestHarness.stubOpenClose() {
+        td.onAny("OpenChat") { TdApi.Ok() }
+        td.onAny("CloseChat") { TdApi.Ok() }
+    }
+
+    @Test
+    fun `a closed followed channel is held open briefly so the page sees what TDLib caught up`() = runTest {
+        val h = PostsRepositoryTestHarness(this)
+        h.followedIds.value = setOf(followed)
+        h.seedChats()
+        h.finishSync()
+        h.td.onAny("GetMessageLocally") { TdApi.Error(404, "not found") }
+        var caughtUp = false
+        h.td.onAny("OpenChat") {
+            // What open_dialog's channels.getDifference does: a newer message is announced.
+            caughtUp = true
+            backgroundScope.launch {
+                h.td.emitUpdate(TdApi.UpdateNewMessage(h.fakeChannelMessage(followed, 30L, date = 1_700_000_300)))
+            }
+            TdApi.Ok()
+        }
+        h.td.onAny("CloseChat") { TdApi.Ok() }
+        h.td.onAny("GetChatHistory") {
+            // TDLib answers from its local tail: before the catch-up that is the seeded head.
+            val newest = if (caughtUp) 30L else 20L
+            TdApi.Messages(1, arrayOf(h.fakeChannelMessage(followed, newest, date = 1_700_000_300)))
+        }
+
+        val result = h.repo.refreshFollowedChannel(followed, sinceMessageId = 20L)
+        h.advanceUntilIdle()
+
+        assertEquals(FollowedRefresh.NewPosts(30L), result, "posts the catch-up folded in are new to the caller")
+        assertEquals(1, h.td.rpcCount("OpenChat"))
+        assertEquals(1, h.td.rpcCount("CloseChat"))
+        assertEquals(1, h.td.rpcCount("GetChatHistory"))
+        assertFalse(ChatPresence.isOpenNow(followed), "the chat must not stay open after the check")
+    }
+
+    @Test
+    fun `a quiet followed channel is closed again after the hold`() = runTest {
+        val h = PostsRepositoryTestHarness(this)
+        h.followedIds.value = setOf(followed)
+        h.seedChats()
+        h.finishSync()
+        h.stubOpenClose()
+        h.td.onAny("GetMessageLocally") { TdApi.Error(404, "not found") }
+        h.td.onAny("GetChatHistory") { TdApi.Messages(1, arrayOf(h.fakeChannelMessage(followed, 20L))) }
+
+        val started = testScheduler.currentTime
+        assertEquals(FollowedRefresh.NoChange, h.repo.refreshFollowedChannel(followed, sinceMessageId = 20L))
+
+        assertTrue(testScheduler.currentTime - started >= FOLLOWED_CATCH_UP_HOLD_MS, "nothing new: the full hold")
+        assertEquals(1, h.td.rpcCount("CloseChat"))
+        assertFalse(ChatPresence.isOpenNow(followed))
+    }
+
+    @Test
+    fun `a chat already open and the seed skip the catch-up`() = runTest {
+        val h = PostsRepositoryTestHarness(this)
+        h.followedIds.value = setOf(followed)
+        h.seedChats()
+        h.finishSync()
+        h.stubOpenClose()
+        h.td.onAny("GetMessageLocally") { TdApi.Error(404, "not found") }
+        h.td.onAny("GetChatHistory") { TdApi.Messages(1, arrayOf(h.fakeChannelMessage(followed, 20L))) }
+
+        h.repo.refreshFollowedChannel(followed, sinceMessageId = 20L, catchUp = false)
+        assertEquals(0, h.td.rpcCount("OpenChat"), "the seed reads the page directly")
+
+        assertTrue(h.repo.openChat(followed))
+        h.repo.refreshFollowedChannel(followed, sinceMessageId = 20L)
+        assertEquals(1, h.td.rpcCount("OpenChat"), "only the screen's own open; its updates already stream")
+        h.repo.closeChat(followed)
+        assertEquals(1, h.td.rpcCount("CloseChat"))
+    }
+
     @Test
     fun `refreshFollowedChannel classifies errors without surfacing them`() = runTest {
         val h = PostsRepositoryTestHarness(this)
@@ -114,11 +192,11 @@ class PostsRepositoryFollowedTest {
         val messages = mutableListOf<UserMessageBus.UserMessage>()
         val collector = backgroundScope.launch { h.userMessages.messages.collect { messages += it } }
 
-        h.td.onNext { TdApi.Error(400, "CHANNEL_PRIVATE") }
+        h.td.onAny("GetChatHistory") { TdApi.Error(400, "CHANNEL_PRIVATE") }
         assertEquals(FollowedRefresh.Unavailable, h.repo.refreshFollowedChannel(followed))
-        h.td.onNext { TdApi.Error(420, "FLOOD_WAIT_30") }
+        h.td.onAny("GetChatHistory") { TdApi.Error(420, "FLOOD_WAIT_30") }
         assertEquals(FollowedRefresh.FloodWait, h.repo.refreshFollowedChannel(followed))
-        h.td.onNext { TdApi.Error(500, "internal") }
+        h.td.onAny("GetChatHistory") { TdApi.Error(500, "internal") }
         assertEquals(FollowedRefresh.Failed, h.repo.refreshFollowedChannel(followed))
 
         h.advanceUntilIdle()

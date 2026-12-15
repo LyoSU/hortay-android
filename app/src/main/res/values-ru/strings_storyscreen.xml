@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Сюжет</string>
     <string name="storyscreen_mark_all_read_action">Отметить весь сюжет прочитанным</string>
-    <string name="storyscreen_gone">Этого сюжета больше нет в приложении.</string>
+    <string name="storyscreen_gone">Этого сюжета больше нет в приложении</string>
     <string name="storyscreen_lead_caption">Полнее всего о событии</string>
     <string name="storyscreen_more_photos">Ещё фото из других каналов</string>
     <string name="storyscreen_photo">Фото из сюжета</string>
@@ -15,10 +15,10 @@
     <string name="storyscreen_mark_read">Отметить сюжет прочитанным</string>
     <string name="storyscreen_all_read">Всё прочитано</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d канал · с %2$s</item>
-        <item quantity="few">%1$d канала · с %2$s</item>
-        <item quantity="many">%1$d каналов · с %2$s</item>
-        <item quantity="other">%1$d канала · с %2$s</item>
+        <item quantity="one">%1$d канал, с %2$s</item>
+        <item quantity="few">%1$d канала, с %2$s</item>
+        <item quantity="many">%1$d каналов, с %2$s</item>
+        <item quantity="other">%1$d канала, с %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">Ещё %d канал написал то же самое</item>

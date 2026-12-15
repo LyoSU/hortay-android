@@ -13,7 +13,6 @@
         <item quantity="many">Pisze o tym %d kanałów</item>
         <item quantity="other">Pisze o tym %d kanału</item>
     </plurals>
-    <string name="feed_row_meta_separator">· %1$s</string>
     <string name="feed_row_swipe_save">Zapisz</string>
     <string name="feed_row_swipe_unsave">Usuń z zapisanych</string>
     <string name="feed_row_action_mark_read">Oznacz kanał jako przeczytany</string>

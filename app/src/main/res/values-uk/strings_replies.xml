@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reply_quote_cd_dated">Відповідь на допис від %1$s: %2$s</string>
-    <string name="reply_quote_cd">Відповідь на допис: %1$s</string>
-    <string name="reply_quote_cd_foreign">Відповідь на допис — %1$s: %2$s</string>
-    <string name="reply_quote_unknown">Попередній допис</string>
-    <string name="reply_quote_open_label">Переглянути допис</string>
+    <string name="reply_quote_cd_dated">Відповідь на пост від %1$s: %2$s</string>
+    <string name="reply_quote_cd">Відповідь на пост: %1$s</string>
+    <string name="reply_quote_cd_foreign">Відповідь на пост — %1$s: %2$s</string>
+    <string name="reply_quote_unknown">Попередній пост</string>
+    <string name="reply_quote_open_label">Переглянути пост</string>
     <string name="reply_peek_close">Закрити</string>
-    <string name="reply_peek_go_to_post">Перейти до допису</string>
-    <string name="reply_peek_failed">Не вдалося завантажити допис</string>
+    <string name="reply_peek_go_to_post">Перейти до поста</string>
+    <string name="reply_peek_failed">Не вдалося завантажити пост</string>
     <plurals name="reply_peek_continuations">
         <item quantity="one">%d продовження у каналі</item>
         <item quantity="few">%d продовження у каналі</item>

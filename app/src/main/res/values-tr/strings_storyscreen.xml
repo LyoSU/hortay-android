@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Haber</string>
     <string name="storyscreen_mark_all_read_action">Tüm haberi okundu olarak işaretle</string>
-    <string name="storyscreen_gone">Bu haber artık uygulamada yok.</string>
+    <string name="storyscreen_gone">Bu haber artık uygulamada yok</string>
     <string name="storyscreen_lead_caption">En ayrıntılı anlatım</string>
     <string name="storyscreen_more_photos">Diğer kanallardan daha fazla fotoğraf</string>
     <string name="storyscreen_photo">Haberden fotoğraf</string>
@@ -15,8 +15,8 @@
     <string name="storyscreen_mark_read">Haberi okundu olarak işaretle</string>
     <string name="storyscreen_all_read">Hepsi okundu</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d kanal · %2$s itibarıyla</item>
-        <item quantity="other">%1$d kanal · %2$s itibarıyla</item>
+        <item quantity="one">%1$d kanal, %2$s itibarıyla</item>
+        <item quantity="other">%1$d kanal, %2$s itibarıyla</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">%d kanal daha aynısını yazdı</item>

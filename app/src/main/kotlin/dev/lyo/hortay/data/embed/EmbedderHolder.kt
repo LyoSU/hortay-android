@@ -2,6 +2,7 @@ package dev.lyo.hortay.data.embed
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -42,25 +44,51 @@ class EmbedderHolder(
     @Volatile
     private var failedModelId: String? = null
 
-    /** The embedder for the selected model, or null when none is installed or it won't load. */
+    /**
+     * The embedder for the selected model, or null when none is installed, it won't load, or
+     * battery saver is on and it isn't open yet ([EmbedGate.refusesNow]: the pass would only
+     * fall back to words after loading it).
+     */
     suspend fun current(): TextEmbedder? = mutex.withLock {
         val model = store.selectedModel.first()
         open?.let { if (it.model.id == model.id) return@withLock it }
-        open?.close()
-        open = null
+        closeOpenLocked()
         if (failedModelId == model.id) return@withLock null
+        if (gate.refusesNow()) return@withLock null
         val file = store.installedFile(model) ?: return@withLock null
-        LlamaTextEmbedder.open(model, file, gate)
-            .onFailure {
-                Log.w(TAG, "embedding model ${model.id} not loaded: ${it.message}")
-                failedModelId = model.id
-                workStatus.modelFailed(model.id)
-            }
-            .getOrNull()
-            ?.also {
-                open = it
-                workStatus.failureCleared()
-            }
+        // Opening and handing the result to [open] is one non-cancellable step: the native
+        // load can't be interrupted, and a pass cancelled meanwhile (the feed's flow
+        // restarting) made the dispatcher-changing withContext inside `open` throw on return —
+        // the loaded model (mapped weights, repacked copies, its thread) then belonged to
+        // nobody until the process died, and the next pass loaded a second copy. Same trap
+        // as the batch in [embedMissing].
+        withContext(NonCancellable) {
+            LlamaTextEmbedder.open(model, file, gate)
+                .onFailure {
+                    Log.w(TAG, "embedding model ${model.id} not loaded: ${it.message}")
+                    failedModelId = model.id
+                    workStatus.modelFailed(model.id)
+                }
+                .getOrNull()
+                ?.also {
+                    open = it
+                    workStatus.failureCleared()
+                }
+        }
+    }
+
+    /**
+     * Closes [open] and forgets it, as one non-cancellable step: a close cancelled on its way
+     * back (the reader returning while [releaseInBackground] closes) used to skip `open = null`,
+     * so [current] kept handing out the dead instance and every pass fell back to words.
+     * Called under [mutex].
+     */
+    private suspend fun closeOpenLocked() {
+        val embedder = open ?: return
+        withContext(NonCancellable) {
+            open = null
+            embedder.close()
+        }
     }
 
     /**
@@ -90,18 +118,12 @@ class EmbedderHolder(
     }
 
     /** Closes the open embedder (if any); the next [current] reopens it. */
-    suspend fun release() = mutex.withLock {
-        open?.close()
-        open = null
-    }
+    suspend fun release() = mutex.withLock { closeOpenLocked() }
 
     /** Deletes [model] through the store, closing it first if it is the open one. */
     suspend fun delete(model: EmbeddingModel) {
         mutex.withLock {
-            if (open?.model?.id == model.id) {
-                open?.close()
-                open = null
-            }
+            if (open?.model?.id == model.id) closeOpenLocked()
             if (failedModelId == model.id) {
                 failedModelId = null
                 workStatus.failureCleared()

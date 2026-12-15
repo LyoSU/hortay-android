@@ -5,7 +5,7 @@
     <string name="follow_stop_reading">إيقاف القراءة</string>
     <string name="follow_stop_reading_channel">إيقاف قراءة هذه القناة</string>
     <string name="follow_not_joined">غير مشترك</string>
-    <string name="follow_not_joined_with_meta">غير مشترك · %1$s</string>
+    <string name="follow_not_joined_with_meta">غير مشترك، %1$s</string>
     <string name="follow_added">أُضيفت إلى خلاصتك</string>
     <string name="follow_added_at_limit">أُضيفت إلى خلاصتك — بلغتَ حدّ %d قناة دون اشتراك</string>
     <string name="follow_limit_reached">يمكنك قراءة %d قناة كحد أقصى دون اشتراك. اشترك في القنوات التي تقرأها أكثر لتفريغ مكان.</string>
@@ -14,7 +14,7 @@
     <string name="follow_unavailable">تعذّر التحديث — ربما أصبحت القناة خاصة</string>
     <string name="follow_tip_title">القراءة دون اشتراك</string>
     <string name="follow_tip_body">قد تصل المنشورات الجديدة من القنوات التي تقرأها دون اشتراك متأخرة بضع دقائق. اسحب للأسفل للتحديث والاطلاع عليها فورًا.</string>
-    <string name="follow_delay_note">قد تصل المنشورات الجديدة متأخرة بضع دقائق.</string>
+    <string name="follow_delay_note">قد تصل المنشورات الجديدة متأخرة بضع دقائق</string>
     <string name="follow_row_actions">إجراءات القناة</string>
     <plurals name="follow_added_slots_left">
         <item quantity="zero">أُضيفت إلى خلاصتك — يمكنك قراءة %d قناة أخرى دون اشتراك</item>

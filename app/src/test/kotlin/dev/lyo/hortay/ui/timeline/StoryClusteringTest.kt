@@ -232,6 +232,15 @@ class StoryClusteringTest {
     }
 
     @Test
+    fun `the cross-script link script is Latin or Cyrillic, and only for a post written in it`() {
+        assertEquals(Character.UnicodeScript.LATIN, storyLinkScript("Rescuers brought the crew of the tanker ashore https://t.me/x"))
+        assertEquals(Character.UnicodeScript.CYRILLIC, storyLinkScript("Рятувальники вивели екіпаж танкера Eagle S на берег"))
+        assertEquals(null, storyLinkScript("BTC ETH SOL Binance Bybit OKX Coinbase сегодня растут"))
+        assertEquals(null, storyLinkScript("جنحت الناقلة إلى الجزيرة ليلا"))
+        assertEquals(null, storyLinkScript("2025 — 42"))
+    }
+
+    @Test
     fun `an Arabic and an English report meet on the Latin names and the figure they share`() {
         val posts = filler() + listOf(
             StoryPost("en1", 1, 0L, "Nvidia shares fell 12 percent after Huang announced a Rubin delay at the Taipei keynote"),

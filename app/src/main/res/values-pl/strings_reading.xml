@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_post_length_title">Długość postów w kanale</string>
+    <string name="settings_post_length_title">Długość postów w feedzie</string>
     <string name="settings_post_length_short">Krótko</string>
     <string name="settings_post_length_medium">Średnio</string>
     <string name="settings_post_length_full">W całości</string>

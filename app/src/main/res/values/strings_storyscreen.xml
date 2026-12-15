@@ -3,7 +3,7 @@
 <resources>
     <string name="storyscreen_title">Story</string>
     <string name="storyscreen_mark_all_read_action">Mark the whole story as read</string>
-    <string name="storyscreen_gone">This story is no longer in the app.</string>
+    <string name="storyscreen_gone">This story is no longer in the app</string>
     <string name="storyscreen_lead_caption">The fullest report</string>
     <string name="storyscreen_more_photos">More photos from other channels</string>
     <string name="storyscreen_photo">Photo from the story</string>
@@ -15,8 +15,8 @@
     <string name="storyscreen_mark_read">Mark story as read</string>
     <string name="storyscreen_all_read">All read</string>
     <plurals name="storyscreen_subtitle">
-        <item quantity="one">%1$d channel · since %2$s</item>
-        <item quantity="other">%1$d channels · since %2$s</item>
+        <item quantity="one">%1$d channel, since %2$s</item>
+        <item quantity="other">%1$d channels, since %2$s</item>
     </plurals>
     <plurals name="storyscreen_repeats">
         <item quantity="one">%d more channel wrote the same</item>

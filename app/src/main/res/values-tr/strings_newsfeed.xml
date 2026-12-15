@@ -3,7 +3,7 @@
     <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
     <string name="newsfeed_tab_for_you">Sana özel</string>
     <string name="newsfeed_for_you_empty_title">Henüz önerilecek bir şey yok</string>
-    <string name="newsfeed_for_you_empty_body">Birkaç konu seç ve yenilemek için aşağı çek.</string>
+    <string name="newsfeed_for_you_empty_body">Birkaç konu seç ve yenilemek için aşağı çek</string>
     <string name="newsfeed_for_you_error">Öneriler yüklenemedi</string>
     <string name="newsfeed_retry">Tekrar dene</string>
     <string name="newsfeed_interested">İlginç</string>

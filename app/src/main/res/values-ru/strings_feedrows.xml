@@ -13,7 +13,6 @@
         <item quantity="many">Об этом пишут %d каналов</item>
         <item quantity="other">Об этом пишут %d канала</item>
     </plurals>
-    <string name="feed_row_meta_separator">· %1$s</string>
     <string name="feed_row_swipe_save">Сохранить</string>
     <string name="feed_row_swipe_unsave">Убрать из сохранённого</string>
     <string name="feed_row_action_mark_read">Отметить канал прочитанным</string>

@@ -483,6 +483,19 @@ class StoryEngineTest {
     }
 
     @Test
+    fun `only a Latin and a Cyrillic post, each written in its script, link on the cosine alone`() {
+        val en = StoryPost("en", 1, now - 2 * hour, "The tanker drifted onto the island overnight and rescuers brought the whole crew ashore")
+        val ar = StoryPost("ar", 2, now - hour, "جنحت الناقلة إلى الجزيرة ليلا وأنقذ رجال الإنقاذ الطاقم بأكمله ونقلوه إلى الشاطئ")
+        // Russian, but mostly Latin letters: one language, not a cross-script pair.
+        val ruTickers = StoryPost("ru", 3, now - hour, "BTC ETH SOL Binance Bybit OKX Coinbase сегодня растут")
+        val filler = fillerPool().map { StoryPost(it.feedKey(), it.chatId, it.date, it.content.captionPlain) }
+        val same = floatArrayOf(1f, 0f)
+        val vectors = StoryVectors(mapOf("en" to same, "ar" to same, "ru" to same), candidateThreshold = 0.64f, crossScriptLinkThreshold = 0.72f)
+        val graph = StoryClusterer().storyGraph(filler + en + ar + ruTickers, vectors = vectors)
+        assertTrue(graph.links.none { it.crossScript }, "Arabic was never measured; a ticker-heavy Russian post is not Latin")
+    }
+
+    @Test
     fun `a cross-script link merges groups past density and anchors, never through a roundup`() {
         val anchors = listOf(setOf("x", "y"), setOf("x", "y"), setOf("x", "y"), setOf("x", "y"), setOf("z"))
         val words = listOf(link(0, 1), link(0, 2), link(0, 3), link(1, 2), link(1, 3), link(2, 3))

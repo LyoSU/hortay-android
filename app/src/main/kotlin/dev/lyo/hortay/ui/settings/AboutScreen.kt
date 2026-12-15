@@ -145,7 +145,11 @@ private fun AboutUpdateRows() {
         SettingsRow(
             symbol = "info",
             title = stringResource(R.string.settings_version),
-            subtitle = listOfNotNull(BuildConfig.VERSION_NAME, "build ${BuildConfig.VERSION_CODE}", channel).joinToString(" · "),
+            subtitle = listOfNotNull(
+                BuildConfig.VERSION_NAME,
+                stringResource(R.string.about_build, BuildConfig.VERSION_CODE),
+                channel,
+            ).joinToString(stringResource(R.string.meta_separator)),
             index = index++, count = count,
         )
         notes?.let { shown ->

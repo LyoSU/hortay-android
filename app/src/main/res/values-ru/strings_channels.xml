@@ -9,7 +9,7 @@
     <string name="channels_mute_telegram">Отключить уведомления в приложениях Telegram</string>
     <string name="channels_unmute_telegram">Включить уведомления в приложениях Telegram</string>
     <string name="channels_leave_confirm_title">Покинуть %1$s?</string>
-    <string name="channels_leave_confirm_public">Вернуться можно в любой момент.</string>
+    <string name="channels_leave_confirm_public">Вернуться можно в любой момент</string>
     <string name="channels_leave_confirm_private">Это частный канал: чтобы вернуться, понадобится новая ссылка-приглашение.</string>
     <string name="channels_leave_action">Покинуть</string>
     <string name="channels_add_state_added">Добавлено</string>

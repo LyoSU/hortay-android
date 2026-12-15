@@ -96,4 +96,37 @@ class ChannelTopicsStoreTest {
         s.refresh(listOf(input(1L, "Спорт UA", sportPosts, now)))
         assertFalse(s.assignments.value.isEmpty())
     }
+
+    @Test
+    fun `a file that won't decode keeps the reader's picks`() = runBlocking {
+        val file = File(dir, "account.json")
+        // `at` of another shape breaks the decode; the picks are read back field by field.
+        file.writeText("""{"entries":{"1":{"auto":["sport"],"manual":"games","at":"broken"},"2":{"manual":"nope"},"3":{"auto":["news"]}}}""")
+        val s = store()
+        s.load()
+        assertEquals(listOf(ChannelTopic.Games), s.assignments.value[1L]?.topics)
+        assertNull(s.assignments.value[2L]?.manual)
+        assertNull(s.assignments.value[3L])
+        // The next refresh recomputes the automatic topics and keeps the pick.
+        s.refresh(listOf(input(1L, "Спорт UA", sportPosts, now)))
+        assertEquals(ChannelTopic.Games, s.assignments.value[1L]?.primary)
+        assertEquals(ChannelTopic.Sport, s.assignments.value[1L]?.auto?.first())
+    }
+
+    @Test
+    fun `a failed write keeps the previous file`() = runBlocking {
+        val s = store()
+        s.setManual(1L, ChannelTopic.Games)
+        val file = File(dir, "account.json")
+        val saved = file.readText()
+        // The temp file's place is taken by a directory: the next write fails.
+        File(dir, "account.json.tmp").mkdirs()
+        s.setManual(2L, ChannelTopic.Food)
+        assertEquals(ChannelTopic.Food, s.assignments.value[2L]?.manual, "memory keeps the new pick")
+        assertTrue(file.isFile)
+        assertEquals(saved, file.readText())
+        val reloaded = store()
+        reloaded.load()
+        assertEquals(ChannelTopic.Games, reloaded.assignments.value[1L]?.manual)
+    }
 }

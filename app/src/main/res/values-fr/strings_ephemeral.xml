@@ -2,5 +2,5 @@
 <resources>
     <string name="ephemeral_only_you">Visible uniquement par toi</string>
     <string name="ephemeral_show_original">Voir l\'original</string>
-    <string name="op_restore_original">afficher la publication d\'origine</string>
+    <string name="op_restore_original">d\'afficher la publication d\'origine</string>
 </resources>

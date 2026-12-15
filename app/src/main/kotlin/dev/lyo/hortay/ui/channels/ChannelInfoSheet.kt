@@ -554,11 +554,14 @@ internal fun ChannelProfileHeader(
                     )
                 }
                 if (subscribers != null) {
+                    // Spacing, not a separator glyph, sets it apart from the handle. A
+                    // leading padding rather than a Spacer: in a FlowRow a Spacer is an
+                    // item of its own and could wrap alone.
                     Text(
-                        text = if (handle != null) "· $subscribers" else subscribers,
+                        text = subscribers,
                         style = metaStyle,
                         color = metaColor,
-                        modifier = Modifier.padding(horizontal = 2.dp),
+                        modifier = Modifier.padding(start = if (handle != null) 8.dp else 2.dp, end = 2.dp),
                     )
                 }
             }

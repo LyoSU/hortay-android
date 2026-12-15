@@ -228,4 +228,49 @@ class MediaCacheLookupTest {
 
         assertEquals(before, next.value, "the previous account's GetFile reply must be dropped")
     }
+
+    @Test
+    fun `a download that finishes before its DownloadFile returns keeps no stale priority`() = runTest {
+        val td = FakeTdSender()
+        val readyFile = TdApi.File(
+            fileId,
+            1_000L,
+            1_000L,
+            TdApi.LocalFile("/cache/photos/42.jpg", true, false, false, true, 0L, 1_000L, 1_000L),
+            TdApi.RemoteFile("remote", "unique", false, true, 1_000L),
+        )
+        val gate = CompletableDeferred<Unit>()
+        td.onAny("GetFile") { coldFile() }
+        td.onAnySuspending("DownloadFile") {
+            gate.await()
+            coldFile()
+        }
+        val cache = newCache(td)
+        val state = cache.observe(fileId)
+        runCurrent()
+
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        assertEquals(1, td.rpcCount("DownloadFile"))
+
+        // The final UpdateFile is reduced while the DownloadFile reply is still on its way.
+        td.emitUpdate(TdApi.UpdateFile(readyFile))
+        runCurrent()
+        assertTrue(state.value is MediaState.Ready, "finished: ${state.value}")
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(state.value is MediaState.Ready, "the late reply must not disturb Ready: ${state.value}")
+
+        // TDLib's storage optimiser evicts the file; the next mount must download it again.
+        td.emitUpdate(TdApi.UpdateFile(coldFile()))
+        runCurrent()
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+
+        assertEquals(
+            2,
+            td.rpcCount("DownloadFile"),
+            "no priority record may survive on the finished slot, or ensure returns early",
+        )
+    }
 }

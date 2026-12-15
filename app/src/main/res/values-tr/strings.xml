@@ -219,7 +219,7 @@
     <!-- Okunmamış sayacı hapsi (OldestUnreadFirst akış modu) -->
 
     <!-- Gönderi kartı -->
-    <string name="post_translated_chip">Çevrildi · Orijinali göster</string>
+    <string name="post_translated_chip">Çevrildi, orijinali göster</string>
     <string name="post_forwarded_from">%1$s\'dan iletildi</string>
     <string name="post_forwarded_unknown">Bilinmeyen kaynak</string>
     <string name="cd_post_forwarded_unknown">Bilinmeyen bir kaynaktan iletildi</string>
@@ -280,7 +280,10 @@
     <string name="content_premium_gift">Telegram Premium hediyesi</string>
     <string name="content_gift">Hediye</string>
     <string name="content_paid_locked">Kilitli ücretli içerik</string>
-    <string name="content_paid_stars">%1$d yıldız</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d yıldız</item>
+        <item quantity="other">%1$d yıldız</item>
+    </plurals>
     <string name="content_open_in_telegram">Telegram\'da aç</string>
     <string name="poll_anonymous">Anonim anket</string>
     <string name="poll_title">Anket</string>
@@ -300,7 +303,7 @@
     <string name="poll_action_view_explanation">Neden?</string>
     <string name="poll_action_add_option">Seçenek öner</string>
     <string name="content_giveaway_completed">🎁 Çekiliş tamamlandı</string>
-    <string name="content_giveaway_winners">🎁 Çekiliş · kazananlar</string>
+    <string name="content_giveaway_winners">🎁 Çekiliş, kazananlar</string>
     <string name="content_paid">⭐ Ücretli içerik</string>
 
     <!-- Yorumlar -->
@@ -524,24 +527,24 @@
     <string name="err_flood_generic">Telegram yavaşlamamızı istedi. Daha sonra tekrar dene</string>
     <string name="err_unauthorized">Oturumun kapatıldı. Yeniden giriş yap</string>
     <string name="err_forbidden">Telegram buna izin vermiyor: %1$s</string>
-    <string name="err_not_found">Bulunamadı: %1$s</string>
+    <string name="err_not_found">Bulunamadı, işlem başarısız oldu: %1$s</string>
     <string name="err_server">Telegram\'da şu anda sorun var. Bir dakika sonra tekrar dene</string>
     <string name="err_no_connection">Bağlantı yok. İnterneti kontrol edip tekrar dene</string>
-    <string name="err_failed_op">%1$s yapılamadı</string>
+    <string name="err_failed_op">İşlem başarısız oldu: %1$s</string>
 
     <!-- İşlem etiketleri (hata şablonlarında kullanılan mastar fiil biçimi) -->
-    <string name="op_refresh_feed">akışı yenile</string>
-    <string name="op_load_channel">kanalı yükle</string>
-    <string name="op_load_older">eski gönderileri yükle</string>
-    <string name="op_change_reaction">tepkiyi değiştir</string>
-    <string name="op_vote_in_poll">ankette oy ver</string>
-    <string name="op_close_poll">anketi kapat</string>
-    <string name="op_mute">bildirimleri kapat</string>
-    <string name="op_unmute">bildirimleri aç</string>
-    <string name="op_join_channel">kanala abone ol</string>
-    <string name="op_leave_channel">kanaldan ayrıl</string>
-    <string name="op_translate">mesajı çevir</string>
-    <string name="op_search">kanalda ara</string>
+    <string name="op_refresh_feed">akışı yenileme</string>
+    <string name="op_load_channel">kanalı yükleme</string>
+    <string name="op_load_older">eski gönderileri yükleme</string>
+    <string name="op_change_reaction">tepkiyi değiştirme</string>
+    <string name="op_vote_in_poll">ankette oy verme</string>
+    <string name="op_close_poll">anketi kapatma</string>
+    <string name="op_mute">bildirimleri kapatma</string>
+    <string name="op_unmute">bildirimleri açma</string>
+    <string name="op_join_channel">kanala abone olma</string>
+    <string name="op_leave_channel">kanaldan ayrılma</string>
+    <string name="op_translate">mesajı çevirme</string>
+    <string name="op_search">kanalda arama</string>
 
     <!-- Anonim → kimlik doğrulamalı geçiş öneri sayfası -->
     <string name="migration_title">Kanalların bu hesaba taşınsın mı?</string>
@@ -762,7 +765,7 @@
     <string name="revision_reconciled_note">Uygulama kapalıyken yapılmış ve sonradan fark edildi, arada başka düzenlemeler de olmuş olabilir</string>
     <string name="revision_empty">Kaydedilmiş önceki sürüm yok</string>
     <string name="revision_go_to_current">Güncel sürüme git</string>
-    <string name="revision_media_audio_caption">Ses · %1$d sn</string>
+    <string name="revision_media_audio_caption">Ses, %1$d sn</string>
     <string name="revision_media_document">Belge</string>
     <string name="revision_media_low_res_overlay">Yalnızca önizleme</string>
     <plurals name="revision_versions_count">
@@ -876,8 +879,8 @@
     <string name="channels_filter_unread">Okunmamış</string>
     <string name="channels_filter_today">Bugün</string>
     <string name="channels_filter_hidden">Gizli</string>
-    <string name="op_summarize">gönderiyi özetlemek</string>
-    <string name="op_search_all">kanallarında aramak</string>
+    <string name="op_summarize">gönderiyi özetleme</string>
+    <string name="op_search_all">kanallarında arama</string>
     <string name="post_summarize">Özetle</string>
     <string name="post_summary_title">Özet</string>
     <string name="media_download">İndir</string>
@@ -920,7 +923,7 @@
     <string name="audio_error_download_short">İndirilemedi</string>
     <string name="audio_error_decode_short">Oynatılamıyor</string>
     <string name="audio_error_download">Ses indirilemedi. Bağlantıyı kontrol edip tekrar dene.</string>
-    <string name="audio_error_decode">Bu ses dosyası oynatılamıyor.</string>
+    <string name="audio_error_decode">Bu ses dosyası oynatılamıyor</string>
     <string name="audio_speed_pick">Oynatma hızını seç</string>
     <string name="audio_mini_open_post">Gönderiyi aç</string>
     <string name="now_playing_title">Şimdi çalıyor</string>
@@ -1015,10 +1018,10 @@
     <string name="archive_excluded_empty">Bir kanaldan gönderi gördüğünde kanal burada görünür.</string>
     <string name="archive_unknown_channel">Bilinmeyen kanal</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Düzenlendi · %d sürüm</item>
-        <item quantity="other">Düzenlendi · %d sürüm</item>
+        <item quantity="one">Düzenlendi, %d sürüm</item>
+        <item quantity="other">Düzenlendi, %d sürüm</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · yorum</string>
+    <string name="archive_row_status_comment">%1$s, yorum</string>
     <string name="archive_row_comment">Yorum</string>
     <string name="archive_row_no_text">Metin yok</string>
     <string name="archive_day_today">Bugün</string>
@@ -1031,7 +1034,7 @@
     <string name="archive_no_matches_title">Hiçbir şey bulunamadı</string>
     <string name="archive_no_matches_body">Başka bir filtre veya arama dene</string>
     <string name="archive_remove_action">Arşivden kaldır</string>
-    <string name="op_press_button">düğmeye bas</string>
+    <string name="op_press_button">düğmeye basma</string>
     <string name="inline_button_pending">Bot bekleniyor</string>
     <string name="content_location">Konum</string>
     <string name="content_live_location">Canlı konum</string>
@@ -1121,4 +1124,7 @@
         <item quantity="other">%d kanal için açık</item>
     </plurals>
     <string name="feed_all_read">Hepsi okundu</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, Telegram\'da aç</string>
+    <string name="about_build">derleme %1$d</string>
 </resources>

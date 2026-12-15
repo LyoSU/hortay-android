@@ -69,6 +69,19 @@ class WebFeedQueryPlanTest {
     }
 
     @Test
+    fun `retention scans one index once and searches per channel without a sort`() {
+        db.postQueries.channelsOverRetention(200L).executeAsList()
+        val groupPlan = planOf(driver.lastSql!!, params = 1)
+        assertTrue(groupPlan.first().startsWith("SCAN post USING"), groupPlan.toString())
+        assertFalse(groupPlan.any { "TEMP B-TREE FOR GROUP BY" in it }, groupPlan.toString())
+        assertFalse(groupPlan.any { "CORRELATED" in it }, groupPlan.toString())
+
+        db.postQueries.selectRetentionCutoff("a", 199L).executeAsOneOrNull()
+        val cutoffPlan = planOf(driver.lastSql!!, params = 2)
+        assertTrue(cutoffPlan.first().startsWith("SEARCH post USING INDEX post_channel_published_idx"), cutoffPlan.toString())
+    }
+
+    @Test
     fun `stale media lookup still returns only channels whose newest post is old`() {
         jdbc.execute(
             null,

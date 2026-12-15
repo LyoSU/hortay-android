@@ -21,7 +21,7 @@
     <string name="transcribe_settings_delete">Löschen</string>
     <string name="transcribe_settings_cancel">Abbrechen</string>
     <string name="transcribe_settings_delete_title">%1$s löschen?</string>
-    <string name="transcribe_settings_delete_body">Du kannst das Paket jederzeit erneut herunterladen.</string>
+    <string name="transcribe_settings_delete_body">Du kannst das Paket jederzeit erneut herunterladen</string>
     <string name="transcribe_settings_installing">Wird installiert…</string>
     <string name="transcribe_settings_failed_network">Download fehlgeschlagen. Prüfe deine Verbindung und tippe zum Wiederholen</string>
     <string name="transcribe_settings_failed_integrity">Der Download war beschädigt und wurde gelöscht. Tippe zum Wiederholen</string>

@@ -44,6 +44,18 @@ class StoryTermHistoryTest {
     }
 
     @Test
+    fun `a pass that began before a wipe writes nothing after it`() {
+        val h = StoryTermHistory(file = null)
+        val (d, t) = posts(today - day, 10, withWord = 4)
+        val began = h.epoch
+        h.wipe()
+        h.observe(d, t, nowMs = today, since = began)
+        assertEquals(0.0, h.background(today).total)
+        h.observe(d, t, nowMs = today)
+        assertEquals(10.0, h.background(today).total)
+    }
+
+    @Test
     fun `days older than a week fall out`() {
         val h = StoryTermHistory(file = null)
         val (d, t) = posts(today - StoryTermHistory.DAYS * day, 10, withWord = 4)

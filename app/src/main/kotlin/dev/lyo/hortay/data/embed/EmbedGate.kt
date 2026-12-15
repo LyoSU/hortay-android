@@ -15,6 +15,12 @@ fun interface EmbedGate {
     /** Returns when it may; suspends while it should wait; throws [EmbeddingException] when it may not at all. */
     suspend fun awaitAllowed()
 
+    /**
+     * True when [awaitAllowed] would refuse right now (battery saver): asked before a model is
+     * opened, so a pass that can't run inference doesn't map a few hundred MB for nothing.
+     */
+    fun refusesNow(): Boolean = false
+
     companion object {
         val Open = EmbedGate { }
     }
@@ -33,6 +39,8 @@ class DeviceEmbedGate(context: Context) : EmbedGate {
 
     @Volatile private var checkedAtMs = 0L
     @Volatile private var lastHeadroom = Float.NaN
+
+    override fun refusesNow(): Boolean = power?.isPowerSaveMode == true
 
     override suspend fun awaitAllowed() {
         val pm = power ?: return

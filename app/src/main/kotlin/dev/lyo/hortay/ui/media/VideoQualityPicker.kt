@@ -163,6 +163,7 @@ private fun VideoQualityPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val units = stringArrayResource(R.array.size_units)
+    val separator = stringResource(R.string.meta_separator)
     ViewerPickerSheet(
         title = stringResource(R.string.media_video_quality),
         onDismiss = onDismiss,
@@ -170,7 +171,7 @@ private fun VideoQualityPickerSheet(
         qualities.all.forEach { quality ->
             val subtitle = buildString {
                 append("${quality.width}×${quality.height}")
-                if (quality.sizeBytes > 0) append("  ·  ${formatByteSize(quality.sizeBytes, units)}")
+                if (quality.sizeBytes > 0) append(separator + formatByteSize(quality.sizeBytes, units))
             }
             ViewerPickerRow(
                 label = quality.label,

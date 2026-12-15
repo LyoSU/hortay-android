@@ -29,7 +29,7 @@
     <string name="stories_settings_away_title">Cartão “Enquanto você estava fora”</string>
     <string name="stories_settings_away_subtitle">Depois de uma pausa de 4 horas ou mais, os destaques aparecem no topo de “Todos”</string>
     <string name="stories_settings_min_sources_title">Uma notícia precisa de pelo menos</string>
-    <string name="stories_settings_min_sources_hint">Canais que escreveram sobre isso de forma independente.</string>
+    <string name="stories_settings_min_sources_hint">Canais que escreveram sobre isso de forma independente</string>
     <string name="stories_settings_order_title">Ordem</string>
     <string name="stories_settings_order_importance">Por importância</string>
     <string name="stories_settings_order_time">Por horário</string>

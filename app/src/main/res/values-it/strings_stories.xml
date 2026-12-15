@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">Scheda «Mentre eri via»</string>
     <string name="stories_settings_away_subtitle">Dopo una pausa di almeno 4 ore, le notizie principali compaiono in cima a «Tutti»</string>
     <string name="stories_settings_min_sources_title">Una notizia richiede almeno</string>
-    <string name="stories_settings_min_sources_hint">Canali che ne hanno scritto in modo indipendente.</string>
+    <string name="stories_settings_min_sources_hint">Canali che ne hanno scritto in modo indipendente</string>
     <string name="stories_settings_order_title">Ordine</string>
     <string name="stories_settings_order_importance">Per importanza</string>
     <string name="stories_settings_order_time">Per ora</string>

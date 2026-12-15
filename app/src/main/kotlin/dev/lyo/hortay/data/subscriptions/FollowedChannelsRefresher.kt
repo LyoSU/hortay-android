@@ -21,8 +21,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Keeps the channels the account reads without joining fresh. Telegram streams a channel's
  * new posts only while the chat is OPEN (td_api.tl `openChat`), and only the focused card's
- * chat is opened, so for a followed channel nothing arrives on its own: this polls them, one
- * `GetChatHistory` page per check ([PostsRepository.refreshFollowedChannel]). See
+ * chat is opened, so for a followed channel nothing arrives on its own: this polls them. A
+ * check ([PostsRepository.refreshFollowedChannel]) opens the chat for at most
+ * [dev.lyo.hortay.data.posts.FOLLOWED_CATCH_UP_HOLD_MS] so TDLib fetches its difference, then
+ * reads one `GetChatHistory` page. The page alone was answered from TDLib's local tail once
+ * the seed had made the last message known, and found nothing new, ever. See
  * ARCHITECTURE.md → "Read without joining".
  *
  * **When it runs.** Only while [active] is true — app in the foreground, startup out of its

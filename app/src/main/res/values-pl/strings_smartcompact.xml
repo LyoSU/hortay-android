@@ -16,7 +16,7 @@
     <string name="dl_err_storage">Za mało miejsca</string>
     <string name="dl_err_integrity">Plik uszkodzony</string>
     <string name="dl_paused">Wstrzymano</string>
-    <string name="smart_work_waiting">Czeka na kanał</string>
+    <string name="smart_work_waiting">Czeka na feed</string>
     <string name="smart_work_coverage_off">„Piszą o tym też” jest wyłączone</string>
     <string name="smart_work_failed">Nie uruchomiono</string>
     <string name="transcribe_intro_short">Wiadomości głosowe i wideo na tekst</string>
@@ -29,21 +29,21 @@
     <!-- Headline of a post without text in the List / Big photos views: an item's kind and its name, e.g. "Poll: <question>". -->
     <string name="headline_labelled">%1$s: %2$s</string>
     <plurals name="headline_album_photos">
-        <item quantity="one">Album · %d zdjęcie</item>
-        <item quantity="few">Album · %d zdjęcia</item>
-        <item quantity="many">Album · %d zdjęć</item>
-        <item quantity="other">Album · %d zdjęcia</item>
+        <item quantity="one">Album, %d zdjęcie</item>
+        <item quantity="few">Album, %d zdjęcia</item>
+        <item quantity="many">Album, %d zdjęć</item>
+        <item quantity="other">Album, %d zdjęcia</item>
     </plurals>
     <plurals name="headline_album_videos">
-        <item quantity="one">Album · %d wideo</item>
-        <item quantity="few">Album · %d wideo</item>
-        <item quantity="many">Album · %d wideo</item>
-        <item quantity="other">Album · %d wideo</item>
+        <item quantity="one">Album, %d wideo</item>
+        <item quantity="few">Album, %d wideo</item>
+        <item quantity="many">Album, %d wideo</item>
+        <item quantity="other">Album, %d wideo</item>
     </plurals>
     <plurals name="headline_album_items">
-        <item quantity="one">Album · %d element</item>
-        <item quantity="few">Album · %d elementy</item>
-        <item quantity="many">Album · %d elementów</item>
-        <item quantity="other">Album · %d elementu</item>
+        <item quantity="one">Album, %d element</item>
+        <item quantity="few">Album, %d elementy</item>
+        <item quantity="many">Album, %d elementów</item>
+        <item quantity="other">Album, %d elementu</item>
     </plurals>
 </resources>

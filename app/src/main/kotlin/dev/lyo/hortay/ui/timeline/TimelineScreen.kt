@@ -383,6 +383,7 @@ fun TimelineScreen(
                         feed,
                         bookmarks,
                         smartEmbedder = { embedders?.current() },
+                        smartModel = { embedders?.installedModel() },
                         smartWorkStatus = embedders?.workStatus,
                         smartCache = embedders?.cache ?: dev.lyo.hortay.data.embed.EmbeddingCache(),
                     )

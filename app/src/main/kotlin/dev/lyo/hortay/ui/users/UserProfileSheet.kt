@@ -399,7 +399,7 @@ private fun PersonalChannelRow(
             )
             if (parts.isNotEmpty()) {
                 Text(
-                    text = parts.joinToString(" · "),
+                    text = parts.joinToString(stringResource(R.string.meta_separator)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

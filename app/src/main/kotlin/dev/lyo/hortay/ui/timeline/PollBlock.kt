@@ -206,7 +206,7 @@ private fun PollMetaLine(content: PostContent.Poll) {
         },
     )
     val label = if (content.isAnonymous) {
-        "$typeLabel · ${stringResource(R.string.poll_anonymous_short)}"
+        typeLabel + stringResource(R.string.meta_separator) + stringResource(R.string.poll_anonymous_short)
     } else {
         typeLabel
     }
@@ -255,7 +255,7 @@ private fun PollCountdown(content: PostContent.Poll) {
     val cs = MaterialTheme.colorScheme
     val color = if (remaining in 1L..10L) cs.error else cs.onSurfaceVariant
     val style = MaterialTheme.typography.labelMedium
-    Text(text = " · ", style = style, color = cs.onSurfaceVariant, maxLines = 1)
+    Spacer(Modifier.width(8.dp))
     Symbol(name = "timer", tint = color, size = 14.dp)
     Spacer(Modifier.width(2.dp))
     Text(text = label, style = style.tabularFigures(), color = color, maxLines = 1, softWrap = false)

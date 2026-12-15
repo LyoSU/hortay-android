@@ -3,7 +3,9 @@ package dev.lyo.hortay.data.transcribe
 import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.Immutable
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.lyo.hortay.data.LocaleStore
@@ -287,6 +289,11 @@ class AsrModelStore(
      */
     private suspend fun install(pack: AsrPack, file: AsrModelFile, base: Long, total: Long): Boolean {
         val job = currentCoroutineContext().job
+        // Downloading before the request goes out: [pauseForBackground] skips an Installing
+        // pack as local work, and the previous file's unpack left that state behind — leaving
+        // the app between the VAD's unpack and this file's first progress step kept the whole
+        // pack downloading in the background.
+        setStateIfActive(pack.id, AsrPackState.Downloading((base.toFloat() / total).coerceIn(0f, 1f), base, total))
         val error = fetchVerified(file) { got ->
             if (job.isActive) {
                 setState(pack.id, AsrPackState.Downloading(((base + got).toFloat() / total).coerceIn(0f, 1f), base + got, total))
@@ -460,4 +467,9 @@ internal fun activePack(states: Map<String, AsrPackState>, selectedId: String?, 
         ?: installed.first()
 }
 
-private val Context.asrDataStore by preferencesDataStore(name = "asr_settings")
+// A corrupt file holds only the pack choice: start over from the defaults instead of throwing
+// on every read (the settings page and every on-device transcription read it).
+private val Context.asrDataStore by preferencesDataStore(
+    name = "asr_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)

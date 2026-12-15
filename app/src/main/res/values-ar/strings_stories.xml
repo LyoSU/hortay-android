@@ -32,7 +32,7 @@
     <string name="stories_settings_away_title">بطاقة «أثناء غيابك»</string>
     <string name="stories_settings_away_subtitle">بعد غياب 4 ساعات أو أكثر، تظهر أهم الأخبار في أعلى موجز «الكل»</string>
     <string name="stories_settings_min_sources_title">يحتاج الخبر على الأقل إلى</string>
-    <string name="stories_settings_min_sources_hint">قنوات كتبت عنه بشكل مستقل.</string>
+    <string name="stories_settings_min_sources_hint">قنوات كتبت عنه بشكل مستقل</string>
     <string name="stories_settings_order_title">الترتيب</string>
     <string name="stories_settings_order_importance">حسب الأهمية</string>
     <string name="stories_settings_order_time">حسب الوقت</string>

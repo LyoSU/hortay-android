@@ -3,7 +3,7 @@
     <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
     <string name="newsfeed_tab_for_you">Per te</string>
     <string name="newsfeed_for_you_empty_title">Ancora niente da consigliare</string>
-    <string name="newsfeed_for_you_empty_body">Scegli qualche argomento e trascina in basso per aggiornare.</string>
+    <string name="newsfeed_for_you_empty_body">Scegli qualche argomento e trascina in basso per aggiornare</string>
     <string name="newsfeed_for_you_error">Impossibile caricare i consigli</string>
     <string name="newsfeed_retry">Riprova</string>
     <string name="newsfeed_interested">Mi interessa</string>

@@ -158,6 +158,9 @@ class FollowedChannelsStore(
     private val writeLock = Mutex()
     private val pendingLock = Any()
 
+    /** Serialises [syncDerived]. */
+    private val derivedLock = Any()
+
     /** Debounced cursor write; guarded by [pendingLock]. */
     private var pendingWrite: Job? = null
 
@@ -296,9 +299,23 @@ class FollowedChannelsStore(
      */
     suspend fun markHandOffPending(chatId: Long): Boolean {
         awaitLoaded()
-        val entry = _channels.value[chatId] ?: return false
-        _pendingHandOffs.update { it.put(chatId, entry) }
-        _channels.update { it.remove(chatId) }
+        // Compare-and-set loop: the entry parked in [pendingHandOffs] must be the one that
+        // leaves [channels]. A read ack moving its cursor between a plain read and the
+        // removal parked the older cursor, and the hand-off later pushed that one.
+        var parked: FollowedChannel? = null
+        while (true) {
+            val current = _channels.value
+            val entry = current[chatId]
+            if (entry == null) {
+                // Gone meanwhile (unfollowed): take back what an earlier pass parked.
+                val stale = parked
+                if (stale != null) _pendingHandOffs.update { if (it[chatId] == stale) it.remove(chatId) else it }
+                return false
+            }
+            _pendingHandOffs.update { it.put(chatId, entry) }
+            parked = entry
+            if (_channels.compareAndSet(current, current.remove(chatId))) break
+        }
         commit()
         return true
     }
@@ -368,23 +385,36 @@ class FollowedChannelsStore(
             changed = next != null && next != entry
             if (next != null && changed) current.put(chatId, next) else current
         }
-        if (changed) syncDerived(_channels.value)
+        if (changed) syncDerived()
         return changed
     }
 
     private fun publish(map: PersistentMap<Long, FollowedChannel>) {
         _channels.value = map
-        syncDerived(map)
+        syncDerived()
     }
 
-    private fun syncDerived(map: Map<Long, FollowedChannel>) {
-        _ids.value = map.keys.toSet()
-        _readCursors.value = map.mapValues { it.value.readCursor }
+    /**
+     * Re-derive [ids] / [readCursors] from [channels] as it is NOW, under [derivedLock].
+     * Every write to [_channels] is followed by this call. Deriving from a map captured
+     * earlier (the former shape) let a slower writer publish its older map after a newer
+     * one: a read ack racing an unfollow put the unfollowed channel back into [ids], and one
+     * racing [clear] left the previous account's ids in place until the next change.
+     * Reading the latest value inside the lock makes the last call always publish the
+     * latest map. [StateFlow] skips equal values, so [ids] still re-emits only when
+     * membership changes.
+     */
+    private fun syncDerived() {
+        synchronized(derivedLock) {
+            val map = _channels.value
+            _ids.value = map.keys.toSet()
+            _readCursors.value = map.mapValues { it.value.readCursor }
+        }
     }
 
     /** Write-through for membership / status changes; also supersedes a pending cursor write. */
     private suspend fun commit() {
-        syncDerived(_channels.value)
+        syncDerived()
         synchronized(pendingLock) {
             pendingWrite?.cancel()
             pendingWrite = null
@@ -503,8 +533,8 @@ class FollowedChannelsStore(
 
 /**
  * Most channels one account may read without joining. The bound is the refresh budget, not
- * storage: [FollowedChannelsRefresher] polls each channel with one networked
- * `GetChatHistory`, at most [FOLLOWED_WINDOW_CEILING] of the server's ~30 per 30 s window.
+ * storage: [FollowedChannelsRefresher] checks each channel with a brief open-chat catch-up
+ * and one `GetChatHistory`, at most [FOLLOWED_WINDOW_CEILING] of them per ~30 s window.
  * 100 channels at that pace take about five minutes to sweep once — the first backoff step,
  * so a fresh channel's next check is never later than its schedule says. More would make
  * the first sweep after launch outlast its own step and the schedule fall behind.

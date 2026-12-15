@@ -17,7 +17,6 @@
         <item quantity="many">%d قناة تكتب عن هذا</item>
         <item quantity="other">%d قناة تكتب عن هذا</item>
     </plurals>
-    <string name="feed_row_meta_separator">· %1$s</string>
     <string name="feed_row_swipe_save">حفظ</string>
     <string name="feed_row_swipe_unsave">إزالة من المحفوظات</string>
     <string name="feed_row_action_mark_read">تعليم القناة كمقروءة</string>

@@ -281,6 +281,17 @@ class AudioPlaybackSession(
      */
     interface PlaybackHost {
         fun onPlayerChanged(player: Player?)
+
+        /**
+         * Keep the CPU awake (a timed partial wake lock) while an auto-next / next hand-over
+         * runs in the background, or let it go. Between one track's end and the next
+         * track's `playWhenReady` nothing else holds the CPU: ExoPlayer drops its own wake
+         * lock when the ended track parks (`playWhenReady = false`), and the next file's
+         * wake mode is set only once it is local. With the screen off the device could
+         * suspend inside the queue look-up or the next file's download, and the queue
+         * stopped after one track. Idempotent both ways.
+         */
+        fun setHandOverAwake(awake: Boolean) = Unit
     }
 
     /** Collaborators wired by `AppGraph`; every one is optional so tests can build a bare session. */
@@ -410,6 +421,9 @@ class AudioPlaybackSession(
     private var loadJob: Job? = null
     private var tickJob: Job? = null
     private var advanceJob: Job? = null
+
+    // The hand-over wake lock held through [host] (see [PlaybackHost.setHandOverAwake]).
+    private val handOverWake = HandOverWakeHold { host }
 
     init {
         // A track change (new key, or cleared) rebinds the picture: the previous track's
@@ -671,7 +685,10 @@ class AudioPlaybackSession(
 
     /** The background service stopped. */
     fun detachHost(playbackHost: PlaybackHost) {
-        if (host === playbackHost) host = null
+        if (host === playbackHost) {
+            host = null
+            handOverWake.onHostDetached()
+        }
         hostPending = false
     }
 
@@ -1047,13 +1064,22 @@ class AudioPlaybackSession(
 
     private fun advanceFrom(from: Playback, requireIdleAtEnd: Boolean) {
         advanceJob?.cancel()
+        // The CPU stays awake from here until the next track is playing (its load job
+        // ends after `playWhenReady = true`, when ExoPlayer's own wake lock has taken
+        // over), fails, or the hand-over is abandoned / superseded / cleared.
+        val wake = handOverWake.hold()
+        var handedToLoad = false
         advanceJob = scope.launch {
             // The cached window already has the next track: no request.
             if (_queue.value.next == null) queueHolder.fetchNewer()
             val queue = _queue.value
             if (!mayHandOver(from.key, requireIdleAtEnd) || queue.current?.key != from.key || queue.next == null) return@launch
             playQueuedAt(queue.index + 1)
-        }
+            loadJob?.let { load ->
+                handedToLoad = true
+                load.invokeOnCompletion { handOverWake.release(wake) }
+            }
+        }.also { job -> job.invokeOnCompletion { if (!handedToLoad) handOverWake.release(wake) } }
     }
 
     /**

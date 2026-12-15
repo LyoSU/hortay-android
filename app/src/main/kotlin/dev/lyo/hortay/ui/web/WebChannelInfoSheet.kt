@@ -331,7 +331,7 @@ internal fun WebUnsubscribeDialog(
     )
 }
 
-/** "Photos: 93 · Videos: 39 · Links: 177" — only the counters the page showed; null if none. */
+/** "Photos: 93, Videos: 39, Links: 177" — only the counters the page showed; null if none. */
 @Composable
 private fun countersLine(counters: WebChannelCounters): String? {
     val parts = listOfNotNull(
@@ -340,5 +340,6 @@ private fun countersLine(counters: WebChannelCounters): String? {
         counters.files?.let { stringResource(R.string.guest_channel_files, it) },
         counters.links?.let { stringResource(R.string.guest_channel_links, it) },
     )
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    val separator = stringResource(R.string.meta_separator)
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(separator)
 }

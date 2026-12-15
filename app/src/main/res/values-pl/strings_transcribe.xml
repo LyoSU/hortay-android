@@ -21,7 +21,7 @@
     <string name="transcribe_settings_delete">Usuń</string>
     <string name="transcribe_settings_cancel">Anuluj</string>
     <string name="transcribe_settings_delete_title">Usunąć %1$s?</string>
-    <string name="transcribe_settings_delete_body">Pakiet możesz pobrać ponownie w każdej chwili.</string>
+    <string name="transcribe_settings_delete_body">Pakiet możesz pobrać ponownie w każdej chwili</string>
     <string name="transcribe_settings_installing">Instaluję…</string>
     <string name="transcribe_settings_failed_network">Nie udało się pobrać. Sprawdź połączenie i dotknij, aby ponowić</string>
     <string name="transcribe_settings_failed_integrity">Pobrany plik był uszkodzony i został usunięty. Dotknij, aby ponowić</string>

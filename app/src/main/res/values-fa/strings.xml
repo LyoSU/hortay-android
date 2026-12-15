@@ -217,7 +217,7 @@
     <!-- قرص شمارش خوانده‌نشده‌ها (حالت OldestUnreadFirst) -->
 
     <!-- کارت پست -->
-    <string name="post_translated_chip">ترجمه‌شده · نمایش اصل</string>
+    <string name="post_translated_chip">ترجمه‌شده، نمایش اصل</string>
     <string name="post_forwarded_from">فوروارد از %1$s</string>
     <string name="post_forwarded_unknown">منبع نامشخص</string>
     <string name="cd_post_forwarded_unknown">هدایت‌شده از منبعی نامشخص</string>
@@ -278,7 +278,10 @@
     <string name="content_premium_gift">هدیه تلگرام پریمیوم</string>
     <string name="content_gift">هدیه</string>
     <string name="content_paid_locked">محتوای پولی قفل‌شده</string>
-    <string name="content_paid_stars">%1$d ستاره</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d ستاره</item>
+        <item quantity="other">%1$d ستاره</item>
+    </plurals>
     <string name="content_open_in_telegram">باز کردن در Telegram</string>
     <string name="poll_anonymous">نظرسنجی ناشناس</string>
     <string name="poll_title">نظرسنجی</string>
@@ -298,7 +301,7 @@
     <string name="poll_action_view_explanation">چرا؟</string>
     <string name="poll_action_add_option">پیشنهاد گزینه</string>
     <string name="content_giveaway_completed">🎁 قرعه‌کشی پایان یافت</string>
-    <string name="content_giveaway_winners">🎁 قرعه‌کشی · برندگان</string>
+    <string name="content_giveaway_winners">🎁 قرعه‌کشی، برندگان</string>
     <string name="content_paid">⭐ محتوای پولی</string>
 
     <!-- نظرات -->
@@ -522,7 +525,7 @@
     <string name="err_flood_generic">Telegram خواسته است سرعت را کم کنیم. بعداً دوباره امتحان کنید</string>
     <string name="err_unauthorized">از حساب خارج شدید. دوباره وارد شوید</string>
     <string name="err_forbidden">Telegram اجازهٔ %1$s را نمی‌دهد</string>
-    <string name="err_not_found">یافت نشد: %1$s</string>
+    <string name="err_not_found">%1$s انجام نشد: یافت نشد</string>
     <string name="err_server">Telegram الان با مشکل روبه‌روست. یک دقیقه دیگر دوباره امتحان کنید</string>
     <string name="err_no_connection">اتصال ندارید. اینترنت را بررسی کنید و دوباره امتحان کنید</string>
     <string name="err_failed_op">%1$s انجام نشد</string>
@@ -761,7 +764,7 @@
     <string name="revision_reconciled_note">این تغییر بعد از بسته‌شدن برنامه پیدا شد، پس شاید در این فاصله ویرایش‌های دیگری هم بوده باشد</string>
     <string name="revision_empty">هیچ نسخهٔ قبلی ذخیره نشده</string>
     <string name="revision_go_to_current">رفتن به نسخه‌ی فعلی</string>
-    <string name="revision_media_audio_caption">صدا · %1$d ث</string>
+    <string name="revision_media_audio_caption">صدا، %1$d ث</string>
     <string name="revision_media_document">سند</string>
     <string name="revision_media_low_res_overlay">فقط پیش‌نمایش</string>
     <plurals name="revision_versions_count">
@@ -919,7 +922,7 @@
     <string name="audio_error_download_short">دانلود نشد</string>
     <string name="audio_error_decode_short">قابل پخش نیست</string>
     <string name="audio_error_download">صدا دانلود نشد. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
-    <string name="audio_error_decode">این فایل صوتی قابل پخش نیست.</string>
+    <string name="audio_error_decode">این فایل صوتی قابل پخش نیست</string>
     <string name="audio_speed_pick">انتخاب سرعت پخش</string>
     <string name="audio_mini_open_post">باز کردن پست</string>
     <string name="now_playing_title">در حال پخش</string>
@@ -1014,10 +1017,10 @@
     <string name="archive_excluded_empty">کانال‌ها وقتی پستی از آن‌ها ببینید اینجا نشان داده می‌شوند.</string>
     <string name="archive_unknown_channel">کانال ناشناس</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">ویرایش‌شده · %d نسخه</item>
-        <item quantity="other">ویرایش‌شده · %d نسخه</item>
+        <item quantity="one">ویرایش‌شده، %d نسخه</item>
+        <item quantity="other">ویرایش‌شده، %d نسخه</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · نظر</string>
+    <string name="archive_row_status_comment">%1$s، نظر</string>
     <string name="archive_row_comment">نظر</string>
     <string name="archive_row_no_text">بدون متن</string>
     <string name="archive_day_today">امروز</string>
@@ -1120,4 +1123,7 @@
         <item quantity="other">روشن برای %d کانال</item>
     </plurals>
     <string name="feed_all_read">همه خوانده شد</string>
+    <string name="meta_separator">"، "</string>
+    <string name="content_paid_locked_detail">%1$s، باز کردن در Telegram</string>
+    <string name="about_build">ساخت %1$d</string>
 </resources>

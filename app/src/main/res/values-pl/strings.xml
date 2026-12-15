@@ -25,7 +25,7 @@
     <string name="auth_err_unreachable">Nie udało się połączyć z Telegramem. Sprawdź połączenie lub ustaw proxy u góry ekranu</string>
 
     <!-- Tryb anonimowy (gość) -->
-    <string name="web_feed_title">Kanał</string>
+    <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Kanały</string>
     <string name="web_saved_title">Zapisane</string>
     <string name="web_add_channel">Dodaj kanał</string>
@@ -50,7 +50,7 @@
     <string name="web_welcome_body">Dodaj kilka publicznych kanałów i czytaj je bez logowania do Telegrama</string>
     <string name="web_refresh_error">Nie udało się odświeżyć. Sprawdź połączenie i spróbuj ponownie. Szczegóły: %1$s</string>
     <string name="web_unsubscribe_title">Anulować subskrypcję?</string>
-    <string name="web_unsubscribe_body">Kanał @%1$s zniknie z Twojego kanału. Zakładki pozostaną w Zapisanych</string>
+    <string name="web_unsubscribe_body">Kanał @%1$s zniknie z Twojego feedu. Zakładki pozostaną w Zapisanych</string>
     <string name="web_unsubscribe_confirm">Anuluj subskrypcję</string>
     <string name="web_cancel">Anuluj</string>
     <string name="web_search_action">Szukaj wpisów</string>
@@ -189,13 +189,13 @@
     </plurals>
 
     <!-- Nawigacja -->
-    <string name="nav_feed">Kanał</string>
+    <string name="nav_feed">Feed</string>
     <string name="nav_channels">Kanały</string>
     <string name="nav_saved">Zapisane</string>
     <string name="nav_profile">Profil</string>
 
     <!-- Oś czasu -->
-    <string name="timeline_title">Kanał</string>
+    <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Dołącz do kanałów w Telegramie, a pojawią się w feedzie</string>
     <string name="timeline_empty_saved_title">Nic jeszcze nie zapisano</string>
     <string name="timeline_empty_saved_helper">Przytrzymaj wpis i dotknij Zapisz wpis, żeby wrócić do niego później</string>
@@ -227,7 +227,7 @@
     <!-- Licznik nieprzeczytanych (tryb OldestUnreadFirst) -->
 
     <!-- Karta wpisu -->
-    <string name="post_translated_chip">Przetłumaczono · Pokaż oryginał</string>
+    <string name="post_translated_chip">Przetłumaczono, pokaż oryginał</string>
     <string name="post_forwarded_from">Przekazano od %1$s</string>
     <string name="post_forwarded_unknown">Nieznane źródło</string>
     <string name="cd_post_forwarded_unknown">Przekazano z nieznanego źródła</string>
@@ -292,7 +292,12 @@
     <string name="content_premium_gift">Prezent Telegram Premium</string>
     <string name="content_gift">Prezent</string>
     <string name="content_paid_locked">Zablokowane płatne media</string>
-    <string name="content_paid_stars">%1$d gwiazdek</string>
+    <plurals name="content_paid_stars">
+        <item quantity="one">%1$d gwiazdka</item>
+        <item quantity="few">%1$d gwiazdki</item>
+        <item quantity="many">%1$d gwiazdek</item>
+        <item quantity="other">%1$d gwiazdki</item>
+    </plurals>
     <string name="content_open_in_telegram">Otwórz w Telegramie</string>
     <string name="poll_anonymous">Anonimowa ankieta</string>
     <string name="poll_title">Ankieta</string>
@@ -314,7 +319,7 @@
     <string name="poll_action_view_explanation">Dlaczego?</string>
     <string name="poll_action_add_option">Zaproponuj opcję</string>
     <string name="content_giveaway_completed">🎁 Konkurs zakończony</string>
-    <string name="content_giveaway_winners">🎁 Konkurs · zwycięzcy</string>
+    <string name="content_giveaway_winners">🎁 Konkurs, zwycięzcy</string>
     <string name="content_paid">⭐ Płatne treści</string>
 
     <!-- Komentarze -->
@@ -361,11 +366,11 @@
     <string name="channels_feed_menu">Działania dla wszystkich kanałów</string>
     <string name="channels_hide_all">Ukryj wszystkie w feedzie</string>
     <string name="channels_show_all">Pokaż wszystkie w feedzie</string>
-    <string name="channels_hide_all_confirm">Wszystkie kanały zostaną ukryte w aktualnościach. Potem przesuń w bok te, które chcesz zostawić, aby je przywrócić.</string>
+    <string name="channels_hide_all_confirm">Wszystkie kanały zostaną ukryte w feedzie. Potem przesuń w bok te, które chcesz zostawić, aby je przywrócić.</string>
     <string name="channels_show_all_confirm">Ukryte kanały znów pojawią się w feedzie</string>
     <string name="channels_search_hint">Szukaj kanałów</string>
-    <string name="channels_swipe_hint">Przesuń kanał w bok, aby ukryć go w aktualnościach</string>
-    <string name="channels_hidden_label">Ukryty w aktualnościach</string>
+    <string name="channels_swipe_hint">Przesuń kanał w bok, aby ukryć go z feedu</string>
+    <string name="channels_hidden_label">Ukryty w feedzie</string>
     <plurals name="channels_unread_count">
         <item quantity="one">%d nieprzeczytany post</item>
         <item quantity="few">%d nieprzeczytane posty</item>
@@ -550,7 +555,7 @@
     <string name="err_flood_generic">Telegram poprosił, żeby zwolnić. Spróbuj później</string>
     <string name="err_unauthorized">Nastąpiło wylogowanie. Zaloguj się ponownie</string>
     <string name="err_forbidden">Telegram nie pozwala %1$s</string>
-    <string name="err_not_found">Nie znaleziono: %1$s</string>
+    <string name="err_not_found">Nie udało się %1$s: nie znaleziono</string>
     <string name="err_server">Telegram ma teraz problem z działaniem. Spróbuj ponownie za minutę</string>
     <string name="err_no_connection">Brak połączenia. Sprawdź internet i spróbuj ponownie</string>
     <string name="err_failed_op">Nie udało się %1$s</string>
@@ -806,7 +811,7 @@
     <string name="revision_reconciled_note">Wykryto po zamknięciu aplikacji, więc w międzyczasie mogły być inne edycje</string>
     <string name="revision_empty">Brak wcześniejszych zapisanych wersji</string>
     <string name="revision_go_to_current">Przejdź do aktualnej</string>
-    <string name="revision_media_audio_caption">Audio · %1$d s</string>
+    <string name="revision_media_audio_caption">Audio, %1$d s</string>
     <string name="revision_media_document">Dokument</string>
     <string name="revision_media_low_res_overlay">Tylko podgląd</string>
     <plurals name="revision_versions_count">
@@ -913,7 +918,7 @@
     <string name="post_badge_scam">OSZUSTWO</string>
     <string name="post_badge_fake">FAŁSZYWE</string>
     <string name="user_profile_copy_handle">Skopiuj nazwę użytkownika</string>
-    <string name="feed_refresh_action">Odśwież kanał</string>
+    <string name="feed_refresh_action">Odśwież feed</string>
     <string name="media_desc_photo">Zdjęcie</string>
     <string name="media_desc_video">Wideo</string>
     <string name="media_desc_gif">GIF</string>
@@ -933,7 +938,7 @@
     <string name="media_download">Pobierz</string>
     <string name="onboarding_got_it">Rozumiem</string>
     <string name="onboarding_feed_order_title">Jak wolisz czytać?</string>
-    <string name="onboarding_feed_order_newest_desc">Jak w kanale wiadomości</string>
+    <string name="onboarding_feed_order_newest_desc">Jak w serwisie z wiadomościami</string>
     <string name="onboarding_feed_order_oldest_desc">Jak w czacie</string>
     <string name="onboarding_feed_order_newest_hint">Najpierw najnowsze, starsze niżej</string>
     <string name="onboarding_feed_order_oldest_hint">Otwiera się na pierwszym nieprzeczytanym wpisie</string>
@@ -970,7 +975,7 @@
     <string name="audio_error_download_short">Nie udało się pobrać</string>
     <string name="audio_error_decode_short">Nie można odtworzyć</string>
     <string name="audio_error_download">Nie udało się pobrać nagrania. Sprawdź połączenie i spróbuj ponownie.</string>
-    <string name="audio_error_decode">Tego pliku audio nie można odtworzyć.</string>
+    <string name="audio_error_decode">Tego pliku audio nie można odtworzyć</string>
     <string name="audio_speed_pick">Wybierz prędkość odtwarzania</string>
     <string name="audio_mini_open_post">Otwórz post</string>
     <string name="now_playing_title">Teraz odtwarzane</string>
@@ -1081,12 +1086,12 @@
     <string name="archive_excluded_empty">Kanały pojawią się tutaj, gdy zobaczysz w nich jakiś wpis.</string>
     <string name="archive_unknown_channel">Nieznany kanał</string>
     <plurals name="archive_row_edited_versions">
-        <item quantity="one">Edytowano · %d wersja</item>
-        <item quantity="few">Edytowano · %d wersje</item>
-        <item quantity="many">Edytowano · %d wersji</item>
-        <item quantity="other">Edytowano · %d wersji</item>
+        <item quantity="one">Edytowano, %d wersja</item>
+        <item quantity="few">Edytowano, %d wersje</item>
+        <item quantity="many">Edytowano, %d wersji</item>
+        <item quantity="other">Edytowano, %d wersji</item>
     </plurals>
-    <string name="archive_row_status_comment">%1$s · komentarz</string>
+    <string name="archive_row_status_comment">%1$s, komentarz</string>
     <string name="archive_row_comment">Komentarz</string>
     <string name="archive_row_no_text">Bez tekstu</string>
     <string name="archive_day_today">Dzisiaj</string>
@@ -1211,4 +1216,7 @@
         <item quantity="other">Włączone dla %d kanału</item>
     </plurals>
     <string name="feed_all_read">Wszystko przeczytane</string>
+    <string name="meta_separator">", "</string>
+    <string name="content_paid_locked_detail">%1$s, otwórz w Telegramie</string>
+    <string name="about_build">kompilacja %1$d</string>
 </resources>

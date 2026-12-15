@@ -88,6 +88,27 @@ class MessageMapperReplyLookupTest {
     }
 
     @Test
+    fun `on-demand mapping reads a locally known target without the gated lookup`() = runTest {
+        val td = td(parentLocally = true)
+        val post = MessageMapper(td, FakeStrings).toChannelPost(reply, chat)
+
+        assertEquals("parent text", post.reply?.excerpt)
+        assertEquals(0, td.rpcCount("GetMessage"), "a local hit never waits on the FLOOD_WAIT gate")
+    }
+
+    @Test
+    fun `a page's networked reply reads stop at its budget`() = runTest {
+        val td = td(parentLocally = false)
+        val mapper = MessageMapper(td, FakeStrings)
+        val budget = ReplyNetworkBudget(2)
+
+        val posts = (1..5).map { mapper.toChannelPost(reply, chat, replyBudget = budget) }
+
+        assertEquals(2, td.rpcCount("GetMessage"))
+        assertEquals(listOf("parent text", "parent text", "", "", ""), posts.map { it.reply?.excerpt })
+    }
+
+    @Test
     fun `the date comes from the message the lookup already read`() = runTest {
         val td = td(parentLocally = true)
         val post = MessageMapper(td, FakeStrings).toChannelPost(reply, chat, networkReplies = false)

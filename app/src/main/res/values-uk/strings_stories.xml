@@ -18,19 +18,19 @@
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Відкрити пост</string>
     <plurals name="stories_mark_posts_read">
-        <item quantity="one">Позначити %d допис прочитаним</item>
-        <item quantity="few">Позначити %d дописи прочитаними</item>
-        <item quantity="many">Позначити %d дописів прочитаними</item>
-        <item quantity="other">Позначити %d допису прочитаними</item>
+        <item quantity="one">Позначити %d пост прочитаним</item>
+        <item quantity="few">Позначити %d пости прочитаними</item>
+        <item quantity="many">Позначити %d постів прочитаними</item>
+        <item quantity="other">Позначити %d поста прочитаними</item>
     </plurals>
     <string name="stories_settings_title">Головне</string>
     <string name="stories_settings_row_subtitle">Сюжети, про які писали кілька твоїх каналів</string>
     <string name="stories_settings_in_feed_title">Сюжети у стрічці</string>
-    <string name="stories_settings_in_feed_subtitle">Дописи кількох каналів про одну подію показуються однією карткою</string>
+    <string name="stories_settings_in_feed_subtitle">Пости кількох каналів про одну подію показуються однією карткою</string>
     <string name="stories_settings_away_title">Картка «Поки тебе не було»</string>
     <string name="stories_settings_away_subtitle">Після перерви від 4 годин головні сюжети з’являються вгорі стрічки «Усі»</string>
     <string name="stories_settings_min_sources_title">Сюжет — коли пишуть щонайменше</string>
-    <string name="stories_settings_min_sources_hint">Канали, що написали про це самостійно.</string>
+    <string name="stories_settings_min_sources_hint">Канали, що написали про це самостійно</string>
     <string name="stories_settings_order_title">Порядок</string>
     <string name="stories_settings_order_importance">За важливістю</string>
     <string name="stories_settings_order_time">За часом</string>

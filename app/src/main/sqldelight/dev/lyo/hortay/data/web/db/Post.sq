@@ -246,12 +246,24 @@ WHERE channel_username = :channelUsername AND seq = :seq;
 -- a stored post inside the page's seq range that the page no longer lists is gone
 -- (this also clears "X pinned a message" rows cached before they were skipped).
 -- Bookmarks survive: a saved post outlives its source, like on unsubscribe.
+-- deleteAboveNewest covers the slice's open upper end (WebRepository.dropDeletedPosts).
 deleteMissingInRange:
 DELETE FROM post
 WHERE channel_username = :channelUsername
   AND seq >= :minSeq
   AND seq <= :maxSeq
   AND seq NOT IN :listedSeqs
+  AND is_bookmarked = 0;
+
+-- Deleted newest posts: stored posts above the newest one the channel's CURRENT newest
+-- page lists (a network-fresh page 1, never an `?after=` / `?before=` page or a cached
+-- copy). The range rule above can't see them, and such a ghost row, being the channel's
+-- highest seq, was on no page again — never re-stamped, so the channel stayed media-stale
+-- on every sweep. Bookmarks survive. Served by the (channel_username, seq) primary key.
+deleteAboveNewest:
+DELETE FROM post
+WHERE channel_username = :channelUsername
+  AND seq > :maxSeq
   AND is_bookmarked = 0;
 
 -- Saved tab source: every bookmarked post, with no subscription filter and no
@@ -311,8 +323,12 @@ UPDATE post SET fetched_at_ms = 0 WHERE id = :id;
 -- URL back to its post so the channel can be re-fetched. The URL is matched as a
 -- LIKE substring of the JSON blobs (media_json holds photo/video/poster URLs;
 -- web_preview_json holds link-preview image URLs). Caller escapes % / _ / \ in the
--- URL and wraps it in %…%; ESCAPE '\' so those escapes match literally. No index —
--- a full scan over the ≤1000-row feed table, only hit on a rare stale-URL error.
+-- URL and wraps it in %…%; ESCAPE '\' so those escapes match literally. No index:
+-- a full scan of every stored post (up to DEFAULT_KEEP_PER_CHANNEL per channel — tens of
+-- thousands of rows on a large follow list, not just the feed window), stopping at the
+-- first match. Bounded by refetchForStaleMediaUrl's per-URL cooldown, so one scan per
+-- failing URL per cooldown; not restricted to the feed window, because a stale image
+-- can be an old post scrolled to in a channel screen.
 selectIdByMediaUrl:
 SELECT id FROM post
 WHERE media_json LIKE :pattern ESCAPE '\'
@@ -329,19 +345,34 @@ LIMIT 1;
 -- turned each refresh into a forced, guard-bypassing full re-ingest. The
 -- (channel_username, seq) primary key serves the MAX(seq) subquery.
 --
+-- The newest NON-bookmarked post: a bookmarked row survives the channel deleting it
+-- (deleteMissingInRange / deleteAboveNewest keep bookmarks), and as the channel's highest
+-- seq it would never be on a page again to be re-stamped — the channel would be stale on
+-- every sweep. A bookmarked newest post that still exists shares its page, and so its
+-- stamp, with the next one down.
+--
 -- Channel-first (CROSS JOIN, SQLite's join-order hint) with the newest seq in the join
--- constraint: one MAX lookup and one primary-key probe per subscribed channel. Joined
--- the other way the planner walked every stored post of every channel and ran the
--- MAX subquery for each — 35 ms against 0.4 ms on 200 channels × ~175 posts.
+-- constraint: one backward primary-key walk (stopping at the first non-bookmarked row)
+-- and one primary-key probe per subscribed channel. Joined the other way the planner
+-- walked every stored post of every channel and ran the subquery for each — 35 ms
+-- against 0.4 ms on 200 channels × ~175 posts. ORDER BY seq DESC LIMIT 1 rather than
+-- MAX(): with the is_bookmarked term MAX() loses its one-row index shortcut.
+--
+-- A channel whose last fetch said not_found / private has no page to re-stamp its posts
+-- with, so it would stay stale for good and take one of a sweep's full-page slots first
+-- every time. The ordinary sweep still checks it and clears the status when it is back.
 selectChannelsWithStaleMedia:
 SELECT post.channel_username
 FROM channel
 CROSS JOIN post ON post.channel_username = channel.username
   AND post.seq = (
-      SELECT MAX(p2.seq) FROM post AS p2
-      WHERE p2.channel_username = channel.username
+      SELECT p2.seq FROM post AS p2
+      WHERE p2.channel_username = channel.username AND p2.is_bookmarked = 0
+      ORDER BY p2.seq DESC
+      LIMIT 1
   )
 WHERE channel.is_subscribed = 1
+  AND channel.fetch_status NOT IN ('not_found', 'private')
   AND post.fetched_at_ms < :olderThanMs;
 
 -- Guest Channels tab: per subscribed channel, its newest stored post (date + markup for the
@@ -366,19 +397,51 @@ CROSS JOIN post ON post.channel_username = channel.username
 LEFT JOIN channel_read_cursor ON channel_read_cursor.username = channel.username
 WHERE channel.is_subscribed = 1;
 
--- Vacuum old posts. Retains the latest :keepCount per channel; called from
--- WebRepository.vacuum() periodically (Phase 1.5 wires it in WorkManager).
--- Bookmarks always survive — we never drop something the user explicitly saved.
-deleteOldPerChannel:
-DELETE FROM post
+-- Retention (WebRepository.vacuum, at most daily): keep the newest :keepCount
+-- non-bookmarked posts per channel. Bookmarks always survive — we never drop something
+-- the user explicitly saved. Three steps driven from Kotlin in one transaction: the
+-- channels over the limit, each one's cut-off post, the delete below it.
+--
+-- Replaces one DELETE … WHERE id NOT IN (correlated "newest :keepCount of this
+-- channel" subquery): SQLite re-ran that subquery for every stored post — on 35 000
+-- rows about 7 million row visits for a statement that usually deletes a few hundred,
+-- inside the write transaction every other web.db statement waited behind. Now it is
+-- one scan of an index plus two index searches per channel over the limit
+-- (WebFeedQueryPlanTest).
+channelsOverRetention:
+SELECT channel_username FROM post
 WHERE is_bookmarked = 0
-  AND id NOT IN (
-      SELECT id FROM post AS p2
-      WHERE p2.channel_username = post.channel_username
-        AND p2.is_bookmarked = 0
-      ORDER BY p2.published_at_ms DESC, p2.seq DESC
-      LIMIT :keepCount
-  );
+GROUP BY channel_username
+HAVING COUNT(*) > :keepCount;
+
+-- The oldest post retention keeps (:offset = keepCount - 1), in the feed's order.
+selectRetentionCutoff:
+SELECT published_at_ms, seq FROM post
+WHERE channel_username = :username AND is_bookmarked = 0
+ORDER BY published_at_ms DESC, seq DESC
+LIMIT 1 OFFSET :offset;
+
+-- Everything after the cut-off in that order: (published_at_ms, seq) is unique per
+-- channel, so exactly the posts the old NOT IN form deleted.
+deleteBelowRetentionCutoff:
+DELETE FROM post
+WHERE channel_username = :username
+  AND is_bookmarked = 0
+  AND (published_at_ms < :cutMs OR (published_at_ms = :cutMs AND seq < :cutSeq));
+
+-- Unfollowed channels whose stored posts nobody fetched since :olderThanMs. The merged
+-- feed, search and the Channels tab never show them (is_subscribed = 1); only a channel
+-- screen opened on one would, and it pages them in again (loadOlder / loadAround). Kept,
+-- they are only a record of what the reader used to follow. The grace keeps a channel
+-- being previewed, or unfollowed and re-followed, intact. WebRepository.vacuum drops
+-- their posts.
+selectRetiredChannels:
+SELECT post.channel_username
+FROM channel
+CROSS JOIN post ON post.channel_username = channel.username
+WHERE channel.is_subscribed = 0
+GROUP BY post.channel_username
+HAVING MAX(post.fetched_at_ms) < :olderThanMs;
 
 deleteByChannel:
 DELETE FROM post WHERE channel_username = :username AND is_bookmarked = 0;

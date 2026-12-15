@@ -57,11 +57,18 @@ class MessageMapper(
      *   lists (in-channel search, recommended and searched posts) pass `false`:
      *   the target is read with `GetMessageLocally`, which never waits on the network or the
      *   FLOOD_WAIT gate, and a target missing locally renders the preview without it.
+     *   Even with `true` the target is read locally first; only a miss goes to `GetMessage`.
+     * @param replyBudget caps the networked reads of [networkReplies] across one mapped page
+     *   (null = uncapped, one post). A history page of 100 replies otherwise sent up to 100
+     *   sequential, gated `GetMessage` calls — each a server round trip for a parent outside
+     *   TDLib's store — before the page could be folded. Past the budget a missed target
+     *   degrades like the offline path.
      */
     suspend fun toChannelPost(
         message: TdApi.Message,
         chat: TdApi.Chat,
         networkReplies: Boolean = true,
+        replyBudget: ReplyNetworkBudget? = null,
     ): TimelinePost {
         val sender = message.senderId
         val isChannelAsSender = sender is TdApi.MessageSenderChat && sender.chatId == chat.id
@@ -124,7 +131,7 @@ class MessageMapper(
             authorSignature = if (isChannelAsSender) {
                 message.authorSignature.takeUnless { it.isNullOrBlank() }
             } else null,
-            reply = mapReply(message.replyTo, message.chatId, networkReplies),
+            reply = mapReply(message.replyTo, message.chatId, networkReplies, replyBudget),
             reactions = MessageContentMapper.mapReactions(message.interactionInfo?.reactions),
             commentCount = message.interactionInfo?.replyInfo?.replyCount,
             recentRepliers = mapRecentRepliers(message.interactionInfo?.replyInfo),
@@ -389,7 +396,12 @@ class MessageMapper(
         else -> ForwardOrigin.HiddenUser("")
     }
 
-    private suspend fun mapReply(replyTo: TdApi.MessageReplyTo?, chatId: Long, network: Boolean): ReplyPreview? {
+    private suspend fun mapReply(
+        replyTo: TdApi.MessageReplyTo?,
+        chatId: Long,
+        network: Boolean,
+        budget: ReplyNetworkBudget? = null,
+    ): ReplyPreview? {
         val reply = replyTo as? TdApi.MessageReplyToMessage ?: return null
         // Normalise TDLib's "unknown chat" sentinel at the mapping boundary so every
         // downstream consumer (feed grouping, channel/comments quote-tap navigation,
@@ -422,18 +434,21 @@ class MessageMapper(
         //     the chat. Fast path; covers most public channel posts.
         //   • Snapshot is null → fall back to a message read to get content + author. This
         //     is the path where TDLib doesn't preload reply content (most channel-side
-        //     reply-to-channel-post pathways). With [network] it is `GetMessage`
-        //     (local-cache-first when `useMessageDatabase = true`, but it goes to the
-        //     server — through the FLOOD_WAIT gate — when the parent is missing locally);
-        //     without it `GetMessageLocally`, which never leaves the device. A failed read
-        //     (not cached, error) degrades to the snapshot-less preview below: the parent
-        //     chat's name as the author and the kind label as the excerpt.
+        //     reply-to-channel-post pathways). Always `GetMessageLocally` first, which
+        //     never leaves the device or waits on the FLOOD_WAIT gate; only on a miss, with
+        //     [network] and while [budget] allows, `GetMessage`, which goes to the server
+        //     through the gate. A failed read (not cached, budget spent, error) degrades to
+        //     the snapshot-less preview below: the parent chat's name as the author and the
+        //     kind label as the excerpt.
         val needsFetch = reply.content == null && effectiveReplyChatId != 0L && reply.messageId != 0L
         val refMsg = if (needsFetch) {
-            suspendRunCatching {
-                if (network) td.send(TdApi.GetMessage(effectiveReplyChatId, reply.messageId))
-                else td.send(TdApi.GetMessageLocally(effectiveReplyChatId, reply.messageId))
-            }.getOrNull()
+            suspendRunCatching { td.send(TdApi.GetMessageLocally(effectiveReplyChatId, reply.messageId)) }
+                .getOrNull()
+                ?: if (network && (budget == null || budget.tryTake())) {
+                    suspendRunCatching { td.send(TdApi.GetMessage(effectiveReplyChatId, reply.messageId)) }.getOrNull()
+                } else {
+                    null
+                }
         } else null
         val parentChat = if (effectiveReplyChatId != 0L) fetchChat(effectiveReplyChatId) else null
         val refSender = refMsg?.let { resolveSender(it.senderId) }
@@ -603,3 +618,14 @@ private fun TdApi.VerificationStatus.toMark(): SenderVerification? = when {
 
 /** TDLib reports at most three; the cap also bounds the lookups per mapped post. */
 private const val MAX_RECENT_REPLIERS = 3
+
+/**
+ * How many networked reply-target reads ([MessageMapper.toChannelPost] `replyBudget`) one
+ * mapped page may still spend. Shared by the page's posts; safe to take from concurrently.
+ */
+class ReplyNetworkBudget(max: Int) {
+    private val left = java.util.concurrent.atomic.AtomicInteger(max)
+
+    /** True when a read was granted (and counted). */
+    fun tryTake(): Boolean = left.getAndUpdate { if (it > 0) it - 1 else it } > 0
+}

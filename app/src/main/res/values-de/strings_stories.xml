@@ -28,7 +28,7 @@
     <string name="stories_settings_away_title">Karte „Während du weg warst“</string>
     <string name="stories_settings_away_subtitle">Nach einer Pause ab 4 Stunden stehen die wichtigsten Themen oben im Feed „Alle“</string>
     <string name="stories_settings_min_sources_title">Ein Thema braucht mindestens</string>
-    <string name="stories_settings_min_sources_hint">Kanäle, die unabhängig darüber geschrieben haben.</string>
+    <string name="stories_settings_min_sources_hint">Kanäle, die unabhängig darüber geschrieben haben</string>
     <string name="stories_settings_order_title">Reihenfolge</string>
     <string name="stories_settings_order_importance">Nach Wichtigkeit</string>
     <string name="stories_settings_order_time">Nach Zeit</string>

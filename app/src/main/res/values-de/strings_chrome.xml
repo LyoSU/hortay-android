@@ -4,7 +4,7 @@
     <string name="chrome_connection_flood_wait_a11y">Telegram bittet uns, langsamer zu machen. Warten…</string>
     <string name="chrome_clear_media_cache_title">Heruntergeladene Medien löschen?</string>
     <string name="chrome_proxy_remove_title">Proxy entfernen?</string>
-    <string name="chrome_proxy_remove_body">%1$s wird aus deiner Proxy-Liste entfernt.</string>
+    <string name="chrome_proxy_remove_body">%1$s wird aus deiner Proxy-Liste entfernt</string>
     <string name="chrome_settings_connection_title">Verbindung &amp; Proxy</string>
     <string name="chrome_proxy_web_hold_title">Vorschauen und Updates sind pausiert</string>
     <string name="chrome_proxy_web_hold_body">Dieser Proxy funktioniert nur für Telegram, daher warten Vorschauen, Bilder und Update-Prüfungen, statt ihn zu umgehen. Wähle einen SOCKS5- oder HTTP-Proxy, tippe auf diesen, um direkte Verbindungen zu erlauben, oder schalte den Proxy aus.</string>

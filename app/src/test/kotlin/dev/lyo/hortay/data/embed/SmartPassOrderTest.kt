@@ -4,6 +4,7 @@ import dev.lyo.hortay.ui.timeline.StoryPost
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SmartPassOrderTest {
@@ -37,6 +38,29 @@ class SmartPassOrderTest {
         clusterer.cluster(posts, embedder)
         assertEquals(listOf("2", "4", "1").map { "номер $it " }, embedder.embedded.map { it.substring(it.indexOf("номер"), it.indexOf("номер") + 8) })
         assertFalse(embedder.embedded.any { "номер 3 " in it })
+    }
+
+    @Test
+    fun `the feed pass opens the model only when a vector is missing`() = runTest {
+        val embedder = RecordingEmbedder()
+        val cache = EmbeddingCache()
+        val clusterer = SmartStoryClusterer(cache, clock = { now })
+        val posts = listOf(post(1, 2), post(2, 1), post(3, 3))
+        var opened = 0
+        val open: suspend () -> TextEmbedder? = { opened++; embedder }
+        clusterer.cluster(posts, embedder.model, open)
+        assertEquals(1, opened)
+        clusterer.cluster(posts, embedder.model, open)
+        assertEquals(1, opened, "every vector cached: the model stays closed")
+        clusterer.cluster(posts.take(2), embedder.model, open)
+        assertEquals(1, opened, "too few posts for a story: the model stays closed")
+    }
+
+    @Test
+    fun `a model that can't be opened sends the feed pass to words`() = runTest {
+        val clusterer = SmartStoryClusterer(EmbeddingCache(), clock = { now })
+        val posts = listOf(post(1, 2), post(2, 1), post(3, 3))
+        assertNull(clusterer.cluster(posts, EmbeddingModels.MultilingualE5Small, { null }))
     }
 
     @Test
