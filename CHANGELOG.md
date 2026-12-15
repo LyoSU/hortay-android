@@ -22,7 +22,7 @@
 - Going back from the code or password step no longer erases the post archive and other data you kept without an account.
 - Channels you read without joining show their new posts while the app is open, even when none of their posts is on screen.
 - A fullscreen video you paused stays paused when you come back to the app or unlock the phone.
-- With the screen off, the next voice message or track in a channel starts on its own instead of the queue stopping after one.
+- With the screen off, the next voice message or track in a channel starts on its own, also when you press Next while one is still loading, instead of the queue stopping after one.
 - A video that fails to play tries once more and then shows a retry button instead of sitting frozen.
 - Picking a language in the app on Android 12 and older also switches error messages and notifications right away.
 - A link preview whose title names a different site asks first even when the address starts with a short part of that site's name.
@@ -37,6 +37,10 @@
 - Smart grouping no longer stays off until the next restart after you come back to the app while it was freeing the model.
 - A caption edited in a photo album updates right away even while Telegram is rate-limiting the app.
 - Signing out while Telegram is rate-limiting the app no longer waits behind a pending refresh before the account's data is erased.
+- Signing out while a channel is still loading can no longer show the previous account's posts as new.
+- Signing in with another account right after a slow sign-out no longer risks leaving the new account's feed empty.
+- Deleting the first files of several albums at once no longer leaves the rest of all but one album missing from the feed.
+- If Telegram doesn't answer at startup, the app no longer forgets that its own connections must wait for a proxy.
 - A paid post priced at one star says “1 star” instead of “1 stars”, in every language.
 - Error messages read as whole sentences in French and Turkish, and “not found” errors say which action failed.
 - The Polish Feed tab is no longer called “Kanał” next to the Channels tab.

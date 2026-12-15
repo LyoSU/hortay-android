@@ -171,7 +171,8 @@ class ProxyRepository(
      * loaded pool belongs to a dead client: it is marked stale (the app's HTTPS held, never
      * direct) when it had proxies, and no `getProxies` answer is published as a load
      * ([refresh]). Once the new client is reconciled the pool is re-read — the ids are the new
-     * client's — and a web-traffic hold follows the proxy that is enabled now.
+     * client's — and, when that re-read succeeded, a web-traffic hold follows the proxy that is
+     * enabled now; a failed re-read keeps the hold as it was.
      */
     private suspend fun followClientRespawns() {
         poolEpoch.collect { epoch ->
@@ -179,8 +180,13 @@ class ProxyRepository(
                 _state.update { if (it.loaded && rawProxies.isNotEmpty()) it.copy(stale = true) else it }
             } else if (epoch.generation > 0) {
                 mutate {
-                    refresh(rearmWatchdog = true, afterMutation = true)
-                    remapWebHold()
+                    // Remap only from a pool that was actually re-read: after a failed
+                    // `getProxies` [rawProxies] is empty (cold start) or the dead client's, so
+                    // the remap found no enabled proxy and released — and persisted — a hold
+                    // that must keep the app's HTTPS off a direct route. A hold left on an old
+                    // id still blocks (`webRoute` checks for any hold), and the reader's next
+                    // proxy choice releases it.
+                    if (refresh(rearmWatchdog = true, afterMutation = true)) remapWebHold()
                 }
             }
         }

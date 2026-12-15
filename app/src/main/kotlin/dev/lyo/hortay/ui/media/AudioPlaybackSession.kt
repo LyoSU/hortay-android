@@ -289,7 +289,8 @@ class AudioPlaybackSession(
          * lock when the ended track parks (`playWhenReady = false`), and the next file's
          * wake mode is set only once it is local. With the screen off the device could
          * suspend inside the queue look-up or the next file's download, and the queue
-         * stopped after one track. Idempotent both ways.
+         * stopped after one track. Idempotent both ways, except that a repeated `true`
+         * restarts the timeout: each hand-over gets its own full window.
          */
         fun setHandOverAwake(awake: Boolean) = Unit
     }

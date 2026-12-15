@@ -82,10 +82,36 @@ class ProxyRepositoryRespawnTest {
     }
 
     @Test
+    fun `a failed re-read after the respawn keeps the web hold`() {
+        val store = ProxyWebHoldStore.InMemory()
+        kotlinx.coroutines.runBlocking { store.write(HELD_ID) }
+        // Cold start with TDLib not answering yet: the reconciled client's re-read fails, so
+        // the pool is still empty and must not be read as "no proxy enabled, release the hold".
+        sender.onAny("GetProxies") { TdApi.Error(500, "Request aborted") }
+        val repo = ProxyRepository(
+            sender = sender,
+            connection = connection,
+            userMessages = UserMessageBus(),
+            scope = scope,
+            res = FakeStrings,
+            webHoldStore = store,
+            poolEpoch = epoch,
+            carryOver = carryOver,
+        )
+
+        assertEquals(HELD_ID, repo.webHoldProxyId.value)
+        assertEquals(HELD_ID, kotlinx.coroutines.runBlocking { store.read() })
+    }
+
+    @Test
     fun `a respawn without proxies keeps the direct route`() {
         sender.onAny("GetProxies") { TdApi.AddedProxies(emptyArray()) }
         val repo = repository()
         epoch.value = ProxyPoolEpoch(generation = 2, reconciled = false)
         assertEquals(WebProxyRoute.Direct, repo.state.value.webRoute())
+    }
+
+    private companion object {
+        const val HELD_ID = 3
     }
 }

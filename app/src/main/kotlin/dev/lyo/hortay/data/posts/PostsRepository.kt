@@ -245,12 +245,24 @@ class PostsRepository(
 
     /**
      * [clear] calls announced but not finished. [runTriggerInitialSync] takes
-     * [refreshMutex] and returns without draining while it is non-zero: the mutex is fair,
+     * [refreshMutex] and returns without draining while it is non-zero and a clear was
+     * announced after the sync was issued ([clearsAnnounced]): the mutex is fair,
      * so a refresh queued before a clear gets the lock first, and the drain it started was
      * one [clear]'s single cancel of [activeChatListDrain] could no longer reach — logout
      * cleanup then waited out the whole FLOOD_WAIT sanction behind it.
      */
     private val pendingClears = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /**
+     * Every [clear] ever announced, bumped together with [pendingClears]. A sync captures it
+     * before queuing on [refreshMutex] and stands down only when a clear was announced
+     * AFTER that capture and is still pending — i.e. the clear is wiping the session the
+     * sync was issued for. A sync for the NEXT session (issued after the clear started,
+     * e.g. the next account's Ready once `LogoutBarrier`'s cap ran out while the clear still
+     * waited for the mutex) captured the bumped value and drains; standing it down too left
+     * the new account's feed empty.
+     */
+    private val clearsAnnounced = AtomicLong(0L)
 
     /**
      * Chat / supergroup metadata lives in [registry] ([ChatRegistry]). This class writes
@@ -1159,14 +1171,13 @@ class PostsRepository(
         if (sessionEpoch.get() != epoch) return false
 
         val mappedFeed = mapped.toPersistentList()
-        updatePostsInSession(epoch) { current ->
+        return updatePostsInSession(epoch) { current ->
             // Snapshot is the weaker side: the live feed (fresher) wins every id it
             // already holds, the snapshot only contributes the history those cold-start
             // stubs are missing. Pure function of `current` — safe in the StateFlow CAS
             // loop (re-applied verbatim on contention).
             foldRawIntoCurrent(current = mappedFeed, raw = current)
         }
-        return true
     }
 
     private suspend fun fetchSnapshotMessages(
@@ -1299,10 +1310,13 @@ class PostsRepository(
         // Reached from the `auth.Ready` edge (or a pull on the signed-in feed): local reads
         // work for this account, so the durable Saved hydration may run.
         savedHydrationArmed.value = true
+        val clearsAtCall = clearsAnnounced.get()
         refreshMutex.withLock {
-            // A logout's [clear] is waiting behind us: draining now would hand the mutex to
-            // a drain [clear] already missed with its one-shot cancel (see [pendingClears]).
-            if (pendingClears.get() > 0) return
+            // A logout's [clear] announced after this call is waiting behind us: draining now
+            // would hand the mutex to a drain [clear] already missed with its one-shot cancel
+            // (see [pendingClears]). A clear announced before this call belongs to the
+            // previous session — this sync is for the next one (see [clearsAnnounced]).
+            if (pendingClears.get() > 0 && clearsAnnounced.get() != clearsAtCall) return
             // The drain runs as its own child job so [clear] can abort it without cancelling
             // the CALLER (AppGraph's auth-edge collector, a PTR coroutine): a drain parked in
             // TdClient's FLOOD_WAIT gate held this mutex — and logout's [clear] behind it —
@@ -1737,7 +1751,9 @@ class PostsRepository(
                 if (sessionEpoch.get() != epoch) return false
                 val mapped = mappedPage.withoutRecentlyDeleted()
                 if (mapped.isNotEmpty()) {
-                    updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }
+                    // A logout that landed between the check above and the CAS: the page
+                    // was not written, and the walk must not record runs for a wiped pool.
+                    if (!updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }) return false
                     landed = true
                 }
                 // The walk starts at the newest message and each page continues from the
@@ -1808,8 +1824,7 @@ class PostsRepository(
         if (window.isNotEmpty()) ranges.record(chatId, window.minOf { it.id }, window.maxOf { it.id })
         val mapped = mappedAll.withoutRecentlyDeleted()
         if (mapped.isEmpty()) return false
-        updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }
-        return true
+        return updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, mapped) }
     }
 
     suspend fun closeChat(chatId: Long) = ChatPresence.closeChat(td, chatId)
@@ -1992,12 +2007,15 @@ class PostsRepository(
             val mapped = mappedPage.withoutRecentlyDeleted()
             var prevChannelSize = 0
             var nextChannelSize = 0
-            updatePostsInSession(epoch) { current ->
+            // Not applied = a logout won the CAS after the check above; the sizes then hold
+            // the first attempt's counts against the previous account's pool.
+            val applied = updatePostsInSession(epoch) { current ->
                 prevChannelSize = current.count { it.chatId == chatId }
                 val result = foldRawIntoCurrent(current, mapped)
                 nextChannelSize = result.count { it.chatId == chatId }
                 result
             }
+            if (!applied) return 0
             // chatId-specific cardinality (not whole-feed delta) keeps unrelated ingest
             // racing alongside this update from masking the real count.
             added += (nextChannelSize - prevChannelSize).coerceAtLeast(0)
@@ -2061,12 +2079,14 @@ class PostsRepository(
         val mapped = mappedPage.withoutRecentlyDeleted()
         var prevChannelSize = 0
         var nextChannelSize = 0
-        updatePostsInSession(epoch) { current ->
+        // Not applied = a logout won the CAS; the captured sizes are the previous pool's.
+        val applied = updatePostsInSession(epoch) { current ->
             prevChannelSize = current.count { it.chatId == chatId }
             val result = foldRawIntoCurrent(current, mapped)
             nextChannelSize = result.count { it.chatId == chatId }
             result
         }
+        if (!applied) return 0
         return (nextChannelSize - prevChannelSize).coerceAtLeast(0)
     }
 
@@ -2548,7 +2568,9 @@ class PostsRepository(
         recordAlbumVerdicts(chatId, proof)
         val fresh = mapped.withoutRecentlyDeleted()
         val pageNewest = page.maxOf { it.id }
-        if (fresh.isNotEmpty()) updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, fresh) }
+        if (fresh.isNotEmpty() && !updatePostsInSession(epoch) { current -> foldRawIntoCurrent(current, fresh) }) {
+            return FollowedRefresh.Failed
+        }
         return when {
             pageNewest > knownNewest -> FollowedRefresh.NewPosts(pageNewest)
             // Never seen before (the seed on follow, or a channel whose seed failed), yet the
@@ -3302,13 +3324,17 @@ class PostsRepository(
         // a degraded card gained here — and the recorder drops unedited non-new messages.
         var addedForEmit: List<TimelinePost> = emptyList()
         var addedMemberIds: Set<Long> = emptySet()
-        updatePostsInSession(epoch) { current ->
+        val applied = updatePostsInSession(epoch) { current ->
             val before = current.mapTo(HashSet()) { it.chatId to it.id }
             val next = foldRawIntoCurrent(current, newPosts)
             addedForEmit = next.filter { (it.chatId to it.id) !in before }
             addedMemberIds = newlyAddedMemberIds(current, next, chat.id)
             next
         }
+        // A logout bumped the epoch before the CAS landed: the retry skipped the write, but
+        // the captures still hold the first attempt's diff against the previous account's
+        // pool — announcing or archiving it would leak that account's posts.
+        if (!applied) return
         // Emit AFTER the state write so any listener sees a consistent feed.
         // tryEmit can never block under DROP_OLDEST, so we don't risk back-pressuring
         // the ingest path on a slow downstream collector.
@@ -3685,11 +3711,12 @@ class PostsRepository(
                 _liveDeletions.tryEmit(dev.lyo.hortay.data.LiveDeletion(update.chatId, removed))
             }
         }
-        // One surviving member id per document / audio album whose anchor was deleted.
+        // The surviving member ids of each degraded album whose anchor was deleted, one
+        // entry per album: one delete can orphan several albums, and each is rebuilt.
         // Emptied at the start of every CAS attempt below: `update` may run its lambda
         // more than once, and only the attempt that won may ask for a re-read — a losing
         // attempt's candidate (the album changed under it) would cost a needless fetch.
-        val orphanedAlbumMembers = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+        val orphanedAlbums = java.util.concurrent.ConcurrentLinkedQueue<List<Long>>()
         if (keepsTombstones) {
             // Archive mode: tombstone deleted posts with isDeleted=true so a
             // DeletedBadge can surface in the feed instead of the post vanishing silently.
@@ -3697,7 +3724,7 @@ class PostsRepository(
             // albums are trimmed the same as non-archive mode (individual members have no
             // separate card the user could read, so trimming is lossless from UX perspective).
             _posts.update { current ->
-                orphanedAlbumMembers.clear()
+                orphanedAlbums.clear()
                 current.mutate { list ->
                     val toRemove = mutableListOf<Int>()
                     for (i in list.indices) {
@@ -3736,7 +3763,7 @@ class PostsRepository(
                             // The anchor itself was deleted: this card's content is gone,
                             // but the other members are not — re-read them below.
                             toRemove += i
-                            orphanedAlbumMembers += survivedIds.first()
+                            orphanedAlbums.add(survivedIds)
                         }
                     }
                     for (idx in toRemove.asReversed()) list.removeAt(idx)
@@ -3744,7 +3771,7 @@ class PostsRepository(
             }
         } else {
             _posts.update { current ->
-                orphanedAlbumMembers.clear()
+                orphanedAlbums.clear()
                 current.mutate { list ->
                     val toRemove = mutableListOf<Int>()
                     for (i in list.indices) {
@@ -3784,14 +3811,14 @@ class PostsRepository(
                             // The anchor itself was deleted: this card's content is gone,
                             // but the other members are not — re-read them below.
                             toRemove += i
-                            orphanedAlbumMembers += survivedIds.first()
+                            orphanedAlbums.add(survivedIds)
                         }
                     }
                     for (idx in toRemove.asReversed()) list.removeAt(idx)
                 }
             }
         }
-        if (orphanedAlbumMembers.isNotEmpty()) reingestAlbumSurvivors(update.chatId, orphanedAlbumMembers)
+        if (orphanedAlbums.isNotEmpty()) reingestAlbumSurvivors(update.chatId, orphanedAlbums.toList())
     }
 
     /**
@@ -3850,20 +3877,24 @@ class PostsRepository(
      * survivors can't be re-rendered from it; they are read
      * back from TDLib's local database — ONE survivor per album with `GetMessageLocally`
      * (offline, never behind the FLOOD_WAIT gate), its siblings via the offline coalesce —
-     * and ingested as a fresh album. The next survivor is tried only when one isn't held
-     * locally. Without this the remaining files vanished from the feed until the next
-     * refresh of that channel. Formerly one gated `GetMessage` and one full album ingest per
-     * survivor.
+     * and ingested as a fresh album. [survivorsPerAlbum] holds one entry per orphaned
+     * album (a single delete can orphan several), each with that album's surviving ids;
+     * the next survivor OF THE SAME ALBUM is tried only when one isn't held locally, and
+     * every album is rebuilt — stopping after the first ingest left the others missing.
+     * Without this the remaining files vanished from the feed until the next refresh of
+     * that channel. Formerly one gated `GetMessage` and one full album ingest per survivor.
      */
-    private fun reingestAlbumSurvivors(chatId: Long, memberIds: Set<Long>) {
+    private fun reingestAlbumSurvivors(chatId: Long, survivorsPerAlbum: List<List<Long>>) {
         scope.launch {
-            for (id in memberIds.sorted()) {
-                val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, id)) }
-                    .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
-                    .getOrNull() ?: continue
-                suspendRunCatching { ingest(chatId, listOf(message)) }
-                    .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
-                return@launch
+            for (survivors in survivorsPerAlbum) {
+                for (id in survivors.sorted()) {
+                    val message = suspendRunCatching { td.send(TdApi.GetMessageLocally(chatId, id)) }
+                        .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
+                        .getOrNull() ?: continue
+                    suspendRunCatching { ingest(chatId, listOf(message)) }
+                        .warnUnlessCancelled(TAG, "reingestAlbumSurvivors($chatId,$id)")
+                    break
+                }
             }
         }
     }
@@ -4299,8 +4330,10 @@ class PostsRepository(
         //
         // A sync caller already queued on [refreshMutex] (a pull-to-refresh behind a parked
         // foreground refresh) would take the lock before this clear and start a NEW drain
-        // nobody cancels: [pendingClears] tells it to stand down instead.
+        // nobody cancels: [pendingClears] tells it to stand down instead. Only a sync issued
+        // before this announcement stands down ([clearsAnnounced]).
         pendingClears.incrementAndGet()
+        clearsAnnounced.incrementAndGet()
         try {
             activeChatListDrain?.cancel()
             clearLocked()
