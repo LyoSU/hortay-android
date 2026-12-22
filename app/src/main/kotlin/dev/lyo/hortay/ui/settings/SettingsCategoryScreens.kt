@@ -244,6 +244,8 @@ internal fun FeedSettingsScreen(
     userMessages: UserMessageBus?,
     /** TDLib mode only — guest mode has no Telegram chat lists, so no archive. Null hides the row. */
     archiveInAllFeedState: StateFlow<Boolean>?,
+    /** The "Open on launch" row; null in guest mode, which has no folders. */
+    startTabRow: (@Composable () -> Unit)?,
     /** Pre-warmed [SettingsStore.feedGrouping]; null hides the grouping rows. Both modes pass it. */
     feedGroupingState: StateFlow<FeedGrouping>?,
     /** TDLib mode only — the double-tap quick reaction row. */
@@ -284,6 +286,7 @@ internal fun FeedSettingsScreen(
                     }
                 },
             )
+            startTabRow?.invoke()
             // Reactions need an account: the double-tap gesture is signed-in only.
             if (quickReactionAvailable) {
                 val quickReaction by settings.quickReactionState.collectAsStateWithLifecycle()

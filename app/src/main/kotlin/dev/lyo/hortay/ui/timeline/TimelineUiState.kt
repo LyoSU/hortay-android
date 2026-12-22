@@ -160,6 +160,29 @@ internal fun feedContentPending(
     (!showOnlyBookmarked && ((!syncDone && !syncWaitExpired) || firstFetchPending))
 
 /**
+ * True while the tab the feed mounted on can't be filled yet, so the feed must stay Loading
+ * instead of painting "All" (or half an archive) and then swapping it under the reader.
+ *
+ * [folderId] is the folder the feed mounted on, null when it wasn't one. The folder list and the
+ * folder's members arrive separately; a list that has landed without the folder means it was
+ * deleted, and the feed shows All at once. The archive fills chat by chat during the
+ * session-start sync, so it waits for [syncDone].
+ */
+internal fun startTabPending(
+    folderId: Int?,
+    archive: Boolean,
+    knownFolderIds: Collection<Int>,
+    membershipKnown: Boolean,
+    syncDone: Boolean,
+): Boolean = when {
+    archive -> !syncDone
+    folderId == null -> false
+    knownFolderIds.isEmpty() -> true
+    folderId !in knownFolderIds -> false
+    else -> !membershipKnown
+}
+
+/**
  * Pure reducer: one-shot latching for [TimelineUiState.Ready.initialIndex] and
  * re-latching of [TimelineUiState.Ready.frozenCursors] at PTR completion.
  *

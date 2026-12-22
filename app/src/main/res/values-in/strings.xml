@@ -353,6 +353,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed diurutkan ulang — terbaru di bawah, seperti obrolan</string>
     <string name="settings_snap_scroll_title">Gulir per kiriman</string>
     <string name="settings_snap_scroll_subtitle">Setiap gesekan berhenti di kiriman berikutnya</string>
+    <string name="settings_start_tab_title">Buka saat memulai</string>
     <string name="settings_archive_in_all_title">Kanal yang diarsipkan di “Semua”</string>
     <string name="settings_group_forwards_title">Gabungkan teruskan</string>
     <string name="settings_group_forwards_subtitle">Postingan yang diteruskan beberapa kanalmu tampil sekali</string>

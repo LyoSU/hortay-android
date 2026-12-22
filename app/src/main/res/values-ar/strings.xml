@@ -413,6 +413,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">تم إعادة ترتيب الخلاصة — الأحدث في الأسفل كالدردشة</string>
     <string name="settings_snap_scroll_title">التمرير المتقطع</string>
     <string name="settings_snap_scroll_subtitle">كل تمريرة تتوقف عند المنشور التالي</string>
+    <string name="settings_start_tab_title">الفتح عند التشغيل</string>
     <string name="settings_archive_in_all_title">القنوات المؤرشفة في «الكل»</string>
     <string name="settings_group_forwards_title">دمج إعادات التوجيه</string>
     <string name="settings_group_forwards_subtitle">يظهر المنشور الذي أعادت توجيهه عدة قنوات لديك مرة واحدة</string>

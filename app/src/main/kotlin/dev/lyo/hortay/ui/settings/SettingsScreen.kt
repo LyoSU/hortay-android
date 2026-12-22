@@ -173,6 +173,8 @@ fun SettingsScreen(
      * only; when null (guest mode — no Telegram chat lists, so no archive) the row is hidden.
      */
     archiveInAllFeedState: StateFlow<Boolean>? = null,
+    /** TDLib mode only: the "Open on launch" row ([FeedStartTabRow]) of the Feed page. */
+    feedStartTabRow: (@Composable () -> Unit)? = null,
     /** Pre-warmed [SettingsStore.feedGrouping]; null hides the rows. Both modes pass it. */
     feedGroupingState: StateFlow<dev.lyo.hortay.data.FeedGrouping>? = null,
     /**
@@ -281,6 +283,7 @@ fun SettingsScreen(
                     userMessages = userMessages,
                     // [channelActions] is the TDLib-mode marker (null in guest mode).
                     archiveInAllFeedState = archiveInAllFeedState.takeIf { channelActions != null },
+                    startTabRow = feedStartTabRow,
                     // Grouping, smart grouping and "Головне" run on the guest feed too.
                     feedGroupingState = feedGroupingState,
                     quickReactionAvailable = channelActions != null,

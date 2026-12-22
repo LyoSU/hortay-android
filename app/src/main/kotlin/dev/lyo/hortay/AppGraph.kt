@@ -177,6 +177,15 @@ class AppGraph(context: Context) {
     internal val archiveInAllFeedState: StateFlow<Boolean> =
         settingsStore.archiveInAllFeed.stateIn(appScope, SharingStarted.Eagerly, initialValue = false)
 
+    /**
+     * [SettingsStore.feedStartTab], pre-warmed like [archiveInAllFeedState]: the feed reads it
+     * once, when it first mounts.
+     */
+    internal val feedStartTabState: StateFlow<dev.lyo.hortay.data.FeedStartTab> =
+        settingsStore.feedStartTab.stateIn(
+            appScope, SharingStarted.Eagerly, initialValue = dev.lyo.hortay.data.FeedStartTab.All,
+        )
+
     /** [SettingsStore.feedGrouping], pre-warmed like [archiveInAllFeedState]. */
     internal val feedGroupingState: StateFlow<dev.lyo.hortay.data.FeedGrouping> =
         settingsStore.feedGrouping.stateIn(appScope, SharingStarted.Eagerly, initialValue = dev.lyo.hortay.data.FeedGrouping())
@@ -1411,6 +1420,7 @@ class AppGraph(context: Context) {
         //
         // Registered last, so these run after the hooks registered at construction.
         session.onEnd("graph") { runLogoutCleanup() }
+        session.onEnd("feedStartTab") { settingsStore.forgetFeedStartFolder() }
         // Again after the pool is cleared: a story pass that was still running during
         // the first wipe can have written the previous account's words back.
         session.onEnd("storyTermsAfterPool") { storyTermHistory.wipe() }

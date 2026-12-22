@@ -379,6 +379,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Fil réorganisé — les plus récents en bas, comme un chat</string>
     <string name="settings_snap_scroll_title">Défilement par clic</string>
     <string name="settings_snap_scroll_subtitle">Chaque balayage s\'arrête sur la publication suivante</string>
+    <string name="settings_start_tab_title">Ouvrir au démarrage</string>
     <string name="settings_archive_in_all_title">Chaînes archivées dans « Toutes »</string>
     <string name="settings_group_forwards_title">Fusionner les transferts</string>
     <string name="settings_group_forwards_subtitle">Une publication transférée par plusieurs de tes chaînes ne s’affiche qu’une fois</string>

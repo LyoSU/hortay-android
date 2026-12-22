@@ -270,6 +270,8 @@ fun TimelineScreen(
      * also shows archived channels. The Archive tab and folder tabs are unaffected.
      */
     archiveInAllFeed: Boolean = false,
+    /** [SettingsStore.feedStartTab]: the tab a fresh launch opens on. Read once, at first mount. */
+    startTab: dev.lyo.hortay.data.FeedStartTab = dev.lyo.hortay.data.FeedStartTab.All,
     /**
      * Which declutter features run ([clusterFeed] folding of forwards and series, "Also
      * covered by"), one Settings → Feed switch each. The merged feed only (signed-in and
@@ -473,11 +475,16 @@ fun TimelineScreen(
     //   latchedUiState → routeKey (includes feedOrder) → listState seeded from latched.
     // ────────────────────────────────────────────────────────────────────────
 
-    // Selected folder/archive scope. Default: "All". Stored as a saveable so the user's
+    // Selected folder/archive scope. Starts on [startTab] ("All" by default). Stored as a saveable so the user's
     // tab survives process death; folder tabs get rebuilt against the freshest folders
     // list each composition, so a folder removed in another client falls back gracefully.
-    var selectedFolderId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var archiveSelected by rememberSaveable { mutableStateOf(false) }
+    var selectedFolderId by rememberSaveable {
+        mutableStateOf((startTab as? dev.lyo.hortay.data.FeedStartTab.Folder)?.id)
+    }
+    var archiveSelected by rememberSaveable { mutableStateOf(startTab == dev.lyo.hortay.data.FeedStartTab.Archive) }
+    // The tab this mount opened on; see [startTabPending].
+    val mountedFolderId = remember { selectedFolderId }
+    val mountedOnArchive = remember { archiveSelected }
     // "For you" — Telegram's recommended posts — as a tab of the signed-in merged feed, only
     // while the server allows it ([NewsfeedRepository.available]). A tab selection like
     // [archiveSelected], never a feed scope: [scope_filter] keeps the feed's own scope, and
@@ -1020,6 +1027,26 @@ fun TimelineScreen(
         syncWaitExpired = syncWaitExpired,
         firstFetchPending = firstFetchPending,
     )
+    // The tab the feed opened on waits for its folder / archive, capped so an offline or stuck
+    // lookup can't hold the skeleton: then a tab with nothing to show gives way to All.
+    val tabPending = startTabPending(
+        folderId = mountedFolderId?.takeIf { it == selectedFolderId },
+        archive = mountedOnArchive && archiveSelected,
+        knownFolderIds = remember(foldersList) { foldersList.map { it.id } },
+        membershipKnown = mountedFolderId != null && mountedFolderId in folderChatIdsMap,
+        syncDone = syncDone,
+    )
+    var tabWaitExpired by remember { mutableStateOf(false) }
+    val tabStillPending by rememberUpdatedState(tabPending)
+    val archiveKnownEmpty by rememberUpdatedState(archivedChatIds.isEmpty())
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(START_TAB_MAX_WAIT_MS)
+        if (tabStillPending) {
+            if (archiveSelected) archiveSelected = !archiveKnownEmpty else selectedFolderId = null
+        }
+        tabWaitExpired = true
+    }
+    val holdForTab = tabPending && !tabWaitExpired
     // Scene-level identity. Includes [scopeKey] so a scope swap (Archive ↔
     // All ↔ Folder) re-keys the latcher, the VM pinned-anchor map, AND the
     // LazyListState saver bundle in one shot. The LazyColumn then mounts
@@ -1046,9 +1073,9 @@ fun TimelineScreen(
     // the first Ready in the same frame — the seeding contract of [listState] is untouched.
     val candidateUiState: TimelineUiState = remember(
         persistentFeedItems, cursorsHaveLanded, boundaryCursors, feedOrder, refreshing,
-        recencyCutoffMs, clustered.annotations, contentPending,
+        recencyCutoffMs, clustered.annotations, contentPending, holdForTab,
     ) {
-        buildTimelineUiState(
+        if (holdForTab) TimelineUiState.Loading else buildTimelineUiState(
             items = persistentFeedItems,
             cursorsLanded = cursorsHaveLanded,
             frozenCursors = boundaryCursors,
@@ -1320,6 +1347,10 @@ fun TimelineScreen(
         val selected = selectedFolderId ?: return@LaunchedEffect
         val exists = foldersList.any { it.id == selected }
         if (exists && headerTabs.none { it.id == selected }) selectedFolderId = null
+    }
+    // The archive's tab goes with its last chat, so a feed opened on an empty one shows All.
+    LaunchedEffect(archivedChatIds.isEmpty(), syncDone) {
+        if (syncDone && mountedOnArchive && archivedChatIds.isEmpty()) archiveSelected = false
     }
 
     // One-shot "scroll to this messageId once it lands in the list". Two producers feed
@@ -3130,6 +3161,9 @@ private const val COLD_START_SYNC_MAX_WAIT_MS = 3_000L
  * completes then shows the real empty state rather than an endless skeleton.
  */
 private const val EMPTY_FEED_SYNC_MAX_WAIT_MS = 15_000L
+
+/** How long the feed waits for the folder / archive it opens on before it shows what it has. */
+private const val START_TAB_MAX_WAIT_MS = 5_000L
 
 /**
  * Recency floor for cold-start landing in [dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst].

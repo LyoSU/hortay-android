@@ -129,7 +129,7 @@ Each `❌` carries a **Revisit:** clause — the concrete condition that would j
 
 ### Compose
 
-- ❌ `rememberSaveable` for top-level navigation (`selectedTab`, `channelStack`). Cold launch must land on Home top-of-feed.
+- ❌ `rememberSaveable` for top-level navigation (`selectedTab`, `channelStack`). Cold launch must land on Home top-of-feed. The feed's own tab is the reader's pick (`FeedStartTab`, Settings → Feed → Open on launch, "All" by default): read once at first mount, held on the skeleton at most `START_TAB_MAX_WAIT_MS` until the folder's members or the archive are known, and given up for All when it is gone or empty.
 - ❌ Literal `tween(...)` for transitions. Use `MotionScheme.{default,fast}{Spatial,Effects}Spec()`.
 - ❌ Stripping `@Immutable` from `TimelinePost` / `PostContent` graph. Silent skippability regression.
 - ❌ Substituting `PersistentList` / `PersistentMap` with `List` / `Map` "for simplicity".

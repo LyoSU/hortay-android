@@ -367,6 +367,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Akış yeniden sıralandı — sohbet gibi, en yeni altta</string>
     <string name="settings_snap_scroll_title">Tutturmalı kaydırma</string>
     <string name="settings_snap_scroll_subtitle">Her kaydırma bir sonraki gönderide durur</string>
+    <string name="settings_start_tab_title">Açılışta göster</string>
     <string name="settings_archive_in_all_title">Arşivlenmiş kanallar “Tümü” akışında</string>
     <string name="settings_group_forwards_title">İletilenleri birleştir</string>
     <string name="settings_group_forwards_subtitle">Birkaç kanalının ilettiği bir gönderi bir kez görünür</string>

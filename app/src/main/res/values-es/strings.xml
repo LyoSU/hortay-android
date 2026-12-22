@@ -376,6 +376,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Inicio reordenado — las nuevas abajo, como un chat</string>
     <string name="settings_snap_scroll_title">Desplazamiento ajustado</string>
     <string name="settings_snap_scroll_subtitle">Cada deslizamiento se detiene en la siguiente publicación</string>
+    <string name="settings_start_tab_title">Abrir al iniciar</string>
     <string name="settings_archive_in_all_title">Canales archivados en «Todo»</string>
     <string name="settings_group_forwards_title">Unir reenvíos</string>
     <string name="settings_group_forwards_subtitle">Una publicación que reenviaron varios de tus canales aparece una vez</string>

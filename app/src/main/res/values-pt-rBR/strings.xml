@@ -379,6 +379,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed reordenado — mais recentes no rodapé, como um chat</string>
     <string name="settings_snap_scroll_title">Rolagem por encaixe</string>
     <string name="settings_snap_scroll_subtitle">Cada deslize para na próxima publicação</string>
+    <string name="settings_start_tab_title">Abrir ao iniciar</string>
     <string name="settings_archive_in_all_title">Canais arquivados em “Todos”</string>
     <string name="settings_group_forwards_title">Juntar encaminhamentos</string>
     <string name="settings_group_forwards_subtitle">Um post que vários dos seus canais encaminharam aparece uma vez</string>

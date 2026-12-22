@@ -529,6 +529,22 @@ class SettingsStore(context: Context) {
         dataStore.edit { it[KEY_ARCHIVE_IN_ALL_FEED] = enabled }
     }
 
+    /** The feed tab a fresh launch opens on; see [FeedStartTab]. Default "All". */
+    val feedStartTab: Flow<FeedStartTab> = dataStore.data.map { prefs ->
+        FeedStartTab.parse(prefs[KEY_FEED_START_TAB])
+    }
+
+    suspend fun setFeedStartTab(tab: FeedStartTab) {
+        dataStore.edit { it[KEY_FEED_START_TAB] = tab.serialize() }
+    }
+
+    /** Logout: a folder id means nothing to the next account; All and Archive stay. */
+    suspend fun forgetFeedStartFolder() {
+        dataStore.edit {
+            if (FeedStartTab.parse(it[KEY_FEED_START_TAB]) is FeedStartTab.Folder) it.remove(KEY_FEED_START_TAB)
+        }
+    }
+
     /**
      * How the merged feed is decluttered — three independent switches, so none of the
      * folding is imposed: forwards of one original collapse into the earliest copy ("also
@@ -792,6 +808,7 @@ class SettingsStore(context: Context) {
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val KEY_SNAP_SCROLL = booleanPreferencesKey("snap_scroll")
         val KEY_ARCHIVE_IN_ALL_FEED = booleanPreferencesKey("archive_in_all_feed")
+        val KEY_FEED_START_TAB = stringPreferencesKey("feed_start_tab")
         /** Pre-split single grouping switch; read only as the fallback of the three below. */
         val KEY_GROUP_FEED = booleanPreferencesKey("group_feed")
         val KEY_GROUP_FORWARDS = booleanPreferencesKey("group_forwards")

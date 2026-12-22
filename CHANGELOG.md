@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added
+- Settings → Feed → Open on launch picks the feed tab the app starts on: All, one of your folders or the archive.
+
 ### Build
 - Gradle 9.9.4, Compose BOM 2026.12.00, Coil 3.7.0 and refreshed CI actions.
 

@@ -369,6 +369,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed reordered — newest at the bottom, like a chat</string>
     <string name="settings_snap_scroll_title">Snap scroll</string>
     <string name="settings_snap_scroll_subtitle">Each swipe stops at the next post</string>
+    <string name="settings_start_tab_title">Open on launch</string>
     <string name="settings_archive_in_all_title">Archived channels in “All”</string>
     <string name="settings_group_forwards_title">Merge reposts</string>
     <string name="settings_group_forwards_subtitle">A post several of your channels forwarded shows once</string>

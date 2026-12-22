@@ -389,6 +389,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed posortowany — najnowsze na dole, jak w czacie</string>
     <string name="settings_snap_scroll_title">Przewijanie z przeskakiwaniem</string>
     <string name="settings_snap_scroll_subtitle">Każde przesunięcie zatrzymuje się na kolejnym wpisie</string>
+    <string name="settings_start_tab_title">Otwieraj przy starcie</string>
     <string name="settings_archive_in_all_title">Zarchiwizowane kanały w feedzie „Wszystkie”</string>
     <string name="settings_group_forwards_title">Łącz przekazane posty</string>
     <string name="settings_group_forwards_subtitle">Post przekazany przez kilka twoich kanałów pojawia się raz</string>

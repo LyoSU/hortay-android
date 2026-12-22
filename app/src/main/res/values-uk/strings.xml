@@ -386,6 +386,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Порядок стрічки змінено — нові внизу, як у чаті</string>
     <string name="settings_snap_scroll_title">Покрокове гортання</string>
     <string name="settings_snap_scroll_subtitle">Кожне гортання зупиняється на наступному пості</string>
+    <string name="settings_start_tab_title">Відкривати при запуску</string>
     <string name="settings_archive_in_all_title">Архівні канали в «Усі»</string>
     <string name="settings_group_forwards_title">Обʼєднувати репости</string>
     <string name="settings_group_forwards_subtitle">Пост, який переслали кілька твоїх каналів, — лише раз</string>

@@ -365,6 +365,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">فید مرتب شد — جدیدترین پایین، مثل چت</string>
     <string name="settings_snap_scroll_title">اسکرول جهشی</string>
     <string name="settings_snap_scroll_subtitle">هر کشیدن روی پست بعدی متوقف می‌شود</string>
+    <string name="settings_start_tab_title">هنگام شروع باز شود</string>
     <string name="settings_archive_in_all_title">کانال‌های آرشیوشده در «همه»</string>
     <string name="settings_group_forwards_title">ادغام بازارسال‌ها</string>
     <string name="settings_group_forwards_subtitle">پستی که چند کانال شما بازارسال کرده‌اند یک بار نمایش داده می‌شود</string>

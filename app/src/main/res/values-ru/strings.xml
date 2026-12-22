@@ -391,6 +391,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Лента изменена — новые снизу, как в чате</string>
     <string name="settings_snap_scroll_title">Пролистывание с фиксацией</string>
     <string name="settings_snap_scroll_subtitle">Каждый свайп останавливается на следующем посте</string>
+    <string name="settings_start_tab_title">Открывать при запуске</string>
     <string name="settings_archive_in_all_title">Архивные каналы во «Все»</string>
     <string name="settings_group_forwards_title">Объединять репосты</string>
     <string name="settings_group_forwards_subtitle">Пост, который переслали несколько ваших каналов, — только один раз</string>

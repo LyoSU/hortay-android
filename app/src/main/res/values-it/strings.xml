@@ -376,6 +376,7 @@
     <string name="settings_feed_order_snackbar_to_oldest">Feed riordinato — i più recenti in fondo, come in una chat</string>
     <string name="settings_snap_scroll_title">Scorrimento a scatto</string>
     <string name="settings_snap_scroll_subtitle">Ogni scorrimento si ferma sul post successivo</string>
+    <string name="settings_start_tab_title">Apri all\'avvio</string>
     <string name="settings_archive_in_all_title">Canali archiviati in «Tutti»</string>
     <string name="settings_group_forwards_title">Unisci gli inoltri</string>
     <string name="settings_group_forwards_subtitle">Un post inoltrato da più tuoi canali appare una volta sola</string>

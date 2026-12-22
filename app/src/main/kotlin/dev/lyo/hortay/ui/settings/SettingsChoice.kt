@@ -128,7 +128,7 @@ internal fun <T> SettingsSingleChoice(
                             .padding(vertical = 12.dp, horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Same row idiom as the language picker's options (LanguageOption).
+                        // Same row idiom as the language picker's options ([SettingsRadioOption]).
                         RadioButton(selected = isSelected, onClick = null)
                         Spacer(Modifier.width(8.dp))
                         val symbol = option.symbol

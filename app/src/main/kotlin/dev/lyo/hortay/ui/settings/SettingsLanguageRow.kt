@@ -154,13 +154,13 @@ private fun LanguageDialog(
         title = { Text(stringResource(R.string.settings_language_dialog_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                LanguageOption(
+                SettingsRadioOption(
                     label = stringResource(R.string.settings_language_summary_system),
                     selected = activeTag == null,
                     onClick = { onSelect(null) },
                 )
                 LANGUAGES.forEach { entry ->
-                    LanguageOption(
+                    SettingsRadioOption(
                         label = stringResource(entry.labelRes),
                         selected = activeTag == entry.tag,
                         onClick = { onSelect(entry.tag) },
@@ -171,8 +171,9 @@ private fun LanguageDialog(
     )
 }
 
+/** One radio line of a settings picker dialog (language, start tab). */
 @Composable
-private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun SettingsRadioOption(label: String, selected: Boolean, onClick: () -> Unit) {
     // Instant press ack: a pressed `surfaceContainerHigh` tint paints within one
     // frame, ahead of the ripple, so a tap reads immediately even on a slow dialog surface.
     val interactionSource = remember { MutableInteractionSource() }
@@ -180,7 +181,7 @@ private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit
     val rowColor by animateColorAsState(
         targetValue = if (pressed) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "language-option-press",
+        label = "radio-option-press",
     )
     Row(
         modifier = Modifier
