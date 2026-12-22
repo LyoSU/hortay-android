@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-22
+
 ### Added
 - About → Open-source licences lists the libraries and fonts the app is built with, each with its licence text.
 - Without an account, a channel has its own search that finds old posts too, not only the ones the app has loaded, and highlights the words it found.
