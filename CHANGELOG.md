@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Build
+- Gradle 9.9.4, Compose BOM 2026.12.00, Coil 3.7.0 and refreshed CI actions.
+
 ## [0.18.0] — 2026-12-22
 
 ### Added
