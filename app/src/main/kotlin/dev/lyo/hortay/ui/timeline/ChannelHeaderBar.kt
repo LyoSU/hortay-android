@@ -309,7 +309,14 @@ internal fun ChannelSearchBar(
                         .focusRequester(focusRequester),
                 )
                 if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
+                    IconButton(
+                        onClick = {
+                            onQueryChange("")
+                            // Clearing means typing another word, also after Back from a result.
+                            runCatching { focusRequester.requestFocus() }
+                            keyboard?.show()
+                        },
+                    ) {
                         Symbol(
                             name = "close",
                             contentDescription = stringResource(R.string.action_clear),
