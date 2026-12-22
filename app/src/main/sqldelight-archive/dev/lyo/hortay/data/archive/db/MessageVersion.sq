@@ -86,6 +86,16 @@ FROM MessageVersion v
 INNER JOIN ArchivedMediaFile f ON f.sha = v.media_sha
 WHERE v.id IN ?;
 
+-- Of the versions whose text the archive browser previews, those with a spoiler in it (the
+-- entity type name in a TDLib blob, the HTML tag in a guest one), so their previews can be
+-- masked. The match may be loose; the decoded entities decide.
+spoilerCandidatesByIds:
+SELECT id, content_kind, content_blob
+FROM MessageVersion
+WHERE id IN ?
+  AND (instr(content_blob, CAST('TextEntityTypeSpoiler' AS BLOB)) > 0
+       OR instr(content_blob, CAST('tg-spoiler' AS BLOB)) > 0);
+
 deleteByMessageIds:
 DELETE FROM MessageVersion WHERE message_id IN ?;
 

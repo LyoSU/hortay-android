@@ -3,6 +3,9 @@ package dev.lyo.hortay.data.archive
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.archive.db.ArchiveDatabase
 import dev.lyo.hortay.data.archive.db.SelectEntryMessages
+import dev.lyo.hortay.data.maskSpoilers
+import dev.lyo.hortay.data.maskedText
+import dev.lyo.hortay.data.web.WebPostAdapter
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -21,7 +24,8 @@ enum class ArchiveEntryStatus { Deleted, Edited }
  *   current one, which lives in the feed). Phantom duplicates are folded at the source
  *   ([dedupeVersions]), so stored versions are distinct ones.
  * @property textPreview text of the latest captured version (album: the first member with
- *   text); empty when there is none.
+ *   text); empty when there is none. The real words, for search.
+ * @property maskedPreview [textPreview] as the list draws it, its spoilers masked.
  * @property mediaMinithumb inline preview of the version the thumbnail shows (album: the
  *   first member with one); null when the entry has no picture.
  * @property mediaCopy the archive's own sharp copy of that same version's media, when it
@@ -42,6 +46,7 @@ data class ArchiveEntry(
     val mediaMinithumb: ByteArray?,
     val messageIds: ImmutableList<Long>,
     val mediaCopy: ArchivedThumbnailCopy? = null,
+    val maskedPreview: String = textPreview,
 ) {
     /** Stable list key: one entry per (chat, message). */
     val key: String get() = "${chat.kind.name}:${chat.key}:$messageKey"
@@ -57,6 +62,7 @@ data class ArchiveEntry(
             other.eventAtMs == eventAtMs &&
             other.versionCount == versionCount &&
             other.textPreview == textPreview &&
+            other.maskedPreview == maskedPreview &&
             other.mediaMinithumb.contentEquals(mediaMinithumb) &&
             other.messageIds == messageIds &&
             other.mediaCopy == mediaCopy
@@ -90,6 +96,7 @@ data class ArchiveChannelInfo(val title: String, val photoMinithumb: ByteArray?)
  * in SQL (`selectEntryMessages`), no blobs.
  *
  * @property latestAtMs history position of the latest version; 0 when it has none.
+ * @property textVersionId the version [textPreview] comes from, or null.
  * @property thumbVersionId the latest version carrying a minithumb, or null.
  */
 internal data class ArchiveEntryRow(
@@ -103,15 +110,19 @@ internal data class ArchiveEntryRow(
     val latestAtMs: Long,
     val textPreview: String,
     val thumbVersionId: Long?,
+    val textVersionId: Long? = null,
 )
 
-/** An entry before its thumbnail is loaded: [thumbVersionId] names the version to take it from. */
-internal data class ArchiveEntryDraft(val entry: ArchiveEntry, val thumbVersionId: Long?)
+/**
+ * An entry before its thumbnail is loaded and its preview masked: [thumbVersionId] and
+ * [textVersionId] name the versions the picture and the preview text come from.
+ */
+internal data class ArchiveEntryDraft(val entry: ArchiveEntry, val thumbVersionId: Long?, val textVersionId: Long? = null)
 
 /**
  * Maps `selectEntryMessages` rows to entries: channel metadata from ArchivedChannel,
- * grouping by [buildArchiveEntries], then minithumbs and archived media copies for just the
- * versions the entries show — two chunked `IN` reads for the whole list, never one per row.
+ * grouping by [buildArchiveEntries], then minithumbs, archived media copies and spoilers for
+ * just the versions the entries show — chunked `IN` reads for the whole list, never one per row.
  * Blocking; [ArchiveRepository.observeEntries] runs it on the IO dispatcher.
  */
 internal fun ArchiveDatabase.toArchiveEntries(rows: List<SelectEntryMessages>): ImmutableList<ArchiveEntry> {
@@ -128,6 +139,7 @@ internal fun ArchiveDatabase.toArchiveEntries(rows: List<SelectEntryMessages>): 
             latestAtMs = r.latest_sort_at_ms,
             textPreview = r.latest_text,
             thumbVersionId = r.thumb_version_id.takeIf { it > 0L },
+            textVersionId = r.text_version_id.takeIf { it > 0L },
         )
     }
     val channels = archivedChannelQueries.selectAll().executeAsList().mapNotNull { c ->
@@ -145,12 +157,31 @@ internal fun ArchiveDatabase.toArchiveEntries(rows: List<SelectEntryMessages>): 
             thumbnailCopyOf(c.content_kind, c.content_blob, c.path)?.let { copies[c.id] = it }
         }
     }
+    val masked = HashMap<Long, String>()
+    drafts.mapNotNull { it.textVersionId }.chunked(SQL_VARIABLE_CHUNK).forEach { ids ->
+        messageVersionQueries.spoilerCandidatesByIds(ids).executeAsList().forEach { v ->
+            maskedPreviewOf(v.content_kind, v.content_blob)?.let { masked[v.id] = it }
+        }
+    }
     return drafts.map { d ->
-        val versionId = d.thumbVersionId ?: return@map d.entry
-        val thumb = thumbs[versionId] ?: return@map d.entry
-        d.entry.copy(mediaMinithumb = thumb, mediaCopy = copies[versionId])
+        val preview = d.textVersionId?.let(masked::get) ?: d.entry.textPreview
+        val thumb = d.thumbVersionId?.let(thumbs::get) ?: return@map d.entry.copy(maskedPreview = preview)
+        d.entry.copy(mediaMinithumb = thumb, mediaCopy = copies[d.thumbVersionId], maskedPreview = preview)
     }.toImmutableList()
 }
+
+/** The preview text of a stored version with its spoilers masked; null when the blob can't be read. */
+internal fun maskedPreviewOf(contentKind: String, blob: ByteArray): String? = runCatching {
+    if (contentKind == CONTENT_KIND_TDLIB) {
+        val meta = ContentBlobCodec.decode(blob)
+        val spoilers = ContentNormalizer.canonicalEntities(meta.entitiesJson)
+            .filter { it.type == ContentNormalizer.SPOILER_TYPE }
+            .map { it.offset until it.offset + it.length }
+        maskSpoilers(meta.text, spoilers)
+    } else {
+        WebPostAdapter.formattedFromHtml(webPostFromBlob(blob).textHtml).maskedText
+    }.take(TEXT_PREVIEW_CHARS)
+}.getOrNull()
 
 /**
  * The thumbnail-drawable copy of one version's media, from its stored media ref. Only TDLib
@@ -208,6 +239,7 @@ internal fun buildArchiveEntries(
         val anchor = withVersions.firstOrNull()?.takeIf { deleted.messageId !in claimed } ?: continue
         claimed += ordered.map { it.messageId }
         val deletedAt = ordered.mapNotNull { it.deletedAtMs }.max()
+        val texted = withVersions.firstOrNull { it.textPreview.isNotBlank() }
         out += ArchiveEntryDraft(
             entry = entryOf(
                 anchor = anchor,
@@ -216,10 +248,11 @@ internal fun buildArchiveEntries(
                 status = ArchiveEntryStatus.Deleted,
                 eventAtMs = deletedAt,
                 versionCount = anchor.versionCount,
-                textPreview = withVersions.firstOrNull { it.textPreview.isNotBlank() }?.textPreview.orEmpty(),
+                textPreview = texted?.textPreview.orEmpty(),
                 messageIds = ordered.map { it.messageId }.sorted(),
             ),
             thumbVersionId = withVersions.firstNotNullOfOrNull { it.thumbVersionId },
+            textVersionId = texted?.textVersionId,
         )
     }
 
@@ -240,6 +273,7 @@ internal fun buildArchiveEntries(
                 messageIds = listOf(r.messageId),
             ),
             thumbVersionId = r.thumbVersionId,
+            textVersionId = r.textVersionId,
         )
     }
     out.sortWith(compareByDescending<ArchiveEntryDraft> { it.entry.eventAtMs }.thenBy { it.entry.key })

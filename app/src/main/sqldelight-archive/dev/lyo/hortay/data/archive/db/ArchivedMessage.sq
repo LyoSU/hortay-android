@@ -115,6 +115,8 @@ SELECT m.id, m.source_kind, m.source_key, m.message_key, m.album_key, m.is_comme
                  ORDER BY v.sort_at_ms DESC, v.id DESC LIMIT 1), 0) AS latest_sort_at_ms,
        COALESCE((SELECT v.text_preview FROM MessageVersion v WHERE v.message_id = m.id AND v.text_preview <> ''
                  ORDER BY v.sort_at_ms DESC, v.id DESC LIMIT 1), '') AS latest_text,
+       COALESCE((SELECT v.id FROM MessageVersion v WHERE v.message_id = m.id AND v.text_preview <> ''
+                 ORDER BY v.sort_at_ms DESC, v.id DESC LIMIT 1), 0) AS text_version_id,
        COALESCE((SELECT v.id FROM MessageVersion v WHERE v.message_id = m.id AND v.media_minithumb IS NOT NULL
                  ORDER BY v.sort_at_ms DESC, v.id DESC LIMIT 1), 0) AS thumb_version_id
 FROM ArchivedMessage m

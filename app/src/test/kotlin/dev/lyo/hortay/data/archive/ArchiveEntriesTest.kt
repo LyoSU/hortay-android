@@ -274,4 +274,42 @@ class ArchiveEntriesTest {
         assertEquals(listOf("8"), drafts.map { it.entry.messageKey })
         assertEquals(listOf(2L, 3L), drafts.single().entry.messageIds)
     }
+
+    private fun spoilerMeta(text: String, hidden: String) = ContentBlobCodec.encode(
+        testMeta(text).copy(
+            entitiesJson = """[{"offset":${text.indexOf(hidden)},"length":${hidden.length},"type":"TextEntityTypeSpoiler"}]""",
+        ),
+    )
+
+    @Test
+    fun spoilersAreMaskedInTheDrawnPreviewOnly() = runTest {
+        val (repo, db) = newDb()
+        val text = "The killer is the butler"
+        db.version("1", 100, text, blob = spoilerMeta(text, "the butler"))
+        db.version("1", 200, text, blob = spoilerMeta(text, "the butler"))
+
+        val e = repo.observeEntries().first().single()
+        assertEquals(text, e.textPreview)
+        assertEquals("The killer is ▒▒▒ ▒▒▒▒▒▒", e.maskedPreview)
+    }
+
+    @Test
+    fun theMaskComesFromTheVersionThePreviewShows() = runTest {
+        val (repo, db) = newDb()
+        db.version("1", 100, "secret", blob = spoilerMeta("secret", "secret"))
+        db.version("1", 200, "open text", blob = ContentBlobCodec.encode(testMeta("open text")))
+
+        assertEquals("open text", repo.observeEntries().first().single().maskedPreview)
+    }
+
+    @Test
+    fun guestPreviewsMaskTheirSpoilersToo() = runTest {
+        val (repo, db) = newDb()
+        val blob = """{"textHtml":"It was <tg-spoiler>Bob</tg-spoiler>"}""".toByteArray()
+        val web = ChatRef.web("news")
+        db.version("1", 100, "It was Bob", chatRef = web, blob = blob)
+        db.version("1", 200, "It was Bob", chatRef = web, blob = blob)
+
+        assertEquals("It was ▒▒▒", repo.observeEntries().first().single().maskedPreview)
+    }
 }

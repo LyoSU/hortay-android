@@ -11,7 +11,7 @@
 - The guest privacy note and the README list everything Telegram's engine sends without an account, and the backup addresses it looks up when Telegram can't be reached.
 
 ### Fixed
-- Text hidden under a spoiler no longer shows in headlines, channel rows, reply quotes, the pinned message, Top stories, the widget or notifications.
+- Text hidden under a spoiler no longer shows in headlines, channel rows, reply quotes, the pinned message, Top stories, the post archive's list, the widget or notifications.
 - Screen readers no longer read out spoilers before you reveal them, and offer to show the hidden text.
 - Exporting the post archive leaves out the content of channels that forbid saving, and summaries and voice transcripts of their posts can no longer be copied.
 - Signing out deletes the photos, videos and files the account downloaded, and removes the channels and posts named in the app's record of your reports.

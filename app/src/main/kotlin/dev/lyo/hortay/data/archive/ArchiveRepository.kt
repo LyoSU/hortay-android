@@ -496,7 +496,7 @@ class ArchiveRepository(
                 chat = chat, messageKey = messageKey, albumKey = null, isComment = false,
                 publishedAtMs = null, sortAtMs = observedAt, editDateMs = null, origin = VersionOrigin.WEB,
                 contentKind = CONTENT_KIND_WEB, blob = blob, hash = hash,
-                textPreview = previous.textHtml.replace(Regex("<[^>]+>"), "").take(200),
+                textPreview = previous.textHtml.replace(Regex("<[^>]+>"), "").take(TEXT_PREVIEW_CHARS),
                 mediaSha = null, minithumb = null, observedAtMs = observedAt,
             )
             maybeEvictByCap()
@@ -917,9 +917,7 @@ class ArchiveRepository(
                     val ref = meta.mediaRef?.copy(localArchiveSha = mediaSha)
                     ArchivedContent.Tdlib(if (ref == null) meta else meta.copy(mediaRef = ref))
                 }
-                CONTENT_KIND_WEB -> ArchivedContent.Web(
-                    webPostFromJson(Json.decodeFromString(JsonObject.serializer(), blob.toString(Charsets.UTF_8))),
-                )
+                CONTENT_KIND_WEB -> ArchivedContent.Web(webPostFromBlob(blob))
                 else -> unsupportedContent()
             }
         }.getOrElse { unsupportedContent() }
@@ -1003,6 +1001,9 @@ private fun webPostToJson(post: WebPost): JsonObject = buildJsonObject {
  * Deserializes a [JsonObject] produced by [webPostToJson] back into a [WebPost].
  * Missing optional fields default to empty/null.
  */
+internal fun webPostFromBlob(blob: ByteArray): WebPost =
+    webPostFromJson(Json.decodeFromString(JsonObject.serializer(), blob.toString(Charsets.UTF_8)))
+
 private fun webPostFromJson(obj: JsonObject): WebPost {
     val mediaList = obj["media"]?.let { el ->
         Json.decodeFromJsonElement(ListSerializer(WebMedia.serializer()), el)

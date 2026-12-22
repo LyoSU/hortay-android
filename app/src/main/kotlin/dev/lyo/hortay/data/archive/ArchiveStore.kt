@@ -14,6 +14,9 @@ import dev.lyo.hortay.data.archive.db.ArchiveDatabase
 /** Ids per `IN (?)` batch: well under SQLite's 999-variable limit on Android 8. */
 internal const val SQL_VARIABLE_CHUNK = 500
 
+/** Characters of a version's text kept in `text_preview`. */
+internal const val TEXT_PREVIEW_CHARS = 200
+
 /** Removes the messages [ids] with all their versions, in one transaction. */
 internal fun ArchiveDatabase.deleteMessages(ids: Collection<Long>) {
     if (ids.isEmpty()) return

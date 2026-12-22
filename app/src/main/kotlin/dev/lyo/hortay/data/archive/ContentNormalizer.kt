@@ -235,6 +235,8 @@ object ContentNormalizer {
     /** Component names, in hash order. */
     internal val COMPONENTS = listOf(TEXT, ENTITIES, MEDIA, POLL, FORWARD, REPLY)
 
+    internal const val SPOILER_TYPE = "TextEntityTypeSpoiler"
+
     /** Entity types TDLib shows or hides per read — see [canonicalEntities]. */
     private val VOLATILE_TYPES = setOf("TextEntityTypeMediaTimestamp", "TextEntityTypeBotCommand")
 
@@ -244,6 +246,6 @@ object ContentNormalizer {
         "TextEntityTypeItalic",
         "TextEntityTypeUnderline",
         "TextEntityTypeStrikethrough",
-        "TextEntityTypeSpoiler",
+        SPOILER_TYPE,
     )
 }

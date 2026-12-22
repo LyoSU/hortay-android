@@ -118,7 +118,7 @@ fun ArchiveEntryRow(
                 fontWeight = FontWeight.Medium,
                 color = if (entry.status == ArchiveEntryStatus.Deleted) scheme.error else scheme.onSurfaceVariant,
             )
-            val preview = entry.textPreview.trim()
+            val preview = entry.maskedPreview.trim()
             when {
                 preview.isNotEmpty() -> Text(
                     text = preview,

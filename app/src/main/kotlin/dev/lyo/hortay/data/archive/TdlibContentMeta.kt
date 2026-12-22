@@ -44,5 +44,5 @@ data class TdlibContentMeta(
     @ProtoNumber(7) val mediaRef: ArchivedMediaRef? = null,
 ) {
     /** First 200 chars of [text]; what the search index and list rows display. */
-    val textPreview: String get() = text.take(200)
+    val textPreview: String get() = text.take(TEXT_PREVIEW_CHARS)
 }
