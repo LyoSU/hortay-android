@@ -2,6 +2,17 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -223,6 +234,111 @@ private fun ChannelHeaderAvatarSlot(avatar: ChannelHeaderAvatar) {
     }
 }
 
+/**
+ * The channel header's search mode, in both the signed-in channel screen and the guest one:
+ * Back closes the search, the field fills the title slot. The caller swaps it with
+ * [ChannelHeaderBar] and owns the query.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChannelSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    HortayTopBar(
+        size = HortayTopBarSize.Compact,
+        title = {
+            val focusRequester = remember { FocusRequester() }
+            // Back from an opened result finds its query here: the results stay in view, keyboard down.
+            LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { focusRequester.requestFocus() } }
+            // The field sits in a pill island filling the title slot: the material and
+            // height of the channel's title pill ([ChannelHeaderBar]), but always drawn —
+            // a text field needs its container at rest too. The clear button rides inside
+            // the pill, so the actions slot stays empty and draws no island; the end
+            // padding puts the pill's edge 16 dp from the screen edge, where the actions
+            // island would sit (Material's 4 dp on the empty actions slot and 4 dp on
+            // the title slot's end + 8 dp).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .islandSurface(
+                        container = islandContainerColor(),
+                        outline = MaterialTheme.colorScheme.outlineVariant,
+                        shape = CircleShape,
+                    )
+                    .clip(CircleShape)
+                    // A tap on the pill's padding focuses the field instead of falling
+                    // through to the posts under the bar.
+                    .pointerInput(focusRequester) {
+                        detectTapGestures { runCatching { focusRequester.requestFocus() } }
+                    }
+                    .padding(start = 16.dp, end = if (query.isNotEmpty()) 0.dp else 16.dp),
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    decorationBox = { inner ->
+                        Box {
+                            if (query.isEmpty()) {
+                                Text(
+                                    stringResource(R.string.timeline_search_in_channel),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester),
+                )
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Symbol(
+                            name = "close",
+                            contentDescription = stringResource(R.string.action_clear),
+                        )
+                    }
+                }
+            }
+        },
+        navigationIcon = {
+            // Search-mode back-arrow collapses the search overlay back to
+            // the normal channel header — it does NOT pop the channel
+            // off the back-stack. Standard chat-search UX (TG / X / Gmail
+            // all do this) — back-arrow + search-overlay = close overlay,
+            // back-arrow + normal-state = pop screen. The system-back
+            // gesture is wired the same way via a leaf-scoped BackHandler in
+            // each channel screen.
+            IconButton(onClick = onClose) {
+                Symbol(
+                    name = "arrow_back",
+                    contentDescription = stringResource(R.string.action_back),
+                )
+            }
+        },
+        scrollBehavior = scrollBehavior,
+        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+        // [ChannelTopBarColumn] draws the scroll edge for the whole header.
+        scrollEdge = false,
+    )
+}
 
 /**
  * Status-bar-inclusive wrapper for a pinned chat-screen top bar. Hosts the

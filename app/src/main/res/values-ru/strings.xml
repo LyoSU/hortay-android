@@ -197,6 +197,8 @@
     <string name="timeline_empty_caught_up_helper">Вы прочитали все посты в ленте. Потяните вниз, чтобы проверить новые.</string>
     <string name="timeline_search_in_channel">Поиск в канале</string>
     <string name="timeline_search_empty">Ничего не найдено</string>
+    <string name="web_channel_search_prompt">Найдёт на t.me и старые посты, а не только уже загруженные</string>
+    <string name="web_channel_search_stored_only">Показаны только посты, которые уже есть на устройстве. Нажмите, чтобы снова искать на t.me</string>
     <string name="timeline_subscribers">Подписчики: %1$s</string>
     <string name="timeline_saved_tab">Сохранённое</string>
     <string name="channel_empty_title">Постов пока нет</string>

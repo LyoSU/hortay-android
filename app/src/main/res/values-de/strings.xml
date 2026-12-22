@@ -189,6 +189,8 @@
     <string name="timeline_empty_caught_up_helper">Du hast alle Beiträge in deinem Feed gelesen. Zum Aktualisieren nach unten ziehen.</string>
     <string name="timeline_search_in_channel">Im Kanal suchen</string>
     <string name="timeline_search_empty">Nichts gefunden</string>
+    <string name="web_channel_search_prompt">Findet auf t.me auch ältere Beiträge, nicht nur bereits geladene</string>
+    <string name="web_channel_search_stored_only">Es werden nur Beiträge von diesem Gerät angezeigt. Tippe, um erneut auf t.me zu suchen</string>
     <string name="timeline_subscribers">Abonnenten: %1$s</string>
     <string name="timeline_saved_tab">Gespeichert</string>
     <string name="channel_empty_title">Noch keine Beiträge</string>

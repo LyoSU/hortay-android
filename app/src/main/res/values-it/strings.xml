@@ -192,6 +192,8 @@
     <string name="timeline_empty_caught_up_helper">Hai letto tutti i post del tuo feed. Scorri verso il basso per aggiornare.</string>
     <string name="timeline_search_in_channel">Cerca nel canale</string>
     <string name="timeline_search_empty">Nessun risultato</string>
+    <string name="web_channel_search_prompt">Trova su t.me anche i post più vecchi, non solo quelli già caricati</string>
+    <string name="web_channel_search_stored_only">Sono mostrati solo i post già sul dispositivo. Tocca per cercare di nuovo su t.me</string>
     <string name="timeline_subscribers">Iscritti: %1$s</string>
     <string name="timeline_saved_tab">Salvati</string>
     <string name="channel_empty_title">Nessun post ancora</string>

@@ -190,6 +190,18 @@ class WebRepository(
             .flowOn(ioDispatcher)
     }
 
+    /** [username]'s stored posts containing [query], newest first: [search] for one channel, read once. */
+    suspend fun searchChannel(username: String, query: String): List<TimelinePost> = withContext(ioDispatcher) {
+        postQueries
+            .searchPlainInChannel(
+                username.lowercase(),
+                "%${escapeSqlLike(query.lowercase())}%",
+                DEFAULT_SEARCH_LIMIT,
+                mapper = ::rowToTimelinePost,
+            )
+            .executeAsList()
+    }
+
     /**
      * All known channels, including soft-deleted (`is_subscribed = 0`).
      *

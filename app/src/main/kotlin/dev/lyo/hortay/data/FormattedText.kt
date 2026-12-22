@@ -52,5 +52,8 @@ data class FormattedText(val text: String, val spans: List<Span>) {
          */
         data object DiffInserted : Style
         data object DiffRemoved : Style
+
+        /** A word a search matched, marked by t.me's channel search only (guest mode). */
+        data object SearchMatch : Style
     }
 }

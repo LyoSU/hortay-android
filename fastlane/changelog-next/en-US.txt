@@ -3,4 +3,4 @@
 • Signing out deletes the files the account downloaded, and each account sees only its own saved posts.
 • A video that fails to play tries again, then shows a retry button.
 • After an offline start, the channel list fills in once you're back online.
-• Many fixes for reading without an account.
+• Without an account, search inside a channel finds old posts too.

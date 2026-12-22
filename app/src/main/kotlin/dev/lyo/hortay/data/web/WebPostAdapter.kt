@@ -590,6 +590,12 @@ object WebPostAdapter {
                             node.childNodes().forEach { walk(it) }
                             spans += FormattedText.Span(start, text.length, FormattedText.Style.Strikethrough)
                         }
+                        // Words t.me's own channel search matched ([WebChannelSearch]).
+                        "mark" -> {
+                            val start = text.length
+                            node.childNodes().forEach { walk(it) }
+                            spans += FormattedText.Span(start, text.length, FormattedText.Style.SearchMatch)
+                        }
                         "code" -> {
                             val start = text.length
                             node.childNodes().forEach { walk(it) }

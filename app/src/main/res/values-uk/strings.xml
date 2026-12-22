@@ -195,6 +195,8 @@
     <string name="timeline_empty_caught_up_helper">Усі пости у стрічці прочитано. Потягни вниз, щоб завантажити нові.</string>
     <string name="timeline_search_in_channel">Пошук у каналі</string>
     <string name="timeline_search_empty">Нічого не знайдено</string>
+    <string name="web_channel_search_prompt">Знайде на t.me і старі пости, а не лише вже завантажені</string>
+    <string name="web_channel_search_stored_only">Показано лише пости, що вже є на пристрої. Торкнись, щоб шукати на t.me ще раз</string>
     <string name="timeline_subscribers">Підписники: %1$s</string>
     <string name="timeline_saved_tab">Збережене</string>
     <string name="channel_empty_title">Постів поки немає</string>

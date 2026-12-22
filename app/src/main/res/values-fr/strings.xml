@@ -193,6 +193,8 @@
     <string name="timeline_empty_caught_up_helper">Tu as lu toutes les publications de ton fil. Tire vers le bas pour actualiser.</string>
     <string name="timeline_search_in_channel">Rechercher dans la chaîne</string>
     <string name="timeline_search_empty">Aucun résultat</string>
+    <string name="web_channel_search_prompt">Trouve aussi les anciennes publications sur t.me, pas seulement celles déjà chargées</string>
+    <string name="web_channel_search_stored_only">Seules les publications présentes sur l\'appareil sont affichées. Touche pour relancer la recherche sur t.me</string>
     <string name="timeline_subscribers">Abonnés : %1$s</string>
     <string name="timeline_saved_tab">Enregistrés</string>
     <string name="channel_empty_title">Aucune publication</string>

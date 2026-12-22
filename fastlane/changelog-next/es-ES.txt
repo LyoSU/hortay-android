@@ -3,4 +3,4 @@
 • Al cerrar sesión se borran los archivos descargados, y cada cuenta ve solo lo que guardó.
 • Un vídeo que falla se reintenta y luego muestra un botón para repetir.
 • Tras abrir sin conexión, la lista de canales se completa al volver la red.
-• Muchas correcciones para leer sin cuenta.
+• Sin cuenta, la búsqueda en un canal halla también posts antiguos.

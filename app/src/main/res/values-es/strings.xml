@@ -192,6 +192,8 @@
     <string name="timeline_empty_caught_up_helper">Has leído todas las publicaciones del inicio. Desliza hacia abajo para ver novedades.</string>
     <string name="timeline_search_in_channel">Buscar en el canal</string>
     <string name="timeline_search_empty">Nada encontrado</string>
+    <string name="web_channel_search_prompt">Encuentra en t.me también publicaciones antiguas, no solo las ya cargadas</string>
+    <string name="web_channel_search_stored_only">Solo se muestran publicaciones guardadas en el dispositivo. Toca para volver a buscar en t.me</string>
     <string name="timeline_subscribers">Suscriptores: %1$s</string>
     <string name="timeline_saved_tab">Guardado</string>
     <string name="channel_empty_title">Sin publicaciones aún</string>

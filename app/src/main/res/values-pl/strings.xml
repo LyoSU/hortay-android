@@ -195,6 +195,8 @@
     <string name="timeline_empty_caught_up_helper">Przeczytałeś wszystkie wpisy. Odśwież, żeby sprawdzić nowe.</string>
     <string name="timeline_search_in_channel">Szukaj w kanale</string>
     <string name="timeline_search_empty">Nic nie znaleziono</string>
+    <string name="web_channel_search_prompt">Znajduje na t.me także starsze posty, nie tylko już wczytane</string>
+    <string name="web_channel_search_stored_only">Widać tylko posty zapisane na urządzeniu. Stuknij, żeby ponownie szukać na t.me</string>
     <string name="timeline_subscribers">Subskrybenci: %1$s</string>
     <string name="timeline_saved_tab">Zapisane</string>
     <string name="channel_empty_title">Brak wpisów</string>

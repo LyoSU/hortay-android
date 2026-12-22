@@ -187,6 +187,8 @@
     <string name="timeline_empty_caught_up_helper">همه پست‌های فید را خواندید. برای دریافت جدیدها بکشید و رها کنید.</string>
     <string name="timeline_search_in_channel">جستجو در کانال</string>
     <string name="timeline_search_empty">چیزی یافت نشد</string>
+    <string name="web_channel_search_prompt">پست‌های قدیمی را هم در t.me پیدا می‌کند، نه فقط پست‌های بارگیری‌شده را</string>
+    <string name="web_channel_search_stored_only">فقط پست‌های موجود در دستگاه نشان داده می‌شوند. برای جستجوی دوباره در t.me ضربه بزنید</string>
     <string name="timeline_subscribers">مشترکان: %1$s</string>
     <string name="timeline_saved_tab">ذخیره‌شده‌ها</string>
     <string name="channel_empty_title">هنوز پستی وجود ندارد</string>

@@ -84,7 +84,8 @@ When reading without an account, the app issues plain **HTTPS requests to `https
 
 - your **IP address**;
 - a generic desktop User-Agent string;
-- the channel URL being fetched and the timing of those requests.
+- the channel URL being fetched and the timing of those requests;
+- the words you type when you search inside a channel, because that search runs on t.me.
 
 This is the same fingerprint as opening the same URL in a regular browser. Media (channel avatars, photos, video thumbnails) is fetched directly from Telegram's CDN over HTTPS in the same way.
 

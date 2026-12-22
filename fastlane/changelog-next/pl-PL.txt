@@ -3,4 +3,4 @@
 • Wylogowanie usuwa pobrane pliki, a każde konto widzi tylko swoje zapisane posty.
 • Gdy wideo się nie odtworzy, aplikacja próbuje ponownie, a potem pokazuje przycisk ponowienia.
 • Po uruchomieniu bez sieci lista kanałów uzupełnia się po powrocie połączenia.
-• Wiele poprawek w czytaniu bez konta.
+• Bez konta wyszukiwanie w kanale znajduje też stare posty.

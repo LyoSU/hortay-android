@@ -33,7 +33,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -43,18 +42,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -89,8 +82,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.platform.LocalDensity
-import dev.lyo.hortay.ui.components.HortayTopBar
-import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
 import dev.lyo.hortay.ui.media.LocalMediaCache
@@ -98,8 +89,6 @@ import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.theme.HortayExpressive
-import dev.lyo.hortay.ui.theme.islandContainerColor
-import dev.lyo.hortay.ui.theme.islandSurface
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -118,10 +107,10 @@ import kotlinx.coroutines.withContext
  * Top bar follows the same two-zone status-bar pattern as [TimelineScreen] and
  * [CommentsScreen]: a persistent background strip for the system status bar (zone 1),
  * then the floating-bar layout-shrinker (zone 2). [rememberFloatingTopBarBehavior]
- * with `enabled = { !searchActive }` keeps the bar pinned while the BasicTextField is
+ * with `enabled = { !searchActive }` keeps the bar pinned while the search field is
  * visible — identical semantics to the old in-channel search pin in [TimelineScreen].
  *
- * When [searchActive] is true, a Compact bar with a BasicTextField replaces the normal
+ * When [searchActive] is true, [ChannelSearchBar] replaces the normal
  * Medium bar via a `when { }` switch — mirrors the pattern from [TimelineScreen]'s
  * [TimelineTopBar].
  *
@@ -1401,7 +1390,7 @@ internal fun ChannelJumpButton(
  *     in the title slot and subscriber count as subtitle. Navigation icon = back.
  *     Actions: search toggle, info.
  *
- *   - Search ([searchActive] = true): Compact bar with a BasicTextField in a pill island
+ *   - Search ([searchActive] = true): [ChannelSearchBar], a Compact bar with a field in a pill island
  *     filling the title slot (auto-focuses on mount), with a clear icon inside the pill
  *     when the query is non-empty.
  *     Navigation icon = back (also closes search).
@@ -1428,7 +1417,6 @@ private fun ChannelTopBar(
     onTitleTap: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val barInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     // M3E motion: search-mode swap rides MotionScheme spring instead of a hard
     // instant snap. Both bar variants are the same Compact size (64 dp), so there
     // is no height delta to negotiate — just the content inside the title slot
@@ -1449,92 +1437,11 @@ private fun ChannelTopBar(
         // step (CommentsScreen, future post-detail). Mirrors Telegram-Android
         // and X / Twitter chat-screen header sizing.
         if (isSearch) {
-            HortayTopBar(
-                size = HortayTopBarSize.Compact,
-                title = {
-                    val focusRequester = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
-                    // The field sits in a pill island filling the title slot: the material and
-                    // height of the channel's title pill ([ChannelHeaderBar]), but always drawn —
-                    // a text field needs its container at rest too. The clear button rides inside
-                    // the pill, so the actions slot stays empty and draws no island; the end
-                    // padding puts the pill's edge 16 dp from the screen edge, where the actions
-                    // island would sit (Material's 4 dp on the empty actions slot and 4 dp on
-                    // the title slot's end + 8 dp).
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .islandSurface(
-                                container = islandContainerColor(),
-                                outline = MaterialTheme.colorScheme.outlineVariant,
-                                shape = CircleShape,
-                            )
-                            .clip(CircleShape)
-                            // A tap on the pill's padding focuses the field instead of falling
-                            // through to the posts under the bar.
-                            .pointerInput(focusRequester) {
-                                detectTapGestures { runCatching { focusRequester.requestFocus() } }
-                            }
-                            .padding(start = 16.dp, end = if (searchQuery.isNotEmpty()) 0.dp else 16.dp),
-                    ) {
-                        BasicTextField(
-                            value = searchQuery,
-                            onValueChange = onSearchQueryChange,
-                            singleLine = true,
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
-                            ),
-                            decorationBox = { inner ->
-                                Box {
-                                    if (searchQuery.isEmpty()) {
-                                        Text(
-                                            stringResource(R.string.timeline_search_in_channel),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(focusRequester),
-                        )
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Symbol(
-                                    name = "close",
-                                    contentDescription = stringResource(R.string.action_clear),
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    // Search-mode back-arrow collapses the search overlay back to
-                    // the normal channel header — it does NOT pop the channel
-                    // off the back-stack. Standard chat-search UX (TG / X / Gmail
-                    // all do this) — back-arrow + search-overlay = close overlay,
-                    // back-arrow + normal-state = pop screen. The system-back
-                    // gesture is wired the same way via the leaf-scoped
-                    // BackHandler(enabled = searchActive) in [ChannelScreen].
-                    IconButton(onClick = onSearchToggle) {
-                        Symbol(
-                            name = "arrow_back",
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            ChannelSearchBar(
+                query = searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onClose = onSearchToggle,
                 scrollBehavior = scrollBehavior,
-                windowInsets = barInsets,
-                // [ChannelTopBarColumn] draws the scroll edge for the whole header.
-                scrollEdge = false,
             )
         } else {
             val subscribersText = channelSubscribers?.let {

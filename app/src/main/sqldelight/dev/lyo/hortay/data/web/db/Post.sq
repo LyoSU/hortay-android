@@ -175,6 +175,17 @@ WHERE LOWER(post.text_plain) LIKE :pattern ESCAPE '\'
 ORDER BY post.published_at_ms DESC, post.seq DESC
 LIMIT :limit;
 
+-- [searchPlain] inside one channel, followed or not: the primary key narrows the scan to its rows.
+searchPlainInChannel:
+SELECT post.*, channel.title AS channel_title, channel.avatar_url AS channel_avatar,
+       channel.channel_id AS channel_peer_id
+FROM post
+JOIN channel ON channel.username = post.channel_username
+WHERE post.channel_username = :username
+  AND LOWER(post.text_plain) LIKE :pattern ESCAPE '\'
+ORDER BY post.published_at_ms DESC, post.seq DESC
+LIMIT :limit;
+
 -- Two-step upsert (portable across SQLite < 3.24 on older Android — see
 -- Channel.sq for the full rationale). Caller wraps both in one transaction.
 -- The user-state columns (is_read, is_bookmarked) are deliberately excluded

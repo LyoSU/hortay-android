@@ -3,4 +3,4 @@
 • La déconnexion supprime les fichiers téléchargés, et chaque compte ne voit que ses posts enregistrés.
 • Une vidéo qui échoue est relancée, puis affiche un bouton pour réessayer.
 • Après un démarrage hors ligne, la liste des canaux se complète au retour du réseau.
-• Nombreuses corrections pour la lecture sans compte.
+• Sans compte, chercher dans un canal trouve aussi de vieux posts.

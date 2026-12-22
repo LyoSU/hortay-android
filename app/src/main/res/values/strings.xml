@@ -193,6 +193,8 @@
     <string name="timeline_empty_caught_up_helper">You\'ve read every post in your feed. Pull to refresh for new arrivals.</string>
     <string name="timeline_search_in_channel">Search in channel</string>
     <string name="timeline_search_empty">Nothing found</string>
+    <string name="web_channel_search_prompt">Finds older posts on t.me too, not only the ones already loaded</string>
+    <string name="web_channel_search_stored_only">Showing only posts already on this device. Tap to search t.me again</string>
     <string name="timeline_subscribers">Subscribers: %1$s</string>
     <string name="timeline_saved_tab">Saved</string>
     <string name="channel_empty_title">No posts yet</string>

@@ -282,6 +282,11 @@ fun CommentsScreen(
      */
     bookmarks: BookmarkStore? = null,
     /**
+     * Runs before a post is saved (not before it is un-saved); false leaves it unsaved. Guest
+     * mode stores a post opened from a t.me search here, since Saved lists stored posts only.
+     */
+    onBeforeSave: suspend (TimelinePost) -> Boolean = { true },
+    /**
      * Resolves canonical share/open URLs for the anchor's long-press Share / Open actions.
      * Null in guest mode — [PostActions] then falls back to the hand-rolled t.me URL.
      */
@@ -453,6 +458,7 @@ fun CommentsScreen(
             )
         }
     }
+    val beforeSave by rememberUpdatedState(onBeforeSave)
     val bookmarkedKeys by remember(bookmarks) {
         bookmarks?.bookmarks ?: kotlinx.coroutines.flow.flowOf(emptySet())
     }.collectAsStateWithLifecycle(initialValue = emptySet())
@@ -542,7 +548,11 @@ fun CommentsScreen(
             },
             pollVotingEnabled = true,
             // Long-press Save / Share / Copy / Open — same wiring as the feed.
-            onBookmarkClick = { p -> bookmarks?.let { b -> actionScope.launch { b.toggle(p) } } },
+            onBookmarkClick = { p ->
+                bookmarks?.let { b ->
+                    actionScope.launch { if (p.bookmarkKey() in bookmarkedKeys || beforeSave(p)) b.toggle(p) }
+                }
+            },
             onShareClick = { p -> actionScope.launch { PostActions.share(context, channels, p) } },
             onCopyClick = { p -> PostActions.copyText(context, p) },
             onCopyLinkClick = { p -> actionScope.launch { PostActions.copyLink(context, channels, p) } },

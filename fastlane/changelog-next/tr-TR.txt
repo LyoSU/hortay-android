@@ -3,4 +3,4 @@
 • Çıkış yapınca indirilen dosyalar silinir ve her hesap yalnızca kendi kaydettiklerini görür.
 • Oynatılamayan video yeniden denenir, sonra tekrar deneme düğmesi gösterir.
 • Çevrimdışı açılıştan sonra kanal listesi, bağlantı gelince tamamlanır.
-• Hesapsız okuma için birçok düzeltme.
+• Hesapsızken kanal içi arama eski gönderileri de bulur.

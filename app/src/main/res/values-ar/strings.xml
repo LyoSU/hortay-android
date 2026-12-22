@@ -203,6 +203,8 @@
     <string name="timeline_empty_caught_up_helper">لقد قرأت جميع المنشورات في خلاصتك. اسحب للتحديث لمزيد من المستجدات.</string>
     <string name="timeline_search_in_channel">البحث في القناة</string>
     <string name="timeline_search_empty">لا نتائج</string>
+    <string name="web_channel_search_prompt">يعثر على المنشورات القديمة في t.me أيضًا، وليس المحمّلة فقط</string>
+    <string name="web_channel_search_stored_only">تظهر فقط المنشورات الموجودة على الجهاز. انقر للبحث في t.me مرة أخرى</string>
     <string name="timeline_subscribers">المشتركون: %1$s</string>
     <string name="timeline_saved_tab">المحفوظات</string>
     <string name="channel_empty_title">لا توجد منشورات بعد</string>

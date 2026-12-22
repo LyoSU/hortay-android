@@ -679,7 +679,7 @@ private fun buildFromFormatted(
     )
 }
 
-/** Colours of the edit-history diff marks ([FormattedText.Style.DiffInserted] / [FormattedText.Style.DiffRemoved]). */
+/** Colours of the edit-history diff marks; a search match shares [insertedBackground], the quiet marker tint. */
 @Immutable
 private data class DiffColors(
     val insertedBackground: Color,
@@ -715,7 +715,8 @@ private fun FormattedText.Style.toSpanStyle(
     FormattedText.Style.Mention,
     FormattedText.Style.Hashtag,
     FormattedText.Style.Spoiler -> null
-    FormattedText.Style.DiffInserted -> SpanStyle(background = diff.insertedBackground)
+    FormattedText.Style.DiffInserted,
+    FormattedText.Style.SearchMatch -> SpanStyle(background = diff.insertedBackground)
     FormattedText.Style.DiffRemoved -> SpanStyle(
         color = diff.removedText,
         background = diff.removedBackground,

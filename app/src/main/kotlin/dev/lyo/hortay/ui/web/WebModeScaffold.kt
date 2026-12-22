@@ -1064,6 +1064,7 @@ private fun GuestCommentsEntry(
         feedRepo = null,
         onDismiss = onDismiss,
         bookmarks = graph.bookmarkStore,
+        onBeforeSave = { p -> channel == null || graph.storeBeforeSaving(channel, p, resources) },
         onReactionToggle = { _, _, _, _, _ -> reactionNudge() },
         onPollVote = { _, _, _ -> reactionNudge() },
         guestThread = thread,

@@ -3,4 +3,4 @@
 • Ao sair, os arquivos baixados são apagados, e cada conta vê só o que ela salvou.
 • Um vídeo que falha é tentado de novo e depois mostra um botão para repetir.
 • Após abrir sem internet, a lista de canais se completa quando a rede volta.
-• Muitas correções para ler sem conta.
+• Sem conta, a busca no canal acha também posts antigos.

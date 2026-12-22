@@ -115,7 +115,22 @@ class WebTelegramClient(
         before: String? = null,
         useCache: Boolean = true,
         after: String? = null,
-    ): FetchResult = fetchChannelPage(username, before, after, useCache, reportNotModified = true)
+    ): FetchResult = fetchPage(buildTmePreviewUrl(username, before, after), username, useCache, reportNotModified = true)
+
+    /**
+     * One page of the channel's own post search (`t.me/s/<username>?q=<query>`): up to twenty
+     * matches, the newest first page or the ones older than [before] ([WebChannelPage.moreBefore]
+     * of the page before). The matches are scattered over the channel's whole history, NOT a
+     * contiguous slice of it: such a page must never reach [WebRepository.ingestPage], which
+     * deletes the stored posts a page skips.
+     */
+    suspend fun searchChannelPage(username: String, query: String, before: Long? = null): FetchResult =
+        fetchPage(
+            buildTmePreviewUrl(username, before?.toString(), after = null, query = query),
+            username,
+            useCache = false,
+            reportNotModified = false,
+        )
 
     /**
      * @param reportNotModified when false, a 304 revalidation still parses the
@@ -123,17 +138,16 @@ class WebTelegramClient(
      *   [FetchResult.NotModified] — for callers that need the page content
      *   itself rather than a "changed since last time?" signal.
      */
-    private suspend fun fetchChannelPage(
+    private suspend fun fetchPage(
+        previewUrl: String?,
         username: String,
-        before: String?,
-        after: String?,
         useCache: Boolean,
         reportNotModified: Boolean,
     ): FetchResult {
         // A handle that isn't a plain username can't name a t.me/s/ page — and must
         // never reach the URL, where `..` or an encoded `/` / `?` would retarget the
         // request. Refused before the gate: there is nothing to rate-limit.
-        val url = buildTmePreviewUrl(username, before, after) ?: run {
+        val url = previewUrl ?: run {
             Log.w(TAG, "fetchChannelPage: refusing malformed handle")
             return FetchResult.NotFound
         }
@@ -212,7 +226,7 @@ class WebTelegramClient(
             kotlinx.coroutines.withTimeout(LOOKUP_TIMEOUT_MS) {
                 // reportNotModified = false: a lookup wants the channel card, so a
                 // cache revalidation (useCache = true) must still yield a parsed page.
-                fetchChannelPage(username, before = null, after = null, useCache = useCache, reportNotModified = false)
+                fetchPage(buildTmePreviewUrl(username, null, null), username, useCache, reportNotModified = false)
             }
         } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
             // The most common cause is the rate-limit gate: surface that
@@ -649,7 +663,8 @@ internal fun ResponseBody.stringCapped(maxBytes: Long): String? {
 }
 
 /**
- * `https://t.me/s/<username>` with optional `before` / `after` cursors, or null when
+ * `https://t.me/s/<username>` with optional `before` / `after` cursors and a post-search
+ * [query] (`?q=`), or null when
  * [username] isn't a plain handle. The handle goes in as one encoded path segment AND
  * is checked against [WEB_FETCH_HANDLE_REGEX] first: segment encoding alone escapes `/`
  * and `?`, but OkHttp still resolves a `.` / `..` segment, so only the allowlist
@@ -659,13 +674,14 @@ internal fun ResponseBody.stringCapped(maxBytes: Long): String? {
  *
  * Top-level + internal for unit tests.
  */
-internal fun buildTmePreviewUrl(username: String, before: String?, after: String?): String? {
+internal fun buildTmePreviewUrl(username: String, before: String?, after: String?, query: String? = null): String? {
     if (!WEB_FETCH_HANDLE_REGEX.matches(username)) return null
     val builder = HttpUrl.Builder()
         .scheme("https")
         .host("t.me")
         .addPathSegment("s")
         .addPathSegment(username)
+    if (query != null) builder.addQueryParameter("q", query)
     if (before != null) builder.addQueryParameter("before", before)
     if (after != null) builder.addQueryParameter("after", after)
     return builder.build().toString()

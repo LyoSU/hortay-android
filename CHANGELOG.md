@@ -6,6 +6,7 @@
 
 ### Added
 - About → Open-source licences lists the libraries and fonts the app is built with, each with its licence text.
+- Without an account, a channel has its own search that finds old posts too, not only the ones the app has loaded, and highlights the words it found.
 
 ### Changed
 - The guest privacy note and the README list everything Telegram's engine sends without an account, and the backup addresses it looks up when Telegram can't be reached.

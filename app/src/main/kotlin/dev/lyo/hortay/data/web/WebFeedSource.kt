@@ -981,6 +981,20 @@ class WebFeedSource(
      */
     suspend fun loadAround(username: String, seq: Long): AroundResult = postLocator.loadAround(username, seq)
 
+    /** Post search inside one guest channel; see [WebChannelSearch]. */
+    private val channelSearch = WebChannelSearch(
+        strings = repository.strings,
+        isGated = { client.isGateActive },
+        fetch = { username, query, before ->
+            fetchSemaphore.withPermit { client.searchChannelPage(username, query, before) }
+        },
+        onPage = { page -> viewReporter?.recordPage(page) },
+    )
+
+    /** One page of [username]'s posts matching [query], searched by t.me; nothing is stored. */
+    suspend fun searchChannel(username: String, query: String, before: Long? = null): WebSearchResult =
+        channelSearch.search(username, query, before)
+
     /** The handle behind a guest [chatId]: a followed channel first, then any mapped source. */
     fun usernameForChatId(chatId: Long): String? =
         channels.value.firstOrNull { WebPostAdapter.stableChatId(it.info.username) == chatId }?.info?.username

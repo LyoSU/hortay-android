@@ -1,6 +1,7 @@
 package dev.lyo.hortay.data.web
 
 import dev.lyo.hortay.data.PostContent
+import dev.lyo.hortay.data.StringResolver
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.warnUnlessCancelled
@@ -67,7 +68,7 @@ internal class WebPostLocator(
             onPage(page)
             val own = page.posts.filter { it.belongsTo(key) }
             val row = albumRowFor(seq, own.map { AlbumRow(it.seq, it.media.size) }) ?: return@suspendRunCatching null
-            own.first { it.seq == row }.toUnstoredTimelinePost(page)
+            own.first { it.seq == row }.toUnstoredTimelinePost(page, repository.strings)
         }.warnUnlessCancelled(TAG, "peek").getOrNull()
     }
 
@@ -113,8 +114,14 @@ internal class WebPostLocator(
         return null
     }
 
-    /** [this] post of a fetched [page] mapped like a stored one, without storing it. */
-    private fun WebPost.toUnstoredTimelinePost(page: WebChannelPage): TimelinePost = WebPostAdapter.toTimelinePost(
+    private companion object {
+        const val TAG = "WebPostLocator"
+    }
+}
+
+/** [this] post of a fetched [page] mapped like a stored one, without storing it. */
+internal fun WebPost.toUnstoredTimelinePost(page: WebChannelPage, strings: StringResolver): TimelinePost =
+    WebPostAdapter.toTimelinePost(
         seq = seq,
         publishedAtIso = publishedAt,
         textHtml = textHtml,
@@ -128,16 +135,12 @@ internal class WebPostLocator(
         channelTitle = page.channel.title,
         channelAvatarUrl = page.channel.avatarUrl,
         channelPeerId = page.channelId,
-        strings = repository.strings,
+        strings = strings,
     )
 
-    private fun WebPost.belongsTo(username: String): Boolean =
-        id.substringBefore('/').equals(username, ignoreCase = true)
-
-    private companion object {
-        const val TAG = "WebPostLocator"
-    }
-}
+/** Whether [this] is [username]'s own post, not one of another channel embedded in its page. */
+internal fun WebPost.belongsTo(username: String): Boolean =
+    id.substringBefore('/').equals(username, ignoreCase = true)
 
 /** Telegram's album limit: a channel album has at most ten members. */
 internal const val MAX_ALBUM_SIZE = 10

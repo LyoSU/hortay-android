@@ -189,6 +189,8 @@
     <string name="timeline_empty_caught_up_helper">Akışındaki tüm gönderileri okudun. Yeni gelenler için aşağı çek.</string>
     <string name="timeline_search_in_channel">Kanalda ara</string>
     <string name="timeline_search_empty">Sonuç bulunamadı</string>
+    <string name="web_channel_search_prompt">Yalnızca yüklenmiş olanları değil, t.me\'deki eski gönderileri de bulur</string>
+    <string name="web_channel_search_stored_only">Yalnızca cihazdaki gönderiler gösteriliyor. t.me\'de tekrar aramak için dokun</string>
     <string name="timeline_subscribers">Abone: %1$s</string>
     <string name="timeline_saved_tab">Kaydedilenler</string>
     <string name="channel_empty_title">Henüz gönderi yok</string>

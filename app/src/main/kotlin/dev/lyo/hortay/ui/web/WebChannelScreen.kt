@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,7 +50,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.lyo.hortay.ui.icons.Symbol
 import dev.lyo.hortay.AppGraph
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
@@ -65,6 +72,7 @@ import dev.lyo.hortay.data.web.WebPostAdapter
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.timeline.ChannelHeaderAvatar
 import dev.lyo.hortay.ui.timeline.ChannelHeaderBar
+import dev.lyo.hortay.ui.timeline.ChannelSearchBar
 import dev.lyo.hortay.ui.timeline.ChannelTopBarColumn
 import dev.lyo.hortay.ui.timeline.LocalReadCursors
 import dev.lyo.hortay.ui.timeline.PostCard
@@ -113,10 +121,8 @@ import dev.lyo.hortay.ui.report.ReportInstructionDialog
  *     page before the oldest stored post. Sweeps only keep each channel's newest
  *     page, so without it the screen ended at whatever they had stored. See
  *     [OlderHistoryEdge] for the trigger and the edge row.
- *   - No in-channel search bar — the cross-channel [WebSearchScreen] overlay
- *     already serves that role and works equally well over a single-channel
- *     subset (the user types the channel's distinctive vocabulary anyway). It
- *     reads the same `post` table, so paged-in older history is searchable too.
+ *   - Search inside the channel runs on t.me ([WebChannelSearchViewModel]), so it finds posts
+ *     the app never loaded; the cross-channel [WebSearchScreen] covers stored posts only.
  *   - A title tap opens the channel's info card ([WebChannelInfoSheet]), as in the
  *     signed-in channel: what the t.me/s/ page told us about the channel, plus its
  *     actions (bell, link, share, hide, unsubscribe, report, the stored-media grid).
@@ -210,6 +216,25 @@ fun WebChannelScreen(
 
     val listState = rememberLazyListState()
 
+    val search: WebChannelSearchViewModel = viewModel(
+        key = "guest-search:$username",
+        factory = remember(graph, username) {
+            viewModelFactory {
+                initializer {
+                    WebChannelSearchViewModel(
+                        stored = { query -> graph.webRepository.searchChannel(username, query) },
+                        remote = { query, before -> graph.webFeedSource.searchChannel(username, query, before) },
+                    )
+                }
+            }
+        },
+    )
+    val searchActive by search.active.collectAsStateWithLifecycle()
+    val searchState by search.state.collectAsStateWithLifecycle()
+    // One scroll position per query: another search starts at its newest match.
+    val searchListState = rememberSaveable(searchState.query, saver = LazyListState.Saver) { LazyListState() }
+    BackHandler(enabled = searchActive) { search.setActive(false) }
+
     // Cold-entry scroll for OldestUnreadFirst (chat-app idiom). Same contract
     // and same descending+reverseLayout model as ChannelScreen: data is newest-
     // first (index 0), the LazyColumn flips to reverseLayout so newest sits at
@@ -298,8 +323,10 @@ fun WebChannelScreen(
     // Explicit-tap ack (media, open in Telegram, post body) — same as the feed: an
     // action on a post is an unambiguous "I read this", and it suppresses the next
     // dwell pass for that post through the shared dedup set.
+    // Not from search results: the cursor covers everything below a post, so opening one match
+    // would mark the unread posts the reader never saw.
     val markPostReadState = rememberUpdatedState({ post: dev.lyo.hortay.data.TimelinePost ->
-        if (ackedRead.add(post.chatId to post.id)) {
+        if (!searchActive && ackedRead.add(post.chatId to post.id)) {
             scope.launch { markAsRead(listOf(post)) }
         }
     })
@@ -329,17 +356,14 @@ fun WebChannelScreen(
     var pendingScrollToMessage by remember(chatId) { mutableStateOf<Pair<Long, Long>?>(null) }
     // A jump that can't land says why: gone, rate limit or offline.
     val postJumpMiss: (AroundResult) -> Unit = { result ->
-        val text = when (result) {
-            AroundResult.RateLimited -> R.string.web_status_rate_limited
-            AroundResult.Failed -> R.string.err_no_connection
-            is AroundResult.Found, AroundResult.NotFound -> R.string.link_not_found
-        }
-        graph.userMessages.post(context.resources.getString(text), UserMessageBus.Severity.Info)
+        graph.userMessages.post(context.resources.getString(result.missText), UserMessageBus.Severity.Info)
     }
     val returnStack = remember(chatId) { mutableStateListOf<ReturnPoint>() }
     var pendingJumpFrom by remember(chatId) { mutableStateOf<ReturnPoint?>(null) }
     val jumpJob = remember(chatId) { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val jumpWithinChannel: (messageId: Long, from: ReturnPoint?) -> Unit = { messageId, from ->
+        // The post is in the channel's own list, which the search covers.
+        search.setActive(false)
         jumpJob[0]?.cancel()
         jumpJob[0] = scope.launch {
             when (val found = graph.webFeedSource.loadAround(username, messageId)) {
@@ -428,7 +452,15 @@ fun WebChannelScreen(
                     if (!replyPeek.openFor(post, orderedPostsState.value, jump)) jump()
                 }
             },
-            onBookmarkClick = { post -> scope.launch { bookmarks.toggle(post) } },
+            onBookmarkClick = { post ->
+                scope.launch {
+                    if (post.bookmarkKey() in bookmarkedKeys ||
+                        graph.storeBeforeSaving(username, post, context.resources)
+                    ) {
+                        bookmarks.toggle(post)
+                    }
+                }
+            },
             isBookmarked = { post -> post.bookmarkKey() in bookmarkedKeys },
             // Guest mode has no ChannelDirectory: PostActions builds the t.me link by hand.
             onShareClick = { post -> scope.launch { PostActions.share(context, null, post) } },
@@ -466,7 +498,8 @@ fun WebChannelScreen(
     val feedView = rememberFeedViewController(graph.settingsStore, FeedViewScope.CHANNEL, listState)
     val rowActions = rememberFeedRowActions(
         interactions = interactions,
-        swipeEnabled = true,
+        // The mark-read swipe reads the whole channel; a list of matches is not the place for it.
+        swipeEnabled = !searchActive,
         onSwipeUsed = feedView.markSwipeHintSeen,
     )
 
@@ -492,27 +525,46 @@ fun WebChannelScreen(
             // the inset (without it the title row overlaps the status-bar clock)
             // AND the scroll edge under the header (guest parity).
             ChannelTopBarColumn(scrollBehavior = scrollBehavior) {
-                ChannelHeaderBar(
-                    titleText = title,
-                    subtitleText = subtitle,
-                    avatar = ChannelHeaderAvatar.WebUrl(
-                        url = channelInfo?.avatarUrl,
-                        name = title,
-                    ),
-                    onBack = onBack,
-                    onTitleTap = { infoSheetVisible = true },
-                    scrollBehavior = scrollBehavior,
-                    actions = {
-                        // Only for a followed channel: unsubscribing clears the bell.
-                        if (channelEntry?.isSubscribed == true) {
-                            WebChannelNotifyButton(
-                                username = username,
-                                notifyOn = channelEntry.notify,
-                                graph = graph,
-                            )
-                        }
-                    },
-                )
+                Crossfade(
+                    targetState = searchActive,
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "channel-bar-search-swap",
+                ) { searching ->
+                    if (searching) {
+                        val query by search.query.collectAsStateWithLifecycle()
+                        ChannelSearchBar(
+                            query = query,
+                            onQueryChange = search::setQuery,
+                            onClose = { search.setActive(false) },
+                            scrollBehavior = scrollBehavior,
+                        )
+                    } else {
+                        ChannelHeaderBar(
+                            titleText = title,
+                            subtitleText = subtitle,
+                            avatar = ChannelHeaderAvatar.WebUrl(
+                                url = channelInfo?.avatarUrl,
+                                name = title,
+                            ),
+                            onBack = onBack,
+                            onTitleTap = { infoSheetVisible = true },
+                            scrollBehavior = scrollBehavior,
+                            actions = {
+                                IconButton(onClick = { search.setActive(true) }) {
+                                    Symbol(name = "search", contentDescription = stringResource(R.string.action_search))
+                                }
+                                // Only for a followed channel: unsubscribing clears the bell.
+                                if (channelEntry?.isSubscribed == true) {
+                                    WebChannelNotifyButton(
+                                        username = username,
+                                        notifyOn = channelEntry.notify,
+                                        graph = graph,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -531,6 +583,28 @@ fun WebChannelScreen(
             centeredItemKey = null,
             showChannel = false,
         )
+        if (searchActive) {
+            WebChannelSearchResults(
+                state = searchState,
+                listState = searchListState,
+                contentPadding = mergedPadding,
+                onLoadOlder = search::loadOlder,
+                onRetry = search::retry,
+                contentType = rowContext::contentTypeOf,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            ) { rows, index ->
+                val item = rows[index]
+                FeedPostItem(
+                    post = item.post,
+                    rowKey = item.key,
+                    context = rowContext,
+                    dividerBelow = rowContext.dividerBelow(rows, index, reverseLayout = false),
+                ) { rowInteractions ->
+                    PostCard(post = item.post, interactions = rowInteractions, replyStyle = ReplyStyle.Line)
+                }
+            }
+            return@Scaffold
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -651,6 +725,30 @@ fun WebChannelScreen(
     if (reportInstructionVisible) {
         ReportInstructionDialog(onDismiss = { reportInstructionVisible = false })
     }
+}
+
+/** Why a post couldn't be reached. */
+private val AroundResult.missText: Int
+    get() = when (this) {
+        AroundResult.RateLimited -> R.string.web_status_rate_limited
+        AroundResult.Failed -> R.string.err_no_connection
+        is AroundResult.Found, AroundResult.NotFound -> R.string.link_not_found
+    }
+
+/**
+ * Saved lists the posts `web.db` holds, and a post found by t.me's channel search isn't one
+ * yet: store it first (one page at most, no request for a post already stored). When it can't
+ * be, the reader is told why and the answer is false.
+ */
+internal suspend fun AppGraph.storeBeforeSaving(
+    username: String,
+    post: dev.lyo.hortay.data.TimelinePost,
+    resources: android.content.res.Resources,
+): Boolean {
+    val result = webFeedSource.loadAround(username, post.id)
+    if (result is AroundResult.Found) return true
+    userMessages.post(resources.getString(result.missText), UserMessageBus.Severity.Info)
+    return false
 }
 
 /** Older-edge state of a guest channel screen. */

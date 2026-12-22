@@ -183,6 +183,8 @@
     <string name="timeline_empty_caught_up_helper">Kamu sudah membaca semua kiriman di feed-mu. Tarik untuk memuat yang baru.</string>
     <string name="timeline_search_in_channel">Cari di kanal</string>
     <string name="timeline_search_empty">Tidak ditemukan</string>
+    <string name="web_channel_search_prompt">Menemukan juga postingan lama di t.me, bukan hanya yang sudah dimuat</string>
+    <string name="web_channel_search_stored_only">Hanya menampilkan postingan yang sudah ada di perangkat. Ketuk untuk mencari lagi di t.me</string>
     <string name="timeline_subscribers">Pelanggan: %1$s</string>
     <string name="timeline_saved_tab">Tersimpan</string>
     <string name="channel_empty_title">Belum ada kiriman</string>

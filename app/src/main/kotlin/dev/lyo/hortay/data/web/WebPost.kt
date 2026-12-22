@@ -44,6 +44,12 @@ data class WebChannelPage(
      */
     val olderCursor: String?,
     /**
+     * The page's own "load more" link (`data-before`), or null when it has none: nothing
+     * older is left. What a search page is paged by — [olderCursor] is set on every page
+     * with a post on it, the last one included.
+     */
+    val moreBefore: Long? = null,
+    /**
      * Seq of every post the page LISTS (service rows excluded), whether or not it could
      * be parsed. A page is a contiguous slice of the channel, so a stored post whose seq
      * falls inside this range but is not in the list was deleted, and on the channel's

@@ -70,6 +70,7 @@ object TmePageParser {
             channel = channel,
             posts = posts.toPersistentList(),
             olderCursor = olderCursor,
+            moreBefore = doc.selectFirst("a.tme_messages_more[data-before]")?.attr("data-before")?.toLongOrNull(),
             // Own posts only: a foreign id's seq would stretch the range the repository
             // prunes "deleted" posts from.
             listedSeqs = doc.select(".tgme_widget_message[data-post]:not(.service_message)")

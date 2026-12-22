@@ -193,6 +193,8 @@
     <string name="timeline_empty_caught_up_helper">Você leu todas as publicações do feed. Puxe para atualizar e ver as novidades.</string>
     <string name="timeline_search_in_channel">Pesquisar no canal</string>
     <string name="timeline_search_empty">Nada encontrado</string>
+    <string name="web_channel_search_prompt">Encontra no t.me também publicações antigas, não só as já carregadas</string>
+    <string name="web_channel_search_stored_only">Mostrando só as publicações que já estão no aparelho. Toque para pesquisar no t.me de novo</string>
     <string name="timeline_subscribers">Inscritos: %1$s</string>
     <string name="timeline_saved_tab">Salvos</string>
     <string name="channel_empty_title">Nenhuma publicação ainda</string>
