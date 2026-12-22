@@ -42,6 +42,20 @@ require(hortayDistribution in knownDistributions) {
 }
 val updateRepo = "LyoSU/hortay-android"
 
+// Git metadata for release + beta builds. Lazy so `git` is forked only when a signing variant is
+// configured, and a checkout without .git still configures. versionCode is the commit count: a
+// shallow or missing history gives one lower than the installed app's, so the task-graph check
+// below refuses to package a published channel unless [gitHistoryComplete].
+fun gitOutput(vararg args: String): String = runCatching {
+    providers.exec {
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+}.getOrDefault("")
+val gitShortSha: String by lazy { gitOutput("rev-parse", "--short", "HEAD").ifEmpty { "unknown" } }
+val gitCommitCount: Int by lazy { gitOutput("rev-list", "--count", "HEAD").toIntOrNull() ?: 1 }
+val gitHistoryComplete: Boolean by lazy { gitOutput("rev-parse", "--is-shallow-repository") == "false" }
+
 // Fail before any work happens if a release/beta packaging task is queued
 // without signing config. AGP would otherwise produce an unsigned APK that
 // silently misses upgrade installs / Play Console rejection — far worse than a
@@ -72,27 +86,12 @@ gradle.taskGraph.whenReady {
         if (privacy == null) {
             error("HORTAY_PRIVACY_POLICY_URL must be set in gradle.properties for $variant builds")
         }
+        // Published channels and the beta only: a third-party build from a source archive has no history.
+        val published = variant == "beta" || hortayDistribution in setOf("github", "play")
+        if (published && !gitHistoryComplete) {
+            error("$variant versionCode is the commit count: build it from a full git clone, not a shallow or .git-less copy")
+        }
     }
-}
-
-// Git metadata for release + beta builds. Lazy so we only fork `git` when a
-// signing variant is actually being assembled, and we never crash a fresh
-// checkout that lacks .git.
-val gitShortSha: String by lazy {
-    runCatching {
-        providers.exec {
-            commandLine("git", "rev-parse", "--short", "HEAD")
-            isIgnoreExitValue = true
-        }.standardOutput.asText.get().trim().ifEmpty { "unknown" }
-    }.getOrDefault("unknown")
-}
-val gitCommitCount: Int by lazy {
-    runCatching {
-        providers.exec {
-            commandLine("git", "rev-list", "--count", "HEAD")
-            isIgnoreExitValue = true
-        }.standardOutput.asText.get().trim().toInt()
-    }.getOrDefault(1)
 }
 
 android {
@@ -196,7 +195,9 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // Keep x86_64 for emulator workflows in debug builds.
+            // x86_64 lets a debug build run on an emulator, but only with a local TDLib built
+            // for it (ABIS="arm64-v8a x86_64" scripts/build-tdlib-host.sh): the pin file
+            // builds arm64-v8a alone. The other native modules are arm64-only.
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("arm64-v8a", "x86_64")
@@ -374,7 +375,7 @@ sqldelight {
         }
         // Post-archive database. Stores snapshots of edited and deleted channel
         // posts so users can review changes. Schema files live under
-        // app/src/main/sqldelight/dev/lyo/hortay/data/archive/db/*.sq.
+        // app/src/main/sqldelight-archive/dev/lyo/hortay/data/archive/db/*.sq.
         // Kept separate from web.db — unrelated data model, different lifecycle
         // (archive is wiped on logout via AppGraph.runLogoutCleanup; web cache is
         // cleared on demand).
@@ -478,12 +479,6 @@ androidComponents {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
-    // AppCompat is pulled in solely for AppCompatDelegate.setApplicationLocales
-    // (canonical androidx bridge to the Android 13+ per-app language picker;
-    // back-ports the override below API 33). HortayApp / MainActivity do NOT
-    // extend AppCompat counterparts — the rest of the app stays Compose-only,
-    // single-Activity.
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -503,7 +498,7 @@ dependencies {
 
     // androidx.navigation3 — back-stack-as-state navigation + NavDisplay. Shared-element /
     // container-transform comes from compose-animation (BOM-managed). lifecycle-viewmodel-navigation3
-    // (entry-scoped ViewModelStore) is added later when the VM scoping migrates off the custom owner.
+    // gives each entry its own ViewModelStore.
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)

@@ -27,10 +27,6 @@ android {
     }
 
     targetProjectPath = ":app"
-
-    sourceSets {
-        named("main") { java.srcDirs("src/main/kotlin") }
-    }
 }
 
 // Tell baselineProfile which target variant of :app to run the macrobenchmark

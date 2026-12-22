@@ -82,34 +82,32 @@ jobs:
           # Whole-string match: bash's [[ =~ ]] anchors ^/$ to the string, not to lines,
           # whereas `printf | grep -E '^…$'` accepted a multi-line dispatch input as soon
           # as ANY one line matched. Newlines (and CRs) are also rejected explicitly.
-          re='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+          # No suffix: the release becomes "latest", whose update.json every installed copy reads.
+          re='^[0-9]+\.[0-9]+\.[0-9]+$'
           if [[ "$version" == *$'\n'* || "$version" == *$'\r'* || ! "$version" =~ $re ]]; then
-            echo "::error::Invalid version (expected X.Y.Z, optional -suffix)"
+            echo "::error::Invalid version (expected X.Y.Z)"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "Building release $version (tag v$version)"
 
-      - name: Create tag (manual dispatch only)
+      # The tag can't be moved or deleted once pushed, so a dispatch only checks here that it is
+      # free (or already names this commit) and creates it right before publishing.
+      - name: Check the tag (manual dispatch only)
         if: github.event_name == 'workflow_dispatch'
         env:
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="$TAG"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            tag_sha=$(git rev-parse "refs/tags/$tag^{commit}")
+          git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            tag_sha=$(git rev-parse "refs/tags/$TAG^{commit}")
             head_sha=$(git rev-parse HEAD)
             if [ "$tag_sha" != "$head_sha" ]; then
-              echo "::error::Tag $tag already exists at $tag_sha but this run builds $head_sha — refusing to attach a different commit's artifacts. Dispatch from the tagged commit or pick a new version."
+              echo "::error::Tag $TAG already exists at $tag_sha but this run builds $head_sha — refusing to attach a different commit's artifacts. Dispatch from the tagged commit or pick a new version."
               exit 1
             fi
-            echo "Tag $tag already exists at the commit being built — reusing."
-          else
-            git tag "$tag"
-            git push origin "$tag"
           fi
 
       - name: Set up JDK 17
@@ -124,7 +122,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          # A signed release never builds from a cache another workflow wrote.
+          # A signed release never builds from a Gradle cache another workflow wrote. The native
+          # libraries do come from caches, which only runs on main or a tag can write.
           cache-disabled: true
 
       - name: Set up TDLib
@@ -304,6 +303,17 @@ jobs:
           subject-path: |
             ${{ steps.artifacts.outputs.dir }}/hortay-*.apk
             ${{ steps.artifacts.outputs.dir }}/hortay-*.aab
+
+      - name: Create tag (manual dispatch only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
 
       - name: Publish GitHub Release
         env:

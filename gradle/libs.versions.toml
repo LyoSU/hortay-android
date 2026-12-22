@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeBom = "2026.11.01"
-# material3 explicitly pinned to the 1.5.0 Expressive line (currently rc01).
+# material3 explicitly pinned to the 1.5.0 Expressive line.
 # The BOM-supplied material3 1.4.0 stable lacks MaterialShapes,
 # LoadingIndicator, FloatingToolbar, ButtonGroup, FlexibleTopAppBar and the
 # expressive motion scheme — i.e. the entire surface this app's design refresh
@@ -17,12 +17,11 @@ composeMaterial3 = "1.5.0"
 # material3's internal export surface.
 graphicsShapes = "1.1.0"
 # androidx.navigation3 — modern back-stack-as-state navigation (stable 1.1.x line, currently 1.1.4).
-# Not managed by the Compose BOM (separate group), so it coexists with the pinned
+# Not managed by the Compose BOM (separate group), so it coexists with the
 # pinned material3 1.5.x. Shared-element / container-transform comes from compose-animation
 # (BOM-managed) via SharedTransitionLayout; nav3 supplies NavDisplay + entry-scoping.
 navigation3 = "1.1.4"
 coreKtx = "1.19.1"
-appcompat = "1.8.0"
 activityCompose = "1.13.0"
 # androidx.browser — Custom Tabs for the Safety-section external links. 1.9+ raised
 # minSdk to 23 (we're 26) and added Auth Tab / ephemeral-tab APIs; the basic
@@ -85,7 +84,6 @@ detektRulesCompose = "0.4.28"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
-androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }

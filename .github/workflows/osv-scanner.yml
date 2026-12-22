@@ -1,7 +1,8 @@
-# OSV-Scanner — vulnerability scanning against the OSV.dev database for the
-# resolved Gradle dependency graph. Runs on push/PR to main and on a weekly
-# schedule so newly-disclosed CVEs against already-pinned versions surface even
-# without a dependency change. Uses Google's official reusable workflow.
+# OSV-Scanner — vulnerability scanning against the OSV.dev database for the lockfiles and
+# manifests it can read in this repository. It does NOT cover the Gradle dependencies (no Gradle
+# lockfile or verification metadata is checked in; Dependabot alerts watch those) nor the
+# native sources pinned in scripts/ and third_party/ (bump those by hand from upstream's
+# advisories). Runs on push/PR to main and weekly. Uses Google's official reusable workflow.
 name: OSV-Scanner
 
 on:
