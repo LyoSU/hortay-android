@@ -49,8 +49,10 @@ class TimelineViewModelTest {
 
     private fun post(id: Long, date: Long, chatId: Long = 1L) = testPost(id = id, chatId = chatId, date = date)
 
-    private fun test(block: suspend CoroutineScope.(TimelineViewModel) -> Unit) =
+    /** [more] is in the feed from the start: a channel joining later is seeded on another thread. */
+    private fun test(vararg more: TimelinePost, block: suspend CoroutineScope.(TimelineViewModel) -> Unit) =
         withMain(Dispatchers.Unconfined) { store ->
+            feed.arrive(*more)
             val vm = store.own(
                 TimelineViewModel(
                     feed,
@@ -62,7 +64,7 @@ class TimelineViewModelTest {
             )
             runBlocking {
                 val screen = listOf(vm.posts.launchIn(this), vm.pendingNew.launchIn(this))
-                vm.awaitShown(1, 2)
+                vm.awaitShown(1, 2, *more.map { it.id }.toLongArray())
                 block(vm)
                 screen.forEach { it.cancel() }
             }
@@ -95,9 +97,7 @@ class TimelineViewModelTest {
     }
 
     @Test
-    fun `accepting one channel's posts leaves another's pending`() = test { vm ->
-        feed.arrive(post(10, now - 10 * minute, chatId = 2L))
-        vm.awaitShown(1, 2, 10)
+    fun `accepting one channel's posts leaves another's pending`() = test(post(10, now - 10 * minute, chatId = 2L)) { vm ->
         feed.arrive(post(3, now), post(11, now, chatId = 2L))
         vm.awaitPending(3, 11)
 
