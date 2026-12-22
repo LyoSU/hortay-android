@@ -68,6 +68,7 @@
 - Signing in from guest mode no longer promises commenting, which the app doesn't offer.
 - The name and status on a profile's coloured header are easy to read on every colour.
 - A post you opened from a link or a reply is highlighted once, not again on every update or when you come back to the channel.
+- A post just above the “New posts” marker no longer stays blank after the app starts.
 - Coming back to the feed or a channel keeps your place when the “New posts” marker was at the top of the screen.
 - Pull-to-refresh in a channel moves the “New posts” marker to the right place.
 - Tapping one channel, then another, then the first again opens the one you tapped last.

@@ -6,8 +6,8 @@
 package dev.lyo.hortay.ui.timeline
 
 import androidx.compose.foundation.layout.Column
-import android.os.SystemClock
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -46,7 +45,9 @@ import dev.lyo.hortay.ui.media.dissolveOverlay
 import dev.lyo.hortay.ui.media.dissolveSource
 import dev.lyo.hortay.ui.util.rememberReducedMotion
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Mechanical extraction of the main feed LazyColumn from [TimelineScreen]. Behaviour
@@ -98,15 +99,28 @@ internal fun TimelineFeedColumn(
     // lifetime, so an index-based gate replayed the entrance (alpha 0 + rise + delay)
     // on every LATER arrival landing in the top rows — accepted "new posts" blinked in
     // late and read as a glitch on the pill jump.
-    val staggerKeys = remember {
-        if (staggerEnabled) feedItems.take(STAGGER_COUNT).map { it.key }.toHashSet()
-        else emptySet()
+    //
+    // The entrance runs HERE, for the list, and rows only read it. It used to run inside each
+    // row, and a row composed ahead of the viewport (the one just above the cold-start landing)
+    // could stay at alpha 0 for good: an empty gap of the post's height in the feed. Driven by
+    // the list it always finishes, and then the map empties, so every row drops its layer.
+    var stagger by remember {
+        mutableStateOf(
+            if (staggerEnabled) feedItems.take(STAGGER_COUNT).associate { it.key to Animatable(0f) } else emptyMap(),
+        )
     }
-    // The entrance belongs to the FIRST PAINT only. A first-mount row that was off screen
-    // (OldestUnreadFirst lands mid-feed, far from the newest rows) composes much later,
-    // when the user scrolls to it — replaying a delayed fade there left rows invisible
-    // while still taking up their height, read as an empty gap in the feed.
-    val staggerMountedAt = remember { SystemClock.uptimeMillis() }
+    val staggerSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(Unit) {
+        coroutineScope {
+            stagger.values.forEachIndexed { index, progress ->
+                launch {
+                    delay(index * STAGGER_STEP_MS)
+                    progress.animateTo(1f, staggerSpec)
+                }
+            }
+        }
+        stagger = emptyMap()
+    }
     // Reading-width cap (tablets / desktop windowing): the LazyColumn is capped
     // to [READING_WIDTH_CAP] and centred inside the caller's box instead of
     // stretching edge to edge on wide windows. Below the cap (phones) this is
@@ -172,16 +186,10 @@ internal fun TimelineFeedColumn(
                             } == true
                             // J1: first-paint stagger — the first STAGGER_COUNT rows fade in
                             // and rise 12 dp, each delayed index × STAGGER_STEP_MS, ONCE per
-                            // process. Membership is by first-mount KEY (see [staggerKeys]),
+                            // process. Membership is by first-mount KEY (see [stagger]),
                             // so later arrivals occupying the same top indices never replay it.
-                            val staggerThisItem = remember(itemKey) {
-                                staggerEnabled && itemKey in staggerKeys &&
-                                    SystemClock.uptimeMillis() - staggerMountedAt < STAGGER_WINDOW_MS
-                            }
-                            val staggerModifier = if (staggerThisItem) {
-                                rememberStaggerEntrance(itemKey = itemKey, index = index.coerceAtMost(STAGGER_COUNT))
-                            } else {
-                                Modifier
+                            val staggerModifier = remember(itemKey, stagger) {
+                                stagger[itemKey]?.let { Modifier.staggerEntrance(it) } ?: Modifier
                             }
                             val annotations = LocalFeedAnnotations.current
                             val annotation = annotations?.byKey?.get(itemKey)
@@ -234,35 +242,14 @@ internal fun TimelineFeedColumn(
     }
 }
 
-/**
- * Per-item fade+rise entrance for the J1 first-paint stagger. Keyed on the item's
- * stable key so the animation runs exactly once per row (a recomposition reuses the
- * latched `appeared` state and the spring rests at its target). The reveal is delayed
- * [index] × [STAGGER_STEP_MS] so the first cards cascade in.
- */
-@Composable
-private fun LazyItemScope.rememberStaggerEntrance(itemKey: Any, index: Int): Modifier {
-    var appeared by remember(itemKey) { mutableStateOf(false) }
-    LaunchedEffect(itemKey) {
-        delay(index * STAGGER_STEP_MS)
-        appeared = true
-    }
-    val progress by animateFloatAsState(
-        targetValue = if (appeared) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "stagger-$index",
-    )
-    return Modifier.graphicsLayer {
-        alpha = progress
-        translationY = (1f - progress) * STAGGER_RISE_DP.toPx()
-    }
+/** Fade+rise entrance of one row for the J1 first-paint stagger, read in the draw phase. */
+private fun Modifier.staggerEntrance(progress: Animatable<Float, AnimationVector1D>): Modifier = graphicsLayer {
+    alpha = progress.value.coerceIn(0f, 1f)
+    translationY = (1f - progress.value) * STAGGER_RISE_DP.toPx()
 }
 
 /** First-paint stagger: how many leading cards animate in. */
 private const val STAGGER_COUNT = 8
-
-/** Rows composed later than this after the feed mounted skip the entrance. */
-private const val STAGGER_WINDOW_MS = 500L
 
 /** Per-card stagger delay. */
 private const val STAGGER_STEP_MS = 25L
