@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-22
+
 ### Added
 - Settings → Feed → Open on launch picks the feed tab the app starts on: All, one of your folders or the archive.
 
