@@ -4,7 +4,24 @@
 
 ## [Unreleased]
 
+### Added
+- About → Open-source licences lists the libraries and fonts the app is built with, each with its licence text.
+
+### Changed
+- The guest privacy note and the README list everything Telegram's engine sends without an account, and the backup addresses it looks up when Telegram can't be reached.
+
 ### Fixed
+- Text hidden under a spoiler no longer shows in headlines, channel rows, reply quotes, the pinned message, Top stories, the widget or notifications.
+- Screen readers no longer read out spoilers before you reveal them, and offer to show the hidden text.
+- Exporting the post archive leaves out the content of channels that forbid saving, and summaries and voice transcripts of their posts can no longer be copied.
+- Signing out deletes the photos, videos and files the account downloaded, and removes the channels and posts named in the app's record of your reports.
+- Posts that arrive while you are signing out, or saved posts still loading then, no longer show up for the next account.
+- Starting the app offline or during a Telegram rate limit no longer leaves the channel list incomplete, or your profile, bookmarks and Premium features missing, until the next start.
+- Posts and comments you read during a Telegram rate limit are marked read in your other Telegram apps even if you leave the screen.
+- A photo or video you scroll away from and quickly back to no longer gets stuck loading.
+- A reaction is no longer counted twice when Telegram's update arrives before the app's own.
+- A caption edited right after an album is posted shows its new text.
+- Leaving a long article while it loads no longer leaves a loading placeholder that never ends.
 - Without an account, a picture or video whose link redirects or resolves to an address inside your own network is no longer loaded.
 - Turning on a proxy and leaving the proxy screen right away no longer leaves the app's own connections without that proxy.
 - If the app is closed while signing out, the previous account's post archive and other data are erased the next time it opens, before anyone can see them.
@@ -22,10 +39,10 @@
 - Going back from the code or password step no longer erases the post archive and other data you kept without an account.
 - Channels you read without joining show their new posts while the app is open, even when none of their posts is on screen.
 - A fullscreen video you paused stays paused when you come back to the app or unlock the phone.
-- With the screen off, the next voice message or track in a channel starts on its own, also when you press Next while one is still loading, instead of the queue stopping after one.
-- A video that fails to play tries once more and then shows a retry button instead of sitting frozen.
+- With the screen off, the next voice message or track in a channel starts on its own, also when you press Next or lock the phone while one is still loading, and the playback notification stays up in between.
+- A video that fails to play tries once more and then shows a retry button instead of sitting frozen or downloading over and over, also without an account.
 - Picking a language in the app on Android 12 and older also switches error messages and notifications right away.
-- A link preview whose title names a different site asks first even when the address starts with a short part of that site's name.
+- A link preview whose title names a different site asks first even when the address starts with a short part of that site's name or both sites share a hosting service.
 - Without an account, a post the channel deleted disappears from the feed even when it was the channel's newest.
 - Without an account, saved posts are no longer lost when the app's bookmark file gets damaged.
 - Without an account, the posts of a channel you stopped following are removed from the device a day later, except the ones you saved.
@@ -46,6 +63,30 @@
 - The Polish Feed tab is no longer called “Kanał” next to the Channels tab.
 - The Russian app addresses you the same way on every screen, and the Ukrainian app uses one word each for “post” and “hide”.
 - A few labels left in English in Indonesian and French are translated.
+- The French, Turkish and Ukrainian apps address you the same way on every screen, and labels left in English in several languages are translated.
+- Error messages when adding a channel or signing in no longer include technical English text.
+- Signing in from guest mode no longer promises commenting, which the app doesn't offer.
+- The name and status on a profile's coloured header are easy to read on every colour.
+- A post you opened from a link or a reply is highlighted once, not again on every update or when you come back to the channel.
+- Coming back to the feed or a channel keeps your place when the “New posts” marker was at the top of the screen.
+- Pull-to-refresh in a channel moves the “New posts” marker to the right place.
+- Tapping one channel, then another, then the first again opens the one you tapped last.
+- The first post in the feed keeps its album position and video when the “while you were away” card appears or goes away.
+- A sideways swipe between feed tabs that gets interrupted no longer leaves the feed shifted.
+- The floating round video shows the next message when playback moves on, instead of staying on the old one.
+- “Mark all as read” works when only channels you read without joining have unread posts.
+- With “Hide ads” on, posts whose footer has “Реклама”, a blank line and a contact are no longer hidden.
+- A muted phrase also hides posts where its words are separated by a line break or a no-break space.
+- “Also covered by” no longer links posts over everyday words because of one old post in the feed.
+- In Top stories, a channel that reposts several others no longer makes them count as one source, and an everyday word is no longer taken for the name of a channel called the same.
+- Turning a voice message into text while Telegram is rate-limiting the app says so at once instead of loading for a long time.
+- Starting another smart-grouping model download shows the first one as paused instead of stuck.
+- Setting the device clock back no longer stops the feed from refreshing without an account.
+- Without an account, comments and custom emoji also pause when Telegram limits requests, instead of prolonging the wait.
+- Without an account, a quiet channel you just stopped following keeps its posts for a day, so following it again brings them back.
+- Without an account, clearing the cache no longer removes a saved post that was downloaded after you saved it.
+- Without an account, video stickers whose link expired and pictures whose address contains parentheses load again.
+- Turning off the post archive and deleting it always finishes, even if you leave the screen right away.
 - Short labels and meta lines no longer use “·” or end with a full stop, and “build” on the About screen is translated.
 
 ### Performance
@@ -53,8 +94,15 @@
 - Opening or scrolling a channel full of replies no longer waits to load every post they reply to.
 - With smart grouping on, the app no longer loads the grouping model when it has nothing to read or in battery saver, and never keeps a second copy of it in memory.
 - Without an account, a channel whose newest post was deleted is no longer re-downloaded on every refresh, and the daily clean-up of old posts takes a fraction of the time.
+- Smart grouping no longer holds up newer posts while the phone is hot, and turning it off, picking another model or deleting a speech pack frees its memory right away.
+- Without an account, the app no longer checks channels in the background when its “New posts” notifications are turned off in system settings, and refreshing a channel with only saved posts no longer downloads extra old pages.
+- Swiping between feed tabs does less work per frame.
+- Long comment threads update faster when many reactions or comments arrive at once, and open without a long run of extra requests.
 
 ### Build
+- ffmpeg, libvpx and OpenSSL are updated to newer releases with security fixes, and an oversized animated sticker is refused before it is opened.
+- Speech packs are checked against pinned SHA-256 sums, and the Gradle download against a pinned checksum.
+- A release takes only a plain version number, creates its tag right before publishing, and refuses to build from an incomplete git history.
 - Every release and beta carries its signed build provenance as a downloadable file next to the APK, and the beta is built as the last step of the same checked run instead of a separate workflow.
 - The WebM decoder's ffmpeg and libvpx sources are checked against pinned commits, the release's permission check fails closed, and the rolling beta is updated in place.
 

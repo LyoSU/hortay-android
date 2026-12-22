@@ -61,7 +61,7 @@ Hortay signs in to the same account through [TDLib](https://github.com/tdlib/td)
 
 **Guest mode**
 
-No account needed, public channels only. The app reads the `t.me/s/<channel>` previews and keeps your follows, bookmarks and read positions on the device. You can read a post's comments too; reacting and commenting need signing in.
+No account needed, public channels only. The app reads the `t.me/s/<channel>` previews and keeps your follows, bookmarks and read positions on the device. You can read a post's comments too; reacting needs signing in.
 
 **And also**
 
@@ -75,7 +75,8 @@ No account needed, public channels only. The app reads the `t.me/s/<channel>` pr
 
 No analytics, no crash reporting, no ads, no third-party push. The app makes network requests only to these places:
 
-- Telegram, through TDLib, when you are signed in.
+- Telegram, through TDLib. When you are signed in it carries your account; without an account TDLib still runs, because the proxy settings and sign-in depend on it, and introduces the app to Telegram's servers with its app id, the phone's model, the Android and app versions and the language, with no phone number or name.
+- When TDLib can't reach Telegram's servers directly, it looks for backup addresses the way Telegram's own apps do: through Google and Cloudflare DNS (`dns.google`, `mozilla.cloudflare-dns.com`), Google Firebase and Microsoft Azure. That code belongs to TDLib. The requests carry nothing about you, but those services see your IP address, and they can go out past a proxy that has stopped passing Telegram traffic.
 - `t.me` in guest mode, anonymously: the `t.me/s/` channel previews, and a post's comments through Telegram's public comments widget when you open the post. Like the t.me web page itself, guest mode also tells Telegram which posts you read, so they count in the channels' view counters; Settings → Privacy turns this off. With notifications turned on for some channels, the app also checks those channels' previews in the background about every 30 minutes. Photos, videos and stickers in those pages load from Telegram's own media servers, and a link preview's picture loads from the server the page names for it, usually the linked website, as soon as the post is on screen.
 - `cdn.jsdelivr.net`, to fetch the public [list of suggested channels](suggestions.json) from this repository. No user data is sent, though the CDN sees the request's IP address.
 - `github.com`, only in the APK from the Releases page and the beta: about every six hours while the app is open, it reads the latest release's `update.json` to offer an update; on Wi-Fi or another unmetered network it downloads the new APK ahead so installing takes one tap, otherwise it downloads when you tap Update. About → Check automatically turns both the check and the download ahead off. The Google Play and F-Droid builds never contact GitHub; their store handles updates.
