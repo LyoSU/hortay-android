@@ -173,7 +173,7 @@ object TmePageParser {
         // actual photo URL is on the nested IMG. Earlier we matched `img.tgme_page_photo_image`
         // which never hits because the class is on the `<i>`, not the `<img>`. Fixed selector
         // descends into the nested IMG.
-        val avatarUrl = safeSrc(doc.selectFirst(".tgme_page_photo_image img"))
+        val avatarUrl = avatarUrl(doc.selectFirst(".tgme_page_photo_image"))
 
         // Counters: each `.tgme_channel_info_counter` has a `.counter_value` and
         // `.counter_type`. The subscriber/member count is always the FIRST counter —
@@ -737,6 +737,13 @@ object TmePageParser {
         if (numericTld) return false
         return last != "localhost" && last != "local"
     }
+
+    /**
+     * The picture in an avatar [holder]: its `<img>`, or for an animated profile photo — which
+     * t.me prints as a `<video>` with no `<img>` — the still frame in `poster`.
+     */
+    internal fun avatarUrl(holder: Element?): String? =
+        safeSrc(holder?.selectFirst("img")) ?: safeSrc(holder?.selectFirst("video"), attr = "poster")
 
     /** `src` of an auto-loaded resource, or null when blank or not a plain https URL. */
     internal fun safeSrc(el: Element?, attr: String = "src"): String? =

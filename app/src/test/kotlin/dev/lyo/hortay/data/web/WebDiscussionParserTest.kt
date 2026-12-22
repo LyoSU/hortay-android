@@ -60,6 +60,16 @@ class WebDiscussionParserTest {
     }
 
     @Test
+    fun `an animated profile photo shows its still frame`() {
+        val html = load("lyblog_8192.html").replaceFirst(
+            Regex("""(tgme_widget_message_user_photo[^>]*>)<img[^>]*>"""),
+            """$1<video src="https://cdn4.telesco.pe/file/a.mp4" poster="https://cdn4.telesco.pe/file/a.jpg" muted></video>""",
+        )
+        val page = WebDiscussionParser.parsePage(html) as DiscussionPage.Thread
+        assertEquals("https://cdn4.telesco.pe/file/a.jpg", page.fragment.comments.first().avatarUrl)
+    }
+
+    @Test
     fun `tginfo thread has an album comment, a nested reply, an edit and letter avatars`() {
         val page = WebDiscussionParser.parsePage(load("tginfo_4462.html")) as DiscussionPage.Thread
         assertEquals(34, page.totalCount)

@@ -173,7 +173,7 @@ object WebDiscussionParser {
                 el.parents().none { it.hasClass("tgme_widget_message_reply") || it.hasClass("js-reply_tpl") }
             }
             ?.text()?.trim().orEmpty()
-        val avatar = TmePageParser.safeSrc(msg.selectFirst(".tgme_widget_message_user_photo img"))
+        val avatar = TmePageParser.avatarUrl(msg.selectFirst(".tgme_widget_message_user_photo"))
         val footer = bubble.selectFirst(".tgme_widget_message_footer")
         val reply = bubble.selectFirst(".tgme_widget_message_reply[data-reply-to]")
         // Reactions, media and the text are read with the reply header and template removed,
