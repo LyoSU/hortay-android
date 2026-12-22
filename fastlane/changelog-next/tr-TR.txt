@@ -1,0 +1,6 @@
+• Spoiler altındaki metin artık önizlemelerde, widget'ta ve bildirimlerde de gizli.
+• Kanaldaki sonraki sesli mesaj veya parça, ekran kapalıyken bile kendiliğinden başlar.
+• Çıkış yapınca indirilen dosyalar silinir ve her hesap yalnızca kendi kaydettiklerini görür.
+• Oynatılamayan video yeniden denenir, sonra tekrar deneme düğmesi gösterir.
+• Çevrimdışı açılıştan sonra kanal listesi, bağlantı gelince tamamlanır.
+• Hesapsız okuma için birçok düzeltme.

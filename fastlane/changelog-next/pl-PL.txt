@@ -1,0 +1,6 @@
+• Tekst pod spoilerem jest ukryty także w podglądach, widżecie i powiadomieniach.
+• Następna wiadomość głosowa lub utwór włącza się sam, nawet przy wyłączonym ekranie.
+• Wylogowanie usuwa pobrane pliki, a każde konto widzi tylko swoje zapisane posty.
+• Gdy wideo się nie odtworzy, aplikacja próbuje ponownie, a potem pokazuje przycisk ponowienia.
+• Po uruchomieniu bez sieci lista kanałów uzupełnia się po powrocie połączenia.
+• Wiele poprawek w czytaniu bez konta.

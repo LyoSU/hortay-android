@@ -1,0 +1,6 @@
+• Text unter einem Spoiler bleibt auch in Vorschauen, Widget und Mitteilungen verdeckt.
+• Die nächste Sprachnachricht oder der nächste Titel startet auch bei ausgeschaltetem Bildschirm.
+• Abmelden löscht geladene Dateien, und jedes Konto sieht nur eigene gespeicherte Beiträge.
+• Scheitert ein Video, folgt ein neuer Versuch, dann eine Taste zum Wiederholen.
+• Nach einem Offline-Start wird die Kanalliste ergänzt, sobald das Netz da ist.
+• Viele Korrekturen fürs Lesen ohne Konto.

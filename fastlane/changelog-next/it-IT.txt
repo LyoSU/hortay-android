@@ -1,0 +1,6 @@
+• Il testo sotto uno spoiler resta nascosto anche in anteprime, widget e notifiche.
+• Il messaggio vocale o brano successivo parte da solo, anche a schermo spento.
+• Uscendo dall'account si eliminano i file scaricati, e ogni account vede solo i propri post salvati.
+• Un video che non parte viene ritentato, poi mostra un pulsante per riprovare.
+• Dopo un avvio offline, l'elenco dei canali si completa quando torna la rete.
+• Molte correzioni per la lettura senza account.

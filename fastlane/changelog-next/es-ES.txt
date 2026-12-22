@@ -1,0 +1,6 @@
+• El texto bajo un spoiler sigue oculto también en vistas previas, widget y notificaciones.
+• El siguiente mensaje de voz o pista del canal empieza solo, incluso con la pantalla apagada.
+• Al cerrar sesión se borran los archivos descargados, y cada cuenta ve solo lo que guardó.
+• Un vídeo que falla se reintenta y luego muestra un botón para repetir.
+• Tras abrir sin conexión, la lista de canales se completa al volver la red.
+• Muchas correcciones para leer sin cuenta.

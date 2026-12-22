@@ -1,0 +1,6 @@
+• Teks di balik spoiler kini juga tersembunyi di pratinjau, widget, dan notifikasi.
+• Pesan suara atau lagu berikutnya di kanal diputar sendiri, bahkan saat layar mati.
+• Keluar dari akun menghapus file unduhan, dan tiap akun hanya melihat kiriman tersimpannya sendiri.
+• Video yang gagal diputar dicoba lagi, lalu menampilkan tombol coba lagi.
+• Setelah dibuka tanpa internet, daftar kanal dilengkapi saat jaringan kembali.
+• Banyak perbaikan untuk membaca tanpa akun.

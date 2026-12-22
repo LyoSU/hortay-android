@@ -1,0 +1,6 @@
+• Le texte sous un spoiler reste masqué aussi dans les aperçus, le widget et les notifications.
+• Le message vocal ou morceau suivant démarre seul, même écran éteint.
+• La déconnexion supprime les fichiers téléchargés, et chaque compte ne voit que ses posts enregistrés.
+• Une vidéo qui échoue est relancée, puis affiche un bouton pour réessayer.
+• Après un démarrage hors ligne, la liste des canaux se complète au retour du réseau.
+• Nombreuses corrections pour la lecture sans compte.

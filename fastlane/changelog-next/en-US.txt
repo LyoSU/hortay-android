@@ -1,0 +1,6 @@
+• Text under a spoiler stays hidden in previews, the widget and notifications too.
+• The next voice message or track in a channel starts on its own even with the screen off.
+• Signing out deletes the files the account downloaded, and each account sees only its own saved posts.
+• A video that fails to play tries again, then shows a retry button.
+• After an offline start, the channel list fills in once you're back online.
+• Many fixes for reading without an account.
