@@ -81,9 +81,9 @@ Builds:
     gradle:
       - yes
     srclibs:
-      - OpenSSL@openssl-3.5.7
-      - FFmpeg@n7.1
-      - libvpx@v1.14.1
+      - OpenSSL@openssl-3.5.10
+      - FFmpeg@n7.1.6
+      - libvpx@v1.17.0
     prebuild:
       - mkdir -p ../build/ffmpeg-src
       - cp -a $$FFmpeg$$ ../build/ffmpeg-src/ffmpeg

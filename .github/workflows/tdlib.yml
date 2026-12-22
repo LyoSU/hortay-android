@@ -18,7 +18,7 @@ on:
       openssl_version:
         description: "OpenSSL tag to embed (its commit is pinned)."
         required: false
-        default: "openssl-3.5.7"
+        default: "openssl-3.5.10"
       ndk_version:
         description: "Android NDK version."
         required: false

@@ -18,10 +18,10 @@ set -euo pipefail
 # or a stale build/ffmpeg-src/ left from an older pin, fails instead of being built. Keep the
 # same pins in .clusterfuzzlite/Dockerfile and the F-Droid srclib refs. Another ref on the
 # command line needs its commit too: build-ffmpeg.sh <ffmpeg-ref> <vpx-ref> <ffmpeg-sha> <vpx-sha>.
-DEFAULT_FFMPEG_REF="n7.1"
-DEFAULT_FFMPEG_COMMIT="b08d7969c550a804a59511c7b83f2dd8cc0499b8"
-DEFAULT_VPX_REF="v1.14.1"
-DEFAULT_VPX_COMMIT="12f3a2ac603e8f10742105519e0cd03c3b8f71dd"
+DEFAULT_FFMPEG_REF="n7.1.6"
+DEFAULT_FFMPEG_COMMIT="bfc1195a2bc9b3d88cd4d1fddfb23193a6ef08ee"
+DEFAULT_VPX_REF="v1.17.0"
+DEFAULT_VPX_COMMIT="6df3ec34557879fff673706f4a1d9fbd0f3a6f0e"
 FFMPEG_REF="${1:-$DEFAULT_FFMPEG_REF}"
 VPX_REF="${2:-$DEFAULT_VPX_REF}"
 if [ "$FFMPEG_REF" = "$DEFAULT_FFMPEG_REF" ]; then FFMPEG_COMMIT="${3:-$DEFAULT_FFMPEG_COMMIT}"; else FFMPEG_COMMIT="${3:-}"; fi

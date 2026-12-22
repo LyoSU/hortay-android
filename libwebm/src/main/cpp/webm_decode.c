@@ -12,6 +12,7 @@
 #include "webm_decode.h"
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
 #include <libswscale/swscale.h>
@@ -48,6 +49,10 @@
 // hostile nb_frames / duration / frame rate can't overflow the keep-stride computation.
 #define MAX_FRAME_ESTIMATE (1LL << 20)
 
+// Largest input file. Telegram caps a video sticker / custom emoji at 256 KB; the demuxer's own
+// allocations grow with the element count, so an oversized file is refused before it is opened.
+#define MAX_INPUT_BYTES (4LL * 1024 * 1024)
+
 // Bounds for a single frame's delay (ms). Out-of-range or non-monotonic timestamps fall back to
 // DEFAULT_DELAY_MS.
 #define DEFAULT_DELAY_MS 33
@@ -82,6 +87,8 @@ static int64_t estimate_frames(const AVFormatContext *fmt, const AVStream *st) {
 
 // Returns malloc'd Decoded* or NULL. outW/outH<=0 means intrinsic size.
 Decoded *decode_all(const char *path, int outW, int outH) {
+    struct stat input;
+    if (stat(path, &input) != 0 || input.st_size > MAX_INPUT_BYTES) return NULL;
     AVFormatContext *fmt = NULL;
     if (avformat_open_input(&fmt, path, NULL, NULL) < 0) return NULL;
     if (avformat_find_stream_info(fmt, NULL) < 0) { avformat_close_input(&fmt); return NULL; }

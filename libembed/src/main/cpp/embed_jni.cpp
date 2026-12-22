@@ -11,10 +11,14 @@
 //  - nativeOpen returns an opaque handle (0 on failure, with the reason in err[0]).
 //  - nativeEmbed returns one L2-normalised vector per text, or null on failure.
 //  - Calls on one handle must not overlap (the Kotlin side owns a single-thread dispatcher).
+//  - No C++ exception leaves this file: one unwinding through a JNI frame (std::bad_alloc on a
+//    low-memory phone, a std::runtime_error from llama.cpp) would abort the process, so each
+//    entry point reports failure the way it reports any other.
 //  - Only primitives, strings and arrays cross the boundary: no app class is looked up by
 //    name, so R8 renaming can't break a lookup.
 #include <jni.h>
 
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -67,8 +71,12 @@ JNIEXPORT jstring JNICALL
 Java_dev_lyo_hortay_embed_EmbedNative_nativeValidate(JNIEnv *env, jclass, jstring jpath) {
     std::string path;
     if (!to_utf8(env, jpath, path) || path.empty()) return env->NewStringUTF("no model path");
-    const std::string error = hortay_embed::validate(path.c_str());
-    return error.empty() ? nullptr : env->NewStringUTF(error.c_str());
+    try {
+        const std::string error = hortay_embed::validate(path.c_str());
+        return error.empty() ? nullptr : env->NewStringUTF(error.c_str());
+    } catch (const std::exception &) {
+        return env->NewStringUTF("model check failed");
+    }
 }
 
 JNIEXPORT jlong JNICALL
@@ -80,7 +88,12 @@ Java_dev_lyo_hortay_embed_EmbedNative_nativeOpen(JNIEnv *env, jclass, jstring jp
         return 0;
     }
     std::string error;
-    hortay_embed::Engine *engine = hortay_embed::open(path.c_str(), threads, maxTokens, flags, error);
+    hortay_embed::Engine *engine = nullptr;
+    try {
+        engine = hortay_embed::open(path.c_str(), threads, maxTokens, flags, error);
+    } catch (const std::exception &) {
+        error = "model load failed";
+    }
     if (!engine) {
         set_error(env, err, error);
         return 0;
@@ -111,7 +124,11 @@ Java_dev_lyo_hortay_embed_EmbedNative_nativeEmbed(JNIEnv *env, jclass, jlong han
         if (!ok) return nullptr;
     }
     std::vector<float> flat;
-    if (!hortay_embed::embed(engine, inputs, flat)) return nullptr;
+    try {
+        if (!hortay_embed::embed(engine, inputs, flat)) return nullptr;
+    } catch (const std::exception &) {
+        return nullptr;
+    }
     const int dim = hortay_embed::dimension(engine);
 
     jclass float_array = env->FindClass("[F");
