@@ -121,6 +121,7 @@ internal fun TabContentSwitcher(
                         // the Channels tab opens, so a first run with no channels never has
                         // to leave the app to find something to read.
                         var addSheetOpen by remember { mutableStateOf(false) }
+                        val startTab by graph.feedStartTabState.collectAsStateWithLifecycle()
                         TimelineScreen(
                             feed = graph.postsRepository,
                             tdlibRepo = graph.postsRepository,
@@ -173,7 +174,7 @@ internal fun TabContentSwitcher(
                             feedOrder = feedOrder,
                             snapScroll = snapScroll,
                             archiveInAllFeed = archiveInAllFeed,
-                            startTab = graph.feedStartTabState.value,
+                            startTab = startTab,
                             feedGrouping = feedGrouping,
                             coveredByOverlay = coveredByOverlay,
                             archiveRepository = graph.archiveRepository,

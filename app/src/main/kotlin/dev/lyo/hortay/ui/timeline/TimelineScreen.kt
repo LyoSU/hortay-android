@@ -475,8 +475,8 @@ fun TimelineScreen(
     //   latchedUiState → routeKey (includes feedOrder) → listState seeded from latched.
     // ────────────────────────────────────────────────────────────────────────
 
-    // Selected folder/archive scope. Starts on [startTab] ("All" by default). Stored as a saveable so the user's
-    // tab survives process death; folder tabs get rebuilt against the freshest folders
+    // Selected folder/archive scope. Starts on [startTab] ("All" by default). Stored as a
+    // saveable so the user's tab survives process death; folder tabs get rebuilt against the freshest folders
     // list each composition, so a folder removed in another client falls back gracefully.
     var selectedFolderId by rememberSaveable {
         mutableStateOf((startTab as? dev.lyo.hortay.data.FeedStartTab.Folder)?.id)
