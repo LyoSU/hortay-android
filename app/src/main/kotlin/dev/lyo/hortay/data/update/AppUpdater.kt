@@ -15,15 +15,11 @@ import dev.lyo.hortay.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,7 +27,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -77,6 +72,8 @@ class AppUpdater(
         val client = httpClient()
         if (BuildConfig.DEBUG) dev.lyo.hortay.data.web.PublicNetworkPolicy.lifted(client) else client
     }
+    private val apkDownload = ApkDownload({ http }, anyHost = BuildConfig.DEBUG)
+
     /**
      * Downloaded APKs. Not `cacheDir`: Android purges it under storage pressure (seen on a
      * phone with < 1.5 GB free about once a minute), and the verified APK vanished before the
@@ -138,7 +135,7 @@ class AppUpdater(
         }
         val apk = apkFile(cached)
         val ready = apk.isFile && apk.length() == cached.apk.size &&
-            sha256(apk).equals(cached.apk.sha256, ignoreCase = true) && verifyArchive(apk, cached) == null
+            ApkDownload.sha256(apk).equals(cached.apk.sha256, ignoreCase = true) && verifyArchive(apk, cached) == null
         _state.compareAndSet(UpdateState.Idle, if (ready) UpdateState.Ready(cached) else UpdateState.Available(cached))
         if (!ready) store.setPendingInstall(null)
     }
@@ -315,107 +312,11 @@ class AppUpdater(
     }
 
     /** Null on success, otherwise why the file was rejected. */
-    @OptIn(InternalCoroutinesApi::class)
     private suspend fun downloadAndVerify(release: UpdateManifest): UpdateError? = withContext(Dispatchers.IO) {
-        updatesDir.mkdirs()
         val target = apkFile(release)
-        val size = release.apk.size
-        if (target.isFile && target.length() == size && sha256(target).equals(release.apk.sha256, true)) {
-            return@withContext verifyArchive(target, release)
-        }
-        val part = partFile(release)
-        var have = if (part.isFile) part.length() else 0L
-        if (have > size) {
-            part.delete()
-            have = 0
-        }
-        if (updatesDir.usableSpace < size - have + FREE_SPACE_MARGIN_BYTES) return@withContext UpdateError.Storage
         val background = (_state.value as? UpdateState.Downloading)?.background ?: false
-        emitProgress(release, have, background)
-
-        // The URL OkHttp requests is the one the trust check parsed (see UpdatePolicy.repoUrl).
-        val url = UpdatePolicy.apkDownloadUrl(release.apk.url, anyHost = BuildConfig.DEBUG)
-            ?: return@withContext UpdateError.Integrity
-        val digest = MessageDigest.getInstance("SHA-256")
-        val request = Request.Builder().url(url)
-            // Byte ranges must refer to the file itself, never to a compressed transfer of it.
-            .header("Accept-Encoding", "identity")
-            .apply { if (have > 0) header("Range", "bytes=$have-") }
-            .build()
-        val call = http.newCall(request)
-        // onCancelling: the reader's cancel must abort the blocking read at once. A plain
-        // completion handler runs only once the job has COMPLETED — which a job parked in
-        // input.read() never does until the whole APK has streamed in.
-        val cancelHook = currentCoroutineContext().job.invokeOnCompletion(onCancelling = true) { call.cancel() }
-        try {
-            downloadInto(call, part, digest, have, size, release, background)?.let { return@withContext it }
-        } finally {
-            cancelHook.dispose()
-        }
-        val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        if (!hash.equals(release.apk.sha256, ignoreCase = true)) {
-            part.delete()
-            return@withContext UpdateError.Integrity
-        }
-        target.delete()
-        if (!part.renameTo(target)) return@withContext UpdateError.Storage
-        verifyArchive(target, release)
-    }
-
-    /** Streams [call]'s body into [part] (resuming after [haveBefore] bytes); null when complete. */
-    private suspend fun downloadInto(
-        call: okhttp3.Call,
-        part: File,
-        digest: MessageDigest,
-        haveBefore: Long,
-        size: Long,
-        release: UpdateManifest,
-        background: Boolean,
-    ): UpdateError? {
-        var have = haveBefore
-        call.execute().use { response ->
-            if (!response.isSuccessful) {
-                // A range past the file's end: the .part is stale, start over next time.
-                if (response.code == HTTP_RANGE_NOT_SATISFIABLE) part.delete()
-                throw IOException("HTTP ${response.code}")
-            }
-            val resumed = have > 0 && response.code == HTTP_PARTIAL_CONTENT
-            if (resumed) {
-                hashInto(digest, part)
-            } else {
-                have = 0
-            }
-            var read = have
-            var lastEmit = read
-            response.body.byteStream().use { input ->
-                FileOutputStream(part, resumed).use { output ->
-                    val buffer = ByteArray(BUFFER_BYTES)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        read += n
-                        // A response longer than the manifest says is wrong; stop before it fills the disk.
-                        if (read > size) {
-                            part.delete()
-                            return UpdateError.Integrity
-                        }
-                        output.write(buffer, 0, n)
-                        digest.update(buffer, 0, n)
-                        if (read - lastEmit >= PROGRESS_STEP_BYTES || read == size) {
-                            lastEmit = read
-                            emitProgress(release, read, background)
-                        }
-                    }
-                }
-            }
-            // EOF before the manifest's size is a cut-off transfer (a dropped connection, a proxy
-            // that closed early), not a bad file: the bytes so far stay in the .part for the next
-            // resume, and it surfaces as the same network error a thrown read does. Without this
-            // the short file went on to the hash check, failed it as Integrity and was deleted.
-            if (read != size) throw IOException("download ended early")
-        }
-        return null
+        apkDownload.fetch(release.apk, target, partFile(release)) { read -> emitProgress(release, read, background) }
+            ?: verifyArchive(target, release)
     }
 
     private fun emitProgress(release: UpdateManifest, read: Long, background: Boolean) {
@@ -662,11 +563,6 @@ class AppUpdater(
     private companion object {
         const val TAG = "AppUpdater"
         const val HTTP_NOT_FOUND = 404
-        const val HTTP_PARTIAL_CONTENT = 206
-        const val HTTP_RANGE_NOT_SATISFIABLE = 416
-        const val BUFFER_BYTES = 64 * 1024
-        const val PROGRESS_STEP_BYTES = 256L * 1024
-        const val FREE_SPACE_MARGIN_BYTES = 20L * 1024 * 1024
         const val CONFIRM_SETTLE_MS = 3_000L
         const val MANIFEST_CALL_TIMEOUT_S = 30L
 
@@ -699,23 +595,6 @@ class AppUpdater(
             }
             installer in STORE_INSTALLERS
         }.getOrDefault(false)
-
-        fun sha256(file: File): String {
-            val digest = MessageDigest.getInstance("SHA-256")
-            hashInto(digest, file)
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        }
-
-        fun hashInto(digest: MessageDigest, file: File) {
-            file.inputStream().use { input ->
-                val buffer = ByteArray(BUFFER_BYTES)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                }
-            }
-        }
 
         /**
          * Both certificate flags on API 28+. Android 9's `getPackageArchiveInfo` collects an
