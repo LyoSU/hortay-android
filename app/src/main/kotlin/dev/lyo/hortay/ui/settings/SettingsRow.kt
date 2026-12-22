@@ -191,8 +191,7 @@ internal fun SettingsIconTile(
  * M3E grouped-list section header. `labelLarge` SemiBold in `onSurfaceVariant`
  * reads as a quiet list-section delimiter on the clean canvas. Primary tint was
  * dropped deliberately: on a near-white background a coloured header registers as
- * a tappable link, and primary is reserved for interactive text (doctrine §5 —
- * colour semantics). Padding lifts the label off the row below so each section
+ * a tappable link, and primary is reserved for interactive text. Padding lifts the label off the row below so each section
  * reads as its own block.
  */
 @Composable

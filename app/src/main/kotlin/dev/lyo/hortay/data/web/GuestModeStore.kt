@@ -17,11 +17,11 @@ import kotlinx.coroutines.flow.map
  *   - false (default) — first launch, OR user has signed in / requested sign-in.
  *     [MainActivity] routes auth.Ready → TDLib UI, anything else → [AuthScreen].
  *   - true — user explicitly tapped "Continue without sign-in" on the auth landing.
- *     [MainActivity] routes through to [WebTimelineScreen] regardless of TDLib's
+ *     [MainActivity] routes through to [dev.lyo.hortay.ui.web.WebModeScaffold] regardless of TDLib's
  *     auth state. The user can flip back from the in-app settings.
  *
- * Why a separate store from [SettingsStore]: SettingsStore concerns itself with
- * TDLib-mode preferences (mute list, font scale, etc). The guest-mode flag has
+ * Why a separate store from [SettingsStore]: SettingsStore holds
+ * appearance and reading preferences. The guest-mode flag has
  * a higher-priority lifecycle — read on every cold start *before* any TDLib
  * call, including `tdClient.start()`. Sharing a DataStore would couple read
  * paths that need to be independent for performance.

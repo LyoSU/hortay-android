@@ -37,6 +37,14 @@ class ReactionTogglePolicyTest {
     }
 
     @Test
+    fun `a toggle the server already reflects changes nothing`() {
+        val chosen = Reactions(totalCount = 6, items = listOf(ReactionItem(thumbsUp, 6, isChosen = true)))
+        assertEquals(chosen, ReactionTogglePolicy.apply(chosen, thumbsUp, nowChosen = true))
+        val notChosen = Reactions(totalCount = 5, items = listOf(ReactionItem(thumbsUp, 5, isChosen = false)))
+        assertEquals(notChosen, ReactionTogglePolicy.apply(notChosen, thumbsUp, nowChosen = false))
+    }
+
+    @Test
     fun `adding a fresh reaction preserves other buckets`() {
         val result = ReactionTogglePolicy.apply(
             current = Reactions(totalCount = 3, items = listOf(ReactionItem(heart, 3, isChosen = false))),

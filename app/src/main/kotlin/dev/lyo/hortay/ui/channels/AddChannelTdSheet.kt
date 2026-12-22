@@ -178,7 +178,7 @@ fun AddChannelTdSheet(
         searching = false
     }
 
-    // Optimistic subscribe (DESIGN_POLISH M2): the row flips to its in-flight then
+    // Optimistic subscribe: the row flips to its in-flight then
     // "Subscribed" state the moment the tap lands; the row's own state machine owns
     // that. We dispatch the join, hold the row mounted long enough for the check-circle
     // morph to read (SUBSCRIBE_CONFIRM_HOLD_MS), then drop it from the list. The returned
@@ -409,7 +409,7 @@ private fun LaunchedHydration(
 }
 
 // How long the row's "Subscribed" check-circle confirmation stays on screen before
-// the row is dropped from the list (DESIGN_POLISH H1: "~1.5 s before the row leaves").
+// the row is dropped from the list: long enough to read it.
 private const val SUBSCRIBE_CONFIRM_HOLD_MS = 1500L
 
 // Share of the window height the sheet's content takes, in every state.

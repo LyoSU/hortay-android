@@ -16,7 +16,7 @@ import java.io.File
  * number of posts that used each. Only frequent words can be routine, so the rest is dropped.
  * A day is replaced only by a pass that saw more of its posts, so the many passes over one
  * pool (digest, "Also covered by", smart grouping) never count a post twice. [DAYS] days are
- * kept; a day the pass itself spans is left out of [background], the pass counts it itself.
+ * kept; [background] leaves out what the pass counts itself.
  *
  * Tokens only (six-letter stems and numbers), no post text or ids. A small JSON file in
  * `noBackupFilesDir/stories/`, written at most once per [SAVE_GAP_MS]; logout wipes it
@@ -44,17 +44,35 @@ internal class StoryTermHistory(private val file: File?) {
     var epoch: Long = 0L
         private set
 
-    /** Word use of the stored days that end before [fromMs] (the pass's oldest post). */
+    /**
+     * Word use of the stored days that end before [fromMs], the start of the stretch the pass
+     * covers by itself. The pass's own posts older than that ([dates] and [tokens] in step, any
+     * order) are subtracted from their day, so no post counts both in the pass and here.
+     */
     @Synchronized
-    fun background(fromMs: Long): StoryBackground {
+    fun background(
+        fromMs: Long,
+        dates: List<Long> = emptyList(),
+        tokens: List<Set<String>> = emptyList(),
+    ): StoryBackground {
         load()
         val firstDay = Math.floorDiv(fromMs, DAY_MS)
+        val own = HashMap<Long, MutableList<Set<String>>>()
+        for (i in dates.indices) {
+            val day = Math.floorDiv(dates[i], DAY_MS)
+            if (day < firstDay && day in days && tokens[i].isNotEmpty()) own.getOrPut(day) { ArrayList() } += tokens[i]
+        }
         val df = HashMap<String, Double>()
         var total = 0.0
         for ((day, counts) in days) {
             if (day >= firstDay) continue
-            total += counts.posts
-            for ((t, n) in counts.df) df[t] = (df[t] ?: 0.0) + n
+            val ownDf = HashMap<String, Int>()
+            for (set in own[day].orEmpty()) for (t in set) ownDf[t] = (ownDf[t] ?: 0) + 1
+            total += (counts.posts - own[day].orEmpty().size).coerceAtLeast(0)
+            for ((t, n) in counts.df) {
+                val rest = n - (ownDf[t] ?: 0)
+                if (rest > 0) df[t] = (df[t] ?: 0.0) + rest
+            }
         }
         return if (total == 0.0) StoryBackground.EMPTY else StoryBackground(df, total)
     }

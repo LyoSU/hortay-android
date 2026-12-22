@@ -29,7 +29,7 @@ val LocalUserMessageBus = compositionLocalOf<UserMessageBus?> { null }
  * Subscribes to [AppGraph.userMessages] and surfaces each message on [hostState],
  * dispatching the optional [UserMessageBus.Action] when the user taps the action
  * button. Action targets resolve through [openTelegramApp] / [openExternalUrl]
- * (see [TelegramIntents]) and [AppGraph.guestMode] for SignIn.
+ * and [AppGraph.guestMode] for SignIn.
  *
  * Single relay shared by [MainScaffold] (TDLib mode) and [dev.lyo.hortay.ui.web.WebModeScaffold]
  * (guest mode). Each message goes out as [HortaySnackbarVisuals] so the host knows its tone

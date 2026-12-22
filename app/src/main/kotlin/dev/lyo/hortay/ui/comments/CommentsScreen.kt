@@ -86,7 +86,6 @@ import dev.lyo.hortay.data.ReactionItem
 import dev.lyo.hortay.data.ReactionKind
 import dev.lyo.hortay.data.Reactions
 import dev.lyo.hortay.data.stableKey
-import dev.lyo.hortay.data.ReplyMediaKind
 import dev.lyo.hortay.data.ReplyPreview
 import dev.lyo.hortay.data.ThreadRow
 import dev.lyo.hortay.data.TimelinePost
@@ -761,7 +760,7 @@ fun CommentsScreen(
      */
     suspend fun revealComment(rows: List<ThreadRow>, commentId: Long, excerpt: String): Boolean {
         val root = branchRootOf(rows, commentId) ?: return false
-        if (root !in expandedBranches) expandedBranches = expandedBranches.add(root)
+        if (root !in expandedBranches) expandedBranches = expandedBranches.adding(root)
         val listIndex = withTimeoutOrNull(QUOTE_JUMP_SETTLE_MS) {
             snapshotFlow {
                 val items = latestThreadItems.value
@@ -1073,7 +1072,7 @@ fun CommentsScreen(
                             MoreRepliesRow(
                                 item = item,
                                 rails = rails,
-                                onClick = { expandedBranches = expandedBranches.add(item.rootId) },
+                                onClick = { expandedBranches = expandedBranches.adding(item.rootId) },
                                 modifier = Modifier.animateItem(
                                     fadeInSpec = HortayMotion.quietEffects<Float>(),
                                     placementSpec = HortayMotion.quietSpatial<IntOffset>(),

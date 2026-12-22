@@ -6,7 +6,6 @@
     <string name="update_sheet_title">Hortay %1$s</string>
     <string name="update_whats_new">ما الجديد</string>
     <string name="update_action_update">تحديث (%1$s)</string>
-    <string name="update_action_downloading">جارٍ التنزيل… %1$d٪</string>
     <string name="update_action_cancel">إلغاء التنزيل</string>
     <string name="update_action_install">تثبيت التحديث</string>
     <string name="update_action_installing">جارٍ التثبيت…</string>

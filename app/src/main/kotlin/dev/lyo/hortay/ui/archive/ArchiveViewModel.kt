@@ -96,7 +96,7 @@ class ArchiveViewModel(
                     ?.takeIf { (fileId, thumb) -> fileId != null || thumb != null }
                     ?.let { (fileId, thumb) -> ArchiveAvatar(fileId, thumb) }
                     ?: continue
-                _avatars.update { it.put(chat, avatar) }
+                _avatars.update { it.putting(chat, avatar) }
             }
         }
     }
@@ -110,12 +110,12 @@ class ArchiveViewModel(
      * Nothing is deleted yet.
      */
     fun stageRemove(entry: ArchiveEntry) {
-        _pendingRemoval.update { it.put(entry.key, entry) }
+        _pendingRemoval.update { it.putting(entry.key, entry) }
     }
 
     /** Brings a staged [entry] back; a no-op once it was committed. */
     fun undoRemove(entry: ArchiveEntry) {
-        _pendingRemoval.update { it.remove(entry.key) }
+        _pendingRemoval.update { it.removing(entry.key) }
     }
 
     /**
@@ -126,7 +126,7 @@ class ArchiveViewModel(
         var staged: ArchiveEntry? = null
         _pendingRemoval.update { pending ->
             staged = pending[entry.key]
-            if (staged == null) pending else pending.remove(entry.key)
+            if (staged == null) pending else pending.removing(entry.key)
         }
         val target = staged ?: return
         purgeScope.launch { repo.purge(target.messageIds) }

@@ -222,14 +222,12 @@ internal fun TimelineFeedColumn(
                         }
                     }
                 }
-                if (lead == null) {
+                // One call site for the row whether or not it carries [leadingContent]: with two,
+                // the card coming or going remounted the row and dropped its pager / player state.
+                Column {
+                    if (lead != null && !reverseLayout) lead()
                     row()
-                } else {
-                    Column {
-                        if (!reverseLayout) lead()
-                        row()
-                        if (reverseLayout) lead()
-                    }
+                    if (lead != null && reverseLayout) lead()
                 }
             }
         }

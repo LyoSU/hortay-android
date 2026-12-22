@@ -197,7 +197,7 @@ class WebTelegramClient(
     }
 
     /**
-     * Cheap "does this channel exist?" probe used by [AddChannelScreen] to validate user
+     * Cheap "does this channel exist?" probe used by the Add channel sheet to validate user
      * input before subscribing. Reuses [fetchChannelPage] but classifies the outcome
      * differently — we care about validity, not freshness.
      *
@@ -456,6 +456,14 @@ class WebTelegramClient(
             delay(until - now)
         }
     }
+
+    /**
+     * A 429 answered to one of the app's other t.me requests (custom emoji, comments): the
+     * limit is per address, so it holds the page fetches back like one of their own.
+     * [retryAfterSec] = the response's Retry-After, null when it had none.
+     */
+    fun reportRateLimited(retryAfterSec: Long?) =
+        pushGate((retryAfterSec ?: DEFAULT_BACKOFF_SEC).coerceAtMost(MAX_BACKOFF_SEC) * 1000L, rateLimit = true)
 
     private fun pushGate(durationMs: Long, rateLimit: Boolean = false) {
         val deadline = nowMs() + durationMs
@@ -764,7 +772,7 @@ sealed interface LookupResult {
 }
 
 /**
- * Smart-paste helper for [AddChannelScreen]. Accepts:
+ * Smart-paste helper for the Add channel sheet. Accepts:
  *   - "@durov"
  *   - "durov"
  *   - "https://t.me/durov"

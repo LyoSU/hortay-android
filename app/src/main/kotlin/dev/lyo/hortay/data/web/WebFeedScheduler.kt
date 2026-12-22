@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * Tier model:
  *   - Tier 1 (viewport, 60 s) — not yet implemented. Would refresh only the
  *     channels of currently visible posts; planned once we have viewport
- *     metadata flowing from [dev.lyo.hortay.ui.web.WebTimelineScreen].
+ *     metadata flowing from [dev.lyo.hortay.ui.timeline.TimelineScreen].
  *   - Tier 2 (foreground sweep, 5 min) — IMPLEMENTED HERE. While the app is in
  *     foreground, kick a non-forced refresh every [tier2IntervalMs]. The
  *     non-forced flag lets [WebFeedSource]'s 30 s staleness window absorb any
@@ -114,7 +114,7 @@ class WebFeedScheduler(
     private fun startTier2() {
         if (tier2Job?.isActive == true) return
         tier2Job = scope.launch {
-            // Crash isolation: a single throw out of refreshAsync().join() — the
+            // Crash isolation: a single throw out of the refresh — the
             // call chain crosses async-await, NetworkOnMainThread guards (none
             // here, but cheap insurance), and OkHttp's worker pool — used to kill
             // the loop without restart. Once the loop died, the user's foreground
@@ -151,10 +151,8 @@ class WebFeedScheduler(
         // First refresh fires immediately on resume. The staleness window
         // inside WebFeedSource means a recent pull-to-refresh won't double
         // up — the coroutine just falls through.
-        // Called directly, not `refreshAsync().join()`: that launched the sweep in the
-        // application scope and only waited for it, so cancelling this loop (leaving
-        // guest mode, going to the background) stopped the waiting but let the sweep
-        // go on downloading every channel.
+        // Runs in this coroutine, never launched in another scope and joined: cancelling
+        // this loop (leaving guest mode, going to the background) must stop the sweep too.
         runCatching { feedSource.refreshIfStale() }
             .onFailure { err ->
                 if (err is kotlinx.coroutines.CancellationException) throw err

@@ -49,16 +49,6 @@ import kotlinx.coroutines.delay
 const val MEDIA_REVEAL_LINGER_MS: Long = 280L
 
 /**
- * Pure decision behind [rememberPlaceholderLinger], extracted for unit testing: the
- * placeholder is visible while content is not [revealed], and for [lingerMs] after it is.
- */
-internal fun placeholderLingerVisible(
-    revealed: Boolean,
-    elapsedSinceRevealedMs: Long,
-    lingerMs: Long,
-): Boolean = !revealed || elapsedSinceRevealedMs < lingerMs
-
-/**
  * Animated reveal fraction: 1f when [revealed], 0f otherwise, eased via the M3 effects
  * spec. Snaps instantly when the system animator-duration-scale is 0 ("Remove animations"),
  * via the shared [dev.lyo.hortay.data.animatorDurationScale] accessor (same source as
@@ -81,8 +71,7 @@ fun rememberRevealAlpha(revealed: Boolean): Float {
  * and for [lingerMs] after it flips revealed, then false. Re-armed when [key] changes
  * (in-place file/content swap, album slot reuse) so the new content's placeholder shows
  * again — without the key a previous "revealed → hide" decision would carry over and the
- * new content would land on bare background. Mirrors the decision in
- * [placeholderLingerVisible].
+ * new content would land on bare background.
  */
 @Composable
 fun rememberPlaceholderLinger(

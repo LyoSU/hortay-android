@@ -66,6 +66,7 @@ import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.bookmarkKey
+import dev.lyo.hortay.data.suspendRunCatching
 import dev.lyo.hortay.data.FeedViewScope
 import dev.lyo.hortay.data.archive.ArchiveRepository
 import dev.lyo.hortay.data.archive.ChatRef
@@ -78,7 +79,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import kotlinx.coroutines.flow.collectLatest
@@ -92,9 +92,6 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.repeatOnLifecycle
 
-// FlowPreview opt-in stays: Flow.debounce(Long) is still preview-marked in
-// kotlinx-coroutines 1.10.1 even though Flow.debounce(Duration) graduated.
-// Remove only when the Long overload is stabilised upstream.
 /**
  * Mode-agnostic home-feed screen. Drives both the authenticated TDLib mode and
  * the anonymous (guest) web mode through a single Composable.
@@ -118,13 +115,11 @@ import androidx.lifecycle.repeatOnLifecycle
  *   - Pull-to-refresh, scroll gate, prefetch, bookmark, "new posts" pill,
  *     HortayTopBar (Medium) with BrandRow / saved title, empty state.
  *
- * Single-channel view is now a separate [ChannelScreen] composable backed by
- * [ChannelViewModel]. [MainScaffold] routes channel drill-ins there instead of
- * calling this composable with a [channelFilter] parameter. The split removes
- * 30+ `if (channelFilter != null)` branches that used to live here and gives
- * each channel visit its own independent lazy-list state and search state.
+ * A single channel is a separate composable, [ChannelScreen] (backed by
+ * [ChannelViewModel]), so each channel visit has its own lazy-list state and
+ * search state.
  */
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimelineScreen(
     feed: dev.lyo.hortay.data.FeedSource,
@@ -470,7 +465,7 @@ fun TimelineScreen(
     // is computed here, BEFORE [listState], so the [readySeed] read into the
     // [remember] key is the LATCHED Ready.initialIndex (not a stale 0 seeded
     // by a LaunchedEffect that runs after composition). ChannelScreen uses the same
-    // shape — see ChannelScreen.kt:294.
+    // shape.
     //
     // Order matters:
     //   scope_filter + folder vars → scopePredicate → filteredPosts → visiblePosts →
@@ -604,7 +599,7 @@ fun TimelineScreen(
         val folderScope = scope_filter as? FilterScope.Folder ?: return@LaunchedEffect
         // Suspend-prime the cache so a freshly-selected folder tab gets its membership
         // populated even if the eager warm-up in ChatFoldersRepository hasn't completed.
-        runCatching { folders?.folderChatIds(folderScope.id) }
+        suspendRunCatching { folders?.folderChatIds(folderScope.id) }
     }
 
     // Scope predicate shared by the visible feed and the "X нових постів" pill — so the
@@ -640,9 +635,9 @@ fun TimelineScreen(
         }
     }
 
-    // Live cursor holder from LocalReadCursors — drives the UnreadStrip fade
+    // Live cursor holder from LocalReadCursors — drives the unread strip fade
     // per visible card (PostCard reads `holder[post.chatId]`), the
-    // [UnreadCounterPill] counter, and the cold-start scroll target. The
+    // "next unread" counter, and the cold-start scroll target. The
     // sort itself is independent of cursors (strict ascending by date for
     // OldestUnreadFirst), so cursor-arrival never re-orders the list.
     //
@@ -943,8 +938,8 @@ fun TimelineScreen(
     // boundary, so the mirror does not re-emit.
     // Single source of truth for "where should I scroll now" boundary picks:
     // cold-start latcher, NavBar home re-tap, scope/folder switch, and the
-    // UnreadCounterPill fallback all read this value. Goes through
-    // [continueReadingIndex] with the same [recencyCutoffMs] the latcher uses
+    // "next unread" button's fallback all read this value. Applies the
+    // same [recencyCutoffMs] floor the latcher uses
     // so a folder switch can't auto-scroll the user onto a weeks-old dormant
     // unread that the cold-start picker would have rejected.
     val homeScrollIndex by remember(feedItems, clustered.annotations, feedOrder, cursorsHaveLanded, recencyCutoffMs) {
@@ -957,7 +952,7 @@ fun TimelineScreen(
                     else {
                         // Row-space scan that skips [FeedItem.Boundary] divider rows
                         // (the divider never qualifies as a landing target). Mirrors
-                        // the descending-order semantics of [continueReadingIndex] —
+                        // the row scan in [buildTimelineUiState] —
                         // unread block on the low indices, read block on the high
                         // indices, boundary = oldest unread = last unread row that
                         // also satisfies the recency floor.
@@ -980,7 +975,7 @@ fun TimelineScreen(
                             rowNeedsVisit(post, annotations[row.key], recencyCutoffMs) { cursorHolder[it] }
                         }
                         // Fall back to newest (index 0) when no unread boundary
-                        // qualifies — same fallback main's continueReadingIndex path used.
+                        // qualifies.
                         if (boundary >= 0) boundary else 0
                     }
                 }
@@ -1190,13 +1185,8 @@ fun TimelineScreen(
     // last real position.
     DisposableEffect(routeKey, listState) {
         onDispose {
-            val firstVisible = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-                ?: return@onDispose
-            val itemKey = firstVisible.key as? String ?: return@onDispose
-            vm.captureFeedScrollAnchor(
-                routeKey,
-                FeedScrollAnchor(itemKey, listState.firstVisibleItemScrollOffset),
-            )
+            leaveAnchorOf(listState.layoutInfo.visibleItemsInfo, listState.firstVisibleItemIndex)
+                ?.let { vm.captureFeedScrollAnchor(routeKey, it) }
         }
     }
     // Twitter-style collapsing header in the NON-CONSUMING (overlay) variant — see
@@ -2593,7 +2583,7 @@ fun TimelineScreen(
 
             // Floating feed cluster — [FeedFloatingControl] owns BOTH anchors in one
             // full-width slot: the arrivals ALERT (former NewPostsPill) centred, the
-            // ambient "next unread" button (former UnreadCounterPill) in the trailing
+            // ambient "next unread" button in the trailing
             // corner one row below it, so they can never collide near the navbar AND
             // the unread button never changes identity or position under the finger
             // (see the control's KDoc for the iteration history). Both former
@@ -2705,7 +2695,7 @@ fun TimelineScreen(
                 }
             }
 
-            // "Next unread" body — the former UnreadCounterPill onClick, made row-level
+            // "Next unread" body, made row-level
             // for feed grouping (a kept row stands for the posts [clusterFeed] folded).
             val onUnreadTap: () -> Unit = onUnreadTap@{
                 // Jump to the LIVE oldest-unread post, top-aligned so reading starts
@@ -3109,16 +3099,13 @@ private val HEADER_FADE_TAIL = 16.dp
  */
 private val STATUS_STRIP_TAIL = 12.dp
 
-/** How long after the last keystroke we issue the search round-trip. */
-private const val SEARCH_DEBOUNCE_MS = 300L
-
 /**
  * How long the OldestUnreadFirst cold-start gate waits AFTER refresh has
  * settled for TDLib's first `UpdateChatReadInbox` burst to arrive before
  * giving up and rendering the feed anyway. Without this fallback, a brand-new
  * account (no chats ever opened → no cursors ever sent by TDLib) would hang
  * on the empty placeholder forever — the cursor map only seeds when
- * `lastReadInboxMessageId > 0` (see [PostsRepository] ~L274).
+ * `lastReadInboxMessageId > 0` (see [PostsRepository.chatReadCursors]).
  *
  * 800 ms is the empirical 95th-percentile for cursor arrival on a real
  * cold start. If they're going to come at all they're already here by then;

@@ -56,10 +56,15 @@ sealed interface TimelineUiState {
  * arrive was the source of the "starts on a random ancient post" symptom.
  * Holding Loading until cursorsLanded is the type-level fix.
  *
- * [continueReadingIndex] returns -1 when caught up. Both orders map that to
+ * Nothing unread qualifies when caught up. Both orders map that to
  * index 0: post data is always descending (newest = index 0), and the
  * LazyColumn uses reverseLayout=true so index 0 appears at the bottom of
  * the viewport — the "you're caught up, here's the latest" landing.
+ *
+ * [minUnreadDate] is the recency floor of the landing. An aggregated feed over 100+ channels
+ * has a dormant channel with a weeks-old unread post near the bottom of the descending list,
+ * which would pull the anchor there; older unread posts stay in the feed but are never a
+ * landing target. `0` disables the floor.
  *
  * [contentPending]: the source is still delivering its first content — TDLib mode's
  * session-start chat-list sync, or a guest channel's first fetch right after it was
@@ -90,11 +95,9 @@ fun buildTimelineUiState(
     // and is treated as "not unread"; only [FeedItem.Post] rows contribute
     // to the scan. Album anchor semantics ([isUnreadIn] reads the highest
     // member id) flow through unchanged. [minUnreadDate] is the recency
-    // floor — older unread posts don't qualify as landing targets; see
-    // [continueReadingIndex]'s KDoc for the dormant-channel rationale.
+    // floor — older unread posts don't qualify as landing targets.
     //
-    // Both FeedOrder values use [indexOfLast] — same semantics as the original
-    // [continueReadingIndex] on TimelinePost. Data is descending (newest = idx 0),
+    // Both FeedOrder values use [indexOfLast]. Data is descending (newest = idx 0),
     // so the boundary = oldest unread = the LAST qualifying row.
     // [annotations]: a row folding unread posts ([clusterFeed]) counts as unread — same
     // rule as [withBoundary] ([rowNeedsVisit]), so the landing and the divider agree.

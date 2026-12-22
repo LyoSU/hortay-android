@@ -12,7 +12,7 @@
     <string name="feed_row_swipe_save">Kaydet</string>
     <string name="feed_row_swipe_unsave">Kaydedilenlerden çıkar</string>
     <string name="feed_row_action_mark_read">Kanalı okundu olarak işaretle</string>
-    <string name="feed_row_swipe_hint">Gönderiyi kaydırın: sağa tüm kanalı okundu yap, sola kaydet</string>
+    <string name="feed_row_swipe_hint">Gönderiyi kaydır: sağa tüm kanalı okundu yap, sola kaydet</string>
     <string name="feed_row_swipe_hint_close">İpucunu kapat</string>
     <string name="feed_row_a11y">%1$s, %2$s. %3$s</string>
     <string name="feed_row_a11y_no_channel">%1$s. %2$s</string>

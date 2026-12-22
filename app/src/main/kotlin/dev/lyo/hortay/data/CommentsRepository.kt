@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data
 
+import dev.lyo.hortay.data.posts.PAGE_REPLY_NETWORK_BUDGET
 import dev.lyo.hortay.data.posts.applyInteractionInfoUpdate
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -74,7 +76,15 @@ class CommentsRepository(
      * deletes are only enqueued here; null = no archive capture.
      */
     private val archiveRecorder: dev.lyo.hortay.data.archive.ArchiveRecorder? = null,
+    /**
+     * Scope of the signed-in account ([AccountSession.scope]), read per use because logout
+     * replaces it. Read acks are sent from it ([viewMessages]).
+     */
+    private val sessionScope: () -> CoroutineScope = { scope },
 ) {
+    // The user is reading a comments thread overlay — explicit source helps TDLib classify
+    // the view (vs. plain chat history scrolling).
+    private val viewAcks = ViewAckQueue(td, sessionScope) { TdApi.MessageSourceMessageThreadHistory() }
 
     private val unavailableMsg: String get() = res.getString(dev.lyo.hortay.R.string.comments_unavailable)
 
@@ -525,8 +535,14 @@ class CommentsRepository(
                 // Rows of the last emission, so a change of [older] alone re-emits the same
                 // list instance instead of re-mapping the whole thread.
                 var rows: ImmutableList<ThreadRow> = persistentListOf()
-                suspend fun publish(rebuild: Boolean = true) {
-                    if (rebuild) rows = buildTree(live, anchor).toImmutableList()
+                // Mapped comments by id. Mapping one is several lookups, and a rebuild for a
+                // single reaction used to repeat them for the whole thread. Whatever changes
+                // a message in [live] must drop its entry ([forgetStale]).
+                val mapped = HashMap<Long, TimelinePost>()
+                // [networkReplies] only for messages new to the thread (a page, a live
+                // comment); a rebuild reads quoted parents from the local store alone.
+                suspend fun publish(rebuild: Boolean = true, networkReplies: Boolean = false) {
+                    if (rebuild) rows = buildTree(live, anchor, mapped, networkReplies).toImmutableList()
                     emit(ThreadState.Ready(rows, anchor.threadChatId, older = older))
                 }
 
@@ -555,14 +571,14 @@ class CommentsRepository(
                 // Single Ready after the full bootstrap. Covers both the populated case and
                 // the empty-thread case (nothing was added), so the overlay leaves Loading
                 // exactly once with the full chronological set.
-                publish()
+                publish(networkReplies = true)
 
-                // Single-collector update fan-in. The previous implementation had four
+                // Single-consumer update fan-in. The previous implementation had four
                 // launchIn'd collectors all racing on the shared `live` mutable list — a plain
-                // bug that just happened not to trip in practice. With one collect we mutate
+                // bug that just happened not to trip in practice. With one loop we mutate
                 // from one coroutine: no Mutex, no surprises.
                 //
-                // .buffer() decouples this collector from the global TD update bus. publish
+                // .buffer() decouples this loop from the global TD update bus. publish
                 // calls buildTree → mapper.toThreadComment, which is suspending and may issue
                 // GetUser/GetChat for unseen authors. Without buffering, slow mapper calls on
                 // a busy thread would backpressure TdClient's drain coroutine and stall every
@@ -595,27 +611,54 @@ class CommentsRepository(
                     olderRequestEvents,
                     olderPages.consumeAsFlow(),
                 )
-                events
-                    .buffer(capacity = UPDATE_BUFFER_CAPACITY)
-                    .collect { ev ->
-                        when (ev) {
-                            is ThreadEvent.Tdlib ->
-                                if (applyUpdate(ev.update, anchor, rootAlbumId, live, seenIds)) publish()
-                            ThreadEvent.OptimisticInvalidate -> publish()
+                val inbox = events.buffer(capacity = UPDATE_BUFFER_CAPACITY).produceIn(this)
+                for (first in inbox) {
+                    var changed = false
+                    var rebuild = false
+                    var hasNewMessages = false
+                    // Everything already queued goes into one emission: a burst that arrived
+                    // while the last one was being mapped costs one rebuild, not one each.
+                    var next: ThreadEvent? = first
+                    var taken = 0
+                    while (next != null) {
+                        when (val ev = next) {
+                            is ThreadEvent.Tdlib -> {
+                                mapped.forgetStale(ev.update, live)
+                                if (applyUpdate(ev.update, anchor, rootAlbumId, live, seenIds)) {
+                                    changed = true
+                                    rebuild = true
+                                    if (ev.update is TdApi.UpdateNewMessage) hasNewMessages = true
+                                }
+                            }
+                            ThreadEvent.OptimisticInvalidate -> {
+                                changed = true
+                                rebuild = true
+                            }
                             ThreadEvent.LoadOlder ->
                                 // One page in flight at most; nothing to fetch past the start.
                                 if (older == OlderComments.Available || older == OlderComments.Failed) {
                                     older = OlderComments.Loading
                                     val cursor = fromId
                                     launch { olderPages.send(ThreadEvent.OlderPage(fetchHistoryPage(anchor, cursor))) }
-                                    publish(rebuild = false)
+                                    changed = true
                                 }
                             is ThreadEvent.OlderPage -> {
                                 older = takePage(ev.page)
-                                publish(rebuild = ev.page != null)
+                                changed = true
+                                ev.page?.let { page ->
+                                    rebuild = true
+                                    hasNewMessages = true
+                                    // Their replies may have been mapped before the parent was
+                                    // on the device.
+                                    mapped.forgetRepliesTo(page.messages.orEmpty().mapTo(HashSet()) { it.id }, live)
+                                }
                             }
                         }
+                        taken++
+                        next = if (taken < UPDATE_BUFFER_CAPACITY) inbox.tryReceive().getOrNull() else null
                     }
+                    if (changed) publish(rebuild, networkReplies = hasNewMessages)
+                }
             }
         }
     }
@@ -634,6 +677,33 @@ class CommentsRepository(
             if (page != null) return page
         }
         return null
+    }
+
+    /**
+     * Drops the mapped comments [update] makes stale: the message itself, and for a change of
+     * its content the comments quoting it.
+     */
+    private fun MutableMap<Long, TimelinePost>.forgetStale(update: TdApi.Update, live: List<TdApi.Message>) {
+        val ids = when (update) {
+            is TdApi.UpdateMessageInteractionInfo -> {
+                remove(update.messageId)
+                return
+            }
+            is TdApi.UpdateMessageContent -> setOf(update.messageId)
+            is TdApi.UpdateMessageEphemeralContent -> setOf(update.messageId)
+            is TdApi.UpdateMessageEdited -> setOf(update.messageId)
+            is TdApi.UpdateDeleteMessages -> update.messageIds.toHashSet()
+            else -> return
+        }
+        ids.forEach { remove(it) }
+        forgetRepliesTo(ids, live)
+    }
+
+    private fun MutableMap<Long, TimelinePost>.forgetRepliesTo(ids: Set<Long>, live: List<TdApi.Message>) {
+        for (m in live) {
+            val parent = (m.replyTo as? TdApi.MessageReplyToMessage)?.messageId ?: continue
+            if (parent in ids) remove(m.id)
+        }
     }
 
     /** Chat id of the update kinds [applyUpdate] consumes; null for every other update. */
@@ -1064,25 +1134,20 @@ class CommentsRepository(
         class OlderPage(val page: TdApi.Messages?) : ThreadEvent
     }
 
-    suspend fun viewMessages(threadChatId: Long, messageIds: List<Long>) =
-        ChatPresence.viewMessages(
-            td = td,
-            chatId = threadChatId,
-            messageIds = messageIds,
-            // The user is reading a comments thread overlay — explicit source helps
-            // TDLib classify the view (vs. plain chat history scrolling).
-            source = TdApi.MessageSourceMessageThreadHistory(),
-            // The thread chat is currently opened by the comments overlay
-            // (see [observeThread] / [prefetchThread] which both wrap their work in
-            // ChatPresence.withOpenChat). With the chat opened, force_read=false is
-            // sufficient — TDLib advances read state automatically. force_read=true
-            // would be redundant here; keeping it false also leaves the discussion
-            // group's per-user read pointer alone for the brief windows when the
-            // thread is being prefetched but not yet visibly opened.
-            forceRead = false,
-        )
+    /**
+     * Acks comments the reader has seen. The overlay holds the thread chat open
+     * ([observeThread]), so this normally goes out with `force_read = false`; only an ack that
+     * waited out a FLOOD_WAIT past the overlay's close needs the closed-chat path. Never
+     * called for a prefetch, which nobody has looked at.
+     */
+    suspend fun viewMessages(threadChatId: Long, messageIds: List<Long>) = viewAcks.ack(threadChatId, messageIds)
 
-    private suspend fun buildTree(messages: List<TdApi.Message>, anchor: ResolvedAnchor): List<ThreadRow> {
+    private suspend fun buildTree(
+        messages: List<TdApi.Message>,
+        anchor: ResolvedAnchor,
+        mapped: MutableMap<Long, TimelinePost>,
+        networkReplies: Boolean,
+    ): List<ThreadRow> {
         if (messages.isEmpty()) return emptyList()
         val rootMessageId = anchor.rootId
 
@@ -1092,8 +1157,10 @@ class CommentsRepository(
         // The override map is consulted (not the message's TdApi reactions) when present so
         // the chip flips instantly on tap and stays flipped until the server's
         // `UpdateMessageInteractionInfo` clears the override.
+        // It stays out of [mapped], which holds only what TDLib said.
+        val replyBudget = ReplyNetworkBudget(PAGE_REPLY_NETWORK_BUDGET)
         val mappedPosts: List<TimelinePost> = messages.map { msg ->
-            val base = mapper.toThreadComment(msg)
+            val base = mapped.getOrPut(msg.id) { mapper.toThreadComment(msg, networkReplies, replyBudget) }
             val override = optimisticOverrides[anchor.threadChatId to msg.id]
             if (override != null) base.copy(reactions = override) else base
         }

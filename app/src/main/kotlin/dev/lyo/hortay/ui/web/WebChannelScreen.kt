@@ -3,7 +3,6 @@
 package dev.lyo.hortay.ui.web
 
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -89,7 +88,6 @@ import dev.lyo.hortay.ui.timeline.CHANNEL_HIGHLIGHT_DURATION_MS
 import dev.lyo.hortay.ui.timeline.ChannelJumpButton
 import dev.lyo.hortay.ui.timeline.JUMP_BUTTON_MIN_INDEX
 import dev.lyo.hortay.ui.timeline.ReturnPoint
-import dev.lyo.hortay.ui.timeline.currentReturnPoint
 import dev.lyo.hortay.ui.timeline.feedKey
 import dev.lyo.hortay.ui.timeline.rememberPendingScrollToMessage
 import dev.lyo.hortay.ui.timeline.quoteMarksLanding
@@ -715,7 +713,7 @@ private fun rememberOlderHistory(
             .collect { (total, first, last) ->
                 if (first < 0) return@collect
                 if (controller.state == OlderHistoryState.Idle &&
-                    shouldLoadOlder(first, last, total, OLDER_PAGINATION_THRESHOLD)
+                    shouldLoadOlder(last, total, OLDER_PAGINATION_THRESHOLD)
                 ) {
                     controller.load()
                 }

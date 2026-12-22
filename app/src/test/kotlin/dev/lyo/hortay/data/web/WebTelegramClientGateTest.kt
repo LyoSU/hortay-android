@@ -49,6 +49,19 @@ class WebTelegramClientGateTest {
     }
 
     @Test
+    fun `a 429 seen by another t_me client holds page fetches back`() {
+        client.reportRateLimited(retryAfterSec = 5L)
+        assertTrue(client.isGateActive)
+        assertTrue(client.isRateLimited)
+        now += 5_000L
+        assertFalse(client.isGateActive)
+        assertFalse(client.isRateLimited)
+
+        client.reportRateLimited(retryAfterSec = null)
+        assertTrue(client.isRateLimited, "no Retry-After still backs off")
+    }
+
+    @Test
     fun `a connection error gates briefly, escalates, and an answer clears it`() = runBlocking {
         assertInstanceOf(FetchResult.NetworkError::class.java, client.fetchChannelPage("test"))
         assertTrue(client.isGateActive)

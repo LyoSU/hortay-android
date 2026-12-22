@@ -403,6 +403,11 @@ class AudioPlaybackSession(
     private val surfaces = VideoSurfaceRegistry<TextureView>()
     private var boundSurface: TextureView? = null
 
+    // The player holds an item of an EARLIER load, paused, while the next track's file
+    // downloads (see [holdItemForLoad]). Its picture and its callbacks aren't the loaded
+    // track's. Main thread only.
+    private var itemHeld = false
+
     private var host: PlaybackHost? = null
     // The service was asked to start and hasn't attached yet: backgrounding in that window
     // must not pause the track the service is about to carry.
@@ -670,7 +675,9 @@ class AudioPlaybackSession(
         val active = player
         // No picture in the background: the bubble isn't visible, and a round note goes on
         // as sound only.
-        val target = if (active == null || !appForeground) null else surfaces.surfaceFor(_state.value?.key)
+        // Nor while the player still holds the previous track's item: the new track's bubble
+        // would show that track's last frame.
+        val target = if (active == null || !appForeground || itemHeld) null else surfaces.surfaceFor(_state.value?.key)
         if (target === boundSurface) return
         boundSurface?.let { active?.clearVideoTextureView(it) }
         target?.let { active?.setVideoTextureView(it) }
@@ -704,7 +711,7 @@ class AudioPlaybackSession(
     private fun load(key: Int, source: MediaSource, durationMs: Long, track: TrackInfo?, startPositionMs: Long?) {
         val sameTrack = _state.value?.key == key
         persistPosition()
-        stopInternal()
+        if (hasHost && (player?.mediaItemCount ?: 0) > 0) holdItemForLoad(track) else stopInternal()
         if (!sameTrack) redownloadTried = false
         endedKey.value = null
         activeSource = source
@@ -727,7 +734,15 @@ class AudioPlaybackSession(
             }
             // A newer tap may have superseded this track while the download was in flight.
             if (_state.value?.key != key) return@launch
+            // The service stopped itself during a long download (its paused timeout) and the
+            // app isn't visible: starting now would be sound nobody can stop.
+            if (!appForeground && !hasHost) {
+                stopInternal()
+                _state.value = null
+                return@launch
+            }
             if (uri == null) {
+                dropItem()
                 fail(PlaybackError.Download)
                 return@launch
             }
@@ -757,6 +772,7 @@ class AudioPlaybackSession(
                     .build(),
             )
             publishedTrack = track
+            itemHeld = false
             bindSurface()
             active.prepare()
             if (start > 0L) active.seekTo(start)
@@ -821,8 +837,9 @@ class AudioPlaybackSession(
     /**
      * The app left the foreground (process lifecycle ON_STOP). A playing track keeps playing
      * through [PlaybackService]; without the service it pauses in place, as it always did. A
-     * pending download-then-play is cancelled (it would start unseen) and a round video loses
-     * its picture until the app returns.
+     * pending download-then-play is cancelled (it would start unseen) unless it is a hand-over
+     * the service carries ([loadSurvivesBackground]), and a round video loses its picture
+     * until the app returns.
      */
     fun onAppBackgrounded() {
         appForeground = false
@@ -833,7 +850,7 @@ class AudioPlaybackSession(
         val current = _state.value ?: return
         when (current.phase) {
             Phase.Playing -> if (!hasHost) pause()
-            Phase.Loading -> {
+            Phase.Loading -> if (!loadSurvivesBackground(serviceRunning = hasHost, itemHeld = itemHeld)) {
                 stopInternal()
                 _state.value = null
             }
@@ -950,7 +967,12 @@ class AudioPlaybackSession(
         // Audio-capable (not muted) — this is the one place the app streams sound.
         val created = pool.acquire(muted = false)
         val listener = object : Player.Listener {
+            // While a load is pending the player can only be reporting on the held item of an
+            // earlier track ([holdItemForLoad]): its duration, end or error isn't this track's.
+            private val loading get() = _state.value?.phase == Phase.Loading
+
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (loading) return
                 when (playbackState) {
                     Player.STATE_ENDED -> onTrackEnded()
                     Player.STATE_READY -> onPlayerReady()
@@ -962,7 +984,9 @@ class AudioPlaybackSession(
                 if (playWhenReady) onPlayerResumed() else onPlayerPaused()
             }
 
-            override fun onPlayerError(error: PlaybackException) = onPlayerFailed(error)
+            override fun onPlayerError(error: PlaybackException) {
+                if (!loading) onPlayerFailed(error)
+            }
         }
         created.addListener(listener)
         player = created
@@ -1107,7 +1131,7 @@ class AudioPlaybackSession(
         if (track.kind == TrackKind.Audio) return
         val key = ref.key
         if (key in _opened.value) return
-        _opened.update { it.add(key) }
+        _opened.update { it.adding(key) }
         deps.openContent?.let { open -> scope.launch { open(ref) } }
     }
 
@@ -1140,11 +1164,34 @@ class AudioPlaybackSession(
     private fun stopInternal() {
         loadJob?.cancel()
         tickJob?.cancel()
+        dropItem()
+    }
+
+    /** Leave the player IDLE and empty; media3 then takes the service out of the foreground. */
+    private fun dropItem() {
         publishedTrack = null
+        itemHeld = false
         player?.let {
             it.stop()
             it.clearMediaItems()
         }
+    }
+
+    /**
+     * Start loading [track] while the service is attached: pause the player but keep its
+     * current item until the next file is on disk. media3 removes the notification and calls
+     * `stopForeground` as soon as the session's timeline is empty, and Android 12+ refuses to
+     * enter the foreground again from the background — a hand-over with the screen off would
+     * play on unprotected, or not at all. The item already carries the next track's metadata,
+     * so the lock screen names the track being loaded.
+     */
+    private fun holdItemForLoad(track: TrackInfo?) {
+        loadJob?.cancel()
+        tickJob?.cancel()
+        player?.playWhenReady = false
+        itemHeld = true
+        publishedTrack = track ?: publishedTrack
+        republishMetadata()
     }
 
     /** Whether lock-screen metadata may carry the track's title and cover (Settings → Privacy). */
@@ -1413,6 +1460,14 @@ internal fun shouldStartNext(
     if (requireIdleAtEnd && (nowPhase != AudioPlaybackSession.Phase.Paused || nowPositionMs != 0L)) return false
     return !videoHeld && (foreground || serviceRunning)
 }
+
+/**
+ * Whether a pending download-then-play goes on when the app leaves the foreground: only a
+ * hand-over the service can carry — it runs, and the player still holds an item ([itemHeld]),
+ * so its notification (and with it the way to stop the next track) is up. Anything else would
+ * start sound unseen.
+ */
+internal fun loadSurvivesBackground(serviceRunning: Boolean, itemHeld: Boolean): Boolean = serviceRunning && itemHeld
 
 /** What the session does about a player error. */
 internal sealed interface FailureAction {

@@ -323,7 +323,7 @@ class ArchiveRecorder(
             is DeleteFlush -> processDeleteFlush(event)
             is CommentDelete -> {
                 val chat = ChatRef.tdlib(event.chatId)
-                val outcome = repo.captureTdlibDelete(chat, event.keys, albumKey = null, isComment = true)
+                val outcome = repo.captureTdlibDelete(chat, event.keys, albumKey = null)
                 journalDelete(chat, event.keys, outcome, isComment = true)
             }
         }
@@ -451,7 +451,7 @@ class ArchiveRecorder(
         if (pending.latestSeq != event.seq) return
         pendingDeletes.remove(event.chatId)
         val chat = ChatRef.tdlib(event.chatId)
-        val outcomes = repo.captureTdlibDeleteSmart(chat, pending.ids.map { it.toString() }, isComment = false)
+        val outcomes = repo.captureTdlibDeleteSmart(chat, pending.ids.map { it.toString() })
         for (o in outcomes) journalDelete(chat, o.messageKeys, o.outcome, isComment = false)
         // Best-effort channel metadata: channels with a baseline already have a row.
         val channel = pending.channel

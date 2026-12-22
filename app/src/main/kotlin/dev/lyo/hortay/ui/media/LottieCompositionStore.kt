@@ -7,7 +7,6 @@ import com.airbnb.lottie.LottieDrawable
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
 import java.util.zip.GZIPInputStream
 
@@ -200,25 +199,11 @@ internal object LottieCompositionStore {
     }
 
     private fun decompressTgsSafely(path: String): String? = try {
-        val out = ByteArrayOutputStream(64 * 1024)
-        FileInputStream(path).use { fis ->
-            GZIPInputStream(fis, 16 * 1024).use { gis ->
-                val buf = ByteArray(16 * 1024)
-                var total = 0L
-                while (true) {
-                    val read = gis.read(buf)
-                    if (read < 0) break
-                    total += read
-                    if (total > MAX_DECOMPRESSED_BYTES) {
-                        Log.w(TAG, "tgs payload exceeds cap ($total > $MAX_DECOMPRESSED_BYTES) for $path; skipping")
-                        return null
-                    }
-                    out.write(buf, 0, read)
-                }
-            }
-        }
+        val bytes = GZIPInputStream(FileInputStream(path), 16 * 1024)
+            .use { LottieUrlStore.readCapped(it, MAX_DECOMPRESSED_BYTES) }
+        if (bytes == null) Log.w(TAG, "tgs payload exceeds cap ($MAX_DECOMPRESSED_BYTES) for $path; skipping")
         // TGS payloads are UTF-8 JSON by spec.
-        out.toString(Charsets.UTF_8.name())
+        bytes?.toString(Charsets.UTF_8)
     } catch (t: Throwable) {
         if (t is kotlin.coroutines.cancellation.CancellationException) throw t
         Log.w(TAG, "tgs decompress failed for $path", t)

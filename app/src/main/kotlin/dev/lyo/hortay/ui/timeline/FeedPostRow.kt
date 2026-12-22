@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -123,7 +122,7 @@ private const val BIG_PHOTO_CONTENT_TYPE = "bigphoto"
  * pass) around it; it is wrapped only for the length of a view switch. The card and both
  * headline rows are movable content, so wrapping and unwrapping keeps their state (players,
  * pagers, a revealed spoiler, a loaded picture). Under reduced motion every change snaps. A view switch is anchored by the list
- * ([pinForViewSwitch]).
+ * ([ViewSwitchPin]).
  *
  * [card] is the caller's fully wired PostCard; it receives the modifier to apply.
  */

@@ -54,7 +54,7 @@ import dev.lyo.hortay.ui.theme.tabularFigures
 
 /**
  * The floating feed cluster: the arrivals ALERT (former `NewPostsPill`) and the
- * ambient "next unread" button (former `UnreadCounterPill`) as the two halves of
+ * ambient "next unread" button as the two halves of
  * one split button — one container owning both so the two can never collide.
  *
  * Layout contract (settled over several on-device iterations with the owner):

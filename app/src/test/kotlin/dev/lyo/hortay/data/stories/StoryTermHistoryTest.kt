@@ -76,4 +76,18 @@ class StoryTermHistoryTest {
         assertFalse(file.exists())
         assertEquals(0.0, StoryTermHistory(file).background(today).total)
     }
+
+    @Test
+    fun `the pass's own posts of an older day are subtracted from it, not the whole day`() {
+        val h = StoryTermHistory(file = null)
+        val (d, t) = posts(today - 3 * day, 10, withWord = 4)
+        h.observe(d, t, nowMs = today)
+        // A wide feed holds two posts of that day, both using the word, and one of a day nobody stored.
+        val dates = listOf(d[0], d[1], today - 100 * day)
+        val bg = h.background(fromMs = today - day, dates, listOf(t[0], t[1], setOf("атаки")))
+        assertEquals(8.0, bg.total)
+        assertEquals(2.0, bg.df["атаки"])
+        // A pass holding the whole day leaves nothing of it.
+        assertEquals(0.0, h.background(fromMs = today - day, d, t).total)
+    }
 }

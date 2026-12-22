@@ -36,7 +36,7 @@ internal fun feedRowKind(view: FeedView): FeedRowKind = when (view) {
  * without that freeze the new content's height would show for one frame before the spring
  * starts from the old one.
  *
- * The list is never scrolled from here: it anchors a view switch itself ([pinForViewSwitch]).
+ * The list is never scrolled from here: it anchors a view switch itself ([ViewSwitchPin]).
  */
 @Stable
 internal class FeedRowMorph(initialKind: FeedRowKind) {

@@ -35,9 +35,6 @@ class ArchiveSettingsStore(private val context: Context) {
     suspend fun setMaxRecords(v: Int) = update { it[K_MAX_RECORDS] = v }
     suspend fun setCaptureEdits(v: Boolean) = update { it[K_CAPTURE_EDITS] = v }
     suspend fun setCaptureDeletes(v: Boolean) = update { it[K_CAPTURE_DELETES] = v }
-    suspend fun setExcludedChats(refs: Collection<ChatRef>) = update {
-        it[K_EXCLUDED] = refs.map(::encode).toSet()
-    }
 
     /**
      * Adds [ref] to, or removes it from, the excluded set as one atomic DataStore edit — the

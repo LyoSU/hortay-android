@@ -4,7 +4,6 @@
     <string name="stories_chip_update">Nuevos detalles, %1$s</string>
     <string name="stories_chip_trending">Se lee mucho más de lo habitual</string>
     <string name="stories_chip_updated_short">Actualizado %1$s</string>
-    <string name="stories_chip_trending_short">Popular</string>
     <string name="stories_empty_gathering">Reuniendo noticias…</string>
     <string name="stories_empty_quiet_title">Todo tranquilo por ahora</string>
     <string name="stories_empty_no_posts">No hubo posts nuevos en este tiempo</string>

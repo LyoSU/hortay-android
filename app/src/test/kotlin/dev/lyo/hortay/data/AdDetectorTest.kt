@@ -121,6 +121,10 @@ class AdDetectorTest {
         // The same footer as plain text over the manager's contact.
         assertFalse(AdDetector.isAd("Новини дня: курс долара стабільний.\n\n📩 Реклама:\n@ads_manager"))
         assertFalse(AdDetector.isAd("Новини дня.\nРеклама\nhttps://t.me/ads_manager"))
+        // A blank line between the label and the contact changes nothing.
+        assertFalse(AdDetector.isAd("Новини дня.\n\nРеклама\n\n@ads_manager"))
+        assertFalse(AdDetector.isAd("Новини дня.\n\nРеклама\n \u00A0\n\n@ads_manager"))
+        assertTrue(AdDetector.isAd("Реклама\n\nЗнижки тижня на все взуття"))
         // A plain label under the ad's own call to action still marks it.
         assertTrue(AdDetector.isAd("Знижки тижня: https://shop.example/sale\n@shop_channel\n\nРеклама"))
     }

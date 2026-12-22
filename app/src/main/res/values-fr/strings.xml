@@ -2,7 +2,6 @@
 <resources>
 
     <!-- Écran de connexion -->
-    <string name="auth_phone_label">Numéro de téléphone</string>
     <string name="auth_phone_helper">La connexion passe directement par Telegram, sans serveur à nous. Le code arrive dans l\'app Telegram, pas par SMS.</string>
     <string name="auth_password_label">Mot de passe de validation en deux étapes</string>
     <string name="auth_password_hint">Indice : %1$s</string>
@@ -25,14 +24,12 @@
     <string name="auth_err_unreachable">Impossible de joindre Telegram. Vérifie ta connexion ou configure un proxy en haut de l\'écran</string>
 
     <!-- Mode web (anonyme / invité) -->
-    <string name="web_feed_title">Fil</string>
     <string name="web_channels_title">Chaînes</string>
-    <string name="web_saved_title">Enregistrés</string>
     <string name="web_add_channel">Ajouter une chaîne</string>
     <string name="web_loading">Chargement…</string>
     <string name="web_empty_channels_title">Aucune chaîne pour l\'instant</string>
     <string name="web_empty_channels_body">Ajoute une chaîne publique et ses publications apparaîtront dans ton fil</string>
-    <string name="web_picker_title">Choisissez des chaînes</string>
+    <string name="web_picker_title">Choisis des chaînes</string>
     <string name="web_picker_body">Chaînes publiques, sans compte</string>
     <string name="web_picker_find">Chercher par nom ou lien</string>
     <string name="web_picker_sign_in">Se connecter avec Telegram</string>
@@ -45,9 +42,6 @@
         <item quantity="many">Mentionné %1$d fois dans tes abonnements</item>
         <item quantity="other">Mentionné %1$d fois dans tes abonnements</item>
     </plurals>
-    <string name="web_empty_saved">Rien d\'enregistré pour l\'instant</string>
-    <string name="web_welcome_body">Ajoute quelques chaînes publiques et lis-les sans te connecter à Telegram</string>
-    <string name="web_refresh_error">Échec de la mise à jour. Vérifie ta connexion et réessaie. Détails : %1$s</string>
     <string name="web_unsubscribe_title">Se désabonner ?</string>
     <string name="web_unsubscribe_body">La chaîne @%1$s quittera ton fil. Les publications enregistrées restent dans Enregistrés</string>
     <string name="web_unsubscribe_confirm">Se désabonner</string>
@@ -60,9 +54,8 @@
     <string name="media_open_in_telegram">Ouvrir dans Telegram</string>
     <string name="web_status_rate_limited">Telegram nous a demandé de ralentir</string>
     <string name="web_status_error">Impossible de mettre à jour</string>
-    <string name="web_settings_subtitle">Sans connexion Telegram</string>
     <string name="web_settings_signin">Se connecter à Telegram</string>
-    <string name="web_settings_signin_helper">Réagis, vote, commente, ouvre les chaînes privées et garde ton statut de lecture sur Telegram. Tes chaînes restent</string>
+    <string name="web_settings_signin_helper">Réagis, vote, ouvre les chaînes privées et garde ton statut de lecture sur Telegram. Tes chaînes restent</string>
     <string name="web_settings_clear_cache">Effacer les données temporaires</string>
     <string name="web_settings_clearing">Nettoyage…</string>
     <string name="web_settings_clear_cache_helper">Supprime les publications et images téléchargées pour libérer de l\'espace. Tes chaînes et publications enregistrées restent</string>
@@ -77,17 +70,16 @@
     <string name="web_channel_older_failed">Impossible de charger les publications précédentes. Touche pour réessayer</string>
     <string name="web_comments_unavailable_title">Commentaires indisponibles</string>
     <string name="web_settings_privacy_title">Ce que Telegram voit dans ce mode</string>
-    <string name="web_settings_privacy_body">Ton adresse IP, comme quand tu ouvres la page d\'une chaîne dans un navigateur. Pas de compte, rien de personnel. Les commentaires utilisent des cookies temporaires de Telegram, gardés en mémoire seulement tant qu\'ils sont ouverts</string>
+    <string name="web_settings_privacy_body">Ton adresse IP, le modèle de ton téléphone, ta langue, les versions d\'Android et de Hortay et une clé créée pour cette installation, car l\'appli reste connectée à Telegram pour la connexion et les proxys. Pas de compte. Les commentaires utilisent des cookies temporaires de Telegram, gardés en mémoire seulement tant qu\'ils sont ouverts</string>
     <string name="web_add_validating">Vérification…</string>
     <string name="web_add_lookup">Rechercher</string>
     <string name="web_add_confirm">Ajouter</string>
-    <string name="web_add_curated_title">Chaînes populaires</string>
     <string name="web_add_invalid">Entre un @username ou un lien t.me/…</string>
     <string name="web_add_not_found">Chaîne @%1$s introuvable</string>
     <string name="web_add_private">La chaîne est privée. Publications publiques indisponibles</string>
     <string name="web_add_parse_failure">Impossible de lire la réponse de Telegram. Réessaie plus tard</string>
     <string name="web_add_rate_limited">Telegram nous a demandé de ralentir. Réessaie dans %1$d s</string>
-    <string name="web_add_network_error">Impossible de joindre Telegram. Vérifie ta connexion et réessaie. Détails : %1$s</string>
+    <string name="web_add_network_error">Impossible de joindre Telegram. Vérifie ta connexion et réessaie</string>
     <!-- %1$s est une chaîne pré-formatée depuis t.me (ex. "1.5K", "262K", "12 345"),
          pas un Int. On ne parse pas le nombre, donc <plurals> par quantité ne s\'applique pas ici.
          Si un site d\'appel futur passe un Int, basculer *ce site* vers une nouvelle ressource
@@ -193,7 +185,6 @@
     <string name="nav_profile">Profil</string>
 
     <!-- Fil d\'actualité -->
-    <string name="timeline_title">Fil</string>
     <string name="timeline_empty_default_helper">Abonne-toi à des chaînes dans Telegram et elles apparaîtront dans le fil</string>
     <string name="timeline_empty_saved_title">Rien d\'enregistré pour l\'instant</string>
     <string name="timeline_empty_saved_helper">Appuie longuement sur une publication, puis sur Enregistrer la publication pour la retrouver plus tard</string>
@@ -293,8 +284,6 @@
         <item quantity="other">%1$d étoiles</item>
     </plurals>
     <string name="content_open_in_telegram">Ouvrir dans Telegram</string>
-    <string name="poll_anonymous">Sondage anonyme</string>
-    <string name="poll_title">Sondage</string>
     <!-- Nouvelles puces / actions de sondage MD3E -->
     <string name="poll_type_regular">Sondage</string>
     <string name="poll_type_quiz">Quiz</string>
@@ -313,11 +302,9 @@
     <string name="poll_action_add_option">Proposer une option</string>
     <string name="content_giveaway_completed">🎁 Concours terminé</string>
     <string name="content_giveaway_winners">🎁 Concours, gagnants</string>
-    <string name="content_paid">⭐ Contenu payant</string>
 
     <!-- Commentaires -->
     <string name="comments_title">Publication</string>
-    <string name="comments_loading">Chargement…</string>
     <plurals name="comments_count">
         <item quantity="one">%d commentaire</item>
         <item quantity="many">%d commentaires</item>
@@ -392,7 +379,7 @@
     <string name="settings_snap_scroll_subtitle">Chaque balayage s\'arrête sur la publication suivante</string>
     <string name="settings_archive_in_all_title">Chaînes archivées dans « Toutes »</string>
     <string name="settings_group_forwards_title">Fusionner les transferts</string>
-    <string name="settings_group_forwards_subtitle">Une publication transférée par plusieurs de vos chaînes ne s’affiche qu’une fois</string>
+    <string name="settings_group_forwards_subtitle">Une publication transférée par plusieurs de tes chaînes ne s’affiche qu’une fois</string>
     <string name="settings_group_series_title">Replier les séries de publications</string>
     <string name="settings_group_coverage_title">Afficher « Aussi couvert par »</string>
     <string name="settings_group_coverage_subtitle">Quelles autres chaînes ont parlé du même sujet</string>
@@ -475,7 +462,6 @@
     <string name="autodownload_category_roaming">En itinérance</string>
     <string name="autodownload_summary_off">Désactivé</string>
     <string name="autodownload_summary_photos">Photos</string>
-    <string name="autodownload_summary_videos_unbounded">Vidéos</string>
     <string name="autodownload_summary_videos_capped">Vidéos jusqu\'à %1$s</string>
     <string name="autodownload_summary_animations">GIFs</string>
     <string name="autodownload_toggle_photos">Photos</string>
@@ -508,6 +494,8 @@
     <string name="spoiler_sensitive_tap">Contenu sensible. Appuie pour voir</string>
     <string name="spoiler_media_hidden">Média masqué</string>
     <string name="spoiler_media_reveal">Afficher</string>
+    <string name="spoiler_text_hidden">texte masqué</string>
+    <string name="spoiler_text_reveal">Afficher le texte masqué</string>
     <string name="web_media_placeholder_photo">[image]</string>
     <string name="web_media_placeholder_video">[vidéo]</string>
     <string name="web_media_placeholder_round_video">[message vidéo]</string>
@@ -553,7 +541,6 @@
     <string name="op_load_older">de charger les publications plus anciennes</string>
     <string name="op_change_reaction">de modifier la réaction</string>
     <string name="op_vote_in_poll">de voter dans le sondage</string>
-    <string name="op_close_poll">de clore le sondage</string>
     <string name="op_mute">de désactiver les notifications</string>
     <string name="op_unmute">de réactiver les notifications</string>
     <string name="op_join_channel">de s\'abonner à la chaîne</string>
@@ -638,7 +625,6 @@
     <string name="link_confirm_body">Tu es sur le point d\'ouvrir :</string>
     <string name="action_cancel">Annuler</string>
     <!-- Messages snackbar quand un handle t.me ne pointe pas vers une chaîne. -->
-    <string name="link_unsupported_user">Les profils s\'ouvrent dans Telegram</string>
     <string name="link_unsupported_group">Les discussions de groupe s\'ouvrent dans Telegram</string>
     <string name="link_unsupported_other">Ce lien s\'ouvre dans Telegram</string>
     <string name="link_not_found">Lien introuvable</string>
@@ -649,18 +635,10 @@
 
     <!-- Paramètres → Section Sécurité (conformité CSAE) -->
     <string name="settings_section_safety">Sécurité</string>
-    <string name="settings_safety_report_title">Signaler un contenu</string>
-    <string name="settings_safety_report_subtitle">Signaler une chaîne ou une publication aux modérateurs Telegram</string>
     <string name="settings_safety_child_policy_title">Protection des enfants</string>
     <string name="settings_safety_privacy_title">Politique de confidentialité</string>
 
     <!-- Écran de signalement (Paramètres → Sécurité → Signaler un contenu) -->
-    <string name="report_content_title">Signaler un contenu</string>
-    <string name="report_handle_label">Chaîne (@utilisateur)</string>
-    <string name="report_invalid_handle">Entre un @utilisateur valide (2–32 caractères)</string>
-    <string name="report_post_id_label">ID de la publication (facultatif)</string>
-    <string name="report_post_id_placeholder">ex. 12345</string>
-    <string name="report_continue">Continuer</string>
 
     <!-- Feuille de signalement (mode authentifié via TDLib) -->
     <string name="report_loading">Connexion à Telegram…</string>
@@ -909,7 +887,7 @@
     <string name="channels_filter_today">Aujourd’hui</string>
     <string name="channels_filter_hidden">Masquées</string>
     <string name="op_summarize">de résumer la publication</string>
-    <string name="op_search_all">de rechercher dans vos chaînes</string>
+    <string name="op_search_all">de rechercher dans tes chaînes</string>
     <string name="post_summarize">Résumer</string>
     <string name="post_summary_title">Résumé</string>
     <string name="media_download">Télécharger</string>
@@ -951,7 +929,7 @@
     <string name="audio_unlistened">Pas encore écouté</string>
     <string name="audio_error_download_short">Échec du téléchargement</string>
     <string name="audio_error_decode_short">Lecture impossible</string>
-    <string name="audio_error_download">Impossible de télécharger l\'audio. Vérifiez la connexion et réessayez.</string>
+    <string name="audio_error_download">Impossible de télécharger l\'audio. Vérifie la connexion et réessaie.</string>
     <string name="audio_error_decode">Ce fichier audio ne peut pas être lu</string>
     <string name="audio_speed_pick">Choisir la vitesse de lecture</string>
     <string name="audio_mini_open_post">Ouvrir la publication</string>
@@ -1175,5 +1153,6 @@
     <string name="feed_all_read">Tout est lu</string>
     <string name="meta_separator">", "</string>
     <string name="content_paid_locked_detail">%1$s, ouvrir dans Telegram</string>
-    <string name="about_build">build %1$d</string>
+    <string name="about_build">compilation %1$d</string>
+    <string name="about_licenses">Licences open source</string>
 </resources>

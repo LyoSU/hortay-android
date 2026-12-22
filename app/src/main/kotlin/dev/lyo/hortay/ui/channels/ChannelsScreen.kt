@@ -398,7 +398,9 @@ fun ChannelsScreen(
                                 ContextMenuItem(
                                     symbol = "check_circle",
                                     label = stringResource(R.string.channels_mark_all_read),
-                                    enabled = unreadCounts.any { it.value > 0 },
+                                    // Followed channels: unread is local, not in Telegram's counts.
+                                    enabled = unreadCounts.any { it.value > 0 } ||
+                                        channels.any { it.isFollowed && followedUnreadCount(it, cursors[it.chatId]) > 0 },
                                     onClick = { feedMenuOpen = false; bulkConfirm = FeedBulkAction.MarkAllRead },
                                 )
                                 ContextMenuItem(

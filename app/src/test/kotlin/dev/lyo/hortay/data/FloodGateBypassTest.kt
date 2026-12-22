@@ -43,6 +43,11 @@ class FloodGateBypassTest {
     }
 
     @Test
+    fun `the signed-in user comes from TDLib's store and skips the flood gate`() {
+        assertTrue(TdClient.isOfflineRequest(TdApi.GetMe()))
+    }
+
+    @Test
     fun `server message fetch still waits on the flood gate`() {
         assertFalse(TdClient.isOfflineRequest(TdApi.GetMessage()))
     }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
@@ -194,6 +195,70 @@ class MediaCacheLookupTest {
         cache.requestDownload(fileId)
         runCurrent()
         assertEquals(1, td.rpcCount("DownloadFile"))
+    }
+
+    /** Past the debounce of [MediaCache.cancelDeferred] on Wi-Fi and mobile data alike. */
+    private fun TestScope.passCancelDebounce() {
+        advanceTimeBy(5_000)
+        runCurrent()
+    }
+
+    @Test
+    fun `a card that comes back while its download is being cancelled gets it restarted`() = runTest {
+        val td = FakeTdSender()
+        val cancelGate = CompletableDeferred<Unit>()
+        td.onAny("GetFile") { coldFile() }
+        td.onAny("DownloadFile") { coldFile() }
+        td.onAnySuspending("CancelDownloadFile") {
+            cancelGate.await()
+            TdApi.Ok()
+        }
+        val cache = newCache(td)
+        val state = cache.observe(fileId)
+        runCurrent()
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        assertEquals(1, td.rpcCount("DownloadFile"))
+
+        cache.cancelDeferred(fileId)
+        passCancelDebounce()
+        assertEquals(1, td.rpcCount("CancelDownloadFile"))
+
+        // The card is back on screen, and its DownloadFile overtakes the cancel.
+        val watching = backgroundScope.launch { state.collect { } }
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        val beforeCancelLanded = td.rpcCount("DownloadFile")
+        assertEquals(2, beforeCancelLanded, "ensure must not trust the priority of the download being killed")
+
+        cancelGate.complete(Unit)
+        runCurrent()
+        assertEquals(beforeCancelLanded + 1, td.rpcCount("DownloadFile"), "the cancel killed it, so it starts over")
+        watching.cancel()
+    }
+
+    @Test
+    fun `a cancelled download nobody watches stays cancelled`() = runTest {
+        val td = FakeTdSender()
+        td.onAny("GetFile") { coldFile() }
+        td.onAny("DownloadFile") { coldFile() }
+        td.onAny("CancelDownloadFile") { TdApi.Ok() }
+        val cache = newCache(td)
+        cache.observe(fileId)
+        runCurrent()
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+
+        cache.cancelDeferred(fileId)
+        passCancelDebounce()
+
+        assertEquals(1, td.rpcCount("CancelDownloadFile"))
+        assertEquals(1, td.rpcCount("DownloadFile"))
+
+        // And its next appearance downloads it again.
+        launch { cache.ensure(fileId, DownloadPriority.VisibleMedia) }
+        runCurrent()
+        assertEquals(2, td.rpcCount("DownloadFile"))
     }
 
     @Test

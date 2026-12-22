@@ -1,6 +1,10 @@
 package dev.lyo.hortay.data.web
 
+import dev.lyo.hortay.data.maskSpoilers
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 
 /**
  * Plain-text projection of Telegram channel-preview post HTML (the inner HTML of
@@ -15,16 +19,15 @@ import org.jsoup.Jsoup
  * the single TDLib-shaped path so guest mode and authenticated mode share one
  * stability graph and one [dev.lyo.hortay.ui.text.RichText] segmenter.
  *
- * What stays here: [toPlainText] is the only surviving entry point. It strips HTML
- * to plain text suitable for indexed-LIKE search and "first 280 chars" preview
- * snippets. Pure JVM (no Compose dependency) so [dev.lyo.hortay.data.web.WebRepository]
+ * What stays here: [toPlainText] strips HTML
+ * to plain text suitable for indexed-LIKE search; [toPreviewText] is its twin for text that is
+ * shown. Pure JVM (no Compose dependency) so [dev.lyo.hortay.data.web.WebRepository]
  * can call it before the post ever reaches a Composable.
  */
 object WebTextRenderer {
 
     /**
-     * Strip HTML tags to plain text suitable for indexed-LIKE search and "first 280
-     * chars" preview snippets. Pure JVM (no Compose dependency) so it can run inside
+     * Strip HTML tags to plain text suitable for indexed-LIKE search. Pure JVM (no Compose dependency) so it can run inside
      * [dev.lyo.hortay.data.web.WebRepository] before the post ever reaches a Composable.
      *
      * Implementation detail: Jsoup's `.text()` collapses runs of whitespace and
@@ -36,5 +39,24 @@ object WebTextRenderer {
     fun toPlainText(html: String): String {
         if (html.isBlank()) return ""
         return Jsoup.parseBodyFragment(html).body().text()
+    }
+
+    /** [toPlainText] with spoilers masked, for rows that can't cover them. Never for search. */
+    fun toPreviewText(html: String): String {
+        if (html.isBlank()) return ""
+        return previewTextOf(Jsoup.parseBodyFragment(html).body())
+    }
+
+    /** [Element.text] of [element] with spoilers masked; [element] itself is left untouched. */
+    fun previewTextOf(element: Element): String {
+        if (element.selectFirst("tg-spoiler") == null) return element.text()
+        val copy = element.clone()
+        copy.select("tg-spoiler").forEach(::maskTextNodes)
+        return copy.text()
+    }
+
+    private fun maskTextNodes(node: Node) {
+        if (node is TextNode) node.text(node.wholeText.let { maskSpoilers(it, listOf(it.indices)) })
+        node.childNodes().forEach(::maskTextNodes)
     }
 }

@@ -59,14 +59,6 @@ internal fun storyUpdateLabel(update: StoryUpdate): String {
     }
 }
 
-/**
- * "Read far more than usual" (views gather faster than the channels' usual). The ratio itself ("×3") read as a formula to readers,
- * so the label says it in words; the ratio stays in the engine, which needs it.
- */
-@Suppress("UnusedParameter")
-@Composable
-internal fun storyTrendingLabel(ratio: Double): String = stringResource(R.string.stories_chip_trending)
-
 /** Joins two meta facts ("Story, 3 channels"): the reader's own comma, never a middle dot. */
 internal val SEPARATOR: String
     @Composable @ReadOnlyComposable
@@ -84,7 +76,3 @@ internal fun storyUpdateChipText(update: StoryUpdate): String =
     } else {
         stringResource(R.string.stories_chip_updated_short, storyClock(update.date))
     }
-
-/** "Popular" beside a flame — the long "read far more than usual" goes to screen readers. */
-@Composable
-internal fun storyTrendingChipText(): String = stringResource(R.string.stories_chip_trending_short)

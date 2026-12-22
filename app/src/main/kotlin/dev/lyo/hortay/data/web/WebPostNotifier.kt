@@ -42,7 +42,7 @@ class WebPostNotifier(context: Context) : WebPostNotifications {
     private val context = context.applicationContext
     private val manager = NotificationManagerCompat.from(this.context)
 
-    override fun enabled(): Boolean = manager.areNotificationsEnabled()
+    override fun enabled(): Boolean = canPost(context)
 
     override fun shown(username: String): WebNotifySelection.Shown? =
         activeNotification(username)?.let { extras ->
@@ -54,9 +54,9 @@ class WebPostNotifier(context: Context) : WebPostNotifications {
             )
         }
 
-    @SuppressLint("MissingPermission") // areNotificationsEnabled() is the runtime check.
+    @SuppressLint("MissingPermission") // enabled() is the runtime check.
     override suspend fun show(channel: WebNotifyStore.NotifyChannel, shown: WebNotifySelection.Shown) {
-        if (!manager.areNotificationsEnabled()) return
+        if (!enabled()) return
         ensureChannel()
         val res = context.resources
         val title = channel.title.ifBlank { "@${channel.username}" }
@@ -198,6 +198,19 @@ class WebPostNotifier(context: Context) : WebPostNotifications {
     companion object {
         private const val TAG = "WebPostNotifier"
         const val CHANNEL_ID = "web_new_posts"
+
+        /**
+         * Whether a new-post notification would show: the app's notifications are allowed and
+         * the reader didn't turn the "New posts" category off in system settings. A category
+         * that doesn't exist yet (nothing was ever posted) counts as on.
+         */
+        fun canPost(context: Context): Boolean {
+            val manager = NotificationManagerCompat.from(context)
+            return manager.areNotificationsEnabled() &&
+                isCategoryOn(manager.getNotificationChannel(CHANNEL_ID)?.importance)
+        }
+
+        internal fun isCategoryOn(importance: Int?): Boolean = importance != NotificationManager.IMPORTANCE_NONE
         private const val GROUP = "dev.lyo.hortay.web_new_posts"
         // "#" can't occur in a Telegram username, so no channel tag can collide with it.
         private const val SUMMARY_TAG = "#summary"

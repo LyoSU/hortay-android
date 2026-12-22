@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.LayoutDirection
+import dev.lyo.hortay.data.maskSpoilers
 import dev.lyo.hortay.data.rich.RichBlock
 import dev.lyo.hortay.data.rich.RichDocument
 import dev.lyo.hortay.data.rich.RichInline
@@ -454,7 +455,7 @@ private fun findReferenceInBlock(block: RichBlock, key: String): String? = when 
 
 private fun findReferenceInInline(inline: RichInline, key: String): String? {
     if (inline is RichInline.Reference && normalizeAnchor(inline.name) == key) {
-        return RichPlainText.of(inline.child).trim().ifEmpty { null }
+        return RichPlainText.masked(inline.child).trim().ifEmpty { null }
     }
     return when (inline) {
         is RichInline.Sequence -> inline.parts.firstNotNullOfOrNull { findReferenceInInline(it, key) }
@@ -463,7 +464,7 @@ private fun findReferenceInInline(inline: RichInline, key: String): String? {
         is RichInline.Italic -> findReferenceInInline(inline.child, key)
         is RichInline.Underline -> findReferenceInInline(inline.child, key)
         is RichInline.Strikethrough -> findReferenceInInline(inline.child, key)
-        is RichInline.Spoiler -> findReferenceInInline(inline.child, key)
+        is RichInline.Spoiler -> findReferenceInInline(inline.child, key)?.let { maskSpoilers(it, listOf(it.indices)) }
         is RichInline.Subscript -> findReferenceInInline(inline.child, key)
         is RichInline.Superscript -> findReferenceInInline(inline.child, key)
         is RichInline.Marked -> findReferenceInInline(inline.child, key)

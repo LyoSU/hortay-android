@@ -40,6 +40,12 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import dev.lyo.hortay.R
 import dev.lyo.hortay.ui.components.accentFrameTint
 import dev.lyo.hortay.ui.components.drawAccentLine
 import dev.lyo.hortay.ui.components.rememberFrameAccent
@@ -460,6 +466,27 @@ fun LinkAwareText(
         }
     } else Modifier
 
+    // Covered spoilers stay out of the semantics tree: what a screen reader (or any other
+    // accessibility service) gets says "hidden text", which itself reveals them on activation.
+    // Outermost on the Text's own node, so it overrides the text the Text publishes.
+    val revealSpoilers = renderable.onRevealSpoilers
+    val spoilerSemantics = if (revealSpoilers != null) {
+        val hiddenLabel = stringResource(R.string.spoiler_text_hidden)
+        val revealLabel = stringResource(R.string.spoiler_text_reveal)
+        val spoken = remember(renderable.text, spoilerGroups, hiddenLabel, revealSpoilers) {
+            redactSpoilers(renderable.text, spoilerGroups, hiddenLabel, revealSpoilers)
+        }
+        Modifier.semantics {
+            this.text = spoken
+            customActions = listOf(
+                CustomAccessibilityAction(revealLabel) {
+                    revealSpoilers()
+                    true
+                },
+            )
+        }
+    } else Modifier
+
     Text(
         text = renderable.text,
         inlineContent = renderable.inlineContent,
@@ -481,6 +508,7 @@ fun LinkAwareText(
         // positions relative to its own node — keep it text-relative). The padding collapses
         // to zero when the post has no blocks, so plain text is unaffected.
         modifier = modifier
+            .then(spoilerSemantics)
             .then(blockMod)
             .padding(vertical = if (blockDecorations.isNotEmpty()) BLOCK_VPAD else 0.dp)
             .then(linkMod)

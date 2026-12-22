@@ -82,7 +82,8 @@ fun FeedPullToRefreshIndicator(
         }
     }
 
-    // Continuous spin / morph. The infinite transition exists only while refreshing, so an idle
+    // Continuous spin / morph. Linear `tween`s, not MotionScheme specs: an endless loop needs a
+    // constant speed and a fixed period, which a spring has neither of. The infinite transition exists only while refreshing, so an idle
     // indicator schedules no per-frame animation work.
     var spin = 0f
     var morphCycle = 0f

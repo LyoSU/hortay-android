@@ -466,7 +466,7 @@ class SettingsStore(context: Context) {
         dataStore.edit { prefs ->
             val perTab = prefs[KEY_FEED_VIEW_PER_TAB] ?: true
             if (perTab && FeedViewOverrides.isStorableScope(scope)) {
-                val next = FeedViewOverrides.parse(prefs[KEY_FEED_VIEW_BY_SCOPE]).put(scope, view)
+                val next = FeedViewOverrides.parse(prefs[KEY_FEED_VIEW_BY_SCOPE]).putting(scope, view)
                 prefs[KEY_FEED_VIEW_BY_SCOPE] = FeedViewOverrides.serialize(next)
             } else {
                 prefs[KEY_FEED_VIEW] = view.name
@@ -694,7 +694,7 @@ class SettingsStore(context: Context) {
 
     /**
      * Epoch-ms of the last successful TDLib [TdApi.OptimizeStorage] sweep. Read by
-     * [TdClient] to throttle the cleanup to once per [STORAGE_OPTIMIZE_INTERVAL_MS] —
+     * [TdClient] to throttle the cleanup to once per day —
      * scanning a multi-GB tdlib-files directory on every cold start used to add real
      * latency to the splash → feed handoff.
      */

@@ -26,6 +26,6 @@
     <string name="topic_other">Inne</string>
     <string name="topic_automatic">Automatycznie: %1$s</string>
     <string name="topic_row">Temat: %1$s</string>
-    <string name="topic_pick_action">Wybierz temat</string>
     <string name="settings_channel_topics_title">Tematy kanałów</string>
+    <string name="settings_channel_topics_subtitle">Dodaje filtry tematyczne na karcie Kanały</string>
 </resources>

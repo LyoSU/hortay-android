@@ -36,8 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -287,7 +285,7 @@ private fun CategoryRow(
         colors = settingsRowColors(),
         onClick = onClick,
         shapes = shapes,
-        // Naked Solar icon, matching the unified settings icon language (G1 / doctrine §5).
+        // Naked Solar icon, matching the unified settings icon language.
         leadingContent = {
             Symbol(name = symbol, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp)
         },
@@ -481,7 +479,7 @@ private fun ToggleRow(
         // companion `Switch` is the visual cue but isn't the only hit target.
         onClick = { onCheckedChange(!checked) },
         shapes = shapes,
-        // Naked Solar icon (G1 / doctrine §5); tints `primary` when on so a glance reads the
+        // Naked Solar icon; tints `primary` when on so a glance reads the
         // active state, matching the top-level feed toggles. The Switch remains the control.
         leadingContent = {
             Symbol(

@@ -139,6 +139,35 @@ class StoryEngineTest {
     }
 
     @Test
+    fun `an aggregator forwarding several channels does not make them one source`() {
+        val pool = listOf(
+            post(9, 1, forwardFrom = 1),
+            post(9, 2, forwardFrom = 1),
+            post(9, 3, forwardFrom = 2),
+            post(9, 4, forwardFrom = 2),
+            // Chats 9 and 3 forward each other: one newsroom whatever else 9 forwards.
+            post(9, 5, forwardFrom = 3),
+            post(3, 6, forwardFrom = 9),
+        )
+        val aff = forwardAffiliations(pool)
+        assertNull(aff[1])
+        assertNull(aff[2])
+        assertEquals(3L, aff[9])
+        assertEquals(3L, aff[3])
+    }
+
+    @Test
+    fun `a one-word channel title counts only where the text writes it as a name`() {
+        val news = post(9, 9).copy(senderName = "⚡️ Новини")
+        assertFalse(mentionsChannel("Головні новини дня: рада ухвалила бюджет", news))
+        assertFalse(mentionsChannel("Рада ухвалила бюджет. Новини економіки", news))
+        assertTrue(mentionsChannel("Рада ухвалила бюджет, пише Новини", news))
+        val bloomberg = post(9, 9).copy(senderName = "Bloomberg")
+        assertTrue(mentionsChannel("Oil prices fell, according to Bloomberg", bloomberg))
+        assertTrue(mentionsChannel("Bloomberg: ціни на нафту впали", bloomberg))
+    }
+
+    @Test
     fun `a near-verbatim copy from another chat counts as its original`() {
         val tokens = listOf(setOf("a", "b", "c", "d", "e"), setOf("a", "b", "c", "d", "e"), setOf("x", "y"))
         val posts = listOf(post(1, 1), post(2, 2), post(3, 3))

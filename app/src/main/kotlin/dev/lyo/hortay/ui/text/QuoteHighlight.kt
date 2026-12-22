@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.lyo.hortay.data.SPOILER_MASK
 
 /**
  * A hand-picked quote the reader just tapped: the post it came from ([chatId] /
@@ -51,16 +52,25 @@ val LocalQuoteHighlight = staticCompositionLocalOf<QuoteTarget?> { null }
 /**
  * Where [quote] sits in [text]: an exact match first, then the quote's first words (a
  * quote keeps only some entities and may trim whitespace, so the exact string can miss).
+ * A quote's masked spoiler letters ([SPOILER_MASK]) match any character.
  */
 internal fun quoteRange(text: String, quote: String): IntRange? {
     if (quote.isEmpty()) return null
-    val exact = text.indexOf(quote)
+    val exact = if (SPOILER_MASK in quote) maskedIndexOf(text, quote) else text.indexOf(quote)
     if (exact >= 0) return exact until exact + quote.length
     val head = quote.take(QUOTE_HEAD_CHARS).trim()
     if (head.length < QUOTE_HEAD_MIN) return null
-    val start = text.indexOf(head)
+    val start = if (SPOILER_MASK in head) maskedIndexOf(text, head) else text.indexOf(head)
     if (start < 0) return null
     return start until (start + quote.length).coerceAtMost(text.length)
+}
+
+/** `indexOf` with [SPOILER_MASK] as a wildcard; -1 when too little of [quote] is legible to judge. */
+private fun maskedIndexOf(text: String, quote: String): Int {
+    if (quote.count { it != SPOILER_MASK && !it.isWhitespace() } < QUOTE_HEAD_MIN) return -1
+    return (0..text.length - quote.length).firstOrNull { at ->
+        quote.indices.all { i -> quote[i] == SPOILER_MASK || quote[i] == text[at + i] }
+    } ?: -1
 }
 
 private const val QUOTE_HEAD_CHARS = 32

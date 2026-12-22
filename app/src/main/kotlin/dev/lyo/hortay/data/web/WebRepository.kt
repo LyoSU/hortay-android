@@ -230,7 +230,7 @@ class WebRepository(
                     val excerpt = if (cached != null && cached.first == row.text_html) {
                         cached.second
                     } else {
-                        WebTextRenderer.toPlainText(row.text_html).take(PREVIEW_EXCERPT_CHARS)
+                        WebTextRenderer.toPreviewText(row.text_html).take(PREVIEW_EXCERPT_CHARS)
                             .also { excerpts[row.username] = row.text_html to it }
                     }
                     out[row.username] = GuestChannelPreview(
@@ -835,7 +835,7 @@ class WebRepository(
         postQueries.countByChannel(username).executeAsOne() > 0L
     }
 
-    /** Seq of the newest stored post of [username], or null when it has none. */
+    /** Seq of the newest stored post of [username], or null when it has none besides bookmarks. */
     suspend fun maxSeq(username: String): Long? = withContext(ioDispatcher) {
         postQueries.selectMaxSeq(username).executeAsOneOrNull()?.max_seq
     }
@@ -872,7 +872,7 @@ class WebRepository(
      * a stale viewport that emits a smaller seq after a real read cannot
      * rewind the cursor under us. Called from the viewport-dwell collector in
      * [dev.lyo.hortay.ui.timeline.TimelineScreen]; the cursor flow downstream
-     * re-emits and the [dev.lyo.hortay.ui.timeline.UnreadStrip] for cards at
+     * re-emits and the unread strip of cards at
      * or below this seq fades out.
      */
     /**

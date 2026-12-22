@@ -210,12 +210,12 @@ class FollowedChannelsStore(
                 current.size >= FOLLOWED_CHANNELS_MAX -> AddResult.LimitReached
                 else -> AddResult.Added
             }
-            if (result == AddResult.Added) current.put(entry.chatId, entry) else current
+            if (result == AddResult.Added) current.putting(entry.chatId, entry) else current
         }
         if (result == AddResult.Added) {
             // A pending hand-off of the same chat is stale: the account left it again and
             // follows it anew, so the new entry's cursor is the one that counts.
-            _pendingHandOffs.update { it.remove(entry.chatId) }
+            _pendingHandOffs.update { it.removing(entry.chatId) }
             commit()
         }
         return result
@@ -230,12 +230,12 @@ class FollowedChannelsStore(
         var removed: FollowedChannel? = null
         _channels.update { current ->
             removed = current[chatId]
-            current.remove(chatId)
+            current.removing(chatId)
         }
         var removedPending: FollowedChannel? = null
         _pendingHandOffs.update { current ->
             removedPending = current[chatId]
-            current.remove(chatId)
+            current.removing(chatId)
         }
         if (removed != null || removedPending != null) commit()
         return removed ?: removedPending
@@ -265,14 +265,14 @@ class FollowedChannelsStore(
         _channels.update { current ->
             val entry = current[chatId]
             outcome = handOffOutcome(entry, handed)
-            if (entry != null && outcome == HandOffRemoval.Removed) current.remove(chatId) else current
+            if (entry != null && outcome == HandOffRemoval.Removed) current.removing(chatId) else current
         }
         if (outcome != HandOffRemoval.Removed) return outcome
         _pendingHandOffs.update { current ->
             val entry = current[chatId]
             val pendingOutcome = handOffOutcome(entry, handed)
             if (entry != null && pendingOutcome == HandOffRemoval.Removed) {
-                current.remove(chatId)
+                current.removing(chatId)
             } else {
                 if (pendingOutcome != HandOffRemoval.Removed) outcome = pendingOutcome
                 current
@@ -309,12 +309,12 @@ class FollowedChannelsStore(
             if (entry == null) {
                 // Gone meanwhile (unfollowed): take back what an earlier pass parked.
                 val stale = parked
-                if (stale != null) _pendingHandOffs.update { if (it[chatId] == stale) it.remove(chatId) else it }
+                if (stale != null) _pendingHandOffs.update { if (it[chatId] == stale) it.removing(chatId) else it }
                 return false
             }
-            _pendingHandOffs.update { it.put(chatId, entry) }
+            _pendingHandOffs.update { it.putting(chatId, entry) }
             parked = entry
-            if (_channels.compareAndSet(current, current.remove(chatId))) break
+            if (_channels.compareAndSet(current, current.removing(chatId))) break
         }
         commit()
         return true
@@ -383,7 +383,7 @@ class FollowedChannelsStore(
             val entry = current[chatId]
             val next = entry?.let(change)
             changed = next != null && next != entry
-            if (next != null && changed) current.put(chatId, next) else current
+            if (next != null && changed) current.putting(chatId, next) else current
         }
         if (changed) syncDerived()
         return changed

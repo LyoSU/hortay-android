@@ -138,6 +138,28 @@ class AlbumCoalesceTest {
     }
 
     @Test
+    fun `a member re-delivered with an edited caption inside the debounce window wins`() = runTest {
+        val harness = PostsRepositoryTestHarness(this)
+        val chatId = -7050L
+        val albumId = 998L
+        val stride = 1L shl 20
+        harness.td.onAny("GetMessageLocally") { TdApi.Error(404, "not local") }
+        harness.td.emitUpdate(TdApi.UpdateNewChat(harness.fakeChannel(id = chatId)))
+        harness.advanceUntilIdle()
+
+        fun member(n: Long) = harness.fakeChannelMessage(chatId, n * stride, date = baseDate, mediaAlbumId = albumId)
+        harness.td.emitUpdate(TdApi.UpdateNewMessage(member(1)))
+        harness.td.emitUpdate(TdApi.UpdateNewMessage(member(2)))
+        // The anchor (lowest id) carries the merged card's edit date.
+        harness.td.emitUpdate(TdApi.UpdateNewMessage(member(1).apply { editDate = baseDate + 5 }))
+        harness.advanceUntilIdle()
+
+        val post = harness.repo.posts.value.single()
+        assertEquals(2, post.albumMessageIds.size, "the re-delivery must not duplicate the member")
+        assertTrue(post.editDate > 0, "the edited copy must replace the held one")
+    }
+
+    @Test
     fun `networked surround fetch window covers full 10-member album`() = runTest {
         val harness = PostsRepositoryTestHarness(this)
         val chatId = -7100L

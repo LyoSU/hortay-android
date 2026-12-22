@@ -124,11 +124,10 @@ class ChatFoldersLogoutRaceTest {
             release.await()
             TdApi.ChatFolder()
         }
-        val inFlight = async(Dispatchers.Default) { repo.fullFolder(FOLDER_ID) }
+        td.emitUpdate(TdApi.UpdateChatFolders(arrayOf(folderInfo()), 0, false))
         loadStarted.await()
         repo.clear()
         release.complete(Unit)
-        inFlight.await()
 
         assertTrue(repo.fullFolders.value.isEmpty())
     }

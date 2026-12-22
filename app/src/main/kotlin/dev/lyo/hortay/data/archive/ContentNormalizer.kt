@@ -36,8 +36,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * re-hashes the rest and folds the phantom duplicates older forms let through
  * ([dedupeVersions]).
  *
- * Without this normalizer, [ArchiveRepository.isDuplicate] would have returned
- * `false` on every poll vote → new VERSION row → spam ("phantom edits"). Pairing
+ * Without this normalizer, every poll vote would compare as new content
+ * ([checkAgainstLatest]) → new VERSION row → spam ("phantom edits"). Pairing
  * via [PendingEditBuffer] is the **primary** gate (real admin edits only); this
  * normalizer is the **second line** — even if a paired UME were to fire for a
  * non-content change (e.g. fact-check landing as `editDate > 0` — see tdlib/td#2294

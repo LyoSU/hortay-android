@@ -19,11 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.lyo.hortay.AppGraph
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.UserMessageBus
+import dev.lyo.hortay.data.web.WebPostNotifier
 import dev.lyo.hortay.ui.icons.Symbol
 import kotlinx.coroutines.launch
 
@@ -94,7 +94,7 @@ internal fun rememberWebNotifyToggles(graph: AppGraph): (username: String, on: B
         pendingUsername = null
         when {
             username == null -> Unit
-            granted && NotificationManagerCompat.from(context).areNotificationsEnabled() -> turnOn.value(username)
+            granted && WebPostNotifier.canPost(context) -> turnOn.value(username)
             else -> explainBlocked()
         }
     }
@@ -106,7 +106,7 @@ internal fun rememberWebNotifyToggles(graph: AppGraph): (username: String, on: B
                     pendingUsername = username
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                !NotificationManagerCompat.from(context).areNotificationsEnabled() -> explainBlocked()
+                !WebPostNotifier.canPost(context) -> explainBlocked()
                 else -> turnOn.value(username)
             }
         }

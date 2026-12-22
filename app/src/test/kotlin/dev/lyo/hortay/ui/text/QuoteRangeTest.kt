@@ -24,4 +24,11 @@ class QuoteRangeTest {
         assertNull(quoteRange("Something else entirely", "missing fragment here"))
         assertNull(quoteRange("short", ""))
     }
+
+    @Test
+    fun `a masked spoiler in the quote matches the covered words`() {
+        val text = "Recap: the killer is Bob, sadly"
+        assertEquals(7 until 24, quoteRange(text, "the killer is ▒▒▒"))
+        assertNull(quoteRange(text, "▒▒▒ ▒▒▒▒▒▒"))
+    }
 }

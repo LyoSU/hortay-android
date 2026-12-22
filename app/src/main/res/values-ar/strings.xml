@@ -2,7 +2,6 @@
 <resources>
 
     <!-- شاشة تسجيل الدخول -->
-    <string name="auth_phone_label">رقم الهاتف</string>
     <string name="auth_phone_helper">يتم تسجيل الدخول مباشرة عبر Telegram، دون أي خادم لنا. يصل الرمز إلى تطبيق Telegram وليس عبر الرسائل القصيرة.</string>
     <string name="auth_password_label">كلمة مرور التحقق بخطوتين</string>
     <string name="auth_password_hint">تلميح: %1$s</string>
@@ -25,9 +24,7 @@
     <string name="auth_err_unreachable">تعذّر الوصول إلى Telegram. تحقق من الاتصال أو اضبط وكيلًا من أعلى الشاشة</string>
 
     <!-- وضع الويب (مجهول / ضيف) -->
-    <string name="web_feed_title">المنشورات</string>
     <string name="web_channels_title">القنوات</string>
-    <string name="web_saved_title">المحفوظات</string>
     <string name="web_add_channel">إضافة قناة</string>
     <string name="web_loading">جارٍ التحميل…</string>
     <string name="web_empty_channels_title">لا توجد قنوات بعد</string>
@@ -48,9 +45,6 @@
         <item quantity="many">ذُكرت %1$d مرة في اشتراكاتك</item>
         <item quantity="other">ذُكرت %1$d مرة في اشتراكاتك</item>
     </plurals>
-    <string name="web_empty_saved">لا يوجد شيء محفوظ بعد</string>
-    <string name="web_welcome_body">أضف بعض القنوات العامة واقرأها دون تسجيل الدخول إلى Telegram</string>
-    <string name="web_refresh_error">تعذّر التحديث. تحقّق من اتصالك وحاول مرة أخرى. التفاصيل: %1$s</string>
     <string name="web_unsubscribe_title">إلغاء الاشتراك؟</string>
     <string name="web_unsubscribe_body">ستغادر قناة @%1$s خلاصتك. تبقى المنشورات المُضافة إلى المحفوظات</string>
     <string name="web_unsubscribe_confirm">إلغاء الاشتراك</string>
@@ -63,9 +57,8 @@
     <string name="media_open_in_telegram">فتح في Telegram</string>
     <string name="web_status_rate_limited">طلب Telegram منّا التمهّل</string>
     <string name="web_status_error">تعذّر التحديث</string>
-    <string name="web_settings_subtitle">بدون تسجيل دخول إلى Telegram</string>
     <string name="web_settings_signin">تسجيل الدخول إلى Telegram</string>
-    <string name="web_settings_signin_helper">التفاعل والتصويت والتعليق وفتح القنوات الخاصة وحفظ حالة القراءة عبر تيليجرام. تبقى قنواتك كما هي</string>
+    <string name="web_settings_signin_helper">التفاعل والتصويت وفتح القنوات الخاصة وحفظ حالة القراءة عبر تيليجرام. تبقى قنواتك كما هي</string>
     <string name="web_settings_clear_cache">مسح البيانات المؤقتة</string>
     <string name="web_settings_clearing">جارٍ المسح…</string>
     <string name="web_settings_clear_cache_helper">يحذف المنشورات والصور المنزَّلة لتحرير مساحة. تبقى قنواتك ومنشوراتك المحفوظة</string>
@@ -80,17 +73,16 @@
     <string name="web_channel_older_failed">تعذّر تحميل المنشورات السابقة. انقر للمحاولة مرة أخرى</string>
     <string name="web_comments_unavailable_title">التعليقات غير متاحة</string>
     <string name="web_settings_privacy_title">ما يراه Telegram في هذا الوضع</string>
-    <string name="web_settings_privacy_body">عنوان IP الخاص بك، كما عند فتح صفحة قناة في المتصفح. بلا حساب ولا بيانات شخصية. تستخدم التعليقات ملفات تعريف ارتباط مؤقتة من Telegram، تبقى في الذاكرة فقط ما دامت التعليقات مفتوحة</string>
+    <string name="web_settings_privacy_body">عنوان IP وطراز الهاتف واللغة وإصدارا Android وHortay ومفتاح أُنشئ لهذا التثبيت، لأن التطبيق يبقى متصلًا بـ Telegram لتسجيل الدخول والبروكسي. بلا حساب. تستخدم التعليقات ملفات تعريف ارتباط مؤقتة من Telegram، تبقى في الذاكرة فقط ما دامت التعليقات مفتوحة</string>
     <string name="web_add_validating">جارٍ التحقق…</string>
     <string name="web_add_lookup">بحث</string>
     <string name="web_add_confirm">إضافة</string>
-    <string name="web_add_curated_title">قنوات مقترحة</string>
     <string name="web_add_invalid">أدخل @username أو رابط t.me/…</string>
     <string name="web_add_not_found">القناة @%1$s غير موجودة</string>
     <string name="web_add_private">القناة خاصة. المنشورات العامة غير متاحة</string>
     <string name="web_add_parse_failure">تعذّرت قراءة رد Telegram. حاول لاحقًا</string>
     <string name="web_add_rate_limited">طلب Telegram منّا التمهّل. أعد المحاولة بعد %1$d ث</string>
-    <string name="web_add_network_error">تعذّر الاتصال بـ Telegram. تحقّق من اتصالك وحاول مرة أخرى. التفاصيل: %1$s</string>
+    <string name="web_add_network_error">تعذّر الاتصال بـ Telegram. تحقّق من اتصالك وحاول مرة أخرى</string>
     <!-- %1$s سلسلة منسّقة مسبقاً من t.me ("1.5K"، "262K"، "12 345")،
          وليست Int. لا نحلّل العدد، لذا لا يمكن استخدام <plurals> هنا. -->
     <string name="web_subscribers">المشتركون: %1$s</string>
@@ -203,7 +195,6 @@
     <string name="nav_profile">الملف الشخصي</string>
 
     <!-- الخلاصة الزمنية -->
-    <string name="timeline_title">الخلاصة</string>
     <string name="timeline_empty_default_helper">اشترك في قنوات على Telegram وستظهر في الخلاصة</string>
     <string name="timeline_empty_saved_title">لا يوجد شيء محفوظ بعد</string>
     <string name="timeline_empty_saved_helper">اضغط مطولاً على المنشور ثم اضغط على «حفظ المنشور» للرجوع إليه لاحقاً</string>
@@ -315,8 +306,6 @@
         <item quantity="other">%1$d نجمة</item>
     </plurals>
     <string name="content_open_in_telegram">فتح في Telegram</string>
-    <string name="poll_anonymous">استطلاع مجهول الهوية</string>
-    <string name="poll_title">استطلاع</string>
     <!-- شرائح وإجراءات بطاقة الاستطلاع الجديدة -->
     <string name="poll_type_regular">استطلاع</string>
     <string name="poll_type_quiz">اختبار</string>
@@ -338,11 +327,9 @@
     <string name="poll_action_add_option">اقتراح خيار</string>
     <string name="content_giveaway_completed">🎁 انتهت المسابقة</string>
     <string name="content_giveaway_winners">🎁 المسابقة، الفائزون</string>
-    <string name="content_paid">⭐ محتوى مدفوع</string>
 
     <!-- التعليقات -->
     <string name="comments_title">المنشور</string>
-    <string name="comments_loading">جارٍ التحميل…</string>
     <plurals name="comments_count">
         <item quantity="zero">لا تعليقات</item>
         <item quantity="one">%d تعليق</item>
@@ -518,7 +505,6 @@
     <string name="autodownload_category_roaming">عند التجوال</string>
     <string name="autodownload_summary_off">مغلق</string>
     <string name="autodownload_summary_photos">الصور</string>
-    <string name="autodownload_summary_videos_unbounded">الفيديوهات</string>
     <string name="autodownload_summary_videos_capped">فيديوهات حتى %1$s</string>
     <string name="autodownload_summary_animations">GIF</string>
     <string name="autodownload_toggle_photos">الصور</string>
@@ -551,6 +537,8 @@
     <string name="spoiler_sensitive_tap">محتوى حساس. اضغط للعرض</string>
     <string name="spoiler_media_hidden">وسائط مخفية</string>
     <string name="spoiler_media_reveal">إظهار</string>
+    <string name="spoiler_text_hidden">نص مخفي</string>
+    <string name="spoiler_text_reveal">إظهار النص المخفي</string>
     <string name="web_media_placeholder_photo">[صورة]</string>
     <string name="web_media_placeholder_video">[فيديو]</string>
     <string name="web_media_placeholder_round_video">[رسالة فيديو]</string>
@@ -596,7 +584,6 @@
     <string name="op_load_older">تحميل منشورات أقدم</string>
     <string name="op_change_reaction">تغيير التفاعل</string>
     <string name="op_vote_in_poll">التصويت في الاستطلاع</string>
-    <string name="op_close_poll">إغلاق الاستطلاع</string>
     <string name="op_mute">كتم الإشعارات</string>
     <string name="op_unmute">تفعيل الإشعارات</string>
     <string name="op_join_channel">الاشتراك في القناة</string>
@@ -685,7 +672,6 @@
     <string name="link_confirm_body">أنت على وشك فتح:</string>
     <string name="action_cancel">إلغاء</string>
     <!-- رسائل شريط الإشعارات حين يُحلَّل مؤشر t.me إلى شيء لا يعرضه Hortay. -->
-    <string name="link_unsupported_user">روابط الملفات الشخصية تُفتح في Telegram</string>
     <string name="link_unsupported_group">مجموعات الدردشة تُفتح في Telegram</string>
     <string name="link_unsupported_other">هذا الرابط يُفتح في Telegram</string>
     <string name="link_not_found">الرابط غير موجود</string>
@@ -696,18 +682,10 @@
 
     <!-- الإعدادات → قسم الأمان (امتثال CSAE) -->
     <string name="settings_section_safety">الأمان</string>
-    <string name="settings_safety_report_title">الإبلاغ عن محتوى</string>
-    <string name="settings_safety_report_subtitle">أبلغ مشرفي Telegram عن قناة أو منشور</string>
     <string name="settings_safety_child_policy_title">معايير سلامة الأطفال</string>
     <string name="settings_safety_privacy_title">سياسة الخصوصية</string>
 
     <!-- شاشة الإبلاغ عن محتوى (الإعدادات → الأمان → الإبلاغ عن محتوى) -->
-    <string name="report_content_title">الإبلاغ عن محتوى</string>
-    <string name="report_handle_label">اسم مستخدم القناة (@username)</string>
-    <string name="report_invalid_handle">أدخل @username صحيحًا (2–32 حرفًا)</string>
-    <string name="report_post_id_label">معرّف المنشور (اختياري)</string>
-    <string name="report_post_id_placeholder">مثل: 12345</string>
-    <string name="report_continue">متابعة</string>
 
     <!-- صفحة الإبلاغ (داخل التطبيق عبر TDLib في وضع الحساب الموثّق) -->
     <string name="report_loading">جارٍ الاتصال بـ Telegram…</string>
@@ -910,7 +888,7 @@
     <string name="proxy_manual_label">أو أدخله يدويًا</string>
     <string name="proxy_field_server">الخادم</string>
     <string name="proxy_field_port">المنفذ</string>
-    <string name="proxy_field_secret">Secret</string>
+    <string name="proxy_field_secret">المفتاح السري</string>
     <string name="proxy_field_username">اسم المستخدم</string>
     <string name="proxy_field_password">كلمة المرور</string>
     <string name="proxy_field_http_only">HTTP أساسي فقط (لـ Telegram دون معاينات الويب)</string>
@@ -1310,4 +1288,5 @@
     <string name="meta_separator">"، "</string>
     <string name="content_paid_locked_detail">%1$s، فتح في Telegram</string>
     <string name="about_build">البناء %1$d</string>
+    <string name="about_licenses">تراخيص المصادر المفتوحة</string>
 </resources>

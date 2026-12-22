@@ -26,6 +26,7 @@ import dev.lyo.hortay.data.transcribe.VoiceTranscription
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -50,7 +51,6 @@ class SmartFeaturesGraph internal constructor(
     settingsStore: SettingsStore,
     foreground: StateFlow<Boolean>,
     postsRepository: PostsRepository,
-    webHttpClient: () -> OkHttpClient,
     webMediaHttpClient: () -> OkHttpClient,
 ) {
 
@@ -91,7 +91,7 @@ class SmartFeaturesGraph internal constructor(
     // Smart grouping (data/embed): an on-device text-embedding model, downloaded only on tap
     // and only while the app is in the foreground (paused on leaving, resumed on return).
     val embeddingModelStore: EmbeddingModelStore =
-        EmbeddingModelStore(context, appScope, httpClient = webHttpClient)
+        EmbeddingModelStore(context, appScope, httpClient = webMediaHttpClient)
             .also { it.bindForeground(foreground) }
     val embedderHolder: EmbedderHolder =
         EmbedderHolder(
@@ -102,6 +102,13 @@ class SmartFeaturesGraph internal constructor(
             // A few bytes: Settings shows the last finished pass from the start.
             appScope.launch(Dispatchers.IO) { holder.workStatus.restore() }
             holder.releaseInBackground(foreground, appScope)
+            // The features that embed: "Also covered by" and the Top stories digest.
+            holder.releaseWhenUnused(
+                needed = combine(settingsStore.feedGrouping, settingsStore.storiesPrefs) { grouping, stories ->
+                    grouping.coverage || stories.inFeed || stories.awayCard
+                },
+                scope = appScope,
+            )
             session.onEnd("smartWorkStatus") { holder.workStatus.reset() }
             session.onEnd("embeddingCache") { holder.cache.wipe() }
         }

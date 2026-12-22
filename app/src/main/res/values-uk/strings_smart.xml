@@ -4,9 +4,9 @@
     <string name="smart_section_title">Розумне групування</string>
     <string name="smart_intro_title">Пошук схожих новин за змістом</string>
     <string name="smart_cd_license">Відкрити умови використання</string>
-    <string name="smart_state_verifying">Перевірка файлу…</string>
+    <string name="smart_state_verifying">Перевіряємо файл…</string>
     <string name="smart_state_paused">Призупинено на %1$s з %2$s</string>
-    <string name="smart_error_network">Немає з’єднання — спробуй ще, коли з’явиться інтернет</string>
+    <string name="smart_error_network">Немає зʼєднання — спробуй ще, коли зʼявиться інтернет</string>
     <string name="smart_error_storage">Бракує вільного місця</string>
     <string name="smart_error_integrity">Завантажений файл пошкоджений і видалений. Спробуй ще</string>
     <string name="smart_action_delete">Видалити</string>

@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.transcribe
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.data.TdClient
 import dev.lyo.hortay.data.TdSender
@@ -42,7 +43,8 @@ import org.drinkless.tdlib.TdApi
 class TelegramTranscriber(
     private val td: TdSender,
     private val floodWaitUntilMs: () -> Long,
-    private val nowMs: () -> Long = System::currentTimeMillis,
+    /** Same timebase as [floodWaitUntilMs]: [TdClient.floodWaitUntilMs] is monotonic, not wall clock. */
+    private val nowMs: () -> Long = SystemClock::elapsedRealtime,
 ) : VoiceTranscriber {
 
     private val _trial = MutableStateFlow<SpeechTrial?>(null)

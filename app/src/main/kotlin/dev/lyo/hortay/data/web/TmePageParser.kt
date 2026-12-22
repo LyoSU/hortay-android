@@ -335,7 +335,7 @@ object TmePageParser {
             WebReply(
                 link = link,
                 authorName = el.selectFirst(".tgme_widget_message_author_name")?.text()?.trim().orEmpty(),
-                excerpt = el.selectFirst(".tgme_widget_message_text")?.text()?.trim().orEmpty(),
+                excerpt = el.selectFirst(".tgme_widget_message_text")?.let(WebTextRenderer::previewTextOf)?.trim().orEmpty(),
                 thumbUrl = el.selectFirst(".tgme_widget_message_reply_thumb")
                     ?.attr("style")?.let(::extractCssBackgroundUrl),
             )
@@ -671,7 +671,7 @@ object TmePageParser {
     internal fun extractCssBackgroundUrl(style: String): String? {
         if (style.isBlank()) return null
         val match = BACKGROUND_URL_REGEX.find(style) ?: return null
-        val raw = match.groupValues[1].takeIf { it.isNotBlank() } ?: return null
+        val raw = match.groupValues.drop(1).firstOrNull { it.isNotBlank() } ?: return null
         return raw.takeIf(::isSafeHttpsUrl)
     }
 
@@ -774,8 +774,9 @@ object TmePageParser {
         }
     }
 
+    /** One group per CSS form: `'…'`, `"…"` (either may hold parentheses) and unquoted. */
     private val BACKGROUND_URL_REGEX =
-        Regex("""background-image\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)""")
+        Regex("""background-image\s*:\s*url\(\s*(?:'([^']+)'|"([^"]+)"|([^'")]+?))\s*\)""")
 
     /** A `data-view` token: base64 (either alphabet), no `;` or whitespace. */
     private val VIEW_TOKEN_REGEX = Regex("""[A-Za-z0-9+/_=-]{1,512}""")

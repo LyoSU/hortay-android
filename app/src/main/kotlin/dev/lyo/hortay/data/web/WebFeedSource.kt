@@ -1,7 +1,9 @@
 package dev.lyo.hortay.data.web
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.data.FeedSource
+import dev.lyo.hortay.data.GuestBookmarks
 import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.ChannelIdAlias
 import dev.lyo.hortay.data.IgnoredChannelsStore
@@ -110,6 +112,12 @@ class WebFeedSource(
      * ingest then writes anything. Optional so tests don't need one. See [WebViewReporter].
      */
     private val viewReporter: WebViewReporter? = null,
+    /**
+     * Timebase of every in-process interval here (staleness window, cooldowns, full-fetch
+     * age, vacuum period): monotonic, because a wall clock set back would hold refreshes
+     * off until it caught up. Stamps stored in web.db stay wall clock.
+     */
+    private val elapsedMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) : FeedSource {
 
     private val webPostDiff = WebPostDiff()
@@ -280,9 +288,9 @@ class WebFeedSource(
     /**
      * Per-channel read cursors mirrored from the local `channel_read_cursor`
      * table. Direct parallel to [dev.lyo.hortay.data.posts.PostsRepository.chatReadCursors]
-     * — drives the [dev.lyo.hortay.ui.timeline.UnreadStrip] on PostCard in guest
+     * — drives the unread strip on PostCard in guest
      * mode by feeding [dev.lyo.hortay.ui.timeline.LocalReadCursors]. Cursors are
-     * advanced through [WebRepository.markChannelRead] from the same 1-second
+     * advanced through [WebRepository.markChannelRead] from the same
      * dwell collector that TDLib mode uses, so the two modes feel identical at
      * the read-state layer.
      */
@@ -290,11 +298,9 @@ class WebFeedSource(
         repository.observeReadCursors()
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), dev.lyo.hortay.data.EmptyReadCursors)
 
-    private val _refreshState = MutableStateFlow<RefreshState>(RefreshState.Idle)
-    val refreshState: StateFlow<RefreshState> = _refreshState.asStateFlow()
 
     @Volatile
-    private var lastSuccessfulRefreshAtMs: Long = 0L
+    private var lastSuccessfulRefreshAtMs: Long? = null
 
     /**
      * Set once [syncBookmarks] has mirrored the bookmark set into
@@ -313,8 +319,27 @@ class WebFeedSource(
      * should run [mirrorGuestBookmarks], which also survives a replaced bookmarks file.
      */
     suspend fun syncBookmarks(keys: Set<String>) {
-        repository.syncBookmarks(keys)
-        bookmarksSynced = true
+        applyBookmarks(GuestBookmarks(keys, known = true))
+    }
+
+    /** The latest guest bookmark set handed to [applyBookmarks]; written under [bookmarkSyncMutex]. */
+    private var lastGuestBookmarks: GuestBookmarks? = null
+
+    /** Keeps [reapplyBookmarks] from writing an older set over the one a collector is applying. */
+    private val bookmarkSyncMutex = Mutex()
+
+    private suspend fun applyBookmarks(state: GuestBookmarks): Set<String> = bookmarkSyncMutex.withLock {
+        lastGuestBookmarks = state
+        repository.syncBookmarks(state.keys, authoritative = state.known).also { bookmarksSynced = true }
+    }
+
+    /**
+     * Flags once more the saved posts whose row was stored after the last mirror pass (the
+     * mirror runs on a change of the set, not on ingest). Must run right before anything that
+     * deletes unflagged rows: [maybeVacuum] and [clearCacheAndRefresh].
+     */
+    private suspend fun reapplyBookmarks() = bookmarkSyncMutex.withLock {
+        lastGuestBookmarks?.let { repository.syncBookmarks(it.keys, authoritative = it.known) }
     }
 
     /**
@@ -328,16 +353,15 @@ class WebFeedSource(
     suspend fun mirrorGuestBookmarks(store: BookmarkStore) {
         store.guestBookmarkState.collect { state ->
             suspendRunCatching {
-                val kept = repository.syncBookmarks(state.keys, authoritative = state.known)
-                bookmarksSynced = true
+                val kept = applyBookmarks(state)
                 if (kept.isNotEmpty()) store.restoreGuestBookmarks(kept)
             }.warnUnlessCancelled(TAG, "bookmark sync")
         }
     }
 
-    /** Wall-clock of the last [WebRepository.vacuum]; process-local, so the first good sweep of a launch runs it. */
+    /** [elapsedMs] of the last [WebRepository.vacuum]; process-local, so the first good sweep of a launch runs it. */
     @Volatile
-    private var lastVacuumAtMs: Long = 0L
+    private var lastVacuumAtMs: Long? = null
 
     // Adaptive backoff signal for [WebFeedScheduler]. Incremented on each
     // sweep that ingested NO new posts (every channel returned 304 NotModified
@@ -454,7 +478,7 @@ class WebFeedSource(
                 }
                 // Populate a stale empty feed if we have any subs — non-forced, and
                 // only while guest mode is actually active (see [autoRefreshGate]).
-                return@withLock if (effective.isNotEmpty() && lastSuccessfulRefreshAtMs == 0L) false else null
+                return@withLock if (effective.isNotEmpty() && lastSuccessfulRefreshAtMs == null) false else null
             }
             val added = latest - previous
             val removed = previous - latest
@@ -535,9 +559,6 @@ class WebFeedSource(
         return { repository.restoreReadCursors(changed) }
     }
 
-    /** Backwards-compatible Job-returning entry point used by external callers. */
-    fun refreshAsync(force: Boolean = false): Job = networkScope.launch { doRefresh(force) }
-
     private suspend fun doRefresh(force: Boolean) {
         if (!refreshMutex.tryLock()) {
             // Another refresh in progress — silent skip is the desired pull-to-refresh
@@ -560,17 +581,11 @@ class WebFeedSource(
         val nowMs = System.currentTimeMillis()
         val lastFetched = repository.subscribedLastFetched()
         val targets = lastFetched.keys.toList()
-        if (targets.isEmpty()) {
-            _refreshState.value = RefreshState.Idle
-            return
-        }
-        if (!force && nowMs - lastSuccessfulRefreshAtMs < stalenessWindowMs) {
-            _refreshState.value = RefreshState.Idle
-            return
-        }
+        if (targets.isEmpty()) return
+        val lastSuccess = lastSuccessfulRefreshAtMs
+        if (!force && lastSuccess != null && elapsedMs() - lastSuccess < stalenessWindowMs) return
 
         val staleMediaSet = repository.channelsWithStaleMedia(nowMs - mediaTtlMs).toSet()
-        _refreshState.value = RefreshState.Refreshing(targets.size)
 
         try {
             // Order and full-page budget of this sweep; see [planSweep].
@@ -581,6 +596,7 @@ class WebFeedSource(
                 lastAttempt = lastSweepAttemptMs,
                 lastStored = lastFetched,
                 nowMs = nowMs,
+                elapsedMs = elapsedMs(),
                 force = force,
             )
             // The sweep's own concurrency cap and brake: a channel starts only once a
@@ -597,7 +613,7 @@ class WebFeedSource(
                             // as transient so the adaptive backoff holds its streak.
                             if (brake.tripped) return@withPermit FetchOutcome.Transient
                             val startedAtMs = System.currentTimeMillis()
-                            lastSweepAttemptMs[item.username] = startedAtMs
+                            lastSweepAttemptMs[item.username] = elapsedMs()
                             fetchOne(
                                 username = item.username,
                                 forceNetwork = item.fullPage && (force || item.mediaStale),
@@ -616,18 +632,12 @@ class WebFeedSource(
                 }.awaitAll()
             }
             _consecutiveNoOpSweeps.value = nextNoOpStreak(outcomes, _consecutiveNoOpSweeps.value)
-            lastSuccessfulRefreshAtMs = System.currentTimeMillis()
-            _refreshState.value = RefreshState.Idle
+            lastSuccessfulRefreshAtMs = elapsedMs()
             maybeVacuum()
         } catch (t: Throwable) {
-            if (t is kotlinx.coroutines.CancellationException) {
-                // The scheduler cancels a sweep when guest mode ends or the app
-                // goes to the background; don't leave the indicator spinning.
-                _refreshState.value = RefreshState.Idle
-                throw t
-            }
+            // The scheduler cancels a sweep when guest mode ends or the app goes to the background.
+            if (t is kotlinx.coroutines.CancellationException) throw t
             Log.w(TAG, "refresh failed: ${t.message}")
-            _refreshState.value = RefreshState.Error(t.message ?: "refresh failed")
         }
     }
 
@@ -675,7 +685,7 @@ class WebFeedSource(
                 refetchOlderPage(username, seq)
                 return@launch
             }
-            val now = System.currentTimeMillis()
+            val now = elapsedMs()
             val previous = staleRefetchCooldown[username]
             if (previous != null && now - previous < STALE_REFETCH_COOLDOWN_MS) return@launch
             // Atomic claim: concurrent reports for one channel race here, only one wins.
@@ -716,7 +726,7 @@ class WebFeedSource(
      * an expired post on a different older page still gets its own.
      */
     private fun claimOlderPageRefetch(username: String, seq: Long): Boolean = synchronized(staleOlderPageCooldown) {
-        val now = System.currentTimeMillis()
+        val now = elapsedMs()
         staleOlderPageCooldown.entries.removeAll { now - it.value >= STALE_REFETCH_COOLDOWN_MS }
         val covered = staleOlderPageCooldown.keys.any { (user, top) ->
             user == username && seq <= top && seq > top - OLDER_PAGE_SPAN
@@ -763,7 +773,7 @@ class WebFeedSource(
      */
     fun refetchForStaleMediaUrl(remoteUrl: String): Job? {
         if (remoteUrl.isBlank()) return null
-        val now = System.currentTimeMillis()
+        val now = elapsedMs()
         val previous = staleUrlCooldown[remoteUrl]
         if (previous != null && now - previous < STALE_REFETCH_COOLDOWN_MS) return null
         staleUrlCooldown[remoteUrl] = now
@@ -805,7 +815,7 @@ class WebFeedSource(
         // still come in now, the stored ones are refreshed by a later sweep's full page.
         if (!ignoreFullAge) {
             val lastFull = lastFullFetchMs[username] ?: return null
-            if (fetchedAtMs - lastFull >= FULL_FETCH_INTERVAL_MS) return null
+            if (elapsedMs() - lastFull >= FULL_FETCH_INTERVAL_MS) return null
         }
         var after = repository.maxSeq(username) ?: return null
         var gotNew = false
@@ -903,10 +913,10 @@ class WebFeedSource(
      * kill is handled by [WebRepository.clearStaleLoading] on init; everything
      * else lands here) doesn't leave a stuck spinner in the Channels tab.
      */
-    /** When each channel's newest page was last fetched in full, this process. */
+    /** When ([elapsedMs]) each channel's newest page was last fetched in full, this process. */
     private val lastFullFetchMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** When a sweep last started a fetch of each channel, this process; orders [planSweep]. */
+    /** When ([elapsedMs]) a sweep last started a fetch of each channel, this process; orders [planSweep]. */
     private val lastSweepAttemptMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /**
@@ -1010,7 +1020,7 @@ class WebFeedSource(
                 if (storedMaxSeq != null && pageFloor > storedMaxSeq + 1) {
                     repository.saveGap(username, WebRepository.PendingGap(pageFloor, storedMaxSeq))
                 }
-                lastFullFetchMs[username] = fetchedAtMs
+                lastFullFetchMs[username] = elapsedMs()
                 BackgroundFetch.Fresh
             }
             FetchResult.NotModified -> {
@@ -1151,7 +1161,7 @@ class WebFeedSource(
                         repository.saveGap(username, WebRepository.PendingGap(pageFloor, storedMaxSeq))
                     }
                     fillGap(username, fetchedAtMs)
-                    lastFullFetchMs[username] = fetchedAtMs
+                    lastFullFetchMs[username] = elapsedMs()
                     return FetchOutcome.Fresh
                 }
                 FetchResult.NotModified -> {
@@ -1194,10 +1204,11 @@ class WebFeedSource(
      */
     private suspend fun maybeVacuum() {
         if (!bookmarksSynced) return
-        val now = System.currentTimeMillis()
-        if (now - lastVacuumAtMs < VACUUM_INTERVAL_MS) return
+        val now = elapsedMs()
+        lastVacuumAtMs?.let { if (now - it < VACUUM_INTERVAL_MS) return }
         lastVacuumAtMs = now
         try {
+            reapplyBookmarks()
             val foldDone = subscriptions.isSearchTextFoldDone()
             repository.vacuum(foldSearchText = !foldDone)
             if (!foldDone) subscriptions.markSearchTextFoldDone()
@@ -1446,6 +1457,7 @@ class WebFeedSource(
                 // the process instead of failing a UI coroutine; log it and refetch
                 // anyway — fresh pages over a partly cleared DB are still an improvement.
                 try {
+                    reapplyBookmarks()
                     repository.clearAllCache()
                 } catch (t: Throwable) {
                     if (t is kotlinx.coroutines.CancellationException) throw t
@@ -1464,16 +1476,10 @@ class WebFeedSource(
                 viewReporter?.clear()
                 // Reset the staleness gate so the refresh below isn't bounced by the
                 // 30-second cooldown — the user just asked for fresh data.
-                lastSuccessfulRefreshAtMs = 0L
+                lastSuccessfulRefreshAtMs = null
                 refreshLocked(force = true)
             }
         }.join()
-    }
-
-    sealed interface RefreshState {
-        data object Idle : RefreshState
-        data class Refreshing(val channelCount: Int) : RefreshState
-        data class Error(val message: String) : RefreshState
     }
 
     companion object {
@@ -1577,6 +1583,9 @@ class WebFeedSource(
          * [NEWER_MAX_PAGES] pages — after a long absence that would fill the feed with the
          * oldest of the missed posts and leave the newest ones out until the full page.
          *
+         * Two timebases: [lastFullFetch] and [lastAttempt] are this process's monotonic
+         * times, compared with [elapsedMs]; [lastStored] is wall clock, compared with [nowMs].
+         *
          * Pure for testability.
          */
         internal fun planSweep(
@@ -1586,6 +1595,7 @@ class WebFeedSource(
             lastAttempt: Map<String, Long>,
             lastStored: Map<String, Long?>,
             nowMs: Long,
+            elapsedMs: Long,
             force: Boolean,
             budget: Int = FULL_PAGES_PER_SWEEP,
         ): List<SweepItem> {
@@ -1595,7 +1605,7 @@ class WebFeedSource(
             fun wantsFull(username: String): Boolean {
                 if (force || username in staleMedia) return true
                 val lastFull = lastFullFetch[username] ?: return true
-                return nowMs - lastFull >= FULL_FETCH_INTERVAL_MS
+                return elapsedMs - lastFull >= FULL_FETCH_INTERVAL_MS
             }
             var left = budget
             val granted = HashSet<String>()

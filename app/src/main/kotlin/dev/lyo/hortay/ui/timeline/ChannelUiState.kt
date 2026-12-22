@@ -130,7 +130,7 @@ sealed interface ChannelUiState {
  * [feedOrder] + [cursors] drive the cold-entry boundary for
  * [FeedOrder.OldestUnreadFirst]: in that mode, with no deep-link target
  * and outside search, [Ready.initialIndex] lands at the read→unread
- * boundary via [continueReadingIndex]. Post data is always DESCENDING
+ * boundary. Post data is always DESCENDING
  * (newest = index 0), so that boundary is the OLDEST unread = the
  * highest-index unread (`indexOfLast`); reverseLayout=true then renders it
  * as the chat-app "resume here, newer below" anchor. Falls back to index 0
@@ -157,11 +157,10 @@ internal fun buildChannelUiState(
             // never qualify as a landing target; only [FeedItem.Post] rows
             // contribute. Album anchor semantics ([isUnreadIn] reads the highest
             // member id) flow through unchanged. [recencyCutoffMs] is the recency
-            // floor — older unread posts don't qualify; mirrors
-            // [continueReadingIndex]'s dormant-channel rationale.
+            // floor — older unread posts don't qualify, see
+            // [buildTimelineUiState].
             //
-            // [indexOfLast] matches the descending-data semantics of the original
-            // [continueReadingIndex] call this replaced: data is newest→oldest, so
+            // [indexOfLast]: data is newest→oldest, so
             // the boundary = oldest unread = the LAST qualifying row.
             val qualifies: (FeedItem) -> Boolean = { row ->
                 val post = (row as? FeedItem.Post)?.post

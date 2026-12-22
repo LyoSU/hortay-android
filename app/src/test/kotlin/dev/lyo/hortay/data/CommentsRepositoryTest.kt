@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data
 
+import dev.lyo.hortay.data.posts.PAGE_REPLY_NETWORK_BUDGET
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -684,6 +685,96 @@ class CommentsRepositoryTest {
         // TDLib sends no info object at all once a comment has nothing left to show.
         val rows = threadAfterUpdate(null)
         assertTrue(rows.single().message.reactions.items.isEmpty())
+    }
+
+    @Test
+    fun `replies to missing parents spend a bounded number of network reads, once`() = runTest {
+        val threadChatId = 9999L
+        val rootId = 7L
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+        var historyCalls = 0
+        val td = FakeTdSender().apply {
+            onAny("GetMessageThread") { _ ->
+                TdApi.MessageThreadInfo().apply {
+                    this.chatId = threadChatId
+                    this.messageThreadId = rootId
+                }
+            }
+            onAny("OpenChat") { _ -> TdApi.Ok() }
+            onAny("CloseChat") { _ -> TdApi.Ok() }
+            onAny("GetMessageLocally") { _ -> TdApi.Error(404, "not local") }
+            onAny("GetMessage") { _ -> TdApi.Error(404, "gone") }
+            onAny("GetMessageThreadHistory") { _ ->
+                historyCalls++
+                TdApi.Messages().apply {
+                    messages = if (historyCalls > 1) emptyArray() else Array(20) { i ->
+                        message(300L - i, threadChatId, fromUserId = 11L, topicRoot = rootId, replyToMessageId = 10L + i)
+                    }
+                    totalCount = messages.size
+                }
+            }
+        }
+        val repo = CommentsRepository(td, fakeMapper(td), testScope, FakeStrings)
+        val collected = mutableListOf<CommentsRepository.ThreadState>()
+        val job = testScope.launch { repo.observeThread(123L, listOf(rootId)).collect { collected += it } }
+        advanceUntilIdle()
+        val networked = td.rpcCount("GetMessage")
+        assertTrue(networked in 1..PAGE_REPLY_NETWORK_BUDGET, "bootstrap spent $networked network reads")
+        val local = td.rpcCount("GetMessageLocally")
+
+        td.emitUpdate(
+            TdApi.UpdateMessageInteractionInfo(
+                threadChatId,
+                300L,
+                TdApi.MessageInteractionInfo().apply { reactions = heartReactions(count = 1, senders = longArrayOf(21L)) },
+            ),
+        )
+        advanceUntilIdle()
+
+        val rows = (collected.last() as CommentsRepository.ThreadState.Ready).rows
+        assertEquals(1, rows.first { it.message.id == 300L }.message.reactions.items.single().count)
+        assertEquals(networked, td.rpcCount("GetMessage"), "a reaction must not go back to the network")
+        assertTrue(td.rpcCount("GetMessageLocally") - local <= 1, "only the changed comment is mapped again")
+        job.cancel()
+    }
+
+    @Test
+    fun `an edited comment is shown with its new text`() = runTest {
+        val threadChatId = 9999L
+        val rootId = 7L
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+        var historyCalls = 0
+        val td = FakeTdSender().apply {
+            onAny("GetMessageThread") { _ ->
+                TdApi.MessageThreadInfo().apply {
+                    this.chatId = threadChatId
+                    this.messageThreadId = rootId
+                }
+            }
+            onAny("OpenChat") { _ -> TdApi.Ok() }
+            onAny("CloseChat") { _ -> TdApi.Ok() }
+            onAny("GetMessageThreadHistory") { _ ->
+                historyCalls++
+                TdApi.Messages().apply {
+                    messages = if (historyCalls > 1) emptyArray() else {
+                        arrayOf(message(100L, threadChatId, fromUserId = 11L, topicRoot = rootId))
+                    }
+                    totalCount = messages.size
+                }
+            }
+        }
+        val repo = CommentsRepository(td, fakeMapper(td), testScope, FakeStrings)
+        val collected = mutableListOf<CommentsRepository.ThreadState>()
+        val job = testScope.launch { repo.observeThread(123L, listOf(rootId)).collect { collected += it } }
+        advanceUntilIdle()
+
+        val newText = TdApi.MessageText(TdApi.FormattedText("edited", emptyArray()), null, null)
+        td.emitUpdate(TdApi.UpdateMessageContent(threadChatId, 100L, newText))
+        advanceUntilIdle()
+
+        val content = (collected.last() as CommentsRepository.ThreadState.Ready).rows.single().message.content
+        assertTrue("edited" in content.toString(), "the cached row must be dropped on an edit: $content")
+        job.cancel()
     }
 
     /**

@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -87,7 +86,7 @@ import androidx.core.view.WindowCompat
 import android.widget.Toast
 import dev.lyo.hortay.R
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.data.AlbumItem
 import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.MediaCache
@@ -696,7 +695,7 @@ fun FullScreenMediaViewer(
  * Chrome icon button for the viewer (close · save · share · copy). A [VIEWER_CHROME_DISC]
  * disc on the shared [viewerChromeBackdrop] with a white glyph — the established viewer
  * chrome vocabulary, also used by the video controls' mute disc. Adds an instant pressed-scale acknowledgement on top of the default ripple
- * (doctrine rule 1: every tap answers within ~100 ms) so a save/share that does its work
+ * (every tap answers within ~100 ms) so a save/share that does its work
  * off the main thread still feels responsive the moment the finger lands. The scale rides
  * the same MotionScheme spatial spring as the rest of the app and collapses to an instant
  * snap under "Remove animations".
@@ -1235,7 +1234,7 @@ private fun AlbumItem.posterFileId(): Int? = when (this) {
 @Composable
 private fun produceMediaState(cache: MediaCache, fileId: Int?): State<MediaState> {
     val flow = remember(fileId) { fileId?.let(cache::observe) }
-    return flow?.collectAsState() ?: remember { mutableStateOf<MediaState>(MediaState.Idle) }
+    return flow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf<MediaState>(MediaState.Idle) }
 }
 
 /**

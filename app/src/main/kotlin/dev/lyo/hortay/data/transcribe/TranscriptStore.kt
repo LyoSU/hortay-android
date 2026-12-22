@@ -50,8 +50,8 @@ class TranscriptStore {
                 }
             }
             _states.update { map ->
-                var next = map.put(key, state)
-                for (k in evict) next = next.remove(k)
+                var next = map.putting(key, state)
+                for (k in evict) next = next.removing(k)
                 next
             }
         }
@@ -60,7 +60,7 @@ class TranscriptStore {
     fun remove(key: TranscriptKey) {
         synchronized(lock) {
             order.remove(key)
-            _states.update { it.remove(key) }
+            _states.update { it.removing(key) }
         }
     }
 

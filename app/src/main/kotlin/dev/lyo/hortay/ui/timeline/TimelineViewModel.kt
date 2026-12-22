@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
  *     *older* posts back-filled into the per-channel slice.
  *   • [FeedSource.restoreFromSnapshot] — cold-start cache rehydration.
  *
- * The previous id-set model classified anything not in [seenPostIds] as pending, so paths
+ * The previous id-set model classified every id it had not seen as pending, so paths
  * 3 / 4 / 5 (older posts, never-seen-before older posts) all surfaced under the "новi пости"
  * pill the moment they landed — the user-reported "якось дивно, рандомно" symptom: scroll
  * down, suddenly the pill claims "12 нових постів" pointing at posts weeks old.
@@ -323,7 +323,7 @@ class TimelineViewModel(
     /** Open a folded series for the rest of the session; pass every member key of the run. */
     fun expandSeries(memberKeys: Collection<String>) {
         if (memberKeys.isEmpty()) return
-        _expandedSeries.update { it.addAll(memberKeys) }
+        _expandedSeries.update { it.addingAll(memberKeys) }
     }
 
     /**

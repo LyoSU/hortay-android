@@ -28,7 +28,7 @@
     <string name="stories_settings_in_feed_title">Сюжети у стрічці</string>
     <string name="stories_settings_in_feed_subtitle">Пости кількох каналів про одну подію показуються однією карткою</string>
     <string name="stories_settings_away_title">Картка «Поки тебе не було»</string>
-    <string name="stories_settings_away_subtitle">Після перерви від 4 годин головні сюжети з’являються вгорі стрічки «Усі»</string>
+    <string name="stories_settings_away_subtitle">Після перерви від 4 годин головні сюжети зʼявляються вгорі стрічки «Усі»</string>
     <string name="stories_settings_min_sources_title">Сюжет — коли пишуть щонайменше</string>
     <string name="stories_settings_min_sources_hint">Канали, що написали про це самостійно</string>
     <string name="stories_settings_order_title">Порядок</string>
@@ -37,7 +37,7 @@
     <string name="stories_settings_evidence_title">Як групуються сюжети</string>
     <string name="stories_settings_reprints_title">Рахувати репости як одне джерело</string>
     <string name="stories_settings_reprints_subtitle">Пересилання та канали, що копіюють одне одного, рахуються один раз</string>
-    <string name="stories_settings_pictures_title">Об’єднувати пости з однаковим фото</string>
+    <string name="stories_settings_pictures_title">Обʼєднувати пости з однаковим фото</string>
     <string name="stories_settings_pictures_subtitle">Пости з тим самим фото потрапляють в один сюжет, навіть коли слова різні</string>
     <string name="stories_settings_footnote">Працює без інтернету на твоєму телефоні з постів, які вже є в застосунку. Нічого нікуди не надсилається.</string>
     <plurals name="stories_minutes">

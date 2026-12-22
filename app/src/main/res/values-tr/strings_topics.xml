@@ -26,6 +26,6 @@
     <string name="topic_other">Diğer</string>
     <string name="topic_automatic">Otomatik: %1$s</string>
     <string name="topic_row">Konu: %1$s</string>
-    <string name="topic_pick_action">Konu seç</string>
     <string name="settings_channel_topics_title">Kanal konuları</string>
+    <string name="settings_channel_topics_subtitle">Kanallar sekmesine konu filtreleri ekler</string>
 </resources>

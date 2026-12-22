@@ -82,7 +82,8 @@ enum class DownloadPriority(val tdValue: Int) {
  *   • **Debounced cancel.** A LazyColumn item disposed-and-remounted in the same frame races
  *     [cancelDeferred] against the next [ensure]. Both run on the IO dispatcher in
  *     undefined order, so a cancel can land *after* the new DownloadFile and leave the slot
- *     stuck in Downloading(0). Cancels are deferred [CANCEL_DEBOUNCE_MS]; a re-mount inside
+ *     stuck in Downloading(0). Cancels are deferred ([CANCEL_DEBOUNCE_WIFI_MS] /
+ *     [CANCEL_DEBOUNCE_METERED_MS]); a re-mount inside
  *     the window aborts the cancel.
  *
  * Thread-safe by design: state is held in [ConcurrentHashMap]s; mutations are confined to a
@@ -260,6 +261,25 @@ class MediaCache(
          * one step against the UpdateFile stream.
          */
         data class DownloadIssued(val fileId: Int, val priority: Int) : FileEvent
+        /**
+         * [cancelDeferred] is about to stop the download, or has stopped it: drop its
+         * `activePriority` and watchdog tracker. Sent on both sides of the cancel RPCs.
+         * Before — so an [ensure] landing while they are in flight doesn't early-return on
+         * the priority of the download being killed; [applied] lets the job wait for that,
+         * and [owner] is that job: once an [ensure] has aborted it, the download goes on and
+         * keeps both.
+         * After — because the closing GetFile reply re-creates the tracker, and an [ensure]
+         * that slipped in ahead of the cancel left its priority on a download that is now
+         * dead. [restartAt] is set on the second one: a slot that gained an observer
+         * meanwhile gets its download back, at that priority or the newer one if higher.
+         */
+        data class DownloadCancelled(
+            val fileId: Int,
+            val generation: Int,
+            val owner: Job,
+            val restartAt: DownloadPriority? = null,
+            val applied: CompletableDeferred<Unit>? = null,
+        ) : FileEvent
     }
     private val fileEvents = Channel<FileEvent>(capacity = Channel.UNLIMITED)
 
@@ -298,6 +318,14 @@ class MediaCache(
                     }
                 }
                 is FileEvent.DownloadIssued -> reduceDownloadIssued(event.fileId, event.priority)
+                is FileEvent.DownloadCancelled -> try {
+                    val aborted = event.restartAt == null && pendingCancels[event.fileId] !== event.owner
+                    if (event.generation == sessionGeneration.get() && !aborted) {
+                        reduceDownloadCancelled(event.fileId, event.restartAt)
+                    }
+                } finally {
+                    event.applied?.complete(Unit)
+                }
             }
         }
 
@@ -567,6 +595,17 @@ class MediaCache(
             fileId,
             Track(0L, clock(), retries = 0, lastEmitMs = 0L, isActive = false),
         )
+    }
+
+    /** Reducer side of [FileEvent.DownloadCancelled]. The slot itself is left to [reduce]. */
+    private fun reduceDownloadCancelled(fileId: Int, restartAt: DownloadPriority?) {
+        val issued = activePriority.remove(fileId)
+        tracks.remove(fileId)
+        if (restartAt == null || (states[fileId]?.subscriptionCount?.value ?: 0) == 0) return
+        // Its own coroutine: ensure waits on RPCs, and the reducer must not.
+        val newer = DownloadPriority.entries.firstOrNull { it.tdValue == issued }
+        val priority = if (newer != null && newer.tdValue > restartAt.tdValue) newer else restartAt
+        scope.launch(ioDispatcher) { ensure(fileId, priority) }
     }
 
     /**
@@ -1166,6 +1205,14 @@ class MediaCache(
                 pendingCancels.remove(fileId, jobRef)
                 return@launch
             }
+            val gen = sessionGeneration.get()
+            val priority = DownloadPriority.entries.firstOrNull { it.tdValue == activePriority[fileId] }
+                ?: DownloadPriority.VisibleMedia
+            // Still cancellable here: an ensure() that aborts us while we wait keeps the
+            // download, and nothing was sent yet.
+            val released = CompletableDeferred<Unit>()
+            fileEvents.send(FileEvent.DownloadCancelled(fileId, gen, jobRef, applied = released))
+            released.await()
             // Past the debounce window, do the cancel + resync as one atomic unit.
             // [kotlinx.coroutines.NonCancellable] guards against a stray ensure() that
             // raced past `pendingCancels.remove(fileId)?.cancel()` after we'd already
@@ -1174,7 +1221,6 @@ class MediaCache(
             // snapshot that no watchdog event would correct.
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 runCatching {
-                    val gen = sessionGeneration.get()
                     td.send(TdApi.CancelDownloadFile(fileId, /* onlyIfPending */ false))
                     // TDLib's UpdateFile after CancelDownloadFile isn't reliably emitted
                     // (sometimes it lands, sometimes it doesn't). A targeted GetFile makes
@@ -1184,8 +1230,10 @@ class MediaCache(
                     val file = td.send(TdApi.GetFile(fileId))
                     fileEvents.send(FileEvent.FromTdLib(file, gen))
                 }
-                activePriority.remove(fileId)
-                tracks.remove(fileId)
+                // An ensure() that arrived after the point of no return may have sent its
+                // DownloadFile ahead of our cancel, which then killed it. If somebody is
+                // watching the file again, the reducer starts it over.
+                fileEvents.send(FileEvent.DownloadCancelled(fileId, gen, jobRef, restartAt = priority))
                 // Compare-and-remove: if a fresh cancelDeferred raced ahead of
                 // us and put a new job in this slot, leave that one alone.
                 pendingCancels.remove(fileId, jobRef)

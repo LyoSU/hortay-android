@@ -64,7 +64,7 @@ class TimelineFeedGroupingTest {
         )
         // ReadCursors.isUnreadIn — cursor == null → returns false. So nothing qualifies
         // as unread, no boundary inserted (cold-start anchor handled elsewhere via
-        // continueReadingIndex's recency floor).
+        // buildTimelineUiState's recency floor).
         assertTrue(result.none { it is FeedItem.Boundary })
     }
 

@@ -455,6 +455,3 @@ internal fun AlbumItem.viewerFileId(activeQuality: Int? = null): Int? = when (th
     is AlbumItem.Video -> activeQuality ?: qualities.defaultPick.fileId.takeIf { it != 0 }
     is AlbumItem.Animation -> playbackFileId.takeIf { it != 0 }
 }
-
-/** True when the viewer should expose Save/Copy chrome for this item. */
-internal fun AlbumItem.canBePersisted(): Boolean = viewerFileId() != null

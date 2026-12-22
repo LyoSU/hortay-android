@@ -51,13 +51,6 @@ internal fun prettyLinkPreview(raw: String): AnnotatedString {
     }
 }
 
-/**
- * The destination host as the reader should see it — punycode for an internationalised name,
- * plus a non-default port (`example.com:8443`) — or null when [raw] has no authority. Used by
- * the link-preview card, which shows where a tap really goes next to the publisher's name.
- */
-internal fun linkDestinationHost(raw: String): String? = linkPreviewParts(raw)?.hostPort
-
 /** Pieces of [prettyLinkPreview]; only [tail] is ever truncated. */
 internal data class LinkPreviewParts(
     /** `https://`, or empty. */

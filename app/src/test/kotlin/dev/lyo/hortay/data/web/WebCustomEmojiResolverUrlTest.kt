@@ -54,6 +54,37 @@ class WebCustomEmojiResolverUrlTest {
     }
 
     @Test
+    fun `a 429 is reported and a held limit sends nothing`(): Unit = runBlocking {
+        var requests = 0
+        var limited = false
+        val reported = mutableListOf<Long?>()
+        val http = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                requests++
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(429)
+                    .message("Too Many Requests")
+                    .header("Retry-After", "7")
+                    .body("".toResponseBody(null))
+                    .build()
+            }
+            .build()
+        val resolver = WebCustomEmojiResolver(
+            httpClient = http,
+            isRateLimited = { limited },
+            onRateLimited = { reported += it; limited = true },
+            nowMs = { 1_000L },
+        )
+
+        assertNull(resolver.resolve("1"))
+        assertEquals(listOf<Long?>(7L), reported)
+        assertNull(resolver.resolve("2"))
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun `protocol-relative url is read as https`() {
         val resolver = WebCustomEmojiResolver(OkHttpClient())
         assertEquals("https://cdn.t.me/e.webp", resolver.safeAssetUrl("//cdn.t.me/e.webp"))

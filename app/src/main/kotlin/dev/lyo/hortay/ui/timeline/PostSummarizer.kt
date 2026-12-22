@@ -96,8 +96,10 @@ internal fun PostSummarySheet(
                 ) {
                     LoadingIndicator(Modifier.size(40.dp))
                 }
-                is SummaryState.Ready -> SelectionContainer {
-                    Text(text = s.text, style = MaterialTheme.typography.bodyLarge)
+                is SummaryState.Ready -> {
+                    val summary = @Composable { Text(text = s.text, style = MaterialTheme.typography.bodyLarge) }
+                    // A summary is derived from the post, so a no-save chat's one can't be copied either.
+                    if (post.protectedContent) summary() else SelectionContainer { summary() }
                 }
                 SummaryState.Failed -> Unit
             }

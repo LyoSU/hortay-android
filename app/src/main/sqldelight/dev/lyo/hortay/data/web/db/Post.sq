@@ -284,10 +284,15 @@ SELECT id FROM post WHERE is_bookmarked = 1;
 
 -- Whether a channel already has stored posts. A fetched page with zero posts for
 -- such a channel is treated as a parse failure, not an "ok" empty channel.
--- Newest stored post of a channel; NULL when it has none. Served by the
+-- Newest stored post of a channel; NULL when it has none, or nothing but bookmarks: those
+-- outlive "Clear cache", retention and an unfollow, so lone saved posts say nothing about
+-- how far the channel was read, and a catch-up from them would walk all the history
+-- between. A saved post next to unsaved ones counts like any other. Served by the
 -- (channel_username, seq) primary key.
 selectMaxSeq:
-SELECT MAX(seq) AS max_seq FROM post WHERE channel_username = ?;
+SELECT MAX(seq) AS max_seq FROM post
+WHERE channel_username = :username
+  AND EXISTS (SELECT 1 FROM post AS unsaved WHERE unsaved.channel_username = :username AND unsaved.is_bookmarked = 0);
 
 -- Where the older-page walk (WebChannelHistoryLoader) continues: the oldest stored
 -- post that isn't only there as a bookmark. Retention keeps bookmarks of any age, so
@@ -429,17 +434,20 @@ WHERE channel_username = :username
   AND is_bookmarked = 0
   AND (published_at_ms < :cutMs OR (published_at_ms = :cutMs AND seq < :cutSeq));
 
--- Unfollowed channels whose stored posts nobody fetched since :olderThanMs. The merged
+-- Unfollowed channels nobody fetched since :olderThanMs. The merged
 -- feed, search and the Channels tab never show them (is_subscribed = 1); only a channel
 -- screen opened on one would, and it pages them in again (loadOlder / loadAround). Kept,
 -- they are only a record of what the reader used to follow. The grace keeps a channel
 -- being previewed, or unfollowed and re-followed, intact. WebRepository.vacuum drops
--- their posts.
+-- their posts. Both stamps count: an unchanged post keeps the stamp of the fetch that
+-- stored it, so on a quiet channel only last_fetched_at_ms shows it was followed until
+-- just now; older pages opened on a preview stamp the posts alone.
 selectRetiredChannels:
 SELECT post.channel_username
 FROM channel
 CROSS JOIN post ON post.channel_username = channel.username
 WHERE channel.is_subscribed = 0
+  AND COALESCE(channel.last_fetched_at_ms, 0) < :olderThanMs
 GROUP BY post.channel_username
 HAVING MAX(post.fetched_at_ms) < :olderThanMs;
 

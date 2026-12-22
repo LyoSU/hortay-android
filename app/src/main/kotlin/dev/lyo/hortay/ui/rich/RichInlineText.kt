@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -170,6 +171,8 @@ internal fun rememberRichInline(inline: RichInline, baseStyle: TextStyle): Rende
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                // The text's own "hidden text" link is the spoken way in.
+                                .clearAndSetSemantics {}
                                 .clickable(
                                     interactionSource = interaction,
                                     indication = null,
@@ -193,6 +196,7 @@ internal fun rememberRichInline(inline: RichInline, baseStyle: TextStyle): Rende
         spoilerRevealStart = spoiler.revealStart,
         pressableRanges = built.pressableRanges.toImmutableList(),
         contentKey = contentKey,
+        onRevealSpoilers = spoiler.revealAll.takeIf { built.spoilerGroups.isNotEmpty() },
     )
 }
 

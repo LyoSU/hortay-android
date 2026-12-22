@@ -29,6 +29,8 @@ internal class SpoilerReveal(
     val revealedGroups: RevealedSpoilers,
     val reveal: (Int) -> Unit,
     val revealStart: (Int) -> Long,
+    /** Reveals the whole text from an accessibility action; null once it is revealed. */
+    val revealAll: (() -> Unit)?,
 )
 
 /**
@@ -120,5 +122,7 @@ internal fun rememberSpoilerReveal(contentKey: Any): SpoilerReveal {
 
     val revealStart: (Int) -> Long = remember(state) { { _ -> state.revealStart() } }
 
-    return SpoilerReveal(state.revealedGroups, reveal, revealStart)
+    val revealAll: () -> Unit = remember(reveal) { { reveal(0) } }
+    val revealed = state.revealedGroups
+    return SpoilerReveal(revealed, reveal, revealStart, revealAll.takeIf { revealed == RevealedSpoilers.None })
 }

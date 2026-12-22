@@ -13,8 +13,8 @@ package dev.lyo.hortay.data
  *  2. **A label line** — a line that says nothing but the label, in any shipped language
  *     (“Реклама”, “*Партнерський матеріал”, “Sponsored”, “Anzeige”, “Publicidad”,
  *     “Reklam”, “iklan”, “تبلیغات”, “محتوى ممول” …), decorated with emoji or punctuation at most.
- *     Not when the label is a link or sits right above a line that is only a contact
- *     (`@manager`, a link): that is a channel's recurring “📩 Реклама” footer pointing at
+ *     Not when the label is a link or the next line with text is only a contact
+ *     (`@manager`, a link), blank lines between them or not: that is a channel's recurring “📩 Реклама” footer pointing at
  *     its ad manager, on every post, ads or not.
  *  3. **An ad hashtag** (`#реклама`, `#ad`, `#sponsored`, `#werbung`, `#publi`, …) on a
  *     line of its own — only ad hashtags on it — or opening the post with no topic
@@ -94,7 +94,7 @@ object AdDetector {
             val line = raw.lowercase().replace(NBSP, ' ').trim()
             if (line.isEmpty()) continue
             if (isLabelLine(line) && !isLinkedLabel(raw, start, linkRanges) &&
-                !isContactLine(lines.getOrNull(index + 1))
+                !isContactLine(nextTextLine(lines, index))
             ) {
                 return true
             }
@@ -113,6 +113,10 @@ object AdDetector {
         val at = lineStart + first
         return linkRanges.any { at in it }
     }
+
+    /** The first line after [index] that isn't blank. */
+    private fun nextTextLine(lines: List<String>, index: Int): String? =
+        (index + 1 until lines.size).firstOrNull { lines[it].isNotBlank() }?.let { lines[it] }
 
     /** A line holding only contacts — `@username`s and links — decorated at most. */
     private fun isContactLine(raw: String?): Boolean {

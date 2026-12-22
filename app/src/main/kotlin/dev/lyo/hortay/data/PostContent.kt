@@ -2,6 +2,7 @@ package dev.lyo.hortay.data
 
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.rich.RichDocument
+import dev.lyo.hortay.data.rich.RichPlainText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -24,12 +25,19 @@ sealed interface PostContent {
     /** Plain text caption (used for fallback in subtitles); rich version lives on each subtype. */
     val captionPlain: String get() = ""
 
+    /**
+     * [captionPlain] with spoilers masked ([maskSpoilers]): what a surface that draws plain text
+     * without a spoiler cover must show. Matching, grouping, search and copy read [captionPlain].
+     */
+    val captionMasked: String get() = captionPlain
+
     @Immutable
     data class Text(
         val formatted: FormattedText,
         val webPreview: WebPreview? = null,
     ) : PostContent {
         override val captionPlain: String get() = formatted.text
+        override val captionMasked: String get() = formatted.maskedText
     }
 
     @Immutable
@@ -40,6 +48,7 @@ sealed interface PostContent {
         val captionAbove: Boolean = false,
     ) : PostContent {
         override val captionPlain: String get() = caption.text
+        override val captionMasked: String get() = caption.maskedText
     }
 
     @Immutable
@@ -58,6 +67,7 @@ sealed interface PostContent {
         val remoteVideoUrl: String? = null,
     ) : PostContent {
         override val captionPlain: String get() = caption.text
+        override val captionMasked: String get() = caption.maskedText
     }
 
     @Immutable
@@ -72,6 +82,7 @@ sealed interface PostContent {
         val remoteVideoUrl: String? = null,
     ) : PostContent {
         override val captionPlain: String get() = caption.text
+        override val captionMasked: String get() = caption.maskedText
     }
 
     /**
@@ -98,6 +109,8 @@ sealed interface PostContent {
         // whose poster didn't write a caption.
         override val captionPlain: String
             get() = caption.text.takeUnless { it.isBlank() } ?: fileName
+        override val captionMasked: String
+            get() = if (caption.text.isBlank()) captionPlain else caption.maskedText
     }
 
     @Immutable
@@ -123,6 +136,8 @@ sealed interface PostContent {
                 title.takeUnless { it.isBlank() },
                 performer.takeUnless { it.isBlank() },
             ).joinToString(" — ")
+        override val captionMasked: String
+            get() = if (caption.text.isBlank()) captionPlain else caption.maskedText
     }
 
     /**
@@ -139,8 +154,11 @@ sealed interface PostContent {
     ) : PostContent {
         // Captions of every member that has one; a group with none falls back to the
         // members' own labels (file names / track titles) so Copy / Share are never blank.
-        override val captionPlain: String
-            get() = items.map { it.file.caption.text }.filter { it.isNotBlank() }.joinToString("\n\n")
+        override val captionPlain: String get() = joinCaptions { it.text }
+        override val captionMasked: String get() = joinCaptions { it.maskedText }
+
+        private inline fun joinCaptions(text: (FormattedText) -> String): String =
+            items.map { text(it.file.caption) }.filter { it.isNotBlank() }.joinToString("\n\n")
                 .ifBlank { items.joinToString("\n") { it.file.captionPlain } }
     }
 
@@ -324,15 +342,17 @@ sealed interface PostContent {
     ) : PostContent {
         // Title + task lines (with simple "[x]" / "[ ]" markers) so Copy /
         // Share gives the reader the whole list — not just the heading.
-        override val captionPlain: String
-            get() = buildString {
-                if (title.text.isNotBlank()) append(title.text)
-                tasks.forEach { task ->
-                    if (isNotEmpty()) append('\n')
-                    append(if (task.isDone) "[x] " else "[ ] ")
-                    append(task.text.text)
-                }
+        override val captionPlain: String get() = lines { it.text }
+        override val captionMasked: String get() = lines { it.maskedText }
+
+        private inline fun lines(text: (FormattedText) -> String): String = buildString {
+            if (title.text.isNotBlank()) append(text(title))
+            tasks.forEach { task ->
+                if (isNotEmpty()) append('\n')
+                append(if (task.isDone) "[x] " else "[ ] ")
+                append(text(task.text))
             }
+        }
     }
 
     /**
@@ -370,6 +390,7 @@ sealed interface PostContent {
         val captionAbove: Boolean = false,
     ) : PostContent {
         override val captionPlain: String get() = caption.text
+        override val captionMasked: String get() = caption.maskedText
         val isLocked: Boolean get() = items.isEmpty()
     }
 
@@ -429,6 +450,7 @@ sealed interface PostContent {
         val plainText: String,
     ) : PostContent {
         override val captionPlain: String get() = plainText
+        override val captionMasked: String get() = RichPlainText.maskedOrNull(document) ?: plainText
     }
 
     /** Anything we deliberately don't render (sponsored, restricted, payment receipts). */
@@ -887,6 +909,7 @@ sealed interface ForwardOrigin {
 @Immutable
 data class ReplyPreview(
     val authorName: String,
+    /** Drawn as plain text, so its spoilers are masked ([maskSpoilers]). */
     val excerpt: String,
     val isQuote: Boolean,
     /**

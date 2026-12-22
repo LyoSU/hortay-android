@@ -36,7 +36,7 @@ import dev.lyo.hortay.R
  *
  * The `line_*` names are a second, deliberately lighter family: hand-drawn 24 × 24 stroke
  * vectors (stroke 1.9, round caps and joins, no fill) for the post card's quiet chrome —
- * the action line under a post (comment, forward, views, bookmark, share) and the header's
+ * the action line under a post (comment, forward, views, bookmark) and the header's
  * edited / pinned marks. Weight-500 Material glyphs are filled outlines whose mass outweighs a
  * 14 sp count beside them; a single thin stroke family lets those glyphs sit at ~20 dp next
  * to their counts without lifting the row to the body's visual level (the Threads rhythm).
@@ -74,7 +74,6 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
             "push_pin" -> return R.drawable.sym_push_pin_filled
             "notifications_active" -> return R.drawable.sym_notifications_active_filled
             "star" -> return R.drawable.sym_star_filled
-            "users_group" -> return R.drawable.sym_users_group_filled
             "line_bookmark" -> return R.drawable.sym_line_bookmark_filled
             // No filled variant bundled — fall through to the outline below.
         }
@@ -86,11 +85,9 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "arrow_forward" -> R.drawable.sym_arrow_forward
         "arrow_upward" -> R.drawable.sym_arrow_upward
         "audio_file" -> R.drawable.sym_audio_file
-        "ballot" -> R.drawable.sym_ballot
         "bookmark" -> R.drawable.sym_bookmark
         "call" -> R.drawable.sym_call
         "call_end" -> R.drawable.sym_call_end
-        "call_received" -> R.drawable.sym_call_received
         "campaign" -> R.drawable.sym_campaign
         // `card_giftcard` / `place` / `poll` were renamed in Material Symbols —
         // keep legacy aliases so older call sites resolve to the modern glyph.
@@ -118,7 +115,6 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "favorite" -> R.drawable.sym_favorite
         "block" -> R.drawable.sym_block
         "flag" -> R.drawable.sym_flag
-        "local_fire_department" -> R.drawable.sym_local_fire_department
         "format_quote" -> R.drawable.sym_format_quote
         "forum" -> R.drawable.sym_forum
         "forward" -> R.drawable.sym_forward
@@ -138,7 +134,6 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "line_edit" -> R.drawable.sym_line_edit
         "line_forward" -> R.drawable.sym_line_forward
         "line_pin" -> R.drawable.sym_line_pin
-        "line_share" -> R.drawable.sym_line_share
         "line_views" -> R.drawable.sym_line_views
         "link" -> R.drawable.sym_link
         "location_on" -> R.drawable.sym_location_on
@@ -157,7 +152,6 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "pause" -> R.drawable.sym_pause
         "person" -> R.drawable.sym_person
         "photo_camera" -> R.drawable.sym_photo_camera
-        "pin" -> R.drawable.sym_pin
         "place" -> R.drawable.sym_location_on
         "play_arrow" -> R.drawable.sym_play_arrow
         "play_circle" -> R.drawable.sym_play_circle
@@ -166,7 +160,6 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "push_pin" -> R.drawable.sym_push_pin
         "redeem" -> R.drawable.sym_redeem
         "refresh" -> R.drawable.sym_refresh
-        "repeat" -> R.drawable.sym_repeat
         "reply" -> R.drawable.sym_reply
         "rocket_launch" -> R.drawable.sym_rocket_launch
         "rss_feed" -> R.drawable.sym_rss_feed
@@ -183,13 +176,11 @@ private fun symbolDrawable(name: String, filled: Boolean = false): Int {
         "signal_cellular_alt" -> R.drawable.sym_signal_cellular_alt
         "smart_display" -> R.drawable.sym_smart_display
         "smartphone" -> R.drawable.sym_smartphone
-        "speed" -> R.drawable.sym_speed
         "storage" -> R.drawable.sym_storage
         "swap_horiz" -> R.drawable.sym_swap_horiz
         "sync" -> R.drawable.sym_sync
         "timer" -> R.drawable.sym_timer
         "translate" -> R.drawable.sym_translate
-        "users_group" -> R.drawable.sym_users_group
         "verified" -> R.drawable.sym_verified
         "video_call" -> R.drawable.sym_video_call
         "video_camera_front" -> R.drawable.sym_video_camera_front

@@ -798,64 +798,6 @@ private val TrendingUpIcon: ImageVector by lazy {
     ).build()
 }
 
-/**
- * A small tonal label under a story card. Short on purpose — an icon and two or three words
- * the eye takes in at once ([storyUpdateChipText], [storyTrendingChipText]); the full sentence
- * goes to screen readers through [description]. Not a button.
- */
-@Composable
-internal fun StoryChip(
-    symbol: String?,
-    text: String,
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .heightIn(min = 24.dp)
-            .clip(CHIP_SHAPE)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (symbol != null) {
-            Symbol(name = symbol, tint = MaterialTheme.colorScheme.onSecondaryContainer, size = 14.dp)
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** The update and trending chips of a story, side by side; nothing when it has neither. */
-@Composable
-internal fun StoryChips(story: Story) {
-    val update = story.update
-    if (update == null && !story.trending) return
-    Row(horizontalArrangement = Arrangement.spacedBy(HortaySpacing.sm)) {
-        if (update != null) {
-            StoryChip(
-                symbol = if (update.from != null) null else "history",
-                text = storyUpdateChipText(update),
-                description = storyUpdateLabel(update),
-            )
-        }
-        if (story.trending) {
-            StoryChip(
-                symbol = "local_fire_department",
-                text = storyTrendingChipText(),
-                description = storyTrendingLabel(story.velocityRatio),
-            )
-        }
-    }
-}
-
 /** Wall-clock time for "updated 15 min ago", refreshed once a minute while on screen. */
 @Composable
 internal fun rememberStoryNow() = produceState(System.currentTimeMillis()) {
@@ -875,7 +817,6 @@ private val LIST_EDGE = 8.dp
 private val STRIP_SHAPE = RoundedCornerShape(16.dp)
 private val THUMB_SIZE = 64.dp
 private val THUMB_SHAPE = RoundedCornerShape(12.dp)
-private val CHIP_SHAPE = RoundedCornerShape(8.dp)
 private val ROW_GAP = 2.dp
 private val ROW_OUTER_CORNER = 24.dp
 private val ROW_INNER_CORNER = 6.dp

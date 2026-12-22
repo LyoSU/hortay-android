@@ -45,7 +45,7 @@ internal const val SMART_SCROLL_THRESHOLD_ROWS = 8
 /**
  * Jump or animate to [target] based on distance from current first-visible
  * index. Used by callers that want a plain top-anchored landing (NewPostsPill
- * arrival, caught-up fallback for home-tap and UnreadCounterPill). Divider-
+ * arrival, caught-up fallback for home-tap and "next unread" button). Divider-
  * anchored landings (the canonical "next unread") go through [scrollToBoundary]
  * instead. Suspends until scroll completes.
  */
@@ -206,14 +206,6 @@ internal fun visibleFraction(itemStart: Int, itemEnd: Int, vStart: Int, vEnd: In
 internal const val BOUNDARY_SCROLL_THRESHOLD_ROWS = 16
 
 /**
- * Pulse duration after a successful boundary landing. Matches the existing
- * [dev.lyo.hortay.ui.timeline.TimelineScreen] `HIGHLIGHT_DURATION_MS` for the
- * deep-link path so all jump landings (deep-link, quote, jump-pill, home-tap)
- * share one timing.
- */
-internal const val BOUNDARY_LANDING_PULSE_MS = 2200L
-
-/**
  * Pure viewport arithmetic: the pixel delta to feed [LazyListState.scrollBy] so the row
  * described by [rowOffset]/[rowSize] lands with its TOP edge on the viewport's **visible
  * top** — just inside the top content-padding strip — in both forward and reverseLayout
@@ -271,7 +263,7 @@ internal fun topAlignDelta(
  * used by every "next unread" affordance and by the cold-entry [rememberBoundaryReveal].
  * "Boundary row" is the row that sits at the read/unread frontier for the caller:
  *   - cold-entry reveal passes the frozen [FeedItem.Boundary] divider's row index;
- *   - the UnreadCounterPill / home-tap pass the LIVE oldest-unread post's row index
+ *   - the "next unread" button / home-tap pass the LIVE oldest-unread post's row index
  *     ([dev.lyo.hortay.ui.timeline.TimelineScreen]'s `homeScrollIndex`), so the jump
  *     advances post-by-post as the live cursors mark posts read.
  *

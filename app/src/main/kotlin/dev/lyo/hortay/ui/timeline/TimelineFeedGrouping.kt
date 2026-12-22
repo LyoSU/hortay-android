@@ -5,6 +5,7 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.AlbumItem
 import dev.lyo.hortay.data.PostContent
@@ -204,8 +205,24 @@ sealed interface FeedItem {
 
     @Immutable
     data class Boundary(val epoch: Long) : FeedItem {
-        override val key: String get() = "boundary_$epoch"
+        override val key: String get() = "$BOUNDARY_KEY_PREFIX$epoch"
     }
+}
+
+private const val BOUNDARY_KEY_PREFIX = "boundary_"
+
+/**
+ * The position to come back to when a posts list unmounts: the first post row at or after
+ * [firstVisibleIndex] (`LazyListState.firstVisibleItemIndex`), with its offset; null when no
+ * post row is laid out. Never the unread divider — its key carries the mount's epoch and
+ * doesn't exist on the next one. Rows before [firstVisibleIndex] sit wholly under the top
+ * content padding, though [visible] lists them.
+ */
+internal fun leaveAnchorOf(visible: List<LazyListItemInfo>, firstVisibleIndex: Int): FeedScrollAnchor? {
+    val row = visible.firstOrNull { row ->
+        row.index >= firstVisibleIndex && (row.key as? String)?.startsWith(BOUNDARY_KEY_PREFIX) == false
+    } ?: return null
+    return FeedScrollAnchor(row.key as String, (-row.offset).coerceAtLeast(0))
 }
 
 /**
@@ -248,7 +265,7 @@ internal fun FeedItem.posts(): List<TimelinePost> = when (this) {
  * **Epoch.** The caller's [epoch] must be stable across per-card dwell-acks and
  * advance on PTR / drill-out-in / FeedOrder switch — the canonical session anchor.
  *
- * **Recency floor.** Mirrors `continueReadingIndex`: [recencyCutoffMs] is an absolute
+ * **Recency floor.** Same as in [buildTimelineUiState]: [recencyCutoffMs] is an absolute
  * minimum-date floor (milliseconds since the Unix epoch — same units as
  * [TimelinePost.date], which [dev.lyo.hortay.data.MessageMapper] emits as
  * `message.date * 1000L`). When non-zero, posts older than the cutoff don't qualify

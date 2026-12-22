@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.TdMedia
@@ -147,8 +149,14 @@ private fun GuestModeWebmPlayer(
         }
     }
 
+    // Error recovery for the listener below, which outlives a URL change: the link is reported
+    // (an expired one comes back as a new [remoteUrl]) and each URL gets one re-prepare.
+    val latestUrl = rememberUpdatedState(remoteUrl)
+    val latestOnStale = rememberUpdatedState(LocalWebStaleMedia.current)
+    var retryUsed by remember { mutableStateOf(false) }
     LaunchedEffect(remoteUrl) {
         val url = remoteUrl ?: return@LaunchedEffect
+        retryUsed = false
         exoPlayer.setMediaItem(MediaItem.fromUri(url))
         exoPlayer.prepare()
     }
@@ -170,6 +178,14 @@ private fun GuestModeWebmPlayer(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
                     exoPlayer.seekTo(0)
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                latestUrl.value?.let { latestOnStale.value?.invoke(it) }
+                if (!retryUsed) {
+                    retryUsed = true
+                    exoPlayer.prepare()
                 }
             }
         }

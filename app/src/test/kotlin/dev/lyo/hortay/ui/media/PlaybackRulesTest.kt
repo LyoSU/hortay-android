@@ -144,4 +144,28 @@ class NextTrackRecheckTest {
         assertEquals(17, trackKey(17, id, "x"))
         assertEquals(urlPlaybackKey("u"), trackKey(null, null, "u"))
     }
+
+    @Test
+    fun `leaving the app keeps a load only when the service carries it`() {
+        assertTrue(loadSurvivesBackground(serviceRunning = true, itemHeld = true))
+        assertFalse(loadSurvivesBackground(serviceRunning = true, itemHeld = false))
+        assertFalse(loadSurvivesBackground(serviceRunning = false, itemHeld = true))
+    }
+
+    @Test
+    fun `a video whose file vanished is downloaded again once per file, then offers retry`() {
+        val gone = PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+        assertEquals(VideoFailureAction.Redownload, videoFailureAction(false, gone, redownloadUsed = false, prepareRetryUsed = true))
+        assertEquals(VideoFailureAction.ShowRetry, videoFailureAction(false, gone, redownloadUsed = true, prepareRetryUsed = false))
+    }
+
+    @Test
+    fun `other video errors and every remote error re-prepare once, then offer retry`() {
+        val gone = PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+        val decoder = PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+        for ((remote, code) in listOf(false to decoder, true to decoder, true to gone)) {
+            assertEquals(VideoFailureAction.Prepare, videoFailureAction(remote, code, redownloadUsed = false, prepareRetryUsed = false))
+            assertEquals(VideoFailureAction.ShowRetry, videoFailureAction(remote, code, redownloadUsed = false, prepareRetryUsed = true))
+        }
+    }
 }

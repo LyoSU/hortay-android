@@ -2,11 +2,17 @@ package dev.lyo.hortay.data.embed
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,8 +22,8 @@ import java.io.File
 /**
  * Keeps at most one [TextEmbedder] open: the reader's selected model, when it is installed.
  * Opened on first use (loading maps a few hundred MB, so never at startup), closed when the
- * selection changes, the model is deleted, or [release] is called (a minute in the
- * background, [releaseInBackground]).
+ * selection changes or no feature uses it any more ([releaseWhenUnused]), the model is
+ * deleted, or [release] is called (a minute in the background, [releaseInBackground]).
  *
  * A model that fails to open is not retried in this process until it is downloaded again or
  * another model is picked, so a bad file costs one attempt, not one per feed update.
@@ -41,6 +47,13 @@ class EmbedderHolder(
 
     private val mutex = Mutex()
     private var open: TextEmbedder? = null
+        set(value) {
+            field = value
+            openModelId.value = value?.model?.id
+        }
+
+    /** The id of the [open] model, for [releaseWhenUnused]. */
+    private val openModelId = MutableStateFlow<String?>(null)
     @Volatile
     private var failedModelId: String? = null
 
@@ -113,6 +126,25 @@ class EmbedderHolder(
                     delay(RELEASE_AFTER_BACKGROUND_MS)
                     release()
                 }
+            }
+        }
+    }
+
+    /**
+     * Closes the model once nothing will ask [current] for it again: the reader switched off the
+     * last feature that embeds ([needed] turns false), or picked another model. [current] closes
+     * a replaced model too, but only when a pass has something to embed — with every vector
+     * cached, or the new pick not installed, no pass would ever call it. Reads the settings only
+     * while a model is open.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun releaseWhenUnused(needed: Flow<Boolean>, scope: CoroutineScope) {
+        scope.launch {
+            openModelId.flatMapLatest { id ->
+                if (id == null) emptyFlow<String?>()
+                else combine(store.selectedModel, needed) { selected, on -> id.takeIf { !on || selected.id != id } }
+            }.filterNotNull().collect { unused ->
+                mutex.withLock { if (open?.model?.id == unused) closeOpenLocked() }
             }
         }
     }

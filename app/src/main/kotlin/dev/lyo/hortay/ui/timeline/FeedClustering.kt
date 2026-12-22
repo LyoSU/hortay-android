@@ -296,7 +296,7 @@ internal fun clusterFeed(
                 seriesKey = key,
                 seriesMemberKeys = memberKeys.toImmutableList(),
                 seriesFolded = folded.map { it.folded() }.toImmutableList(),
-                seriesLatest = run.first().publishedContent.captionPlain
+                seriesLatest = run.first().publishedContent.captionMasked
                     .lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(SERIES_EXCERPT_CHARS),
             )
         } else {
@@ -482,7 +482,7 @@ internal fun coveragePeersOf(
  * One other channel's post about a story, as the "also covered by" sheet lists it.
  *
  * @property key the post's feed key ([feedKey]); stable item key for the sheet's list.
- * @property excerpt the post's plain text, as [storyInputOf] reads it.
+ * @property excerpt the post's plain text with spoilers masked.
  */
 @Immutable
 data class StoryCoverageItem(
@@ -524,7 +524,7 @@ internal fun storyCoverageItems(
             messageId = post.id,
             badge = badge,
             date = post.date,
-            excerpt = post.publishedContent.captionPlain.trim(),
+            excerpt = post.publishedContent.captionMasked.trim(),
         )
     }.toImmutableList()
 }

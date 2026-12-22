@@ -3,7 +3,7 @@
 <resources>
     <string name="transcribe_action">Розшифрувати</string>
     <string name="transcribe_hide">Сховати текст</string>
-    <string name="transcribe_working">Розшифровую…</string>
+    <string name="transcribe_working">Розшифровуємо…</string>
     <string name="transcribe_source_on_device">На цьому телефоні</string>
     <string name="transcribe_failed">Не вдалося перетворити на текст. Спробуй ще раз</string>
     <string name="transcribe_failed_audio">Не вдалося завантажити аудіо. Перевір інтернет і спробуй ще раз</string>
@@ -22,16 +22,16 @@
     <string name="transcribe_settings_cancel">Скасувати</string>
     <string name="transcribe_settings_delete_title">Видалити %1$s?</string>
     <string name="transcribe_settings_delete_body">Пакет можна завантажити знову будь-коли</string>
-    <string name="transcribe_settings_installing">Встановлюю…</string>
+    <string name="transcribe_settings_installing">Встановлюємо…</string>
     <string name="transcribe_settings_failed_network">Не вдалося завантажити. Перевір інтернет і торкнись, щоб повторити</string>
     <string name="transcribe_settings_failed_integrity">Завантаження пошкоджене й видалене. Торкнись, щоб спробувати ще</string>
     <string name="transcribe_settings_failed_storage">Недостатньо вільного місця</string>
     <string name="transcribe_settings_telegram">Розшифровка Telegram</string>
     <string name="transcribe_settings_trial_reset">%1$s, оновиться %2$s</string>
     <plurals name="transcribe_trial_left">
-        <item quantity="one">Цього тижня лишилась %d безкоштовна розшифровка</item>
-        <item quantity="few">Цього тижня лишилось %d безкоштовні розшифровки</item>
-        <item quantity="many">Цього тижня лишилось %d безкоштовних розшифровок</item>
-        <item quantity="other">Цього тижня лишилось %d безкоштовної розшифровки</item>
+        <item quantity="one">Цього тижня лишилась %d безплатна розшифровка</item>
+        <item quantity="few">Цього тижня лишилось %d безплатні розшифровки</item>
+        <item quantity="many">Цього тижня лишилось %d безплатних розшифровок</item>
+        <item quantity="other">Цього тижня лишилось %d безплатної розшифровки</item>
     </plurals>
 </resources>

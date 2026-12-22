@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.web
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.data.CustomEmojiRepository
 import dev.lyo.hortay.data.CustomEmojiSticker
@@ -78,6 +79,8 @@ class WebCustomEmojiBridge(
     private val feed: StateFlow<*>, // covariant: actually StateFlow<List<TimelinePost>>
     private val scope: CoroutineScope,
     private val active: Flow<Boolean> = flowOf(true),
+    /** Timebase of [failedAtMs]: monotonic, so a clock set back can't hold failed ids for hours. */
+    private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
 
     /** Last value of [active]; read by a running resolve pass between ids. */
@@ -130,7 +133,7 @@ class WebCustomEmojiBridge(
         if (ids.isEmpty()) return
 
         val toResolve: List<Long> = mutex.withLock {
-            val now = System.currentTimeMillis()
+            val now = nowMs()
             ids.filter { id ->
                 if (id in requested) return@filter false
                 val failedAt = failedAtMs[id]
@@ -154,7 +157,7 @@ class WebCustomEmojiBridge(
                 if (asset == null) failed += id else resolved[id] = asset.toCustomEmojiSticker(id)
             }
             if (resolved.isNotEmpty() || failed.isNotEmpty() || skipped.isNotEmpty()) {
-                val now = System.currentTimeMillis()
+                val now = nowMs()
                 mutex.withLock {
                     // Not attempted (the gate closed mid-pass): free for the next harvest, no backoff.
                     for (id in skipped) requested.remove(id)

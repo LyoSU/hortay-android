@@ -43,11 +43,12 @@ import dev.lyo.hortay.ui.components.HortayTopBar
 import dev.lyo.hortay.ui.components.HortayTopBarSize
 import dev.lyo.hortay.ui.icons.Symbol
 
-/** About sub-screen: author attribution + source link, version. */
+/** About sub-screen: author attribution + source link, licences, version. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AboutScreen(
     contentPadding: PaddingValues,
+    onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -92,22 +93,28 @@ internal fun AboutScreen(
                     symbol = "campaign",
                     title = stringResource(R.string.settings_author_channel_title),
                     subtitle = "@$AUTHOR_CHANNEL_HANDLE",
-                    chevron = true, index = 0, count = 3,
+                    chevron = true, index = 0, count = 4,
                     onClick = { uriHandler.openUri("https://t.me/$AUTHOR_CHANNEL_HANDLE") },
                 )
                 SettingsRow(
                     symbol = "person",
                     title = stringResource(R.string.settings_author_developer_title),
                     subtitle = "@$AUTHOR_DEVELOPER_HANDLE",
-                    chevron = true, index = 1, count = 3,
+                    chevron = true, index = 1, count = 4,
                     onClick = { uriHandler.openUri("https://t.me/$AUTHOR_DEVELOPER_HANDLE") },
                 )
                 SettingsRow(
                     symbol = "code",
                     title = stringResource(R.string.settings_author_source_title),
                     subtitle = AUTHOR_SOURCE_LABEL,
-                    chevron = true, index = 2, count = 3,
+                    chevron = true, index = 2, count = 4,
                     onClick = { uriHandler.openUri(AUTHOR_SOURCE_URL) },
+                )
+                SettingsRow(
+                    symbol = "description",
+                    title = stringResource(R.string.about_licenses),
+                    chevron = true, index = 3, count = 4,
+                    onClick = onOpenLicenses,
                 )
             }
             Spacer(Modifier.height(8.dp))

@@ -17,12 +17,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -121,6 +123,9 @@ class TdClient private constructor(
         FileProxyCarryOverStore { java.io.File(context.noBackupFilesDir, FileProxyCarryOverStore.FILE_NAME) },
     )
 
+    /** Deletes a signed-out account's downloads, which TDLib's own logout leaves behind. */
+    private val filesPurge = TdlibFilesPurge { context.filesDir.resolve(FILES_DIR) }
+
     private val _proxyPoolEpoch = MutableStateFlow(ProxyPoolEpoch(generation = 0, reconciled = false))
 
     /**
@@ -169,6 +174,8 @@ class TdClient private constructor(
      */
     val connection: StateFlow<ConnectionStatus> = _connection.asStateFlow()
 
+    /** Makes [loadMe]'s "is this still its account" check and the write one step against a logout. */
+    private val meLock = Any()
     private val _me = MutableStateFlow<TdApi.User?>(null)
     /**
      * Authenticated user, populated lazily on [TdApi.AuthorizationStateReady] via
@@ -206,7 +213,10 @@ class TdClient private constructor(
     // guaranteed by the channel, the SharedFlow keeps its modest 64-slot buffer
     // because it now only buffers the *gap* between consumer reads, not the
     // entire login burst.
-    private val incoming = Channel<TdApi.Update>(Channel.UNLIMITED)
+    //
+    // Each update carries the generation of the client that sent it, for [updateFence].
+    private val incoming = Channel<Pair<Int, TdApi.Update>>(Channel.UNLIMITED)
+    private val updateFence = UpdateFence()
     private val _updates = MutableSharedFlow<TdApi.Update>(extraBufferCapacity = 64)
     override val updates: SharedFlow<TdApi.Update> = _updates.asSharedFlow()
 
@@ -227,8 +237,8 @@ class TdClient private constructor(
 
     init {
         scope.launch {
-            for (update in incoming) {
-                _updates.emit(update)
+            for ((generation, update) in incoming) {
+                if (updateFence.admits(update, generation)) _updates.emit(update)
             }
         }
         scope.launch {
@@ -359,18 +369,20 @@ class TdClient private constructor(
      * loop runs again. We call this once on first [start] and once more on every Closed.
      */
     private fun spawnClient() {
+        // Captured, not read in the callback: updates can arrive before the bump below.
+        val generation = clientGeneration + 1
         client = Client.create({ obj ->
             if (obj is TdApi.Update) {
                 tap?.onUpdate(obj)
                 handleUpdate(obj)
                 // trySend on an UNLIMITED Channel never fails — order is preserved by
                 // the channel, the consumer coroutine handles SharedFlow backpressure.
-                incoming.trySend(obj)
+                incoming.trySend(generation to obj)
             }
         }, null, null)
         // After the assignment: a gate waiter that sees the new generation must also see the
         // new [client] (both volatile, written in this order).
-        clientGeneration++
+        clientGeneration = generation
         synchronized(stageLock) {
             tdAuthState = null
             phoneReentry = false
@@ -390,13 +402,11 @@ class TdClient private constructor(
             is TdApi.UpdateUser -> {
                 // Keep [me] live when the official client edits the self user
                 // (display name, username, phone-number formatting, isPremium
-                // toggle from a fresh subscription, etc.). Cheap identity check
-                // first — UpdateUser fires for every contact / chat author so
-                // the hot path is "not me, skip".
-                val current = _me.value
-                if (current != null && update.user.id == current.id) {
-                    _me.value = update.user
-                }
+                // toggle from a fresh subscription, etc.). UpdateUser fires for
+                // every contact / chat author, so the hot path is "not me, skip".
+                // One atomic step: a logout clearing [_me] on the auth consumer
+                // must not be undone from this thread.
+                _me.update { current -> if (current?.id == update.user.id) update.user else current }
             }
             else -> Unit
         }
@@ -433,7 +443,7 @@ class TdClient private constructor(
                 val params = TdApi.SetTdlibParameters().apply {
                     useTestDc = false
                     databaseDirectory = context.filesDir.resolve("tdlib").absolutePath
-                    filesDirectory = context.filesDir.resolve("tdlib-files").absolutePath
+                    filesDirectory = context.filesDir.resolve(FILES_DIR).absolutePath
                     useFileDatabase = true
                     useChatInfoDatabase = true
                     useMessageDatabase = true
@@ -458,6 +468,10 @@ class TdClient private constructor(
                 if (!started.isCompleted) started.await()
                 val restores = runCatching { proxyCarryOver.restoreRequests() }.getOrDefault(emptyList())
                     .map { enqueue(it) }
+                // The last moment the directory belongs to nobody: the previous client is
+                // closed, and this one opens it with the parameters below.
+                withContext(Dispatchers.IO) { filesPurge.detach() }
+                scope.launch(Dispatchers.IO) { filesPurge.deleteDetached() }
                 // Failure here is unrecoverable from inside the auth loop — bad apiId/apiHash,
                 // unwritable database directory, etc. Surface a stage the UI can render
                 // ("Збій конфігурації…") instead of leaving the user on Loading forever,
@@ -520,20 +534,24 @@ class TdClient private constructor(
                 // OptimizeStorage walks that TDLib then serialised — wasted
                 // 50-300 ms on every launch.
 
-                // Resolve the authenticated user for the Profile hero block.
-                // One-shot GetMe; the subsequent [TdApi.UpdateUser] events for
-                // the self user-id keep [_me] live without a re-fetch.
-                scope.launch {
-                    runCatching { send(TdApi.GetMe()) }
-                        .onSuccess { result -> if (result is TdApi.User) _me.value = result }
-                }
+                // Resolve the authenticated user for the Profile hero block. The
+                // subsequent [TdApi.UpdateUser] events for the self user-id keep
+                // [_me] live without a re-fetch.
+                val generation = clientGeneration
+                scope.launch { loadMe(generation) }
             }
             is TdApi.AuthorizationStateLoggingOut -> {
                 tdStage = AuthStage.Loading
-                // Drop the hero user before any UI recompose so a logout that
-                // races with a Settings recomposition can't briefly render the
-                // outgoing account's name / avatar on top of the loading state.
-                _me.value = null
+                val hasAccount = !clientAwaitedSignIn || clientReachedReady
+                synchronized(meLock) {
+                    // Before the logout is announced below, so no update of this account
+                    // follows its wipe.
+                    if (hasAccount) updateFence.close(clientGeneration)
+                    // Drop the hero user before any UI recompose so a logout that
+                    // races with a Settings recomposition can't briefly render the
+                    // outgoing account's name / avatar on top of the loading state.
+                    _me.value = null
+                }
                 // TDLib is about to destroy its database and the proxy pool in it. [logOut]
                 // already captured a fresh copy; a logout TDLib started itself (the session
                 // was terminated elsewhere) falls back to the pool last loaded.
@@ -543,7 +561,7 @@ class TdClient private constructor(
                 // there is nothing to wipe, and wiping would erase guest-mode data (the post
                 // archive among it) with no sign-out ever shown. Only a fallback [cancelAuth]
                 // gets here that way; a client restored mid-logout reports no wait first.
-                if (clientAwaitedSignIn && !clientReachedReady) {
+                if (!hasAccount) {
                     Log.i(TAG, "Logging out of an unfinished sign-in; no account data to wipe")
                     return
                 }
@@ -556,6 +574,7 @@ class TdClient private constructor(
                 // process killed between here and the end of the wipe still owes it on the
                 // next start (TDLib's own database is gone by then and won't re-announce it).
                 logoutBarrier.request()
+                withContext(Dispatchers.IO) { filesPurge.request() }
                 _loggedOut.tryEmit(Unit)
             }
             is TdApi.AuthorizationStateClosing -> tdStage = AuthStage.Loading
@@ -596,6 +615,26 @@ class TdClient private constructor(
             is TdApi.AuthorizationStateWaitPremiumPurchase -> tdStage =
                 AuthStage.Error(strings.getString(R.string.auth_err_premium_required))
             else -> Unit
+        }
+    }
+
+    /**
+     * Fills [_me] for the client of [generation]. TDLib answers `getMe` from its own store;
+     * retried because nothing else would ask again this session, and everything keyed on the
+     * account (its bookmarks, Premium features) stays off without it. An answer that outlived
+     * its account is dropped.
+     */
+    private suspend fun loadMe(generation: Int) {
+        repeat(ME_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(ME_RETRY_DELAY_MS * attempt)
+            if (clientGeneration != generation || updateFence.isClosed(generation)) return
+            val user = runCatching { send(TdApi.GetMe()) }
+                .warnUnlessCancelled(TAG, "getMe")
+                .getOrNull() ?: return@repeat
+            synchronized(meLock) {
+                if (clientGeneration == generation && !updateFence.isClosed(generation)) _me.value = user
+            }
+            return
         }
     }
 
@@ -1066,6 +1105,12 @@ class TdClient private constructor(
         private val LOG_VERBOSITY = if (BuildConfig.DEBUG) 1 else 0
         private const val TAG = "TdClient"
 
+        /** TDLib's downloads, under `filesDir`; also named in `res/xml/file_paths.xml`. */
+        private const val FILES_DIR = "tdlib-files"
+
+        private const val ME_ATTEMPTS = 5
+        private const val ME_RETRY_DELAY_MS = 2_000L
+
         // Defense-in-depth ceiling for a single [send] call. Generous enough that
         // legitimately slow TDLib operations (cold-cache GetMessageThreadHistory,
         // SearchMessages against large corpora) complete with headroom. Past 60s
@@ -1101,10 +1146,13 @@ class TdClient private constructor(
          *    [TdApi.GetInternalLinkType] likewise: td_api.tl says it "Can be called before
          *    authorization", and TDLib answers it by parsing the link locally (LinkManager),
          *    with no server round-trip — gating it made every link tap wait out the sanction.
+         *    [TdApi.GetMe] too: TDLib keeps the signed-in user in its own store, and bookmarks
+         *    and Premium features have no owner until it answers.
          */
         internal fun isOfflineRequest(query: TdApi.Function<*>): Boolean = when (query) {
             is TdApi.GetChat,
             is TdApi.GetUser,
+            is TdApi.GetMe,
             is TdApi.GetSupergroup,
             is TdApi.GetBasicGroup,
             is TdApi.GetMessageLocally,

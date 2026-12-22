@@ -6,7 +6,6 @@
     <string name="update_sheet_title">Hortay %1$s</string>
     <string name="update_whats_new">Yenilikler</string>
     <string name="update_action_update">Güncelle (%1$s)</string>
-    <string name="update_action_downloading">İndiriliyor… %%%1$d</string>
     <string name="update_action_cancel">İndirmeyi iptal et</string>
     <string name="update_action_install">Güncellemeyi yükle</string>
     <string name="update_action_installing">Yükleniyor…</string>
@@ -51,7 +50,7 @@
     <string name="update_snackbar_install">Yükle</string>
     <string name="update_notify_channel">Uygulama güncellemeleri</string>
     <string name="update_notify_done_title">Hortay %1$s sürümüne güncellendi</string>
-    <string name="update_notify_done_body">Açmak için dokunun</string>
+    <string name="update_notify_done_body">Açmak için dokun</string>
     <string name="update_snackbar_offer_ready">Hortay %1$s indirildi</string>
     <string name="update_snackbar_offer_available">Hortay %1$s çıktı</string>
 </resources>

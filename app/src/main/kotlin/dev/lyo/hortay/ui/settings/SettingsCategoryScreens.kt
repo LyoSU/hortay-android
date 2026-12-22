@@ -320,7 +320,7 @@ internal fun FeedSettingsScreen(
             SettingsSwitchRow(
                 symbol = "newspaper",
                 title = stringResource(R.string.settings_channel_topics_title),
-                subtitle = null,
+                subtitle = stringResource(R.string.settings_channel_topics_subtitle),
                 checked = channelTopics,
                 onToggle = { next -> scope.launch { settings.setChannelTopics(next) } },
             )

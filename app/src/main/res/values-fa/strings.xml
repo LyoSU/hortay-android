@@ -2,7 +2,6 @@
 <resources>
 
     <!-- صفحه ورود -->
-    <string name="auth_phone_label">شماره تلفن</string>
     <string name="auth_phone_helper">ورود مستقیم از طریق Telegram انجام می‌شود، بدون سرور ما. کد در برنامه Telegram می‌آید، نه با پیامک.</string>
     <string name="auth_password_label">رمز عبور تأیید دو مرحله‌ای</string>
     <string name="auth_password_hint">راهنما: %1$s</string>
@@ -25,9 +24,7 @@
     <string name="auth_err_unreachable">اتصال به Telegram ممکن نشد. اتصال را بررسی کنید یا از بالای صفحه یک پروکسی تنظیم کنید</string>
 
     <!-- حالت وب (ناشناس / مهمان) -->
-    <string name="web_feed_title">فید</string>
     <string name="web_channels_title">کانال‌ها</string>
-    <string name="web_saved_title">ذخیره‌شده‌ها</string>
     <string name="web_add_channel">افزودن کانال</string>
     <string name="web_loading">در حال بارگذاری…</string>
     <string name="web_empty_channels_title">هنوز کانالی ندارید</string>
@@ -44,9 +41,6 @@
         <item quantity="one">%1$d بار در اشتراک‌های شما ذکر شده</item>
         <item quantity="other">%1$d بار در اشتراک‌های شما ذکر شده</item>
     </plurals>
-    <string name="web_empty_saved">هنوز چیزی ذخیره نشده</string>
-    <string name="web_welcome_body">چند کانال عمومی اضافه کنید و بدون ورود به Telegram آن‌ها را بخوانید</string>
-    <string name="web_refresh_error">به‌روزرسانی انجام نشد. اتصال را بررسی کنید و دوباره امتحان کنید. جزئیات: %1$s</string>
     <string name="web_unsubscribe_title">لغو اشتراک؟</string>
     <string name="web_unsubscribe_body">کانال @%1$s از فید شما حذف می‌شود. پست‌های نشانک‌گذاری‌شده در ذخیره‌شده‌ها باقی می‌مانند</string>
     <string name="web_unsubscribe_confirm">لغو اشتراک</string>
@@ -59,9 +53,8 @@
     <string name="media_open_in_telegram">باز کردن در Telegram</string>
     <string name="web_status_rate_limited">Telegram خواسته است سرعت را کم کنیم</string>
     <string name="web_status_error">به‌روزرسانی انجام نشد</string>
-    <string name="web_settings_subtitle">بدون ورود به Telegram</string>
     <string name="web_settings_signin">ورود به Telegram</string>
-    <string name="web_settings_signin_helper">واکنش، رأی‌دادن، نظر گذاشتن، کانال‌های خصوصی و حفظ وضعیت خوانده‌شده در تلگرام. کانال‌هایتان می‌مانند</string>
+    <string name="web_settings_signin_helper">واکنش، رأی‌دادن، کانال‌های خصوصی و حفظ وضعیت خوانده‌شده در تلگرام. کانال‌هایتان می‌مانند</string>
     <string name="web_settings_clear_cache">پاک کردن داده‌های موقت</string>
     <string name="web_settings_clearing">در حال پاک کردن…</string>
     <string name="web_settings_clear_cache_helper">پست‌ها و تصاویر دانلودشده را برای آزاد کردن فضا حذف می‌کند. کانال‌ها و پست‌های ذخیره‌شده‌تان می‌مانند</string>
@@ -76,17 +69,16 @@
     <string name="web_channel_older_failed">بارگیری پست‌های قبلی ممکن نشد. برای تلاش دوباره ضربه بزنید</string>
     <string name="web_comments_unavailable_title">نظرات در دسترس نیست</string>
     <string name="web_settings_privacy_title">Telegram در این حالت چه می‌بیند</string>
-    <string name="web_settings_privacy_body">آدرس IP شما، مثل وقتی که صفحهٔ یک کانال را در مرورگر باز می‌کنید. بدون حساب، هیچ اطلاعات شخصی. نظرها از کوکی‌های موقت Telegram استفاده می‌کنند که فقط تا وقتی نظرها باز هستند در حافظه می‌مانند</string>
+    <string name="web_settings_privacy_body">آدرس IP، مدل گوشی، زبان، نسخهٔ Android و Hortay و کلیدی که برای این نصب ساخته شده، چون برنامه برای ورود و پروکسی به Telegram متصل می‌ماند. بدون حساب. نظرها از کوکی‌های موقت Telegram استفاده می‌کنند که فقط تا وقتی نظرها باز هستند در حافظه می‌مانند</string>
     <string name="web_add_validating">در حال بررسی…</string>
     <string name="web_add_lookup">جستجو</string>
     <string name="web_add_confirm">افزودن</string>
-    <string name="web_add_curated_title">کانال‌های پرطرفدار</string>
     <string name="web_add_invalid">@username یا یک لینک t.me/… وارد کنید</string>
     <string name="web_add_not_found">کانال @%1$s یافت نشد</string>
     <string name="web_add_private">کانال خصوصی است. پست‌های عمومی در دسترس نیستند</string>
     <string name="web_add_parse_failure">پاسخ Telegram خوانده نشد. بعداً دوباره امتحان کنید</string>
     <string name="web_add_rate_limited">Telegram خواسته است سرعت را کم کنیم. %1$d ثانیه دیگر دوباره امتحان کنید</string>
-    <string name="web_add_network_error">اتصال به Telegram برقرار نشد. اتصال را بررسی کنید و دوباره امتحان کنید. جزئیات: %1$s</string>
+    <string name="web_add_network_error">اتصال به Telegram برقرار نشد. اتصال را بررسی کنید و دوباره امتحان کنید</string>
     <!-- %1$s یک رشته از پیش فرمت‌شده از t.me است (مثلاً "1.5K"، "262K"، "12 345")،
          نه Int. عدد را تجزیه نمی‌کنیم، بنابراین نمی‌توان از <plurals> استفاده کرد. -->
     <string name="web_subscribers">مشترکان: %1$s</string>
@@ -187,7 +179,6 @@
     <string name="nav_profile">پروفایل</string>
 
     <!-- جدول زمانی -->
-    <string name="timeline_title">فید</string>
     <string name="timeline_empty_default_helper">در Telegram عضو کانال‌ها شوید تا در فید نمایش داده شوند</string>
     <string name="timeline_empty_saved_title">هنوز چیزی ذخیره نشده</string>
     <string name="timeline_empty_saved_helper">پست را لمس کنید و نگه دارید، سپس «ذخیره پست» را بزنید تا بعداً سراغش بروید</string>
@@ -283,8 +274,6 @@
         <item quantity="other">%1$d ستاره</item>
     </plurals>
     <string name="content_open_in_telegram">باز کردن در Telegram</string>
-    <string name="poll_anonymous">نظرسنجی ناشناس</string>
-    <string name="poll_title">نظرسنجی</string>
     <!-- تراشه‌ها / اقدامات کارت نظرسنجی MD3E جدید -->
     <string name="poll_type_regular">نظرسنجی</string>
     <string name="poll_type_quiz">آزمون</string>
@@ -302,11 +291,9 @@
     <string name="poll_action_add_option">پیشنهاد گزینه</string>
     <string name="content_giveaway_completed">🎁 قرعه‌کشی پایان یافت</string>
     <string name="content_giveaway_winners">🎁 قرعه‌کشی، برندگان</string>
-    <string name="content_paid">⭐ محتوای پولی</string>
 
     <!-- نظرات -->
     <string name="comments_title">پست</string>
-    <string name="comments_loading">در حال بارگذاری…</string>
     <plurals name="comments_count">
         <item quantity="one">%d نظر</item>
         <item quantity="other">%d نظر</item>
@@ -458,7 +445,6 @@
     <string name="autodownload_category_roaming">در رومینگ</string>
     <string name="autodownload_summary_off">خاموش</string>
     <string name="autodownload_summary_photos">عکس‌ها</string>
-    <string name="autodownload_summary_videos_unbounded">ویدیوها</string>
     <string name="autodownload_summary_videos_capped">ویدیوها تا %1$s</string>
     <string name="autodownload_summary_animations">GIFها</string>
     <string name="autodownload_toggle_photos">عکس‌ها</string>
@@ -491,6 +477,8 @@
     <string name="spoiler_sensitive_tap">محتوای حساس. برای مشاهده ضربه بزنید</string>
     <string name="spoiler_media_hidden">رسانهٔ پنهان</string>
     <string name="spoiler_media_reveal">نمایش</string>
+    <string name="spoiler_text_hidden">متن پنهان</string>
+    <string name="spoiler_text_reveal">نمایش متن پنهان</string>
     <string name="web_media_placeholder_photo">[تصویر]</string>
     <string name="web_media_placeholder_video">[ویدیو]</string>
     <string name="web_media_placeholder_round_video">[پیام ویدیویی]</string>
@@ -536,7 +524,6 @@
     <string name="op_load_older">بارگذاری پست‌های قدیمی‌تر</string>
     <string name="op_change_reaction">تغییر واکنش</string>
     <string name="op_vote_in_poll">رأی دادن در نظرسنجی</string>
-    <string name="op_close_poll">بستن نظرسنجی</string>
     <string name="op_mute">خاموش کردن اعلان‌ها</string>
     <string name="op_unmute">روشن کردن اعلان‌ها</string>
     <string name="op_join_channel">عضویت در کانال</string>
@@ -617,7 +604,6 @@
     <string name="link_confirm_body">می‌خواهید این لینک را باز کنید:</string>
     <string name="action_cancel">انصراف</string>
     <!-- پیام‌های Snackbar وقتی یک آدرس t.me به چیزی غیر از کانال اشاره می‌کند -->
-    <string name="link_unsupported_user">پروفایل‌ها در Telegram باز می‌شوند</string>
     <string name="link_unsupported_group">گروه‌ها در Telegram باز می‌شوند</string>
     <string name="link_unsupported_other">این لینک در Telegram باز می‌شود</string>
     <string name="link_not_found">لینک یافت نشد</string>
@@ -628,18 +614,10 @@
 
     <!-- تنظیمات → بخش ایمنی (مطابقت CSAE) -->
     <string name="settings_section_safety">ایمنی</string>
-    <string name="settings_safety_report_title">گزارش محتوا</string>
-    <string name="settings_safety_report_subtitle">گزارش کانال یا پست به مدیران Telegram</string>
     <string name="settings_safety_child_policy_title">استانداردهای ایمنی کودکان</string>
     <string name="settings_safety_privacy_title">سیاست حریم خصوصی</string>
 
     <!-- صفحه گزارش محتوا (تنظیمات → ایمنی → گزارش محتوا) -->
-    <string name="report_content_title">گزارش محتوا</string>
-    <string name="report_handle_label">نام کاربری کانال (@username)</string>
-    <string name="report_invalid_handle">یک @username معتبر وارد کنید (2 تا 32 کاراکتر)</string>
-    <string name="report_post_id_label">شناسه پست (اختیاری)</string>
-    <string name="report_post_id_placeholder">مثلاً 12345</string>
-    <string name="report_continue">ادامه</string>
 
     <!-- برگه پایینی جریان گزارش (گزارش درون‌برنامه‌ای احراز هویت‌شده از طریق TDLib) -->
     <string name="report_loading">در حال اتصال به Telegram…</string>
@@ -810,7 +788,7 @@
     <string name="proxy_manual_label">یا به‌صورت دستی وارد کنید</string>
     <string name="proxy_field_server">سرور</string>
     <string name="proxy_field_port">پورت</string>
-    <string name="proxy_field_secret">Secret</string>
+    <string name="proxy_field_secret">کلید محرمانه</string>
     <string name="proxy_field_username">نام کاربری</string>
     <string name="proxy_field_password">گذرواژه</string>
     <string name="proxy_field_http_only">فقط HTTP ساده (برای Telegram، بدون پیش‌نمایش وب)</string>
@@ -1126,4 +1104,5 @@
     <string name="meta_separator">"، "</string>
     <string name="content_paid_locked_detail">%1$s، باز کردن در Telegram</string>
     <string name="about_build">ساخت %1$d</string>
+    <string name="about_licenses">مجوزهای متن‌باز</string>
 </resources>

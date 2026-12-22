@@ -3,7 +3,7 @@ package dev.lyo.hortay.ui.media
 import android.util.Log
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
-import dev.lyo.hortay.data.TdSender
+import dev.lyo.hortay.data.StickerOutlineSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.drinkless.tdlib.TdApi
@@ -36,11 +36,11 @@ import java.util.Collections
  *    "no outline" verdicts.
  *
  * Why a class rather than an `object` (cf. [LottieCompositionStore]): outline resolution
- * needs [TdSender]. Holding it inside a class lets us inject via composition local
+ * needs a [StickerOutlineSource]. Holding it inside a class lets us inject via composition local
  * (`LocalStickerOutline`) and keep the per-call surface a clean `load(fileId)` — UI
- * call sites don't need to know about TdSender plumbing.
+ * call sites don't need to know where outlines come from.
  */
-class StickerOutlineStore(private val td: TdSender) {
+class StickerOutlineStore(private val source: StickerOutlineSource) {
 
     private val lru = boundedLruCache<Int, Path>(MAX_ENTRIES, accessOrder = true)
     private val negative: MutableSet<Int> = Collections.synchronizedSet(HashSet())
@@ -56,20 +56,10 @@ class StickerOutlineStore(private val td: TdSender) {
         if (negative.contains(fileId)) return null
         synchronized(lru) { lru[fileId]?.let { return it } }
 
-        val svg: String = try {
-            td.send(TdApi.GetStickerOutlineSvgPath(fileId, /* forAnimatedEmoji */ false, /* forClickedAnimatedEmojiMessage */ false))
-                .text
-                .orEmpty()
-        } catch (t: Throwable) {
-            if (t is kotlin.coroutines.cancellation.CancellationException) throw t
-            // TDLib returns code 404 with the documented "outline isn't known" payload
-            // and may also reject the call during a logout race. Either way, negative-
-            // cache so recomposition doesn't keep re-asking — clearing on logout via
-            // [clear] resets the verdict for a fresh account.
-            negative.add(fileId)
-            return null
-        }
-        if (svg.isEmpty()) {
+        val svg = source.svgPath(fileId)
+        if (svg == null) {
+            // Negative-cached so recomposition doesn't keep re-asking; [clear] resets the
+            // verdict on logout.
             negative.add(fileId)
             return null
         }

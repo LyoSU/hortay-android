@@ -96,7 +96,7 @@ class ArchiveRepositoryTest {
         val f = Fixture(available = false)
         val edit = f.repo.captureTdlibEdit(chat, "100", null, 1_500L, testMeta("hello"))
         val baseline = f.repo.captureTdlibBaseline(chat, "101", null, testMeta("hello"), originalDateMs = 500L)
-        val delete = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        val delete = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
 
         assertEquals(ArchiveDecision.DISABLED, edit.decision)
         assertEquals(ArchiveDecision.DISABLED, baseline.decision)
@@ -109,7 +109,7 @@ class ArchiveRepositoryTest {
         val f = Fixture()
         f.repo.captureTdlibBaseline(chat, "100", null, testMeta("hello"), originalDateMs = 500L)
         f.now = 7_000L
-        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
 
         // A state on the message, not a marker version.
         assertEquals(1, f.db.versionsOf(chat, "100").size)
@@ -123,9 +123,9 @@ class ArchiveRepositoryTest {
         val f = Fixture()
         f.repo.captureTdlibBaseline(chat, "100", null, testMeta("hello"), originalDateMs = 500L)
         f.now = 7_000L
-        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
         f.now = 8_000L
-        val again = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        val again = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
 
         assertEquals(ArchiveDecision.DUP_HASH, again.decision)
         assertEquals(7_000L, f.db.messageOf(chat, "100")!!.deleted_at_ms)
@@ -137,7 +137,7 @@ class ArchiveRepositoryTest {
         for (key in listOf("100", "101", "102")) {
             f.repo.captureTdlibBaseline(chat, key, "5", testMeta("photo $key"), originalDateMs = 500L)
         }
-        f.repo.captureTdlibDelete(chat, listOf("100", "101", "102"), albumKey = "5", isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100", "101", "102"), albumKey = "5")
 
         for (key in listOf("100", "101", "102")) {
             val m = f.db.messageOf(chat, key)!!
@@ -150,8 +150,8 @@ class ArchiveRepositoryTest {
     fun captureDelete_ofANeverArchivedMessageWritesNothing() = runTest {
         val f = Fixture()
 
-        val outcome = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
-        val comment = f.repo.captureTdlibDelete(chat, listOf("200", "201"), albumKey = null, isComment = true)
+        val outcome = f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
+        val comment = f.repo.captureTdlibDelete(chat, listOf("200", "201"), albumKey = null)
 
         assertEquals(ArchiveDecision.NO_CONTENT, outcome.decision)
         assertEquals(DETAIL_NEVER_ARCHIVED, outcome.detail)
@@ -164,7 +164,7 @@ class ArchiveRepositoryTest {
         val f = Fixture()
         f.repo.captureTdlibBaseline(chat, "101", "5", testMeta("caption"), originalDateMs = 500L)
 
-        val outcomes = f.repo.captureTdlibDeleteSmart(chat, listOf("100", "101", "102"), isComment = false)
+        val outcomes = f.repo.captureTdlibDeleteSmart(chat, listOf("100", "101", "102"))
 
         assertEquals(1L, f.db.countMessages())
         assertNotNull(f.db.messageOf(chat, "101")!!.deleted_at_ms)
@@ -288,7 +288,7 @@ class ArchiveRepositoryTest {
         assertEquals(ArchiveDecision.WRITTEN, written.decision)
         assertEquals(VersionOrigin.RECONCILED.name, f.db.versionsOf(chat, "100").last().origin)
 
-        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
         val afterDelete = f.repo.captureTdlibReconcile(chat, "100", null, editedAtMs = 3_000L, meta = testMeta("v4"))
         assertEquals(ArchiveDecision.STALE, afterDelete.decision)
         assertEquals(DETAIL_DELETED, afterDelete.detail)
@@ -304,7 +304,7 @@ class ArchiveRepositoryTest {
         f.now = 5_000L
         f.repo.captureTdlibEdit(chat, "100", null, 2_000L, testMeta("v2"))
         f.now = 6_000L
-        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
 
         val revisions = f.repo.observeRevisions(chat, "100").first()
         assertEquals(
@@ -326,10 +326,10 @@ class ArchiveRepositoryTest {
         val f = Fixture()
         f.repo.captureTdlibBaseline(chat, "100", null, testMeta("post body"), originalDateMs = 500L)
         f.repo.upsertChannel(chat, "Test Channel", "test_handle", null, false)
-        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("100"), albumKey = null)
         val discussion = ChatRef.tdlib(99)
         f.repo.captureTdlibEdit(discussion, "200", null, 1_500L, testMeta("comment body"), isComment = true)
-        f.repo.captureTdlibDelete(discussion, listOf("200"), albumKey = null, isComment = true)
+        f.repo.captureTdlibDelete(discussion, listOf("200"), albumKey = null)
 
         val tombstones = f.repo.observeTdlibTombstones().first()
         assertEquals(1, tombstones.size)
@@ -344,7 +344,7 @@ class ArchiveRepositoryTest {
         f.repo.captureTdlibBaseline(chat, "102", "5", testMeta(""), originalDateMs = 500L)
         f.repo.captureTdlibBaseline(chat, "101", "5", testMeta("caption"), originalDateMs = 500L)
         f.repo.upsertChannel(chat, "Test Channel", null, null, false)
-        f.repo.captureTdlibDeleteSmart(chat, listOf("101", "102"), isComment = false)
+        f.repo.captureTdlibDeleteSmart(chat, listOf("101", "102"))
 
         val tombstone = f.repo.observeTdlibTombstones().first().single()
         assertEquals(101L, tombstone.primaryMessageId)
@@ -467,5 +467,33 @@ class ArchiveRepositoryTest {
 
             assertEquals(if (available) 0 else 1, wipes, "available=$available")
         }
+    }
+
+    @Test
+    fun export_withholdsContentOfChatsThatForbidSavingAndOfUnknownOnes() = runTest {
+        val db = newArchiveDb()
+        val open = ChatRef.tdlib(-1L)
+        val protected = ChatRef.tdlib(-2L)
+        val unknown = ChatRef.tdlib(-3L)
+        // null = Telegram can't answer for the chat; AppGraph reads that as not allowed.
+        val hasProtectedContent = mapOf(-1L to false, -2L to true, -3L to null)
+        val asked = mutableListOf<Long>()
+        val repo = ArchiveRepository(
+            db,
+            MutableStateFlow(ArchiveSettings(enabled = true)),
+            savingAllowed = { chatId -> asked += chatId; hasProtectedContent[chatId] == false },
+        )
+        for (ref in listOf(open, protected, unknown)) {
+            repo.captureTdlibEdit(ref, "1", null, 1_000L, testMeta("a"))
+            repo.captureTdlibEdit(ref, "2", null, 1_000L, testMeta("b"))
+        }
+
+        val savable = repo.savableTdlibSources()
+
+        assertEquals(setOf(open.key), savable)
+        assertEquals(listOf(-3L, -2L, -1L), asked.sorted(), "one question per chat")
+        assertEquals(true, contentExportable(open.kind.name, open.key, savable))
+        assertEquals(false, contentExportable(protected.kind.name, protected.key, savable))
+        assertEquals(true, contentExportable(SourceKind.WEB.name, "chan", savable))
     }
 }

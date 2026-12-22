@@ -443,6 +443,17 @@ class TmePageParserTest {
     }
 
     @Test
+    fun `css background url keeps parentheses inside quotes`() {
+        val url = "https://cdn.example/a(1).jpg"
+        assertEquals(url, TmePageParser.extractCssBackgroundUrl("width:1px;background-image:url('$url');height:1px"))
+        assertEquals(url, TmePageParser.extractCssBackgroundUrl("background-image: url( \"$url\" )"))
+        assertEquals(
+            "https://cdn.example/b.jpg",
+            TmePageParser.extractCssBackgroundUrl("background-image:url(https://cdn.example/b.jpg )"),
+        )
+    }
+
+    @Test
     fun `photo posts extract cdn urls from inline background-image`() {
         val page = TmePageParser.parse(loadFixture("durov-real.html"), "durov")!!
         val photos = page.posts.flatMap { it.media }.filter { it.kind == WebMedia.Kind.Photo }

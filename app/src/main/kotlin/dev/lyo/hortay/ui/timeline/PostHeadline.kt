@@ -6,8 +6,10 @@ import dev.lyo.hortay.data.ExpiredKind
 import dev.lyo.hortay.data.ForwardOrigin
 import dev.lyo.hortay.data.PostContent
 import dev.lyo.hortay.data.ReplyMediaKind
+import dev.lyo.hortay.data.SPOILER_MASK
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.WebPreviewKind
+import dev.lyo.hortay.data.maskedText
 import dev.lyo.hortay.data.rich.RichBlock
 import dev.lyo.hortay.data.rich.RichPlainText
 
@@ -100,10 +102,13 @@ private val VISUAL_KINDS = setOf(
  * Source order: a rich message's section heading → the first meaningful caption line → the
  * link preview's title (then its description) → no text ([PostHeadline.titleIsFallback], with
  * [PostHeadline.fallback] describing the post).
+ *
+ * A headline is drawn as plain text with nothing to cover a spoiler, so spoilers are masked.
+ * [maskSpoilers] = false is only for comparing posts by their real words, never for display.
  */
-internal fun postHeadline(content: PostContent): PostHeadline {
+internal fun postHeadline(content: PostContent, maskSpoilers: Boolean = true): PostHeadline {
     val kind = content.headlineMediaKind()
-    val fromText = headlineFromText(content.headlineSourceText())
+    val fromText = headlineFromText(content.headlineSourceText(maskSpoilers))
     val (title, snippet) = when {
         fromText.first.isNotEmpty() -> fromText
         content is PostContent.Text && content.webPreview != null ->
@@ -152,7 +157,7 @@ private fun PostContent.headlineFallback(kind: ReplyMediaKind): HeadlineFallback
     is PostContent.Dice -> HeadlineFallback.Verbatim(emoji)
     is PostContent.AnimatedEmoji -> HeadlineFallback.Verbatim(emoji)
     is PostContent.Text -> webPreview?.let(::previewFallback)
-        ?: linkDomain(formatted.text)?.let(HeadlineFallback::Verbatim)
+        ?: linkDomain(formatted.maskedText)?.let(HeadlineFallback::Verbatim)
         ?: HeadlineFallback.Post
     else -> if (kind != ReplyMediaKind.None) HeadlineFallback.Media(kind) else HeadlineFallback.Post
 }
@@ -297,20 +302,24 @@ private class TitleCut(val title: String, val rest: String?)
  * caption above it would otherwise win the first-line race. A heading after body text is a
  * section heading, not the title, so the body's first line wins then.
  */
-private fun PostContent.headlineSourceText(): String = when (this) {
+private fun PostContent.headlineSourceText(maskSpoilers: Boolean): String = when (this) {
     is PostContent.RichMessage -> {
-        val at = documentTitle()?.let { plainText.indexOf(it) } ?: -1
-        if (at > 0) plainText.substring(at) else plainText
+        val text = if (maskSpoilers) captionMasked else plainText
+        val at = documentTitle(maskSpoilers)?.let { text.indexOf(it) } ?: -1
+        if (at > 0) text.substring(at) else text
     }
     is PostContent.Location -> listOfNotNull(title, address).joinToString("\n")
     is PostContent.Contact -> name
-    else -> captionPlain
+    else -> if (maskSpoilers) captionMasked else captionPlain
 }
 
-private fun PostContent.RichMessage.documentTitle(): String? {
+private fun PostContent.RichMessage.documentTitle(maskSpoilers: Boolean): String? {
     for (block in document.blocks) {
         when (block) {
-            is RichBlock.SectionHeading -> RichPlainText.of(block.text).takeIf { it.isNotBlank() }?.let { return it }
+            is RichBlock.SectionHeading -> {
+                val title = if (maskSpoilers) RichPlainText.masked(block.text) else RichPlainText.of(block.text)
+                if (title.isNotBlank()) return title
+            }
             is RichBlock.Paragraph -> return null
             else -> Unit
         }
@@ -385,7 +394,7 @@ private fun collapseWhitespace(line: String): String {
  */
 private const val BLANK_LOOKALIKES = "\u3164\u115F\u1160\uFFA0\u2800"
 
-private fun isDecor(cp: Int): Boolean = when (Character.getType(cp)) {
+private fun isDecor(cp: Int): Boolean = when (if (cp == SPOILER_MASK.code) -1 else Character.getType(cp)) {
     Character.OTHER_SYMBOL.toInt(),
     Character.MODIFIER_SYMBOL.toInt(),
     Character.ENCLOSING_MARK.toInt(),

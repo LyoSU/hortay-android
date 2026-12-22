@@ -5,14 +5,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-/**
- * Brand seed — periwinkle / lavender. The full Material 3 tonal palette below is generated
- * from this seed via Google's algorithm and locked into the spec; we don't drift from these
+/*
+ * Brand seed — periwinkle / lavender, #5A5BA8. The full Material 3 tonal palette below is
+ * generated from this seed via Google's algorithm and locked into the spec; we don't drift from these
  * values without bumping the design-system version.
  *
  * Cool whites with a lavender undertone everywhere — never warm beige, never neutral grey.
  */
-val Seed = Color(0xFF5A5BA8)
 
 // Light scheme
 val LightPrimary = Color(0xFF5A5BA8)

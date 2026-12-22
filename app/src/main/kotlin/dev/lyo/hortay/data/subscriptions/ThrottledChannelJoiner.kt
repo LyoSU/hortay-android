@@ -105,8 +105,8 @@ class ThrottledChannelJoiner(
         failed: MutableList<String>,
         onJoined: suspend (String) -> Unit,
     ): Boolean {
-        // lookupPublicChat, not resolvePublicChat: the latter swallows every exception
-        // into null, so an offline or flood-limited SearchPublicChat would read as
+        // lookupPublicChat, not resolvePublicHandle: the latter swallows every exception
+        // into NotFound, so an offline or flood-limited SearchPublicChat would read as
         // "no such channel".
         when (val lookup = channels.lookupPublicChat(cleaned)) {
             PublicChatLookup.NotFound -> {

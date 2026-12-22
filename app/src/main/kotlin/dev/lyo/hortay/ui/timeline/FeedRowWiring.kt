@@ -256,7 +256,7 @@ internal class FeedViewController(
  * A switch shows at once: the new view is held locally until the DataStore write echoes
  * back, so the rows start morphing in the same frame instead of one frame of the old view.
  * Visible rows morph into the new view ([FeedPostRow]); the list keeps the reader's post
- * where it is through the morph ([pinForViewSwitch]). The screen-reader announcement rides
+ * where it is through the morph ([ViewSwitchPin]). The screen-reader announcement rides
  * [FeedViewAnnouncer]; there is no visual confirmation — the rows changing is one.
  */
 @Composable

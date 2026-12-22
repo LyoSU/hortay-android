@@ -17,9 +17,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
@@ -59,6 +57,8 @@ import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.timeline.LocalReadCursors
 import dev.lyo.hortay.ui.users.LocalUserProfileOpener
 import dev.lyo.hortay.ui.users.UserProfileOpener
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /**
@@ -173,14 +173,9 @@ fun MainScaffold(graph: AppGraph) {
     // an asc-sort, and history insertions land above — squarely in
     // the user's field of view.
     //
-    // In-flight dedupe: a second tap on the same channel while the first is still
-    // inside the prefetch await would otherwise push a second ChannelKey on top of the
-    // first. Main-thread only (composition scope), so a plain set is enough.
-    val channelPushesInFlight = remember { HashSet<Long>() }
-    // Latest channel-push intent. A tap on channel B while A's prefetch is still awaiting
-    // used to let whichever finished first win: both captured the same stack top, so A's
-    // late push landed and B's was dropped. Only the newest intent may push now.
-    val channelPushIntent = remember { intArrayOf(0) }
+    // Pushes waiting on their prefetch: one prefetch per channel, and only the latest tap
+    // lands (see [ChannelPushRequests]).
+    val channelPushes = remember { ChannelPushRequests() }
     // Cross-channel search overlay. Query, results and scroll are hoisted here (plain
     // `remember`, see [SearchOverlayState]) so reopening search shows what the reader looked
     // for last, and Back from a result reopens it as it was.
@@ -188,9 +183,7 @@ fun MainScaffold(graph: AppGraph) {
     // [onPushed] runs right after the ChannelKey lands on the stack (not when the push is
     // dropped: a dedupe, or the user navigated elsewhere during the prefetch await).
     val pushChannelThen: (Long, Long?, (() -> Unit)?) -> Unit = { chatId, scrollTo, onPushed ->
-        if (channelPushesInFlight.add(chatId)) {
-            val intent = ++channelPushIntent[0]
-            val topAtTap = graph.backStack.lastOrNull()
+        if (channelPushes.request(chatId, scrollTo, topAtTap = graph.backStack.lastOrNull(), onPushed)) {
             scope.launch {
                 try {
                     kotlinx.coroutines.withTimeoutOrNull(CHANNEL_PUSH_PREFETCH_TIMEOUT_MS) {
@@ -198,13 +191,13 @@ fun MainScaffold(graph: AppGraph) {
                     }
                     // The user may have navigated elsewhere during the await (e.g. the same
                     // tap also opened comments); a late channel must not land on top of that.
-                    if (channelPushIntent[0] == intent && graph.backStack.lastOrNull() == topAtTap) {
-                        graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = scrollTo))
+                    channelPushes.landing(chatId, top = graph.backStack.lastOrNull())?.let { push ->
+                        graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = push.scrollTo))
                         graph.channelShortcuts.onChannelOpened(chatId)
-                        onPushed?.invoke()
+                        push.onPushed?.invoke()
                     }
                 } finally {
-                    channelPushesInFlight.remove(chatId)
+                    channelPushes.finish(chatId)
                 }
             }
         }
@@ -451,17 +444,23 @@ fun MainScaffold(graph: AppGraph) {
     // `viewMessages` RPCs on every dwell-batch evaluation.
     val tdlibMarkAsRead: suspend (List<TimelinePost>) -> Unit = remember(graph) {
         { batch ->
-            batch.groupBy { it.chatId }.forEach { (chatId, group) ->
-                // Expand each post to every album-member id so TDLib advances
-                // lastReadInboxMessageId past the LAST member, not just the
-                // anchor (anchor = lowest id, so an album-aware comparison in
-                // isUnreadIn would otherwise re-light the card as unread until
-                // the cursor crossed every member). Solo posts contribute
-                // their own id via the ifEmpty fallback.
-                val ids = group.flatMap { post ->
-                    post.albumMessageIds.ifEmpty { listOf(post.id) }
-                }.distinct()
-                graph.postsRepository.viewMessages(chatId, ids)
+            // Side by side, each started at once: one chat's ack can wait minutes on a rate
+            // limit, and the chats behind it would lose theirs when this screen goes away.
+            coroutineScope {
+                batch.groupBy { it.chatId }.forEach { (chatId, group) ->
+                    // Expand each post to every album-member id so TDLib advances
+                    // lastReadInboxMessageId past the LAST member, not just the
+                    // anchor (anchor = lowest id, so an album-aware comparison in
+                    // isUnreadIn would otherwise re-light the card as unread until
+                    // the cursor crossed every member). Solo posts contribute
+                    // their own id via the ifEmpty fallback.
+                    val ids = group.flatMap { post ->
+                        post.albumMessageIds.ifEmpty { listOf(post.id) }
+                    }.distinct()
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        graph.postsRepository.viewMessages(chatId, ids)
+                    }
+                }
             }
         }
     }

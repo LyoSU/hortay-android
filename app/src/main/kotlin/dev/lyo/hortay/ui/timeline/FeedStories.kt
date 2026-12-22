@@ -53,18 +53,18 @@ private fun storyDetailsOf(story: Story, headlineTitle: String): FeedStoryDetail
 
     story.update?.let { update ->
         val post = byKey[update.key] ?: return@let
-        val excerpt = storySentence(post.publishedContent.captionPlain, prefer = update.to, skip = headlineTitle)
+        val excerpt = storySentence(post.publishedContent.captionMasked, prefer = update.to, skip = headlineTitle)
         if (excerpt != null) return FeedStoryDetails(badgeOf(post), post.date, excerpt)
     }
     story.timeline.lastOrNull { it.newFact && !it.first }?.let { entry ->
         val post = entry.post
-        val excerpt = storySentence(post.publishedContent.captionPlain, prefer = null, skip = headlineTitle)
+        val excerpt = storySentence(post.publishedContent.captionMasked, prefer = null, skip = headlineTitle)
         if (excerpt != null) return FeedStoryDetails(badgeOf(post), post.date, excerpt)
     }
     story.quote?.let { quote ->
         val post = byKey[quote.key] ?: return@let
         val excerpt = clampSentence(quote.text.trim()).takeIf { it.isNotEmpty() }
-            ?: storySentence(post.publishedContent.captionPlain, prefer = null, skip = headlineTitle)
+            ?: storySentence(post.publishedContent.captionMasked, prefer = null, skip = headlineTitle)
         if (excerpt != null) return FeedStoryDetails(badgeOf(post), post.date, excerpt)
     }
     return null

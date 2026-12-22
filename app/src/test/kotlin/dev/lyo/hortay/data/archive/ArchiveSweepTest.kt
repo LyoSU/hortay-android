@@ -84,7 +84,7 @@ class ArchiveSweepTest {
         f.repo.captureTdlibBaseline(chat, "2", null, testMeta("v1"), originalDateMs = 0L)
         f.now = 40L * day
         f.repo.captureTdlibEdit(chat, "1", null, editedAtMs = f.now, meta = testMeta("v2"))
-        f.repo.captureTdlibDelete(chat, listOf("2"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("2"), albumKey = null)
 
         f.sweep().run()
 
@@ -131,7 +131,7 @@ class ArchiveSweepTest {
         f.repo.captureTdlibBaseline(chat, "edited", null, testMeta("v1"), originalDateMs = 1L)
         f.repo.captureTdlibEdit(chat, "edited", null, editedAtMs = 2L, meta = testMeta("v2"))
         f.repo.captureTdlibBaseline(chat, "deleted", null, testMeta("gone"), originalDateMs = 1L)
-        f.repo.captureTdlibDelete(chat, listOf("deleted"), albumKey = null, isComment = false)
+        f.repo.captureTdlibDelete(chat, listOf("deleted"), albumKey = null)
         for (i in 1..3) {
             f.now = 100L + i
             f.repo.captureTdlibBaseline(chat, "plain$i", null, testMeta("p$i"), originalDateMs = 1L)

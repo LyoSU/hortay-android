@@ -183,7 +183,7 @@ class PostsRepositoryRefreshTest {
         // lastMessage contributes a post, including caught-up chats
         // (`unreadCount == 0`). The previous version skipped caught-up to keep
         // ancient lastMessages out of the OldestUnreadFirst landing pick —
-        // that protection moved upstack into [continueReadingIndex]'s recency
+        // that protection moved upstack into [buildTimelineUiState]'s recency
         // floor, which keeps dormant unread out of the landing without
         // emptying the feed of read context. The Newest mode in particular
         // DEPENDS on this completeness: a freshly-read channel's lastMessage

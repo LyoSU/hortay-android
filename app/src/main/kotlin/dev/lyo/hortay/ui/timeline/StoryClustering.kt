@@ -3,12 +3,14 @@ package dev.lyo.hortay.ui.timeline
 import androidx.compose.runtime.Immutable
 import dev.lyo.hortay.data.embed.QuantizedVector
 import dev.lyo.hortay.data.embed.SmartSimilarity
+import dev.lyo.hortay.data.stories.STORY_POOL_HORIZON_MS
 import dev.lyo.hortay.data.stories.STORY_ROUNDUP_ITEM_MIN_WORDS
 import dev.lyo.hortay.data.stories.STORY_ROUNDUP_MIN_ITEMS
 import dev.lyo.hortay.data.stories.StoryTermHistory
 import dev.lyo.hortay.data.stories.attachToStories
 import dev.lyo.hortay.data.stories.groupStoryGraph
 import dev.lyo.hortay.data.stories.storyIsRoundup
+import java.text.Normalizer
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.exp
@@ -345,7 +347,7 @@ internal fun storyLineTokens(line: String): Set<String> = storyLineTokenList(lin
  */
 internal fun storyLineTokenList(line: String): List<String> {
     val out = ArrayList<String>()
-    val plain = MENTION_REGEX.replace(URL_REGEX.replace(line, " "), " ")
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(composed(line), " "), " ")
     val cleaned = foldStoryNumbers(normalizeStorySpelling(plain))
     // Lower-cased char by char, so a word's range is the same in both strings.
     val lower = String(CharArray(cleaned.length) { cleaned[it].lowercaseChar() })
@@ -380,6 +382,13 @@ internal fun storyLineTokenList(line: String): List<String> {
     return out
 }
 
+/**
+ * [line] in NFC: a letter typed as base + combining mark ("и" + U+0306, common in text pasted
+ * from macOS) is one letter, not a word break. Text already in NFC is returned untouched.
+ */
+private fun composed(line: String): String =
+    if (Normalizer.isNormalized(line, Normalizer.Form.NFC)) line else Normalizer.normalize(line, Normalizer.Form.NFC)
+
 /** Are most of [line]'s cased letters capitals? Then capitals mark nothing in it. */
 private fun isShouted(line: String): Boolean {
     var upper = 0
@@ -399,7 +408,7 @@ private fun isShouted(line: String): Boolean {
  * script (Arabic, Persian, Han) simply has none.
  */
 internal fun storyNameTokens(line: String): Set<String> {
-    val plain = MENTION_REGEX.replace(URL_REGEX.replace(line, " "), " ")
+    val plain = MENTION_REGEX.replace(URL_REGEX.replace(composed(line), " "), " ")
     val script = dominantStoryScript(plain)
     val out = HashSet<String>()
     for (m in NAME_WORD.findAll(plain)) {
@@ -422,7 +431,7 @@ private val NAME_WORD = Regex("""[\p{L}\p{Nd}]+""")
  * line, or a sentence end (`.`, `!`, `?`, `…`, `:`) as the last mark before it? An opening quote
  * right before the word makes it a title instead ([storyNameTokens]).
  */
-private fun opensSentence(text: String, at: Int): Boolean {
+internal fun opensSentence(text: String, at: Int): Boolean {
     var i = at - 1
     while (i >= 0) {
         val c = text[i]
@@ -990,8 +999,16 @@ internal class StoryClusterer(
             for (w in tokens[i]) if ((df[w] ?: 0) >= 2) byToken.getOrPut(w) { ArrayList() } += posts[i].date
         }
         val tokenDates = byToken.mapValues { (_, list) -> list.toLongArray().also { it.sort() } }
-        val background = if (hist == null || dates.isEmpty()) StoryBackground.EMPTY else hist.background(dates.first())
-        hist?.observe(posts.map { it.date }, tokens, since = historyEpoch)
+        val postDates = posts.map { it.date }
+        // The pass counts its own last day and a half (all of it, for the digest). The whole
+        // feed reaches much further back — a quiet channel's last post may be months old — and
+        // for those few old posts the history still has to supply the days around them.
+        val background = if (hist == null || dates.isEmpty()) {
+            StoryBackground.EMPTY
+        } else {
+            hist.background(max(dates.first(), dates.last() - STORY_POOL_HORIZON_MS), postDates, tokens)
+        }
+        hist?.observe(postDates, tokens, since = historyEpoch)
         val scripts = tokens.map { set -> set.mapNotNullTo(HashSet()) { storyTokenScript(it) } }
         val alias = HashMap<String, String>()
         val latin = posts.indices.map { i ->

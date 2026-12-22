@@ -14,7 +14,6 @@ object HortaySpacing {
     val md = 12.dp
     val lg = 16.dp
     val xl = 24.dp
-    val xxl = 32.dp
 }
 
 /**
@@ -33,9 +32,6 @@ object HortayAlpha {
      * counters and helper captions use [QUIET] or the plain `onSurfaceVariant` role.
      */
     const val FAINT = 0.55f
-
-    /** Media and control scrims. */
-    const val SCRIM = 0.45f
 
     /** Hairline dividers and frames. */
     const val HAIRLINE = 0.35f

@@ -20,6 +20,10 @@ interface TextEmbedder {
      * One L2-normalised vector per text, in order. Texts are taken as they are: the caller
      * strips boilerplate, the embedder adds the model's [EmbeddingModel.queryPrefix].
      * Throws [EmbeddingException] when the engine fails; never returns a partial result.
+     *
+     * Cancellable while it waits (device hot, pacing, another batch running). A batch that
+     * already runs can't be stopped: it finishes and its vectors are RETURNED even to a
+     * cancelled caller, which must hand them on before its next suspension point.
      */
     suspend fun embed(texts: List<String>): List<FloatArray>
 
@@ -68,14 +72,20 @@ class LlamaTextEmbedder private constructor(
         val inputs = Array(texts.size) { i -> model.queryPrefix + EmbeddingInput.clean(texts[i]).take(maxChars).ifBlank { " " } }
         if (closed.get()) throw EmbeddingException("embedder closed")
         gate.awaitAllowed()
-        // NonCancellable: the native call can't be interrupted anyway, and a cancelled pass
-        // that still got its vectors hands them to the cache (and to the passes awaiting
-        // them, see embedMissing) instead of throwing a finished batch away.
-        return pacer.paced { runBatch(texts, inputs) }
+        return pacer.paced {
+            // The wait above and the pacer's rest can be long: a model released meanwhile must
+            // fail as a closed embedder, not as a dispatch to its shut-down thread (which would
+            // surface as a cancellation the pass never asked for).
+            if (closed.get()) throw EmbeddingException("embedder closed")
+            // Only the batch itself is non-cancellable (contract: [TextEmbedder.embed]). Two
+            // steps: withContext throws on return to a cancelled caller when it changes the
+            // dispatcher, so the dispatcher change must happen inside NonCancellable.
+            withContext(NonCancellable) { runBatch(texts, inputs) }
+        }
     }
 
     private suspend fun runBatch(texts: List<String>, inputs: Array<String>): List<FloatArray> =
-        withContext(NonCancellable + dispatcher) {
+        withContext(dispatcher) {
             val h = handle
             if (h == 0L || closed.get()) throw EmbeddingException("embedder closed")
             val started = System.nanoTime()

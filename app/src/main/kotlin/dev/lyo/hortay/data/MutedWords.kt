@@ -80,13 +80,14 @@ class MutedWordsStore(context: Context) {
 
         /** Trimmed, lower-cased, inner whitespace collapsed; null when unusable. */
         fun normalize(raw: String): String? {
-            val word = raw.trim().lowercase().replace(WHITESPACE, " ")
+            val word = raw.trim().lowercase().replace(MUTED_WHITESPACE, " ")
             return word.takeIf { it.length in MIN_WORD_LENGTH..MAX_WORD_LENGTH }
         }
-
-        private val WHITESPACE = Regex("\\s+")
     }
 }
+
+/** Any run of whitespace, no-break and other Unicode spaces and line breaks included. */
+private val MUTED_WHITESPACE = Regex("[\\s\\p{Z}]+")
 
 private val Context.mutedWordsDataStore by preferencesDataStore(
     name = "muted_words",
@@ -111,7 +112,8 @@ data class MuteRules(val words: Set<String>, val hideAds: Boolean) {
  *
  * A substring test, not a whole-word one: Ukrainian, Russian and Polish inflect, so a
  * reader muting "реклам" expects "реклама" and "рекламу" gone too, and a hashtag is
- * matched the same way with its `#`.
+ * matched the same way with its `#`. A phrase of several words matches across any whitespace,
+ * so a no-break space or a line break between them doesn't let the post through.
  *
  * The feed flow re-emits on every counter tick with nearly all posts unchanged, so the
  * verdict is remembered per [PostContent] instance (posts are immutable and keep their
@@ -186,7 +188,13 @@ class MutedWordsFilter {
     }
 
     companion object {
-        fun isMuted(text: String, words: Set<String>): Boolean =
-            text.isNotEmpty() && words.any { text.contains(it, ignoreCase = true) }
+        fun isMuted(text: String, words: Set<String>): Boolean {
+            if (text.isEmpty()) return false
+            if (words.any { text.contains(it, ignoreCase = true) }) return true
+            val phrases = words.filter { ' ' in it }
+            if (phrases.isEmpty()) return false
+            val flat = MUTED_WHITESPACE.replace(text, " ")
+            return phrases.any { flat.contains(it, ignoreCase = true) }
+        }
     }
 }

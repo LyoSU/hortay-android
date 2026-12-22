@@ -56,14 +56,22 @@ import kotlin.coroutines.resumeWithException
  * `after_id` request starting at the comments on screen, which refreshes their edits and
  * reactions and picks up new comments at once (the widget never refreshes shown comments);
  * a second request follows only when that window was cut at the page size.
+ *
+ * t.me's rate limit is shared with the channel pages: a 429 here is passed to
+ * [onRateLimited] (as Retry-After seconds, null when absent), and while [isRateLimited]
+ * holds every call fails without a request, so an open thread's poll doesn't keep the
+ * limit alive.
  */
 class WebDiscussionClient(
     private val transport: DiscussionTransport,
+    private val isRateLimited: () -> Boolean = { false },
+    private val onRateLimited: (Long?) -> Unit = {},
 ) {
 
     /** Opens a thread: fetches the embed page and parses it. */
     suspend fun open(channel: String, postId: Long): DiscussionOpen {
         val url = buildDiscussionEmbedUrl(channel, postId) ?: return DiscussionOpen.Failed
+        if (isRateLimited()) return DiscussionOpen.Failed
         val reply = try {
             transport.get(url)
         } catch (e: CancellationException) {
@@ -72,6 +80,7 @@ class WebDiscussionClient(
             Log.w(TAG, "open: ${e.javaClass.simpleName}")
             return DiscussionOpen.Failed
         }
+        if (reply.code == HTTP_TOO_MANY_REQUESTS) onRateLimited(reply.retryAfterSec)
         if (reply.code != HTTP_OK) return DiscussionOpen.Failed
         return when (val page = WebDiscussionParser.parsePage(reply.body)) {
             null -> DiscussionOpen.Failed
@@ -93,6 +102,7 @@ class WebDiscussionClient(
         var refreshed = false
         var floodRetries = 0
         while (true) {
+            if (isRateLimited()) return CommentsFetch.Failed
             val reply = try {
                 transport.post(current.apiUrl, buildLoadCommentsForm(current.keys, cursor), current.cookies)
             } catch (e: CancellationException) {
@@ -101,6 +111,7 @@ class WebDiscussionClient(
                 Log.w(TAG, "loadComments: ${e.javaClass.simpleName}")
                 return CommentsFetch.Failed
             }
+            if (reply.code == HTTP_TOO_MANY_REQUESTS) onRateLimited(reply.retryAfterSec)
             if (reply.code == HTTP_UNAUTHORIZED) {
                 if (refreshed) return CommentsFetch.Failed
                 refreshed = true
@@ -128,6 +139,7 @@ class WebDiscussionClient(
         private const val TAG = "WebDiscussion"
         private const val HTTP_OK = 200
         private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_TOO_MANY_REQUESTS = 429
         /** Longer waits than this fail the call; the next poll or tap tries again. */
         internal const val MAX_FLOOD_WAIT_SEC = 60
         internal const val MAX_FLOOD_RETRIES = 2
@@ -177,7 +189,13 @@ interface DiscussionTransport {
     suspend fun post(url: String, form: List<Pair<String, String>>, cookies: List<String>): TransportReply
 }
 
-class TransportReply(val code: Int, val body: String, val cookies: List<String> = emptyList())
+class TransportReply(
+    val code: Int,
+    val body: String,
+    val cookies: List<String> = emptyList(),
+    /** The Retry-After header in seconds; null when absent or not a number. */
+    val retryAfterSec: Long? = null,
+)
 
 /**
  * `https://t.me/<channel>/<post>?embed=1&discussion=1`, or null for a handle that isn't a
@@ -264,6 +282,7 @@ class OkHttpDiscussionTransport(private val http: OkHttpClient) : DiscussionTran
         cookies = headers("Set-Cookie").mapNotNull { header ->
             header.substringBefore(';').trim().takeIf { '=' in it }
         },
+        retryAfterSec = header("Retry-After")?.toLongOrNull(),
     )
 
     // Same cancellation-safe enqueue as WebTelegramClient.execute: a cancelled coroutine

@@ -95,7 +95,7 @@ private fun summarize(chatId: Long, list: List<TimelinePost>, followed: Followed
         title = title,
         avatarThumb = thumb,
         avatarFileId = fileId,
-        lastPostExcerpt = anchor.content.captionPlain.take(EXCERPT_CHARS),
+        lastPostExcerpt = anchor.content.captionMasked.take(EXCERPT_CHARS),
         lastPostDate = anchor.date,
         lastPostId = ids.max(),
         followedStatus = followed?.status,

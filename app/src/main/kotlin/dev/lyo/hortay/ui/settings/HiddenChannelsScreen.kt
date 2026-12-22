@@ -18,7 +18,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -28,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -93,7 +91,7 @@ fun HiddenChannelsScreen(
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val snackbarHostState = remember { SnackbarHostState() }
-    // Optimistic unhide (doctrine §1 / WS-M2): the tapped row leaves the list in the same frame,
+    // Optimistic unhide: the tapped row leaves the list in the same frame,
     // before the DataStore write round-trips back through [store.ignored]. Ids stay in this set
     // only between the tap and the flow catching up; on a write failure we drop the id from here
     // (the row reappears) and surface a snackbar. No data-layer change — [store.remove] is the
@@ -281,7 +279,7 @@ private suspend fun resolve(
 ): HiddenChannelDisplay? {
     // TDLib first when available — server-side title beats local cache.
     if (channelActions != null) {
-        runCatching { channelActions.channelInfo(chatId) }.getOrNull()?.let { info ->
+        suspendRunCatching { channelActions.channelInfo(chatId) }.getOrNull()?.let { info ->
             return HiddenChannelDisplay(
                 title = info.title.ifBlank { "—" },
                 handle = info.handle?.removePrefix("@"),

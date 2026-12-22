@@ -28,12 +28,15 @@ internal object ReactionTogglePolicy {
      *  - Removing from an existing bucket decrements its count and flips
      *    `isChosen` off. If the count reaches zero the bucket is dropped so
      *    the chip disappears, matching what the server emits.
-     *  - Removing from a kind the user wasn't part of is a no-op (defensive;
-     *    a well-behaved caller never gets here).
+     *  - A bucket already in the desired state is returned untouched: the server's
+     *    `UpdateMessageInteractionInfo` can land before the optimistic apply, and the
+     *    count must not move twice for one tap.
+     *  - Removing from a kind with no bucket is a no-op.
      */
     fun apply(current: Reactions, kind: ReactionKind, nowChosen: Boolean): Reactions {
         val key = kind.stableKey
         val idx = current.items.indexOfFirst { it.kind.stableKey == key }
+        if (idx >= 0 && current.items[idx].isChosen == nowChosen) return current
         return if (nowChosen) {
             val items = current.items.toMutableList()
             if (idx >= 0) {

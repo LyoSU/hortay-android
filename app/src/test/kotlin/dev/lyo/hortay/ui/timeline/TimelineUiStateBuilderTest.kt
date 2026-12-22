@@ -106,7 +106,7 @@ class TimelineUiStateBuilderTest {
     @Test
     fun `Ready at oldest-unread index in Newest`() {
         // Newest: newest-first. Items [100=unread, 99=unread, 98=read]. Oldest
-        // unread is at the BOTTOM of the unread block — continueReadingIndex returns
+        // unread is at the BOTTOM of the unread block — the landing scan returns
         // indexOfLast for Newest, which is index 1 here.
         val items = listOf(item(100L), item(99L), item(98L)).toPersistentList()
         val cursors = persistentMapOf(1L to 98L)
@@ -125,7 +125,7 @@ class TimelineUiStateBuilderTest {
     @Test
     fun `Ready at first-unread boundary in OldestUnreadFirst`() {
         // Reverse feed: post data is always desc (newest = index 0). With the
-        // cursor at 98, ids 99/100 are unread. continueReadingIndex returns the
+        // cursor at 98, ids 99/100 are unread. The landing scan returns the
         // OLDEST unread (resume boundary) = id 99 = indexOfLast{unread} = index 1.
         val items = listOf(item(100L), item(99L), item(98L)).toPersistentList()
         val cursors = persistentMapOf(1L to 98L)

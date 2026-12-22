@@ -26,6 +26,6 @@
     <string name="topic_other">Outros</string>
     <string name="topic_automatic">Automático: %1$s</string>
     <string name="topic_row">Tema: %1$s</string>
-    <string name="topic_pick_action">Escolher tema</string>
     <string name="settings_channel_topics_title">Temas dos canais</string>
+    <string name="settings_channel_topics_subtitle">Adiciona filtros por tema à aba Canais</string>
 </resources>

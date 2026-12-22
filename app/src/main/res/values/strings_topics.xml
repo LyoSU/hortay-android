@@ -27,6 +27,6 @@
     <string name="topic_other">Other</string>
     <string name="topic_automatic">Automatic: %1$s</string>
     <string name="topic_row">Topic: %1$s</string>
-    <string name="topic_pick_action">Choose topic</string>
     <string name="settings_channel_topics_title">Channel topics</string>
+    <string name="settings_channel_topics_subtitle">Adds topic filters to the Channels tab</string>
 </resources>

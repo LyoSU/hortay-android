@@ -1,15 +1,24 @@
 package dev.lyo.hortay.data.embed
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /** [embedMissing] across concurrent passes: every post reaches the engine once. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EmbedOnceTest {
 
     /** Counts the texts it embeds; every call waits for [release] until it is completed. */
@@ -86,5 +95,52 @@ class EmbedOnceTest {
         b.await()
         assertEquals(first.toSet(), waiting.keys)
         assertEquals(first.size, embedder.embedded.size)
+    }
+
+    /** Waits for [cool] before every batch, as the engine does on a hot device; then runs it to its end. */
+    private class WaitingEmbedder(private val batchMs: Long = 0) : TextEmbedder {
+        override val model = EmbeddingModels.MultilingualE5Small
+        override val dimension = 2
+        val cool = CompletableDeferred<Unit>()
+        var batches = 0
+
+        override suspend fun embed(texts: List<String>): List<FloatArray> {
+            cool.await()
+            withContext(NonCancellable) { delay(batchMs) }
+            batches++
+            return texts.map { floatArrayOf(1f, 0f) }
+        }
+
+        override suspend fun close() = Unit
+    }
+
+    @Test
+    fun `a pass cancelled while the engine waits ends at once and lets go of its posts`() = runTest {
+        val cache = EmbeddingCache()
+        val hot = WaitingEmbedder()
+        val first = keys.take(16)
+        val a = launch { embedMissing(first, texts, { 0L }, hot, cache, HashMap()) { _, _ -> } }
+        runCurrent()
+        a.cancel()
+        runCurrent()
+        assertTrue(a.isCompleted, "the wait is cancellable")
+        assertEquals(0, hot.batches)
+
+        val embedder = GatedEmbedder().apply { release.complete(Unit) }
+        embedMissing(first, texts, { 0L }, embedder, cache, HashMap()) { _, _ -> }
+        assertEquals(first.size, embedder.embedded.size, "the claims were released")
+    }
+
+    @Test
+    fun `a batch already running when its pass is cancelled still reaches the cache`() = runTest {
+        val cache = EmbeddingCache()
+        val embedder = WaitingEmbedder(batchMs = 1_000).apply { cool.complete(Unit) }
+        val first = keys.take(16)
+        val a = launch { embedMissing(first, texts, { 0L }, embedder, cache, HashMap()) { _, _ -> } }
+        advanceTimeBy(500)
+        a.cancel()
+        a.join()
+        assertEquals(1, embedder.batches)
+        for (k in first) assertNotNull(cache.get(k, embedder.model.id, 0L, texts.getValue(k)))
     }
 }

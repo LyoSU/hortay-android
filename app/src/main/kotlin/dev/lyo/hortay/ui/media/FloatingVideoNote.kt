@@ -231,6 +231,12 @@ fun FloatingVideoNote(
                 }
             }
         }
+        // The session can move to another round video (next, auto-next) without [visible] ever
+        // dropping: the circle stays where it is and shows the new note.
+        LaunchedEffect(visible, liveKey) {
+            val key = liveKey
+            if (visible && key != null && shownKey != null) shownKey = key
+        }
         // Follow the area at rest (IME, tab bar, rotation).
         LaunchedEffect(rest) {
             if (shownKey == null || dragging || dismissing || pos.value == rest) return@LaunchedEffect

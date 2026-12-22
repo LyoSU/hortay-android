@@ -159,6 +159,11 @@ WHERE id > ?
 ORDER BY id
 LIMIT ?;
 
+-- Every chat with TDLib rows, comment threads' groups included (they have no ArchivedChannel
+-- row): the export asks Telegram's save restriction of each.
+selectTdlibSourceKeys:
+SELECT DISTINCT source_key FROM ArchivedMessage WHERE source_kind = 'TDLIB';
+
 clearAll:
 DELETE FROM ArchivedMessage;
 

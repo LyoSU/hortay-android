@@ -24,6 +24,15 @@ class MutedWordsTest {
     }
 
     @Test
+    fun `a muted phrase matches across a no-break space or a line break`() {
+        val words = setOf(MutedWordsStore.normalize("Чорна\u00A0 п'ятниця")!!)
+        assertEquals(setOf("чорна п'ятниця"), words)
+        assertTrue(MutedWordsFilter.isMuted("Уже скоро Чорна\u00A0п'ятниця", words))
+        assertTrue(MutedWordsFilter.isMuted("ЧОРНА\n\nП'ЯТНИЦЯ у нас", words))
+        assertFalse(MutedWordsFilter.isMuted("Чорна кава, п'ятниця", words))
+    }
+
+    @Test
     fun `nothing muted returns the very same list`() {
         val posts = listOf(post(1, "one"), post(2, "two"))
         val filter = MutedWordsFilter()

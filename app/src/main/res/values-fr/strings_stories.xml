@@ -3,7 +3,7 @@
 <resources>
     <string name="stories_tab">L’essentiel</string>
     <string name="stories_header_counts">%1$s %2$s</string>
-    <string name="stories_strip_away">Pendant votre absence (%1$s) : %2$s</string>
+    <string name="stories_strip_away">Pendant ton absence (%1$s) : %2$s</string>
     <string name="stories_strip_recent">Ces dernières %1$s : %2$s</string>
     <string name="stories_lead_label">Sujet principal</string>
     <string name="stories_view_sources">Voir %1$s</string>
@@ -13,7 +13,7 @@
     <string name="stories_state_unread">Non lu</string>
     <string name="stories_state_read">Lu</string>
     <string name="stories_photo_description">Photo du sujet</string>
-    <string name="stories_away_card_title">Pendant votre absence</string>
+    <string name="stories_away_card_title">Pendant ton absence</string>
     <string name="stories_away_card_all">Tout l’essentiel</string>
     <string name="stories_time_span">%1$s – %2$s</string>
     <string name="stories_open_post">Ouvrir la publication</string>
@@ -23,10 +23,10 @@
         <item quantity="other">Marquer %d publications comme lues</item>
     </plurals>
     <string name="stories_settings_title">L’essentiel</string>
-    <string name="stories_settings_row_subtitle">Les sujets que plusieurs de vos chaînes ont couverts</string>
+    <string name="stories_settings_row_subtitle">Les sujets que plusieurs de tes chaînes ont couverts</string>
     <string name="stories_settings_in_feed_title">Sujets dans le fil</string>
     <string name="stories_settings_in_feed_subtitle">Les publications de plusieurs chaînes sur un même événement s’affichent en une seule</string>
-    <string name="stories_settings_away_title">Carte « Pendant votre absence »</string>
+    <string name="stories_settings_away_title">Carte « Pendant ton absence »</string>
     <string name="stories_settings_away_subtitle">Après une pause de 4 heures ou plus, les sujets principaux s’affichent en haut de « Tout »</string>
     <string name="stories_settings_min_sources_title">Un sujet demande au moins</string>
     <string name="stories_settings_min_sources_hint">Des chaînes qui en ont parlé indépendamment</string>
@@ -38,7 +38,7 @@
     <string name="stories_settings_reprints_subtitle">Les transferts et les chaînes qui se copient comptent comme une seule source</string>
     <string name="stories_settings_pictures_title">Regrouper les publications ayant la même photo</string>
     <string name="stories_settings_pictures_subtitle">Les publications avec la même photo rejoignent un sujet même si les mots diffèrent</string>
-    <string name="stories_settings_footnote">Fonctionne hors ligne sur votre téléphone à partir des publications déjà dans l’appli. Rien n’est envoyé.</string>
+    <string name="stories_settings_footnote">Fonctionne hors ligne sur ton téléphone à partir des publications déjà dans l’appli. Rien n’est envoyé.</string>
     <plurals name="stories_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="many">%d minutes</item>

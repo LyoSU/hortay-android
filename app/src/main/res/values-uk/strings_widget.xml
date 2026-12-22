@@ -11,7 +11,7 @@
     <string name="widget_unread_preview_count">12 непрочитаних</string>
     <string name="widget_unread_preview_channel">Канал</string>
     <string name="widget_unread_preview_headline_1">Тут буде заголовок найновішого поста</string>
-    <string name="widget_unread_preview_headline_2">Торкнися рядка, щоб відкрити пост</string>
+    <string name="widget_unread_preview_headline_2">Торкнись рядка, щоб відкрити пост</string>
     <plurals name="widget_unread_count">
         <item quantity="one">%d непрочитаний</item>
         <item quantity="few">%d непрочитані</item>

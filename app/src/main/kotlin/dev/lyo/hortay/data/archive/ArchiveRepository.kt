@@ -101,6 +101,11 @@ class ArchiveRepository(
      * meantime. Writes are not gated: [clear] runs inside the wipe itself.
      */
     private val readGate: suspend () -> Unit = {},
+    /**
+     * Whether Telegram lets the reader save content of the chat (TDLib chat id) right now;
+     * false also when it can't tell. Asked once per chat by [exportTo].
+     */
+    private val savingAllowed: suspend (chatId: Long) -> Boolean = { true },
 ) {
 
     internal val writeMutex = Mutex()
@@ -380,7 +385,6 @@ class ArchiveRepository(
     suspend fun captureTdlibDeleteSmart(
         chat: ChatRef,
         messageKeys: List<String>,
-        isComment: Boolean,
     ): List<DeleteOutcome> {
         if (messageKeys.isEmpty()) return emptyList()
         // Lookup album_key per message under writeMutex so a concurrent capture can't move
@@ -393,10 +397,10 @@ class ArchiveRepository(
             if (albumKey == null) {
                 for (k in keys) {
                     val keyList = listOf(k)
-                    outcomes += DeleteOutcome(keyList, captureTdlibDelete(chat, keyList, albumKey = null, isComment = isComment))
+                    outcomes += DeleteOutcome(keyList, captureTdlibDelete(chat, keyList, albumKey = null))
                 }
             } else {
-                outcomes += DeleteOutcome(keys, captureTdlibDelete(chat, keys, albumKey = albumKey, isComment = isComment))
+                outcomes += DeleteOutcome(keys, captureTdlibDelete(chat, keys, albumKey = albumKey))
             }
         }
         return outcomes
@@ -411,16 +415,11 @@ class ArchiveRepository(
      * busy groups the reader is a member of name ~100 such messages per cold start. When
      * none is held the outcome is NO_CONTENT / [DETAIL_NEVER_ARCHIVED] (logcat only in the
      * journal); when every held one is already deleted it is DUP_HASH.
-     *
-     * @param isComment kept for the journal's callers; a message's comment flag is stored
-     *   with its versions.
      */
-    @Suppress("UnusedParameter")
     suspend fun captureTdlibDelete(
         chat: ChatRef,
         messageKeys: List<String>,
         albumKey: String?,
-        isComment: Boolean,
     ): CaptureOutcome {
         val s = settings.first()
         if (!s.enabled || !s.captureDeletes) return CaptureOutcome(ArchiveDecision.DISABLED)
@@ -654,6 +653,11 @@ class ArchiveRepository(
      * (`tdlib` = [ContentBlobCodec], `web` = UTF-8 JSON). Version 1 was a flat `records`
      * array of v1 rows, deletion markers included.
      *
+     * A chat that forbids saving its content (`Chat.has_protected_content`) keeps its rows —
+     * ids, dates, hashes — but no text, content or minithumb; such a message carries
+     * `"contentWithheld": true`. The restriction is the chat's current one ([savingAllowed]):
+     * the archive doesn't store it, and a chat Telegram can't answer for is withheld too.
+     *
      * Uses [android.util.JsonWriter] and pages messages by id, so the in-memory cost stays
      * bounded by one page of message rows plus one message's versions, not by the total
      * archive size.
@@ -666,10 +670,19 @@ class ArchiveRepository(
      */
     suspend fun exportTo(out: java.io.OutputStream): Int {
         readGate()
-        return writeMutex.withLock { withContext(Dispatchers.IO) { writeExport(out) } }
+        // Before the lock: captures shouldn't wait on it. A chat first captured in between is
+        // not in the set, hence withheld.
+        val savable = savableTdlibSources()
+        return writeMutex.withLock { withContext(Dispatchers.IO) { writeExport(out, savable) } }
     }
 
-    private fun writeExport(out: java.io.OutputStream): Int {
+    /** `source_key`s of the archived TDLib chats whose content may leave the archive. */
+    internal suspend fun savableTdlibSources(): Set<String> {
+        val keys = withContext(Dispatchers.IO) { db.archivedMessageQueries.selectTdlibSourceKeys().executeAsList() }
+        return keys.filterTo(HashSet()) { key -> key.toLongOrNull()?.let { savingAllowed(it) } == true }
+    }
+
+    private fun writeExport(out: java.io.OutputStream, savableSources: Set<String>): Int {
         val writer = android.util.JsonWriter(out.writer(Charsets.UTF_8).buffered())
         var count = 0
         writer.beginObject()
@@ -683,7 +696,7 @@ class ArchiveRepository(
             val page = db.archivedMessageQueries.selectPageForExport(afterId, EXPORT_PAGE).executeAsList()
             if (page.isEmpty()) break
             for (m in page) {
-                writeExportMessage(writer, m)
+                writeExportMessage(writer, m, withContent = contentExportable(m.source_kind, m.source_key, savableSources))
                 count++
             }
             afterId = page.last().id
@@ -698,7 +711,7 @@ class ArchiveRepository(
         return count
     }
 
-    private fun writeExportMessage(writer: android.util.JsonWriter, m: ArchivedMessage) {
+    private fun writeExportMessage(writer: android.util.JsonWriter, m: ArchivedMessage, withContent: Boolean) {
         writer.beginObject()
         writer.name("sourceKind").value(m.source_kind)
         writer.name("sourceKey").value(m.source_key)
@@ -709,6 +722,7 @@ class ArchiveRepository(
         writer.name("firstCapturedAtMs").value(m.first_captured_at_ms)
         writer.name("lastEventAtMs").value(m.last_event_at_ms)
         m.deleted_at_ms?.let { writer.name("deletedAtMs").value(it) }
+        if (!withContent) writer.name("contentWithheld").value(true)
         writer.name("versions").beginArray()
         for (v in db.messageVersionQueries.selectForMessage(m.id).executeAsList()) {
             writer.beginObject()
@@ -719,13 +733,16 @@ class ArchiveRepository(
             writer.name("contentKind").value(v.content_kind)
             writer.name("contentHash").value(v.content_hash)
             writer.name("hashVersion").value(v.hash_version)
-            writer.name("textPreview").value(v.text_preview)
             v.media_sha?.let { writer.name("mediaSha").value(it) }
-            writer.name("contentBlobBase64").value(
-                android.util.Base64.encodeToString(v.content_blob, android.util.Base64.NO_WRAP),
-            )
-            v.media_minithumb?.let {
-                writer.name("minithumbBase64").value(android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP))
+            if (withContent) {
+                writer.name("textPreview").value(v.text_preview)
+                writer.name("contentBlobBase64").value(
+                    android.util.Base64.encodeToString(v.content_blob, android.util.Base64.NO_WRAP),
+                )
+                v.media_minithumb?.let {
+                    writer.name("minithumbBase64")
+                        .value(android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP))
+                }
             }
             writer.endObject()
         }
@@ -954,6 +971,13 @@ class ArchiveRepository(
 }
 
 /**
+ * Whether an exported message may carry its content. Guest-mode rows come from the public
+ * t.me preview, which says nothing about a save restriction.
+ */
+internal fun contentExportable(sourceKind: String, sourceKey: String, savableSources: Set<String>): Boolean =
+    sourceKind != SourceKind.TDLIB.name || sourceKey in savableSources
+
+/**
  * Serializes [WebPost] to a [JsonObject] without requiring [WebPost] to carry
  * `@Serializable`. [WebPost] fields use [ImmutableList] which lacks a built-in
  * serializer; the nested element types ([WebMedia], [WebPreview], etc.) are all
@@ -1009,10 +1033,7 @@ sealed interface ArchiveEvent {
 }
 
 enum class ArchiveScope {
-    POSTS, COMMENTS, ALL;
-    fun toIsCommentFlag(): Long? = when (this) {
-        POSTS -> 0L; COMMENTS -> 1L; ALL -> null
-    }
+    POSTS, COMMENTS, ALL
 }
 
 @Immutable

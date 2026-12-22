@@ -165,7 +165,7 @@ private const val FOLLOWED_TINT_ALPHA = 0.55f
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     // Clean canvas: section labels read as quiet structure, not links. `primary`
-    // here registered as tappable; `onSurfaceVariant` keeps it a header (DESIGN_POLISH G3).
+    // here registered as tappable; `onSurfaceVariant` keeps it a header.
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
@@ -200,7 +200,7 @@ fun rememberHideKeyboardOnDrag(): NestedScrollConnection {
 }
 
 /**
- * Stadium "search bar" idiom shared by the add-channel sheets (DESIGN_POLISH H2):
+ * Stadium "search bar" idiom shared by the add-channel sheets:
  * a `surfaceContainerHigh` fill (one of the few legitimate fills — it's an input),
  * full corner radius, leading `search` glyph, no outline/underline. Replaces the
  * boxy `OutlinedTextField` that read as a form field rather than a search affordance.
@@ -385,9 +385,9 @@ fun ChannelDiscoverRow(
 /**
  * Per-row subscribe control: a compact circular tonal icon button (40 dp visual,
  * 48 dp touch target via M3's minimum interactive size) with a disciplined state
- * machine (DESIGN_POLISH H1 + M2). Its size is fixed by the icon-button container,
- * so it cannot change across Idle → InFlight → Subscribed in ANY locale — doctrine
- * rule 3, "nothing jumps under the finger" — and the title/subtitle beside it get
+ * machine. Its size is fixed by the icon-button container,
+ * so it cannot change across Idle → InFlight → Subscribed in ANY locale —
+ * nothing jumps under the finger — and the title/subtitle beside it get
  * the rest of the row instead of losing almost half of it to a localised label.
  *
  *  - **Idle** → `add` glyph on the tonal container.

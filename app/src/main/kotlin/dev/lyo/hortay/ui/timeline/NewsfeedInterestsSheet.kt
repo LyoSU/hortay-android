@@ -154,7 +154,7 @@ internal fun NewsfeedInterestsSheet(
                                 selected = selected,
                                 onClick = {
                                     saveFailed = false
-                                    picked = if (selected) picked.remove(topic.id) else picked.add(topic.id)
+                                    picked = if (selected) picked.removing(topic.id) else picked.adding(topic.id)
                                 },
                                 label = {
                                     Text(

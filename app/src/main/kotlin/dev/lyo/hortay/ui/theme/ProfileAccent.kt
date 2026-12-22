@@ -66,14 +66,28 @@ fun profileCoverBrush(accentId: Int): Brush {
 }
 
 /**
- * Foreground colour for text/icons sitting ON the cover — white on a dark cover, near-black on a
- * light one, picked from the cover's BLENDED bottom shade (where the name sits) by perceived
- * luminance. Recomputed against the post-blend colour, not the raw accent, so the contrast call
- * stays correct after [COVER_SURFACE_BLEND] lightens (light scheme) or darkens (dark scheme) the
- * cover. This is the "name is black or white, done properly" rule Telegram applies.
+ * Foreground colour for text/icons sitting ON the cover: black or white, whichever keeps the
+ * higher contrast against the weaker of the two BLENDED gradient stops (see [bestOnCoverColor]).
+ * Use it opaque — a mid-tone cover leaves no contrast to spend on an alpha.
  */
 @Composable
 fun profileOnCoverColor(accentId: Int): Color {
-    val (_, bottom) = coverColors(accentId)
-    return if (bottom.luminance() < 0.5f) Color.White else Color(0xDE000000)
+    val (top, bottom) = coverColors(accentId)
+    return bestOnCoverColor(top, bottom)
+}
+
+/**
+ * Black or white by WCAG contrast, not by a luminance threshold of 0.5: the two break even at a
+ * luminance of about 0.18, so the better one is always at least 4.5:1 on a single colour.
+ */
+internal fun bestOnCoverColor(top: Color, bottom: Color): Color {
+    fun worst(foreground: Color) = minOf(contrastRatio(foreground, top), contrastRatio(foreground, bottom))
+    return if (worst(Color.White) >= worst(Color.Black)) Color.White else Color.Black
+}
+
+/** WCAG 2 contrast ratio of two opaque colours, 1..21. */
+internal fun contrastRatio(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }

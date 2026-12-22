@@ -6,7 +6,7 @@ import okhttp3.OkHttpClient
 /**
  * Process-wide [OkHttpClient] used by media composables that need to fetch raw
  * remote bytes (TGS Lottie payloads, sometimes WebM stickers without TDLib file
- * ids). Provided once from [dev.lyo.hortay.MainActivity] as `AppGraph.webHttpClient`.
+ * ids). Provided once from [dev.lyo.hortay.MainActivity] as `AppGraph.webAssetHttpClient`.
  *
  * No default client: every app HTTP client must be `webHttpClient` or derived from it,
  * so URL fetches follow the reader's proxy ([dev.lyo.hortay.data.proxy.WebProxyRouting]).

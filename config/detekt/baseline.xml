@@ -39,7 +39,6 @@
     <ID>InstanceOfCheckForException:LottieUrlStore.kt$LottieUrlStore$t is kotlin.coroutines.cancellation.CancellationException</ID>
     <ID>InstanceOfCheckForException:MediaCache.kt$MediaCache$t is kotlinx.coroutines.CancellationException</ID>
     <ID>InstanceOfCheckForException:ProxyRepository.kt$ProxyRepository$e !is TdClient.TdException</ID>
-    <ID>InstanceOfCheckForException:StickerOutlineStore.kt$StickerOutlineStore$t is kotlin.coroutines.cancellation.CancellationException</ID>
     <ID>InstanceOfCheckForException:WebFeedSource.kt$WebFeedSource$t is kotlinx.coroutines.CancellationException</ID>
     <ID>InstanceOfCheckForException:WebModeScaffold.kt$t is kotlin.coroutines.cancellation.CancellationException</ID>
     <ID>LambdaParameterEventTrailing:AudioMiniPlayer.kt$onExpand</ID>
@@ -70,6 +69,7 @@
     <ID>LambdaParameterInRestartableEffect:VideoQualityPicker.kt$holdChrome</ID>
     <ID>LambdaParameterInRestartableEffect:VideoSpeedPicker.kt$holdChrome</ID>
     <ID>LargeClass:AppGraph.kt$AppGraph</ID>
+    <ID>LargeClass:AudioPlaybackSession.kt$AudioPlaybackSession</ID>
     <ID>LargeClass:CommentsRepositoryTest.kt$CommentsRepositoryTest</ID>
     <ID>LargeClass:PostsRepository.kt$PostsRepository : FeedSource</ID>
     <ID>LargeClass:StoryEngineTest.kt$StoryEngineTest</ID>
@@ -177,7 +177,6 @@
     <ID>TooGenericExceptionCaught:MediaCache.kt$MediaCache$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaShareActions.kt$MediaShareActions$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ProxyRepository.kt$ProxyRepository$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:StickerOutlineStore.kt$StickerOutlineStore$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:WebFeedScheduler.kt$WebFeedScheduler$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:WebFeedSource.kt$WebFeedSource$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:WebModeScaffold.kt$t: Throwable</ID>
@@ -208,7 +207,6 @@
     <ID>UnusedParameter:WebRepository.kt$WebRepository$_is_read: Boolean</ID>
     <ID>UnusedParameter:WebRepository.kt$WebRepository$_published_at_ms: Long</ID>
     <ID>UnusedParameter:WebRepository.kt$WebRepository$_text_plain: String</ID>
-    <ID>UnusedPrivateProperty:TimelineScreen.kt$/** How long after the last keystroke we issue the search round-trip. */ private const val SEARCH_DEBOUNCE_MS = 300L</ID>
     <ID>VariableNaming:TimelineScreen.kt$val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) { when { archiveSelected -&gt; FilterScope.Archive selectedFolderId != null -&gt; { val match = foldersList.firstOrNull { it.id == selectedFolderId } if (match == null) FilterScope.All else FilterScope.Folder(match.id, match.name?.text?.text.orEmpty()) } else -&gt; FilterScope.All } }</ID>
   </CurrentIssues>
 </SmellBaseline>

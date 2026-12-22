@@ -71,10 +71,16 @@ class ArchiveSettingsViewModel(
         }
     }
 
+    /**
+     * Both steps finish even when the reader leaves the page right after confirming: a
+     * cancellation between them would leave the archive off with its content still on disk.
+     */
     fun disable(deleteArchive: Boolean) {
         viewModelScope.launch {
-            store.setEnabled(false)
-            if (deleteArchive) repo.clear()
+            withContext(NonCancellable) {
+                store.setEnabled(false)
+                if (deleteArchive) repo.clear()
+            }
         }
     }
 

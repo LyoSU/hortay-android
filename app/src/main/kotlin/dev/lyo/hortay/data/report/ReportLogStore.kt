@@ -42,10 +42,14 @@ data class ReportLogEntry(
  * compliance audit, and 200 × ~200 B lines = ~40 KB max — trivially fits in a
  * single file read. Nothing here is queried or joined, only appended and
  * occasionally streamed.
+ *
+ * The record that a report was made outlives a sign-out; what it was about doesn't
+ * ([forgetAccount]).
  */
-class ReportLogStore(private val context: Context) {
+class ReportLogStore internal constructor(private val file: File) {
 
-    private val file = File(context.filesDir, "report_log.jsonl")
+    constructor(context: Context) : this(File(context.filesDir, "report_log.jsonl"))
+
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -67,23 +71,47 @@ class ReportLogStore(private val context: Context) {
         }
     }
 
+    /**
+     * Sign-out: signed-in entries keep their time, method and outcome but lose the channel,
+     * chat and message they name — those tell what the account read. Guest entries belong to
+     * no account and stay whole. A line that can't be parsed is dropped: what it names can't
+     * be checked.
+     */
+    suspend fun forgetAccount(): Unit = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!file.exists()) return@withLock
+            val kept = file.readLines().filter { it.isNotBlank() }.mapNotNull { line ->
+                val entry = runCatching { json.decodeFromString<ReportLogEntry>(line) }.getOrNull()
+                    ?: return@mapNotNull null
+                if (entry.mode == MODE_GUEST) {
+                    line
+                } else {
+                    json.encodeToString(entry.copy(channelUsername = null, chatId = null, messageId = null))
+                }
+            }
+            rewrite(kept)
+        }
+    }
+
     private fun rotateIfNeeded() {
         if (!file.exists()) return
         val lines = file.readLines().filter { it.isNotBlank() }
-        if (lines.size > ROTATE_THRESHOLD) {
-            val trimmed = lines.takeLast(MAX_ENTRIES)
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(trimmed.joinToString("\n") + "\n")
-            if (!tmp.renameTo(file)) {
-                // Fallback for platforms where rename fails when target exists.
-                file.delete()
-                tmp.renameTo(file)
-            }
+        if (lines.size > ROTATE_THRESHOLD) rewrite(lines.takeLast(MAX_ENTRIES))
+    }
+
+    private fun rewrite(lines: List<String>) {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(lines.joinToString(separator = "") { it + "\n" })
+        if (!tmp.renameTo(file)) {
+            // Fallback for platforms where rename fails when target exists.
+            file.delete()
+            tmp.renameTo(file)
         }
     }
 
     companion object {
         const val MAX_ENTRIES = 200
+        private const val MODE_GUEST = "guest"
         private const val ROTATE_THRESHOLD = MAX_ENTRIES * 11 / 10
     }
 }

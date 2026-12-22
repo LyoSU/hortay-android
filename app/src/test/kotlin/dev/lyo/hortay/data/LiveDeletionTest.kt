@@ -39,7 +39,7 @@ class LiveDeletionTest {
     )
 
     private fun fileAlbum(ids: List<Long>) = PostContent.FileAlbum(
-        items = persistentListOf<FileAlbumItem>().addAll(
+        items = persistentListOf<FileAlbumItem>().addingAll(
             ids.map { id ->
                 FileAlbumItem(
                     messageId = id,

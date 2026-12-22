@@ -19,8 +19,8 @@ interface WebPostNotifications {
     fun label(kind: ReplyMediaKind): String
 
     /**
-     * Whether the system would show a notification at all (`areNotificationsEnabled`):
-     * false when the reader blocked the app's notifications or denied the permission.
+     * Whether the system would show a notification at all: false when the reader blocked the
+     * app's notifications, denied the permission or turned the "New posts" category off.
      */
     fun enabled(): Boolean = true
 }

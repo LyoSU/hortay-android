@@ -54,12 +54,16 @@ internal fun friendlyAuthErrorMessage(res: StringResolver, throwable: Throwable)
             res.getString(R.string.auth_err_app_misconfigured)
         raw == "ACCESS_TOKEN_INVALID" -> res.getString(R.string.auth_err_token_invalid)
         raw.isBlank() -> res.getString(R.string.auth_err_generic)
-        // Unknown code — show a neutral message but keep the raw code in parens for bug
-        // reports. The user can't act on PHONE_MIGRATE_2 directly but they can copy it
-        // into a support message if it ever happens.
-        else -> res.getString(R.string.auth_err_step_failed, raw)
+        // Unknown code — keep it in the message: the user can't act on PHONE_MIGRATE_2, but can
+        // quote it in a bug report. Anything else (an exception's text, TDLib prose) is
+        // untranslated technical English and never reaches the screen.
+        ERROR_CODE.matches(raw) -> res.getString(R.string.auth_err_step_failed, raw)
+        else -> res.getString(R.string.auth_err_generic)
     }
 }
+
+/** The shape of Telegram's stable error codes. */
+private val ERROR_CODE = Regex("[A-Z][A-Z0-9_]*")
 
 /**
  * Prefix of TDLib's `SendCodeHelper::resend_code` error when the code has no `next_type`.

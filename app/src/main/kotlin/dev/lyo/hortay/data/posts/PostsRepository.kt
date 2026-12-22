@@ -32,6 +32,7 @@ import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.TimelineSnapshotStore
 import dev.lyo.hortay.data.discover.isChannelMember
 import dev.lyo.hortay.data.UserMessageBus
+import dev.lyo.hortay.data.ViewAckQueue
 import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.data.archive.ArchiveRepository
 import dev.lyo.hortay.data.archive.ArchiveRecorder
@@ -215,7 +216,15 @@ class PostsRepository(
      * [markChannelsRead]) — persists it in the store. Called with a positive id only.
      */
     private val onFollowedRead: (chatId: Long, messageId: Long) -> Unit = { _, _ -> },
+    /**
+     * Scope of the signed-in account ([dev.lyo.hortay.data.AccountSession.scope]), read per
+     * use because logout replaces it. Read acks are sent from it ([viewMessages]).
+     */
+    private val sessionScope: () -> CoroutineScope = { scope },
 ) : FeedSource {
+    // ChatHistory: the user is reading the channel feed (merged global view or
+    // single-channel filter). Both look like history scrolling to TDLib.
+    private val viewAcks = ViewAckQueue(td, sessionScope) { TdApi.MessageSourceChatHistory() }
 
     /**
      * Serialises the *batch* refresh paths (cold-start fan-out, pull-to-refresh,
@@ -2366,14 +2375,10 @@ class PostsRepository(
         // flip while this call waits there, and a flag read before the wait sent a chat
         // closed meanwhile with force_read=false — the server never advanced its cursor
         // while the local one above already had.
-        ChatPresence.viewMessagesForceIfClosed(
-            td = td,
-            chatId = chatId,
-            messageIds = messageIds,
-            // ChatHistory: the user is reading the channel feed (merged global view
-            // or single-channel filter). Both look like history scrolling to TDLib.
-            source = TdApi.MessageSourceChatHistory(),
-        )
+        //
+        // Sent from the session scope: the caller's composition is usually gone before the
+        // gate opens, and an ack cancelled with it left the post unread on the server.
+        viewAcks.ack(chatId, messageIds)
     }
 
     /**
@@ -2758,7 +2763,9 @@ class PostsRepository(
                 unavailable++
                 continue
             }
-            _savedHydrated.update { it.put(key, post) }
+            // Re-checked per attempt, like [updatePostsInSession]: [clear] bumps the epoch
+            // before it wipes the map, so a write racing the wipe is dropped or wiped.
+            _savedHydrated.update { if (sessionEpoch.get() == epoch) it.putting(key, post) else it }
         }
         _savedUnavailableCount.value = unavailable
     }
@@ -2797,7 +2804,11 @@ class PostsRepository(
             if (sessionEpoch.get() != epoch) return emptySet()
             val found = read.mapNotNull { (id, post) -> post ?: run { gone += id; null } }
             if (found.isNotEmpty()) {
-                _storyHydrated.update { current -> current.mutate { m -> found.forEach { m[it.bookmarkKey()] = it } } }
+                // Same in-lambda epoch check as [hydrateSaved].
+                _storyHydrated.update { current ->
+                    if (sessionEpoch.get() != epoch) current
+                    else current.mutate { m -> found.forEach { m[it.bookmarkKey()] = it } }
+                }
             }
         }
         return gone
@@ -3185,8 +3196,13 @@ class PostsRepository(
             (existing ?: AlbumBuffer()).also { buf ->
                 // Dedup by id: the same member can arrive via UpdateNewMessage AND
                 // the UpdateChatLastMessage echo; double-adding would duplicate the
-                // album item after the merge.
-                if (buf.members.none { it.id == message.id }) buf.members += message
+                // album item after the merge. The later copy wins: a caption edited inside
+                // the debounce window arrives only here (its post isn't in the pool yet).
+                val held = buf.members.indexOfFirst { it.id == message.id }
+                when {
+                    held < 0 -> buf.members += message
+                    message.editDate >= buf.members[held].editDate -> buf.members[held] = message
+                }
                 if (fromNewMessage) buf.fromNewMessage = true
             }
         }
@@ -4201,6 +4217,13 @@ class PostsRepository(
             // Success: drop the status entry — the upgraded content reaches the UI via `posts`.
             _richFullFetch.update { it.removing(key) }
         } finally {
+            // A caller that left mid-fetch must not leave its loading status behind: nobody
+            // would clear it, and the next surface would show a spinner with no request.
+            if (sessionEpoch.get() == epoch) {
+                _richFullFetch.update {
+                    if (it[key] == RichFullFetchStatus.Fetching) it.removing(key) else it
+                }
+            }
             richFullFetchInFlight.remove(key)
         }
     }

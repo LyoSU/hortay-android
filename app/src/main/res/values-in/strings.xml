@@ -2,7 +2,6 @@
 <resources>
 
     <!-- Layar autentikasi -->
-    <string name="auth_phone_label">Nomor telepon</string>
     <string name="auth_phone_helper">Kamu masuk langsung lewat Telegram, tanpa server kami. Kode dikirim ke aplikasi Telegram, bukan lewat SMS.</string>
     <string name="auth_password_label">Kata sandi verifikasi dua langkah</string>
     <string name="auth_password_hint">Petunjuk: %1$s</string>
@@ -25,9 +24,7 @@
     <string name="auth_err_unreachable">Tidak bisa terhubung ke Telegram. Periksa koneksi atau atur proxy di bagian atas layar</string>
 
     <!-- Mode web (anonim / tamu) -->
-    <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Kanal</string>
-    <string name="web_saved_title">Tersimpan</string>
     <string name="web_add_channel">Tambah kanal</string>
     <string name="web_loading">Memuat…</string>
     <string name="web_empty_channels_title">Belum ada kanal</string>
@@ -43,9 +40,6 @@
     <plurals name="web_add_mentioned_count">
         <item quantity="other">Disebut %1$d kali di langgananmu</item>
     </plurals>
-    <string name="web_empty_saved">Belum ada yang tersimpan</string>
-    <string name="web_welcome_body">Tambah beberapa kanal publik dan baca tanpa masuk ke Telegram</string>
-    <string name="web_refresh_error">Gagal memperbarui. Periksa koneksimu lalu coba lagi. Detail: %1$s</string>
     <string name="web_unsubscribe_title">Berhenti berlangganan?</string>
     <string name="web_unsubscribe_body">Kanal @%1$s akan hilang dari feed-mu. Kiriman yang disimpan tetap ada di Tersimpan</string>
     <string name="web_unsubscribe_confirm">Berhenti berlangganan</string>
@@ -58,9 +52,8 @@
     <string name="media_open_in_telegram">Buka di Telegram</string>
     <string name="web_status_rate_limited">Telegram meminta kita melambat</string>
     <string name="web_status_error">Gagal memperbarui</string>
-    <string name="web_settings_subtitle">Tanpa masuk Telegram</string>
     <string name="web_settings_signin">Masuk ke Telegram</string>
-    <string name="web_settings_signin_helper">Beri reaksi, ikut voting, berkomentar, buka kanal privat, dan simpan status dibaca di Telegram. Kanal-kanalmu tetap ada</string>
+    <string name="web_settings_signin_helper">Beri reaksi, ikut voting, buka kanal privat, dan simpan status dibaca di Telegram. Kanal-kanalmu tetap ada</string>
     <string name="web_settings_clear_cache">Hapus data sementara</string>
     <string name="web_settings_clearing">Menghapus…</string>
     <string name="web_settings_clear_cache_helper">Menghapus kiriman dan gambar yang diunduh untuk mengosongkan ruang. Kanal dan kiriman tersimpan tetap ada</string>
@@ -75,17 +68,16 @@
     <string name="web_channel_older_failed">Tidak dapat memuat postingan sebelumnya. Ketuk untuk mencoba lagi</string>
     <string name="web_comments_unavailable_title">Komentar tidak tersedia</string>
     <string name="web_settings_privacy_title">Apa yang dilihat Telegram di mode ini</string>
-    <string name="web_settings_privacy_body">Alamat IP-mu, sama seperti saat membuka halaman kanal di browser. Tanpa akun, tanpa data pribadimu. Komentar memakai cookie sementara dari Telegram, yang hanya disimpan di memori selama komentar terbuka</string>
+    <string name="web_settings_privacy_body">Alamat IP, model ponsel, bahasa, versi Android dan Hortay, serta kunci yang dibuat untuk pemasangan ini, karena aplikasi tetap terhubung ke Telegram untuk login dan proxy. Tanpa akun. Komentar memakai cookie sementara dari Telegram, yang hanya disimpan di memori selama komentar terbuka</string>
     <string name="web_add_validating">Memeriksa…</string>
     <string name="web_add_lookup">Cari</string>
     <string name="web_add_confirm">Tambah</string>
-    <string name="web_add_curated_title">Kanal populer</string>
     <string name="web_add_invalid">Masukkan @username atau tautan t.me/…</string>
     <string name="web_add_not_found">Kanal @%1$s tidak ditemukan</string>
     <string name="web_add_private">Kanal privat. Kiriman publik tidak tersedia</string>
     <string name="web_add_parse_failure">Gagal membaca balasan Telegram. Coba lagi nanti</string>
     <string name="web_add_rate_limited">Telegram meminta kita melambat. Coba lagi dalam %1$d dtk</string>
-    <string name="web_add_network_error">Tidak bisa terhubung ke Telegram. Periksa koneksimu lalu coba lagi. Detail: %1$s</string>
+    <string name="web_add_network_error">Tidak bisa terhubung ke Telegram. Periksa koneksimu lalu coba lagi</string>
     <!-- %1$s adalah string yang sudah diformat dari t.me (mis. "1.5K", "262K", "12 345"),
          bukan Int. Kita tidak mem-parse jumlahnya, jadi <plurals> tidak bisa dipakai di sini. -->
     <string name="web_subscribers">Pelanggan: %1$s</string>
@@ -183,7 +175,6 @@
     <string name="nav_profile">Profil</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Ikuti kanal di Telegram dan mereka akan muncul di feed</string>
     <string name="timeline_empty_saved_title">Belum ada yang tersimpan</string>
     <string name="timeline_empty_saved_helper">Tekan lama kiriman lalu ketuk Simpan kiriman untuk membacanya nanti</string>
@@ -265,7 +256,7 @@
     <string name="voice_message">Pesan suara</string>
     <string name="content_audio_fallback">Trek audio</string>
     <string name="content_invoice">Tagihan</string>
-    <string name="content_giveaway">Giveaway</string>
+    <string name="content_giveaway">Bagi-bagi hadiah</string>
     <string name="content_game">Permainan</string>
     <string name="content_story">Story</string>
     <string name="content_premium_gift">Hadiah Telegram Premium</string>
@@ -275,8 +266,6 @@
         <item quantity="other">%1$d bintang</item>
     </plurals>
     <string name="content_open_in_telegram">Buka di Telegram</string>
-    <string name="poll_anonymous">Jajak pendapat anonim</string>
-    <string name="poll_title">Jajak pendapat</string>
     <!-- Chip / aksi kartu jajak pendapat MD3E baru -->
     <string name="poll_type_regular">Jajak pendapat</string>
     <string name="poll_type_quiz">Kuis</string>
@@ -293,11 +282,9 @@
     <string name="poll_action_add_option">Usulkan opsi</string>
     <string name="content_giveaway_completed">🎁 Giveaway selesai</string>
     <string name="content_giveaway_winners">🎁 Giveaway, pemenang</string>
-    <string name="content_paid">⭐ Konten berbayar</string>
 
     <!-- Komentar -->
     <string name="comments_title">Kiriman</string>
-    <string name="comments_loading">Memuat…</string>
     <plurals name="comments_count">
         <item quantity="other">%d komentar</item>
     </plurals>
@@ -443,7 +430,6 @@
     <string name="autodownload_category_roaming">Saat roaming</string>
     <string name="autodownload_summary_off">Mati</string>
     <string name="autodownload_summary_photos">Foto</string>
-    <string name="autodownload_summary_videos_unbounded">Video</string>
     <string name="autodownload_summary_videos_capped">Video hingga %1$s</string>
     <string name="autodownload_summary_animations">GIF</string>
     <string name="autodownload_toggle_photos">Foto</string>
@@ -476,6 +462,8 @@
     <string name="spoiler_sensitive_tap">Sensitif. Ketuk untuk melihat</string>
     <string name="spoiler_media_hidden">Media tersembunyi</string>
     <string name="spoiler_media_reveal">Tampilkan</string>
+    <string name="spoiler_text_hidden">teks tersembunyi</string>
+    <string name="spoiler_text_reveal">Tampilkan teks tersembunyi</string>
     <string name="web_media_placeholder_photo">[gambar]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[pesan video]</string>
@@ -521,7 +509,6 @@
     <string name="op_load_older">memuat kiriman lama</string>
     <string name="op_change_reaction">mengubah reaksi</string>
     <string name="op_vote_in_poll">memilih di jajak pendapat</string>
-    <string name="op_close_poll">menutup jajak pendapat</string>
     <string name="op_mute">membisukan notifikasi</string>
     <string name="op_unmute">mengaktifkan notifikasi</string>
     <string name="op_join_channel">mengikuti kanal</string>
@@ -603,7 +590,6 @@
     <string name="link_confirm_body">Kamu akan membuka:</string>
     <string name="action_cancel">Batal</string>
     <!-- Pesan snackbar saat tautan t.me tidak mengarah ke kanal. -->
-    <string name="link_unsupported_user">Tautan profil dibuka di Telegram</string>
     <string name="link_unsupported_group">Obrolan grup dibuka di Telegram</string>
     <string name="link_unsupported_other">Tautan ini dibuka di Telegram</string>
     <string name="link_not_found">Tautan tidak ditemukan</string>
@@ -614,18 +600,10 @@
 
     <!-- Pengaturan → bagian Keamanan (kepatuhan CSAE) -->
     <string name="settings_section_safety">Keamanan</string>
-    <string name="settings_safety_report_title">Laporkan konten</string>
-    <string name="settings_safety_report_subtitle">Laporkan kanal atau kiriman ke moderator Telegram</string>
     <string name="settings_safety_child_policy_title">Standar keamanan anak</string>
     <string name="settings_safety_privacy_title">Kebijakan privasi</string>
 
     <!-- Layar Laporkan konten (Pengaturan → Keamanan → Laporkan konten) -->
-    <string name="report_content_title">Laporkan konten</string>
-    <string name="report_handle_label">Kanal (@username)</string>
-    <string name="report_invalid_handle">Masukkan @username yang valid (2–32 karakter)</string>
-    <string name="report_post_id_label">ID kiriman (opsional)</string>
-    <string name="report_post_id_placeholder">mis. 12345</string>
-    <string name="report_continue">Lanjutkan</string>
 
     <!-- Lembar bawah alur laporan (pelaporan mode auth via TDLib) -->
     <string name="report_loading">Menghubungkan ke Telegram…</string>
@@ -788,7 +766,7 @@
     <string name="proxy_manual_label">Atau masukkan manual</string>
     <string name="proxy_field_server">Server</string>
     <string name="proxy_field_port">Port</string>
-    <string name="proxy_field_secret">Secret</string>
+    <string name="proxy_field_secret">Kunci rahasia</string>
     <string name="proxy_field_username">Nama pengguna</string>
     <string name="proxy_field_password">Kata sandi</string>
     <string name="proxy_field_http_only">HTTP dasar saja (untuk Telegram, tanpa pratinjau web)</string>
@@ -883,7 +861,7 @@
     <string name="settings_pure_black_subtitle">Latar hitam di tema gelap — lebih nyaman untuk layar OLED</string>
     <string name="settings_text_size_title">Ukuran teks</string>
     <string name="settings_text_size_small">Kecil</string>
-    <string name="settings_text_size_default">Default</string>
+    <string name="settings_text_size_default">Bawaan</string>
     <string name="settings_text_size_large">Besar</string>
     <string name="settings_text_size_extra_large">Sangat besar</string>
     <string name="settings_text_size_glyph">A</string>
@@ -1082,5 +1060,6 @@
     <string name="feed_all_read">Semua sudah dibaca</string>
     <string name="meta_separator">", "</string>
     <string name="content_paid_locked_detail">%1$s, buka di Telegram</string>
-    <string name="about_build">build %1$d</string>
+    <string name="about_build">nomor build %1$d</string>
+    <string name="about_licenses">Lisensi sumber terbuka</string>
 </resources>

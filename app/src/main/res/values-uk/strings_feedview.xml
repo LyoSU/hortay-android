@@ -10,6 +10,6 @@
     <string name="feed_view_per_tab_title">Окремо для кожної вкладки</string>
     <string name="feed_view_per_tab_subtitle">Щипок на вкладці змінює вигляд лише в ній</string>
     <string name="feed_view_pinch_title">Перемикати щипком</string>
-    <string name="feed_view_pinch_subtitle">Зведіть або розведіть два пальці на стрічці</string>
+    <string name="feed_view_pinch_subtitle">Зведи або розведи два пальці на стрічці</string>
     <string name="feed_view_switched_to">Вигляд: %1$s</string>
 </resources>

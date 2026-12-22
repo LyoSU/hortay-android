@@ -12,10 +12,8 @@ import dev.lyo.hortay.ui.timeline.storyLineTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 
 /**
@@ -270,7 +268,7 @@ private const val EMBED_BATCH = 16
  * whose owner failed is embedded here after all. [anyTextOfVersion]: see [EmbeddingCache.claim].
  *
  * Throws [EmbeddingException] (engine failed or closed) and cancellation, checked between
- * batches.
+ * batches and while the embedder waits to start one.
  */
 internal suspend fun embedMissing(
     missing: List<String>,
@@ -304,20 +302,19 @@ internal suspend fun embedMissing(
         }
         if (mine.isNotEmpty()) {
             try {
-                // One non-cancellable step: the native call can't be stopped anyway, and a pass
-                // cancelled meanwhile still hands the finished batch to the cache and to the
-                // passes awaiting it. (The embedder's own NonCancellable doesn't cover this: its
-                // withContext throws on return to a cancelled caller, and the batch was lost.)
-                withContext(NonCancellable) {
-                    val out = embedder.embed(mine.map { texts.getValue(it.first) })
-                    for ((k, claimed) in mine.withIndex()) {
-                        val key = claimed.first
-                        // The cache's int8 round trip, not the engine's float32: every pass and
-                        // the next process then compare the very same vector.
-                        val stored = cache.put(key, modelId, versionOf(key), texts.getValue(key), out[k], epoch)
-                        vectors[key] = stored
-                        claimed.second.complete(stored)
-                    }
+                // Not wrapped in NonCancellable: embed may wait minutes for a hot device, and a
+                // cancelled pass has to let go of its claims (and the pacer) meanwhile. A batch
+                // that already ran is returned even to a cancelled pass ([TextEmbedder.embed]),
+                // and nothing suspends between here and the hand-off to the cache and to the
+                // passes awaiting it, so it is never lost. Keep this block free of suspension.
+                val out = embedder.embed(mine.map { texts.getValue(it.first) })
+                for ((k, claimed) in mine.withIndex()) {
+                    val key = claimed.first
+                    // The cache's int8 round trip, not the engine's float32: every pass and
+                    // the next process then compare the very same vector.
+                    val stored = cache.put(key, modelId, versionOf(key), texts.getValue(key), out[k], epoch)
+                    vectors[key] = stored
+                    claimed.second.complete(stored)
                 }
             } finally {
                 // Failed or cancelled: whoever waits for these posts embeds them itself.

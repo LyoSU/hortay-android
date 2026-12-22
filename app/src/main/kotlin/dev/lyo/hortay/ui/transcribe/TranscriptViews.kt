@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +57,7 @@ import dev.lyo.hortay.data.transcribe.TranscriptionRequest
 import dev.lyo.hortay.data.transcribe.TranscriptionState
 import dev.lyo.hortay.data.transcribe.UnavailableReason
 import dev.lyo.hortay.data.transcribe.VoiceTranscription
+import dev.lyo.hortay.ui.components.LocalContentProtected
 import dev.lyo.hortay.ui.media.LocalGuestTrackId
 import dev.lyo.hortay.ui.media.LocalPlaybackSource
 
@@ -197,7 +197,8 @@ fun TranscribeButton(handle: TranscriptHandle, modifier: Modifier = Modifier) {
 
 /**
  * The transcript under the row, open while [TranscriptHandle.expanded]. Quiet surface (no
- * nested container: it sits inside the row's own block), selectable text, the source in a
+ * nested container: it sits inside the row's own block), selectable text (unless the chat
+ * forbids saving, [LocalContentProtected]), the source in a
  * small label under it. Height animates only on the user's tap, through [AnimatedVisibility]
  * with the motion scheme's spatial spec — no `animateContentSize`.
  */
@@ -244,9 +245,8 @@ private fun TranscriptContent(handle: TranscriptHandle) {
             }
         }
         is TranscriptionState.Done -> {
-            SelectionContainer {
-                Text(text = s.text, style = body, color = scheme.onSurface)
-            }
+            val transcript = @Composable { Text(text = s.text, style = body, color = scheme.onSurface) }
+            if (LocalContentProtected.current) transcript() else SelectionContainer { transcript() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(
@@ -306,7 +306,7 @@ private fun TranscriptContent(handle: TranscriptHandle) {
 @Composable
 private fun TrialNote() {
     val trialFlow = LocalVoiceTranscription.current?.trial ?: return
-    val trial by trialFlow.collectAsState()
+    val trial by trialFlow.collectAsStateWithLifecycle()
     val t = trial ?: return
     if (t.weeklyCount <= 0) return
     Text(

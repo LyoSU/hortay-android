@@ -646,15 +646,31 @@ class StoryClusteringTest {
         assertEquals(setOf("e0", "e1", "e2"), StoryClusterer(history = { null }).cluster(pool).keys)
 
         // Earlier days: the same phrasing in half of each day's posts.
-        val history = dev.lyo.hortay.data.stories.StoryTermHistory(file = null)
-        for (d in 1..3) {
-            val posts = (0 until 20).map { i ->
-                val own = "${word(50_000 + d * 100 + i * 3)} ${word(50_001 + d * 100 + i * 3)} ${word(50_002 + d * 100 + i * 3)}"
-                (today - d * day + i * hour) to storyTokens(if (i % 2 == 0) "$germanRoutine $own" else own)
+        // Built per pass: a pass records its posts on the wall clock, which prunes these days.
+        fun history() = dev.lyo.hortay.data.stories.StoryTermHistory(file = null).also { history ->
+            for (d in 1..3) {
+                val posts = (0 until 20).map { i ->
+                    val own = "${word(50_000 + d * 100 + i * 3)} ${word(50_001 + d * 100 + i * 3)} ${word(50_002 + d * 100 + i * 3)}"
+                    (today - d * day + i * hour) to storyTokens(if (i % 2 == 0) "$germanRoutine $own" else own)
+                }
+                history.observe(posts.map { it.first }, posts.map { it.second }, nowMs = today)
             }
-            history.observe(posts.map { it.first }, posts.map { it.second }, nowMs = today)
         }
-        assertTrue(StoryClusterer(history = { history }).cluster(pool).isEmpty())
+        val fresh = history()
+        assertTrue(StoryClusterer(history = { fresh }).cluster(pool).isEmpty())
+        // One stale post of a quiet channel in the feed doesn't switch the history off.
+        val withStale = history()
+        val stale = StoryPost("stale", 777, today - 9 * day, words(97_000, 8))
+        assertTrue(StoryClusterer(history = { withStale }).cluster(pool + stale).isEmpty())
+    }
+
+    @Test
+    fun `a decomposed letter reads as the composed one`() {
+        val composed = "Київський район: Сирський приїхав"
+        val decomposed = java.text.Normalizer.normalize(composed, java.text.Normalizer.Form.NFD)
+        assertFalse(composed == decomposed)
+        assertEquals(storyLineTokens(composed), storyLineTokens(decomposed))
+        assertEquals(storyNameTokens(composed), storyNameTokens(decomposed))
     }
 
     @Test

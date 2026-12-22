@@ -4,7 +4,6 @@
     <string name="stories_chip_update">جزئیات تازه، %1$s</string>
     <string name="stories_chip_trending">خیلی بیشتر از معمول خوانده می‌شود</string>
     <string name="stories_chip_updated_short">به‌روزشده %1$s</string>
-    <string name="stories_chip_trending_short">پرطرفدار</string>
     <string name="stories_empty_gathering">در حال جمع کردن خبرها…</string>
     <string name="stories_empty_quiet_title">فعلاً خبری نیست</string>
     <string name="stories_empty_no_posts">در این مدت پست تازه‌ای نبود</string>

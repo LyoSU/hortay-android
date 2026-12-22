@@ -6,7 +6,6 @@
     <string name="update_sheet_title">Hortay %1$s</string>
     <string name="update_whats_new">Yang baru</string>
     <string name="update_action_update">Perbarui (%1$s)</string>
-    <string name="update_action_downloading">Mengunduh… %1$d%%</string>
     <string name="update_action_cancel">Batalkan unduhan</string>
     <string name="update_action_install">Pasang pembaruan</string>
     <string name="update_action_installing">Memasang…</string>

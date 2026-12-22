@@ -10,6 +10,6 @@
     <string name="feed_view_per_tab_title">Séparément pour chaque onglet</string>
     <string name="feed_view_per_tab_subtitle">Pincer dans un onglet ne change l’affichage que de cet onglet</string>
     <string name="feed_view_pinch_title">Changer en pinçant</string>
-    <string name="feed_view_pinch_subtitle">Rapprochez ou écartez deux doigts sur le fil</string>
+    <string name="feed_view_pinch_subtitle">Rapproche ou écarte deux doigts sur le fil</string>
     <string name="feed_view_switched_to">Affichage : %1$s</string>
 </resources>

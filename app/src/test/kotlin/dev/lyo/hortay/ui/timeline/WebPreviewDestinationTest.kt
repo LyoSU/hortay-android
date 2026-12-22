@@ -41,7 +41,22 @@ class WebPreviewDestinationTest {
     }
 
     @Test
-    fun `domain-shaped site name compares registrable domains`() {
+    fun `two sites on shared hosting are not the same site`() {
+        assertTrue(webPreviewDestination("https://evil.github.io/", "bank.github.io", "").needsConfirm)
+        assertFalse(siteNameMatchesHost("https://shop.example.com/x", "blog.example.com"))
+    }
+
+    @Test
+    fun `domain-shaped site name matches its host, a subdomain or a parent`() {
+        assertTrue(siteNameMatchesHost("bank.github.io", "bank.github.io"))
+        assertTrue(siteNameMatchesHost("bbc.co.uk", "news.bbc.co.uk"))
+        assertTrue(siteNameMatchesHost("www.bbc.co.uk", "news.bbc.co.uk:8443"))
+        assertTrue(siteNameMatchesHost("en.wikipedia.org", "wikipedia.org"))
+        assertFalse(siteNameMatchesHost("example.com", "notexample.com"))
+    }
+
+    @Test
+    fun `www differs from the bare domain in name only`() {
         val d = webPreviewDestination("https://www.example.com/x", "example.com", "")
         assertFalse(d.needsConfirm)
         assertNull(d.hostLine)

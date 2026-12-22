@@ -360,6 +360,50 @@ class WebRepositoryMaintenanceTest {
     }
 
     @Test
+    fun vacuum_graceCountsFromTheLastFetchNotFromUnchangedPosts() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("quiet")
+        repo.ingestPage(page("quiet", post("quiet", 1)), null, null, fetchedAtMs = 1_000L)
+        // Days of sweeps with nothing new: the posts keep the stamp of the fetch that stored them.
+        val lastSweepMs = 1_000L + 5 * WebRepository.RETIRED_CHANNEL_GRACE_MS
+        repo.markNotModified("quiet", lastSweepMs)
+        repo.unsubscribe("quiet")
+
+        repo.vacuum(nowMs = lastSweepMs + 1)
+        assertEquals(listOf(1L), db.seqsOf("quiet"))
+
+        repo.vacuum(nowMs = lastSweepMs + WebRepository.RETIRED_CHANNEL_GRACE_MS + 1)
+        assertTrue(db.seqsOf("quiet").isEmpty())
+    }
+
+    @Test
+    fun maxSeq_ignoresAChannelHoldingOnlyBookmarks() = runTest {
+        val (repo, _) = newRepo()
+        repo.subscribe("chan")
+        repo.ingestPage(page("chan", post("chan", 1), post("chan", 2)), null, null, fetchedAtMs = 1_000L)
+        repo.syncBookmarks(setOf("${WebPostAdapter.stableChatId("chan")}/2"))
+        assertEquals(2L, repo.maxSeq("chan"), "a saved newest post next to unsaved ones still counts")
+
+        repo.clearAllCache()
+        assertNull(repo.maxSeq("chan"))
+    }
+
+    @Test
+    fun syncBookmarks_again_flagsARowStoredAfterTheFirstPass() = runTest {
+        val (repo, db) = newRepo()
+        repo.subscribe("chan")
+        val keys = setOf("${WebPostAdapter.stableChatId("chan")}/1")
+        repo.syncBookmarks(keys)
+        repo.ingestPage(page("chan", post("chan", 1), post("chan", 2)), null, null, fetchedAtMs = 1_000L)
+
+        // What WebFeedSource does right before it clears or vacuums.
+        repo.syncBookmarks(keys)
+        repo.clearAllCache()
+
+        assertEquals(listOf(1L), db.seqsOf("chan"))
+    }
+
+    @Test
     fun syncBookmarks_notAuthoritative_neverUnflagsAndReturnsTheFlaggedKeys() = runTest {
         val (repo, db) = newRepo()
         repo.subscribe("chan")

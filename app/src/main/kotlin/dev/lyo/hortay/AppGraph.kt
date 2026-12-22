@@ -50,6 +50,7 @@ import dev.lyo.hortay.data.StatsRepository
 import dev.lyo.hortay.data.StorageOptimizer
 import dev.lyo.hortay.data.TelegramLinkResolver
 import dev.lyo.hortay.data.TdClient
+import dev.lyo.hortay.data.syncUntilDone
 import dev.lyo.hortay.data.TdLifecycleBridge
 import dev.lyo.hortay.data.DataStoreTimelineSnapshotStore
 import dev.lyo.hortay.data.TimelineSnapshotStore
@@ -90,7 +91,6 @@ import java.io.File
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import dev.lyo.hortay.ui.media.CustomEmojiAnimator
 import dev.lyo.hortay.ui.media.ExoPlayerPool
@@ -346,6 +346,12 @@ class AppGraph(context: Context) {
             available = { archiveDriver.isAvailable },
             wipeStorage = { dev.lyo.hortay.data.archive.wipeArchiveStorage(context) },
             readGate = { tdClient.logoutBarrier.awaitIdle() },
+            // Straight from TDLib's local store: the registry's cached chat isn't updated
+            // when a channel turns its protection on or off.
+            savingAllowed = { chatId ->
+                suspendRunCatching { tdClient.send(org.drinkless.tdlib.TdApi.GetChat(chatId)) }
+                    .getOrNull()?.hasProtectedContent == false
+            },
         )
 
     /**
@@ -422,6 +428,7 @@ class AppGraph(context: Context) {
         followedChatIds = followedChannelsStore.ids,
         followedReadCursors = followedChannelsStore.readCursors,
         onFollowedRead = followedChannelsStore::advanceReadCursor,
+        sessionScope = { session.scope },
     )
 
     val commentsRepository: CommentsRepository = CommentsRepository(
@@ -430,6 +437,7 @@ class AppGraph(context: Context) {
         scope = appScope,
         res = res,
         archiveRecorder = archiveRecorder,
+        sessionScope = { session.scope },
     )
 
     /**
@@ -492,7 +500,9 @@ class AppGraph(context: Context) {
     init {
         // One-shot session-start sync. Fires the first time TDLib reaches
         // `Ready` (cold start with existing creds OR fresh login completes),
-        // and once more on every re-Ready edge (re-login after logout). Updates
+        // and once more on every re-Ready edge (re-login after logout). One that
+        // failed (an offline start) runs again when the connection comes back.
+        // Updates
         // are the source of truth, LoadChats is the trigger. See
         // [PostsRepository.triggerInitialSync] for what happens during the drain.
         // collectLatest: leaving Ready (logout) cancels an in-flight sync/backfill
@@ -518,7 +528,11 @@ class AppGraph(context: Context) {
                             followedChannelsStore.ids,
                         ),
                     )
-                    postsRepository.triggerInitialSync()
+                    syncUntilDone(
+                        done = postsRepository.initialSyncDone,
+                        connection = tdClient.connection,
+                        sync = postsRepository::triggerInitialSync,
+                    )
                     // Backfill runs AFTER the chat-list drain returns so
                     // [PostsRepository._mainChatIds] / the chat registry have a
                     // reasonable snapshot to pick top-K from. Sequential in the
@@ -679,7 +693,7 @@ class AppGraph(context: Context) {
     // memoise the parsed Compose Path so repeated viewport entries don't re-parse the
     // same SVG. See [StickerOutlineStore] for the LRU + negative-cache contract.
     val stickerOutline: dev.lyo.hortay.ui.media.StickerOutlineStore =
-        dev.lyo.hortay.ui.media.StickerOutlineStore(tdClient)
+        dev.lyo.hortay.ui.media.StickerOutlineStore(dev.lyo.hortay.data.StickerOutlineSource(tdClient))
 
     // Shared ExoPlayer pool. Each ExoPlayer instance is heavy (MediaCodec decoders +
     // surface threads + WakeLockManager + AudioMix wakelock), and the per-Composable
@@ -810,7 +824,6 @@ class AppGraph(context: Context) {
         settingsStore = settingsStore,
         foreground = lifecycleBridge.foreground,
         postsRepository = postsRepository,
-        webHttpClient = { webHttpClient },
         webMediaHttpClient = { webMediaHttpClient },
     )
     val voiceTranscription: dev.lyo.hortay.data.transcribe.VoiceTranscription get() = smartFeatures.voiceTranscription
@@ -929,7 +942,16 @@ class AppGraph(context: Context) {
             .also { client -> webProxyRouting.onRouteChanged { client.connectionPool.evictAll() } }
 
     /**
-     * [webHttpClient] for URL media: Coil image loads (HortayApp's image loader) and ExoPlayer
+     * [webHttpClient] for small files a page or Telegram's emoji endpoint names (animated
+     * stickers and custom emoji fetched by URL): same cache and timeouts, but every hop is held to
+     * [dev.lyo.hortay.data.web.PublicNetworkPolicy], since these loads start without a tap.
+     */
+    val webAssetHttpClient: okhttp3.OkHttpClient = webHttpClient.newBuilder()
+        .let { dev.lyo.hortay.data.web.PublicNetworkPolicy.install(it, webProxyRouting) }
+        .build()
+
+    /**
+     * [webAssetHttpClient] for URL media: Coil image loads (HortayApp's image loader) and ExoPlayer
      * URL streams ([exoPlayerPool]). `newBuilder()` keeps the connection pool, dispatcher and the
      * proxy routing; it follows redirects like a media client should, skips the OkHttp cache
      * (Coil has its own disk cache, streams aren't cached) and drops the call timeout, which
@@ -941,8 +963,7 @@ class AppGraph(context: Context) {
      * 192.168.1.1, or a public name resolving to 10.x, would otherwise have the phone probe the
      * reader's own network. See that object's KDoc for how the proxy routes are treated.
      */
-    val webMediaHttpClient: okhttp3.OkHttpClient = webHttpClient.newBuilder()
-        .let { dev.lyo.hortay.data.web.PublicNetworkPolicy.install(it, webProxyRouting) }
+    val webMediaHttpClient: okhttp3.OkHttpClient = webAssetHttpClient.newBuilder()
         .cache(null)
         .callTimeout(0, java.util.concurrent.TimeUnit.SECONDS)
         .build()
@@ -956,7 +977,11 @@ class AppGraph(context: Context) {
      * [dev.lyo.hortay.data.web.WebCommentsThread] on top.
      */
     val webDiscussion: dev.lyo.hortay.data.web.WebDiscussionClient by lazy {
-        dev.lyo.hortay.data.web.WebDiscussionClient(dev.lyo.hortay.data.web.OkHttpDiscussionTransport(webHttpClient))
+        dev.lyo.hortay.data.web.WebDiscussionClient(
+            transport = dev.lyo.hortay.data.web.OkHttpDiscussionTransport(webHttpClient),
+            isRateLimited = { webClient.isRateLimited },
+            onRateLimited = webClient::reportRateLimited,
+        )
     }
 
     /**
@@ -967,7 +992,12 @@ class AppGraph(context: Context) {
      * unicode fallback baked into the static HTML.
      */
     val webCustomEmoji: WebCustomEmojiResolver =
-        WebCustomEmojiResolver(webHttpClient, emojiCache = webRepository)
+        WebCustomEmojiResolver(
+            httpClient = webHttpClient,
+            emojiCache = webRepository,
+            isRateLimited = { webClient.isRateLimited },
+            onRateLimited = webClient::reportRateLimited,
+        )
 
     /**
      * Curated channel-suggestions catalog (sections + handles + blurbs), fetched
@@ -1297,9 +1327,16 @@ class AppGraph(context: Context) {
      * Append-only JSONL audit log for all report attempts (both auth and guest mode).
      * Max 200 entries; rotated on every log() call after the ceiling is reached.
      * File lives in [Context.filesDir]/report_log.jsonl — not in cacheDir so it
-     * survives cache clears and can be inspected by compliance auditors.
+     * survives cache clears and can be inspected by compliance auditors. Sign-out keeps
+     * the entries but strips what signed-in ones name ([ReportLogStore.forgetAccount]).
      */
     val reportLogStore: ReportLogStore by lazy { ReportLogStore(context) }
+
+    init {
+        // Registered apart from the lazy store, so a session that never reported still
+        // clears what an earlier one wrote.
+        session.onEnd("reportLog") { reportLogStore.forgetAccount() }
+    }
 
     /**
      * DataStore flag that persists whether the one-time "reports go to Telegram

@@ -212,13 +212,19 @@ fun TdVideoPlayer(
     // a fresh data-class instance per throttled progress tick; keying on the whole object
     // re-launched this effect on every tick (harmless — it early-returned — but churny).
     val readyPath = binding.readyPath
-    // Decoder-side failure handling for [Player.Listener.onPlayerError] below: one silent
-    // re-prepare per source, then [playbackFailed] shows the retry disc. A new source
+    // Failure handling for [Player.Listener.onPlayerError] below ([videoFailureAction]): one
+    // silent re-prepare per source, then [playbackFailed] shows the retry disc. A new source
     // starts with a fresh budget (reset by the source swap below). Not keyed on the
     // source: the listener is attached once per player and must keep writing the same
     // state objects across a quality switch.
-    var decoderRetryUsed by remember { mutableStateOf(false) }
+    var prepareRetryUsed by remember { mutableStateOf(false) }
     var playbackFailed by remember { mutableStateOf(false) }
+    // The re-download budget belongs to the FILE, not the source: a re-download gives the same
+    // file a new [readyPath], and resetting there would loop on a disk error that persists.
+    var redownloadUsed by remember { mutableStateOf(false) }
+    // Whether the failure behind the retry disc needs the file again, not just a prepare.
+    var failedOnFile by remember { mutableStateOf(false) }
+    LaunchedEffect(fileId) { redownloadUsed = false }
     LaunchedEffect(readyPath, fileId, isRemote, remoteUrl) {
         val uri: String = if (isRemote) {
             // K2 smart-casts remoteUrl to String via the isRemote val above
@@ -230,7 +236,7 @@ fun TdVideoPlayer(
             val path = readyPath ?: return@LaunchedEffect
             android.net.Uri.fromFile(java.io.File(path)).toString()
         }
-        decoderRetryUsed = false
+        prepareRetryUsed = false
         playbackFailed = false
         val resumeAt = exoPlayer.currentPosition.coerceAtLeast(0L)
         val wasPlaying = exoPlayer.playWhenReady
@@ -334,23 +340,35 @@ fun TdVideoPlayer(
             }
 
             // Without this a failed player sat silent on its poster forever. A local file
-            // that vanished (storage sweep, "Clear cache") is downloaded again; an expired
-            // guest-mode CDN link is reported so the post gets a fresh one. Any other
-            // error on a local file (decoder init failure, a codec reclaimed while the app
-            // was in the background, a corrupt stream) gets one re-prepare from the same
-            // position, then the retry disc: an idle player ignores play(), so the
-            // controls alone left the reader with a dead video and no explanation.
+            // that vanished (storage sweep, "Clear cache") is downloaded again, once; an
+            // expired guest-mode CDN link is reported so the post gets a fresh one (the new
+            // URL re-prepares through the source swap above). Any other error (decoder init
+            // failure, a codec reclaimed while the app was in the background, a corrupt
+            // stream, a dropped connection) gets one re-prepare from the same position, then
+            // the retry disc: an idle player ignores play(), so the controls alone left the
+            // reader with a dead video and no explanation.
             override fun onPlayerError(error: PlaybackException) {
                 val remote = latestRemoteUrl.value
-                if (remote != null) {
-                    onStaleMedia?.invoke(remote)
-                } else if (error.errorCode in FILE_GONE_ERRORS) {
-                    latestBinding.value.invalidate(priority)
-                } else if (!decoderRetryUsed) {
-                    decoderRetryUsed = true
-                    exoPlayer.prepare()
-                } else {
-                    playbackFailed = true
+                if (remote != null) onStaleMedia?.invoke(remote)
+                val action = videoFailureAction(
+                    isRemote = remote != null,
+                    errorCode = error.errorCode,
+                    redownloadUsed = redownloadUsed,
+                    prepareRetryUsed = prepareRetryUsed,
+                )
+                when (action) {
+                    VideoFailureAction.Redownload -> {
+                        redownloadUsed = true
+                        latestBinding.value.invalidate(priority)
+                    }
+                    VideoFailureAction.Prepare -> {
+                        prepareRetryUsed = true
+                        exoPlayer.prepare()
+                    }
+                    VideoFailureAction.ShowRetry -> {
+                        failedOnFile = remote == null && error.errorCode in FILE_GONE_ERRORS
+                        playbackFailed = true
+                    }
                 }
             }
         }
@@ -443,15 +461,22 @@ fun TdVideoPlayer(
             ) {
                 MediaIndeterminateIndicator()
             }
-            is MediaState.Ready -> if (playbackFailed && !inPip) Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
+            is MediaState.Ready -> Unit
+        }
+        // A guest-mode stream has no download state (its [mediaState] stays Idle).
+        if (playbackFailed && !inPip && (isRemote || mediaState is MediaState.Ready)) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 MediaFailedOverlay(
                     onRetry = {
                         playbackFailed = false
-                        exoPlayer.prepare()
-                        exoPlayer.play()
+                        if (failedOnFile) {
+                            // Played by the source swap once the file is back.
+                            exoPlayer.playWhenReady = true
+                            binding.invalidate(priority)
+                        } else {
+                            exoPlayer.prepare()
+                            exoPlayer.play()
+                        }
                     },
                 )
             }
@@ -509,6 +534,26 @@ private val FILE_GONE_ERRORS = setOf(
     PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
     PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
 )
+
+/** What [TdVideoPlayer] does about a player error. */
+internal enum class VideoFailureAction { Redownload, Prepare, ShowRetry }
+
+/**
+ * [TdVideoPlayer]'s reaction to a player error [errorCode]: a local file that is gone or
+ * unreadable is downloaded again once per file, any other error (and every error of a remote
+ * stream) gets one re-prepare per source; past its budget the error shows the retry disc.
+ */
+internal fun videoFailureAction(
+    isRemote: Boolean,
+    errorCode: Int,
+    redownloadUsed: Boolean,
+    prepareRetryUsed: Boolean,
+): VideoFailureAction = when {
+    !isRemote && errorCode in FILE_GONE_ERRORS ->
+        if (redownloadUsed) VideoFailureAction.ShowRetry else VideoFailureAction.Redownload
+    prepareRetryUsed -> VideoFailureAction.ShowRetry
+    else -> VideoFailureAction.Prepare
+}
 
 /** Stream vs frame aspect for [applyCenterCrop], carried on the [TextureView]'s tag. */
 private class CropAspects(val video: Float, val frame: Float)

@@ -26,6 +26,6 @@
     <string name="topic_other">سایر</string>
     <string name="topic_automatic">خودکار: %1$s</string>
     <string name="topic_row">موضوع: %1$s</string>
-    <string name="topic_pick_action">انتخاب موضوع</string>
     <string name="settings_channel_topics_title">موضوع کانال‌ها</string>
+    <string name="settings_channel_topics_subtitle">فیلترهای موضوعی را به زبانهٔ کانال‌ها اضافه می‌کند</string>
 </resources>

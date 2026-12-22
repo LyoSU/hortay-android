@@ -86,7 +86,7 @@ import java.util.concurrent.TimeUnit
  *   3. **Bio card** — surfaceContainerHigh tonal card, plain text. Bots: short/long description.
  *   4. **Personal channel** — tappable [ListItem] with channel avatar + title + handle +
  *      subscriber count. Tap drills into [dev.lyo.hortay.ui.main.MainScaffold]'s channel
- *      overlay via the [LocalChannelOpener] callback — same path as a regular subscribed
+ *      overlay via the [onOpenChannel] callback — same path as a regular subscribed
  *      channel tap; sheet auto-dismisses so the focus shifts cleanly.
  *   5. **Meta rows** — birthdate (when visible), groups-in-common count.
  *
@@ -276,7 +276,7 @@ private fun ProfileHero(
             Text(
                 text = handle,
                 style = MaterialTheme.typography.labelLarge,
-                color = onCover.copy(alpha = 0.85f),
+                color = onCover,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(8.dp))
@@ -293,7 +293,7 @@ private fun ProfileHero(
             Text(
                 text = statusLine,
                 style = MaterialTheme.typography.labelMedium,
-                color = onCover.copy(alpha = 0.7f),
+                color = onCover,
             )
         }
         // Bot / Support chip stack — Telegram surfaces these as small badges next to the

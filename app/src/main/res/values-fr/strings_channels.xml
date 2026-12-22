@@ -9,8 +9,8 @@
     <string name="channels_mute_telegram">Couper les notifications dans les apps Telegram</string>
     <string name="channels_unmute_telegram">Réactiver les notifications dans les apps Telegram</string>
     <string name="channels_leave_confirm_title">Quitter %1$s ?</string>
-    <string name="channels_leave_confirm_public">Vous pourrez le rejoindre à tout moment</string>
-    <string name="channels_leave_confirm_private">Ce canal est privé : pour y revenir, il vous faudra un nouveau lien d\'invitation.</string>
+    <string name="channels_leave_confirm_public">Tu pourras le rejoindre à tout moment</string>
+    <string name="channels_leave_confirm_private">Ce canal est privé : pour y revenir, il te faudra un nouveau lien d\'invitation.</string>
     <string name="channels_leave_action">Quitter</string>
     <string name="channels_add_state_added">Ajouté</string>
     <string name="channels_add_state_adding">Ajout…</string>

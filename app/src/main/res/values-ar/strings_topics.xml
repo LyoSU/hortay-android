@@ -26,6 +26,6 @@
     <string name="topic_other">أخرى</string>
     <string name="topic_automatic">تلقائي: %1$s</string>
     <string name="topic_row">الموضوع: %1$s</string>
-    <string name="topic_pick_action">اختيار موضوع</string>
     <string name="settings_channel_topics_title">مواضيع القنوات</string>
+    <string name="settings_channel_topics_subtitle">يضيف فلاتر حسب الموضوع إلى تبويب القنوات</string>
 </resources>

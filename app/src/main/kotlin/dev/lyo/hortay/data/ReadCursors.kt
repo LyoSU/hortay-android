@@ -79,37 +79,3 @@ fun TimelinePost.isUnreadIn(cursors: ReadCursors): Boolean {
     val highestId = albumMessageIds.maxOrNull() ?: id
     return highestId > cursor
 }
-
-/**
- * Cold-start scroll target. Returns the index of the **oldest unread post**
- * in [posts], or `-1` when nothing qualifies (caught up, empty feed, or
- * cursors not yet loaded).
- *
- * **Descending contract.** [posts] is always newest-first (index 0 = newest),
- * owned by [PostsRepository] / [WebFeedSource]. On that layout, the resume
- * boundary is the LAST entry in the unread block — the oldest unread post
- * sits at the highest index among all unread posts. Both [FeedOrder] values
- * produce the same list order, so the feed order plays no part here.
- *
- * Fallback. Callers map `-1` to index 0 (newest, top of the descending list)
- * for the "you're caught up" landing.
- *
- * Recency floor ([minUnreadDate]). An aggregated feed across 100+ channels
- * has a different problem from a single-chat unread queue: a dormant channel
- * with a weeks-old unread post sits near the bottom of the descending list
- * and would pull the anchor there. Callers pass the minimum date an unread
- * post must carry to qualify. Older unread posts are still rendered (the user
- * can scroll to them); they just don't influence the cold-start anchor.
- * Default `0L` disables the floor — appropriate for single-channel landings
- * where the user opened a specific chat intentionally.
- */
-fun continueReadingIndex(
-    posts: List<TimelinePost>,
-    cursors: ReadCursors,
-    minUnreadDate: Long = 0L,
-): Int {
-    val qualifies: (TimelinePost) -> Boolean =
-        if (minUnreadDate <= 0L) ({ it.isUnreadIn(cursors) })
-        else ({ it.isUnreadIn(cursors) && it.date >= minUnreadDate })
-    return posts.indexOfLast(qualifies)
-}

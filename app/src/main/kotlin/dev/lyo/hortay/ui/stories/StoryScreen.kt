@@ -271,7 +271,9 @@ internal fun storyScreenLayout(story: Story): StoryScreenLayout {
             val novel = storyNovelSentences(text, earlier)
             val brings = entry.first || entry.newFact || (quoteKey != null && p.feedKey() == quoteKey) || novel.isNotEmpty()
             if (brings) {
-                val shown = novel.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: storyFirstSentence(text)
+                // What the post brought is judged on its real words; what is drawn has no spoiler
+                // cover, so it comes from the masked text.
+                val shown = storyAddedText(p.publishedContent.captionMasked, earlier)
                 added += StoryAddedItem(p, shown, entry.first)
             } else {
                 repeats += p
@@ -634,7 +636,7 @@ private fun RepeatsGroup(
         ) {
             Column {
                 posts.forEach { post ->
-                    val excerpt = remember(post.publishedContent) { storyFirstSentence(post.publishedContent.captionPlain) }
+                    val excerpt = remember(post.publishedContent) { storyFirstSentence(post.publishedContent.captionMasked) }
                     StoryThreadRow(
                         post = post,
                         badge = badges[post.chatId],

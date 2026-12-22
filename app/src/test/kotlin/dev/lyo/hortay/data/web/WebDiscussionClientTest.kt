@@ -102,6 +102,26 @@ class WebDiscussionClientTest {
     }
 
     @Test
+    fun `a 429 is reported and a held limit sends nothing`() = runTest {
+        var limited = false
+        val reported = mutableListOf<Long?>()
+        val transport = FakeTransport(postReplies = mutableListOf(TransportReply(429, "", retryAfterSec = 9L)))
+        val client = WebDiscussionClient(
+            transport,
+            isRateLimited = { limited },
+            onRateLimited = { reported += it; limited = true },
+        )
+
+        assertEquals(CommentsFetch.Failed, client.loadComments(session(), CommentsCursor.After(1)))
+        assertEquals(listOf<Long?>(9L), reported)
+
+        assertEquals(CommentsFetch.Failed, client.loadComments(session(), CommentsCursor.After(1)))
+        assertEquals(DiscussionOpen.Failed, client.open("lyblog", 8192))
+        assertEquals(1, transport.posts.size)
+        assertTrue(transport.gets.isEmpty())
+    }
+
+    @Test
     fun `401 refreshes the keys once and retries with them`() = runTest {
         val transport = FakeTransport(
             getReplies = mutableListOf(TransportReply(200, load("lyblog_8192.html"))),

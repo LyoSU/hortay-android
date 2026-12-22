@@ -117,9 +117,9 @@ class ChatRegistry(
     private fun recordMembership(group: TdApi.Supergroup) {
         val chatId = supergroupChatId(group.id)
         val member = isChannelMember(group.status)
-        _memberChatIds.update { if (member) it.add(chatId) else it.remove(chatId) }
+        _memberChatIds.update { if (member) it.adding(chatId) else it.removing(chatId) }
         val hidden = group.isChannel && group.isHiddenFromChatLists
-        _hiddenFromChatListIds.update { if (hidden) it.add(chatId) else it.remove(chatId) }
+        _hiddenFromChatListIds.update { if (hidden) it.adding(chatId) else it.removing(chatId) }
     }
 
     /**

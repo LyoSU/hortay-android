@@ -2,7 +2,6 @@
 <resources>
 
     <!-- Auth screen -->
-    <string name="auth_phone_label">Номер телефона</string>
     <string name="auth_phone_helper">Вход идёт напрямую через Telegram, без нашего сервера. Код придёт в приложение Telegram, а не по SMS.</string>
     <string name="auth_password_label">Пароль двухэтапной аутентификации</string>
     <string name="auth_password_hint">Подсказка: %1$s</string>
@@ -25,9 +24,7 @@
     <string name="auth_err_unreachable">Не удалось связаться с Telegram. Проверьте соединение или настройте прокси вверху экрана</string>
 
     <!-- Web (anonymous / guest) mode -->
-    <string name="web_feed_title">Лента</string>
     <string name="web_channels_title">Каналы</string>
-    <string name="web_saved_title">Сохранённое</string>
     <string name="web_add_channel">Добавить канал</string>
     <string name="web_loading">Загружаем…</string>
     <string name="web_empty_channels_title">Здесь пока пусто</string>
@@ -46,9 +43,6 @@
         <item quantity="many">Упомянут %1$d раз в ваших подписках</item>
         <item quantity="other">Упомянут %1$d раза в ваших подписках</item>
     </plurals>
-    <string name="web_empty_saved">Пока ничего не сохранено</string>
-    <string name="web_welcome_body">Добавьте несколько публичных каналов и читайте их без входа в Telegram</string>
-    <string name="web_refresh_error">Не удалось обновить. Проверьте соединение и попробуйте снова. Подробности: %1$s</string>
     <string name="web_unsubscribe_title">Отписаться?</string>
     <string name="web_unsubscribe_body">Канал @%1$s исчезнет из ленты. Сохранённые посты останутся</string>
     <string name="web_unsubscribe_confirm">Отписаться</string>
@@ -61,9 +55,8 @@
     <string name="media_open_in_telegram">Открыть в Telegram</string>
     <string name="web_status_rate_limited">Telegram просит притормозить</string>
     <string name="web_status_error">Не удалось обновить</string>
-    <string name="web_settings_subtitle">Без входа в Telegram</string>
     <string name="web_settings_signin">Войти в Telegram</string>
-    <string name="web_settings_signin_helper">Можно будет реагировать, голосовать, комментировать, читать приватные каналы и сохранять отметки прочитанного между Telegram и Hortay. Ваши каналы останутся</string>
+    <string name="web_settings_signin_helper">Можно будет реагировать, голосовать, читать приватные каналы и сохранять отметки прочитанного между Telegram и Hortay. Ваши каналы останутся</string>
     <string name="web_settings_clear_cache">Очистить временные данные</string>
     <string name="web_settings_clearing">Очищаем…</string>
     <string name="web_settings_clear_cache_helper">Удаляет загруженные посты и картинки, чтобы освободить место. Ваши каналы и сохранённые посты останутся</string>
@@ -78,17 +71,16 @@
     <string name="web_channel_older_failed">Не удалось загрузить предыдущие посты. Нажмите, чтобы попробовать ещё раз</string>
     <string name="web_comments_unavailable_title">Комментарии недоступны</string>
     <string name="web_settings_privacy_title">Что видит Telegram в этом режиме</string>
-    <string name="web_settings_privacy_body">Ваш IP-адрес — как при открытии страницы канала в браузере. Без аккаунта и личных данных. Комментарии используют временные куки Telegram, которые хранятся только в памяти, пока комментарии открыты</string>
+    <string name="web_settings_privacy_body">Ваш IP-адрес, модель телефона, язык, версии Android и Hortay и ключ, созданный для этой установки: приложение держит связь с Telegram для входа и прокси. Без аккаунта. Комментарии используют временные куки Telegram, которые хранятся только в памяти, пока комментарии открыты</string>
     <string name="web_add_validating">Проверяем…</string>
     <string name="web_add_lookup">Найти</string>
     <string name="web_add_confirm">Добавить</string>
-    <string name="web_add_curated_title">Популярные каналы</string>
     <string name="web_add_invalid">Введите @username или ссылку t.me/…</string>
     <string name="web_add_not_found">Канал @%1$s не найден</string>
     <string name="web_add_private">Канал приватный. Публичные посты недоступны</string>
     <string name="web_add_parse_failure">Не удалось прочитать ответ Telegram. Попробуйте позже</string>
     <string name="web_add_rate_limited">Telegram просит притормозить. Попробуйте через %1$d с</string>
-    <string name="web_add_network_error">Не удалось связаться с Telegram. Проверьте соединение и попробуйте снова. Подробности: %1$s</string>
+    <string name="web_add_network_error">Не удалось связаться с Telegram. Проверьте соединение и попробуйте снова</string>
     <!-- %1$s — предварительно отформатированная строка с t.me ("1.5K", "262K", "12 345"),
          не Int. Число не парсится, поэтому <plurals> по количеству здесь неприменим.
          Если в будущем сюда передадут Int, переведите тот вызов на новый ресурс-plurals —
@@ -197,7 +189,6 @@
     <string name="nav_profile">Профиль</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Лента</string>
     <string name="timeline_empty_default_helper">Подпишитесь на каналы в Telegram, и они появятся в ленте</string>
     <string name="timeline_empty_saved_title">Ничего не сохранено</string>
     <string name="timeline_empty_saved_helper">Нажмите на пост и удерживайте, затем выберите «Сохранить пост», чтобы вернуться к нему позже</string>
@@ -301,8 +292,6 @@
         <item quantity="other">%1$d звезды</item>
     </plurals>
     <string name="content_open_in_telegram">Открыть в Telegram</string>
-    <string name="poll_anonymous">Анонимный опрос</string>
-    <string name="poll_title">Опрос</string>
     <!-- New MD3E poll card chips / actions -->
     <string name="poll_type_regular">Опрос</string>
     <string name="poll_type_quiz">Викторина</string>
@@ -322,11 +311,9 @@
     <string name="poll_action_add_option">Предложить вариант</string>
     <string name="content_giveaway_completed">🎁 Розыгрыш завершён</string>
     <string name="content_giveaway_winners">🎁 Розыгрыш, победители</string>
-    <string name="content_paid">⭐ Платный контент</string>
 
     <!-- Comments -->
     <string name="comments_title">Пост</string>
-    <string name="comments_loading">Загружаем…</string>
     <plurals name="comments_count">
         <item quantity="one">%d комментарий</item>
         <item quantity="few">%d комментария</item>
@@ -490,7 +477,6 @@
     <string name="autodownload_category_roaming">В роуминге</string>
     <string name="autodownload_summary_off">Выключено</string>
     <string name="autodownload_summary_photos">Фото</string>
-    <string name="autodownload_summary_videos_unbounded">Видео</string>
     <string name="autodownload_summary_videos_capped">Видео до %1$s</string>
     <string name="autodownload_summary_animations">GIF</string>
     <string name="autodownload_toggle_photos">Фото</string>
@@ -523,6 +509,8 @@
     <string name="spoiler_sensitive_tap">Деликатный контент. Нажмите, чтобы посмотреть</string>
     <string name="spoiler_media_hidden">Скрытое медиа</string>
     <string name="spoiler_media_reveal">Показать</string>
+    <string name="spoiler_text_hidden">скрытый текст</string>
+    <string name="spoiler_text_reveal">Показать скрытый текст</string>
     <string name="web_media_placeholder_photo">[изображение]</string>
     <string name="web_media_placeholder_video">[видео]</string>
     <string name="web_media_placeholder_round_video">[видеосообщение]</string>
@@ -568,7 +556,6 @@
     <string name="op_load_older">загрузить старые посты</string>
     <string name="op_change_reaction">изменить реакцию</string>
     <string name="op_vote_in_poll">проголосовать в опросе</string>
-    <string name="op_close_poll">закрыть опрос</string>
     <string name="op_mute">отключить уведомления</string>
     <string name="op_unmute">включить уведомления</string>
     <string name="op_join_channel">подписаться на канал</string>
@@ -654,7 +641,6 @@
     <string name="link_confirm_body">Вы собираетесь открыть:</string>
     <string name="action_cancel">Отмена</string>
     <!-- Тосты для t.me/<handle>, который ведёт не на канал. -->
-    <string name="link_unsupported_user">Профили открываются в Telegram</string>
     <string name="link_unsupported_group">Группы открываются в Telegram</string>
     <string name="link_unsupported_other">Эта ссылка откроется в Telegram</string>
     <string name="link_not_found">Ссылка не найдена</string>
@@ -665,18 +651,10 @@
 
     <!-- Settings → Safety section (CSAE-compliance) -->
     <string name="settings_section_safety">Безопасность</string>
-    <string name="settings_safety_report_title">Пожаловаться</string>
-    <string name="settings_safety_report_subtitle">Сообщить модераторам Telegram о канале или посте</string>
     <string name="settings_safety_child_policy_title">Защита детей</string>
     <string name="settings_safety_privacy_title">Политика конфиденциальности</string>
 
     <!-- Report content screen (Settings → Safety → Report content) -->
-    <string name="report_content_title">Пожаловаться</string>
-    <string name="report_handle_label">Канал (@username)</string>
-    <string name="report_invalid_handle">Введите правильный @username (2–32 символа)</string>
-    <string name="report_post_id_label">ID поста (необязательно)</string>
-    <string name="report_post_id_placeholder">напр. 12345</string>
-    <string name="report_continue">Далее</string>
 
     <!-- Report flow bottom sheet (in-app auth-mode reporting via TDLib) -->
     <string name="report_loading">Подключаемся к Telegram…</string>
@@ -1221,4 +1199,5 @@
     <string name="meta_separator">", "</string>
     <string name="content_paid_locked_detail">%1$s, открыть в Telegram</string>
     <string name="about_build">сборка %1$d</string>
+    <string name="about_licenses">Лицензии открытого ПО</string>
 </resources>

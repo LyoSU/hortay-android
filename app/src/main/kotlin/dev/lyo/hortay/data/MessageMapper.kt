@@ -181,8 +181,14 @@ class MessageMapper(
      *
      * Reply previews still flow through [mapReply] — comment replies that quote another
      * comment in the same thread render with author + excerpt, identical to feed posts.
+     * [networkReplies] / [replyBudget] bound the reads that leave the device, as in
+     * [toChannelPost].
      */
-    suspend fun toThreadComment(message: TdApi.Message): TimelinePost {
+    suspend fun toThreadComment(
+        message: TdApi.Message,
+        networkReplies: Boolean = true,
+        replyBudget: ReplyNetworkBudget? = null,
+    ): TimelinePost {
         val sender = resolveSender(message.senderId)
         val parent = (message.replyTo as? TdApi.MessageReplyToMessage)?.messageId
         val visible = EphemeralContent.visibleOf(message, res)
@@ -200,7 +206,7 @@ class MessageMapper(
             editDate = message.editDate.toLong() * 1000L,
             forwardOrigin = message.forwardInfo?.origin?.let { mapForwardOrigin(it) },
             authorSignature = null,
-            reply = mapReply(message.replyTo, message.chatId, network = true),
+            reply = mapReply(message.replyTo, message.chatId, networkReplies, replyBudget),
             reactions = withReactionFaces(MessageContentMapper.mapReactions(message.interactionInfo?.reactions)),
             commentCount = null,
             albumMessageIds = emptyList(),
@@ -468,7 +474,7 @@ class MessageMapper(
         //   1. Explicit user-selected quote (Telegram's quote-text feature).
         //   2. The parent's own text or caption (resolved via GetMessage above).
         //   3. Empty — the kind label takes over in the UI.
-        val excerpt = reply.quote?.text?.text.orEmpty().ifBlank { fallback }
+        val excerpt = reply.quote?.text?.maskedText().orEmpty().ifBlank { fallback }
         val date = replyDate(reply, effectiveReplyChatId, refMsg, readAttempted = needsFetch)
 
         return ReplyPreview(
@@ -567,17 +573,18 @@ class MessageMapper(
      * First useful line of text from a parent message — the message's own text, or its
      * caption when it's a media post. Used as the quote card's body when the user did NOT
      * pin an explicit quote selection. Whitespace-only text is treated as missing so the
-     * UI's `ifBlank` fallback to a kind label kicks in cleanly.
+     * UI's `ifBlank` fallback to a kind label kicks in cleanly. Spoilers are masked: the quote
+     * card and the pinned bar draw plain text.
      */
     private fun extractTextOrCaption(content: TdApi.MessageContent?): String = when (content) {
-        is TdApi.MessageText -> content.text.text
-        is TdApi.MessagePhoto -> content.caption?.text.orEmpty()
-        is TdApi.MessageVideo -> content.caption?.text.orEmpty()
-        is TdApi.MessageAnimation -> content.caption?.text.orEmpty()
-        is TdApi.MessageDocument -> content.caption?.text.orEmpty()
-        is TdApi.MessageAudio -> content.caption?.text.orEmpty()
-        is TdApi.MessageVoiceNote -> content.caption?.text.orEmpty()
-        is TdApi.MessagePaidMedia -> content.caption?.text.orEmpty()
+        is TdApi.MessageText -> content.text.maskedText()
+        is TdApi.MessagePhoto -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessageVideo -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessageAnimation -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessageDocument -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessageAudio -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessageVoiceNote -> content.caption?.maskedText().orEmpty()
+        is TdApi.MessagePaidMedia -> content.caption?.maskedText().orEmpty()
         is TdApi.MessageInvoice -> content.productInfo?.title.orEmpty()
         else -> ""
     }.trim()
@@ -629,3 +636,9 @@ class ReplyNetworkBudget(max: Int) {
     /** True when a read was granted (and counted). */
     fun tryTake(): Boolean = left.getAndUpdate { if (it > 0) it - 1 else it } > 0
 }
+
+/** The text with its spoilers masked (see [maskSpoilers]). */
+private fun TdApi.FormattedText.maskedText(): String = maskSpoilers(
+    text.orEmpty(),
+    entities.orEmpty().filter { it.type is TdApi.TextEntityTypeSpoiler }.map { it.offset until it.offset + it.length },
+)

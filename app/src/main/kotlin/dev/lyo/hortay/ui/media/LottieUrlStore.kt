@@ -62,7 +62,7 @@ internal object LottieUrlStore {
                 Log.w(TAG, "lottie URL HTTP ${response.code}: ${redact(url)}")
                 return null
             }
-            val body = response.body ?: return null
+            val body = response.body
             // Refuse an announced oversize payload before reading a byte, then read with a hard
             // cap anyway: Content-Length may be absent (chunked) or wrong, and `bytes()` would
             // buffer whatever the server sends.
@@ -79,7 +79,7 @@ internal object LottieUrlStore {
         }
     }
 
-    /** Reads [input] fully, or returns null as soon as more than [maxBytes] arrive. */
+    /** Reads [input] fully, or returns null as soon as more than [maxBytes] arrive (a zip bomb, an endless body). */
     internal fun readCapped(input: InputStream, maxBytes: Long): ByteArray? {
         val out = ByteArrayOutputStream(READ_BUFFER_BYTES)
         val buf = ByteArray(READ_BUFFER_BYTES)
@@ -111,22 +111,9 @@ internal object LottieUrlStore {
         val isGzip = bytes.size >= 2 && bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()
         if (!isGzip) return String(bytes, Charsets.UTF_8)
         return try {
-            val out = ByteArrayOutputStream(64 * 1024)
-            GZIPInputStream(bytes.inputStream(), 16 * 1024).use { gis ->
-                val buf = ByteArray(16 * 1024)
-                var total = 0L
-                while (true) {
-                    val read = gis.read(buf)
-                    if (read < 0) break
-                    total += read
-                    if (total > MAX_DECOMPRESSED_BYTES) {
-                        Log.w(TAG, "lottie URL gzip exceeds cap ($total > $MAX_DECOMPRESSED_BYTES)")
-                        return null
-                    }
-                    out.write(buf, 0, read)
-                }
-            }
-            out.toString(Charsets.UTF_8.name())
+            val json = GZIPInputStream(bytes.inputStream(), READ_BUFFER_BYTES).use { readCapped(it, MAX_DECOMPRESSED_BYTES) }
+            if (json == null) Log.w(TAG, "lottie URL gzip exceeds cap ($MAX_DECOMPRESSED_BYTES)")
+            json?.toString(Charsets.UTF_8)
         } catch (t: Throwable) {
             if (t is kotlin.coroutines.cancellation.CancellationException) throw t
             Log.w(TAG, "lottie URL gzip decode failed", t)

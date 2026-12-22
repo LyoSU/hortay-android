@@ -63,6 +63,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.lyo.hortay.BuildConfig
 import dev.lyo.hortay.R
+import dev.lyo.hortay.data.about.LicensedComponent
 import dev.lyo.hortay.data.AutoDownloadStore
 import dev.lyo.hortay.data.ChannelActionsRepository
 import dev.lyo.hortay.data.FeedOrder
@@ -392,7 +393,21 @@ fun SettingsScreen(
                 }
             }
             entry<SettingsNavKey.About> {
-                AboutScreen(contentPadding = contentPadding, onBack = pop)
+                AboutScreen(
+                    contentPadding = contentPadding,
+                    onOpenLicenses = { settingsBackStack.add(SettingsNavKey.Licenses) },
+                    onBack = pop,
+                )
+            }
+            entry<SettingsNavKey.Licenses> {
+                LicensesScreen(
+                    contentPadding = contentPadding,
+                    onOpen = { settingsBackStack.add(SettingsNavKey.LicenseText(it)) },
+                    onBack = pop,
+                )
+            }
+            entry<SettingsNavKey.LicenseText> { key ->
+                LicenseTextScreen(component = key.component, contentPadding = contentPadding, onBack = pop)
             }
             entry<SettingsNavKey.FeedView> {
                 FeedViewScreen(settings = settings, contentPadding = contentPadding, onBack = pop)
@@ -420,6 +435,8 @@ private sealed interface SettingsNavKey : NavKey {
     data object Privacy : SettingsNavKey
     data object Proxy : SettingsNavKey
     data object About : SettingsNavKey
+    data object Licenses : SettingsNavKey
+    data class LicenseText(val component: LicensedComponent) : SettingsNavKey
     data object FeedView : SettingsNavKey
     data object HiddenChannels : SettingsNavKey
     data object MutedWords : SettingsNavKey

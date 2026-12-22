@@ -161,6 +161,23 @@ class PostsRepositoryRichMessageTest {
     }
 
     @Test
+    fun `a fetch cancelled with its screen leaves no loading status behind`() = runTest {
+        val harness = PostsRepositoryTestHarness(this)
+        val chatId = -100L
+        val messageId = 7L
+        harness.seedPartialRichPost(chatId, messageId)
+        harness.td.onAnySuspending("GetFullRichMessage") { CompletableDeferred<TdApi.Object>().await() }
+
+        val fetch = launch { harness.repo.ensureFullRichMessage(chatId, messageId) }
+        harness.advanceUntilIdle()
+        assertEquals(1, harness.repo.richFullFetch.value.size, "precondition: loading")
+
+        fetch.cancel()
+        harness.advanceUntilIdle()
+        assertTrue(harness.repo.richFullFetch.value.isEmpty())
+    }
+
+    @Test
     fun `absent post issues no RPC`() = runTest {
         val harness = PostsRepositoryTestHarness(this)
         harness.td.onAny("GetFullRichMessage") { _ ->

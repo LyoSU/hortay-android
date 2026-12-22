@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -96,6 +97,12 @@ data class RenderableText(
      * legitimately resets.
      */
     val contentKey: Any = text,
+    /**
+     * Reveals the spoilers from an accessibility action; non-null exactly while [spoilerGroups]
+     * are covered. [LinkAwareText] then keeps the covered words out of the semantics tree —
+     * transparent glyphs are still text to a screen reader.
+     */
+    val onRevealSpoilers: (() -> Unit)? = null,
 ) {
     companion object {
         val Empty = RenderableText(AnnotatedString(""), emptyMap())
@@ -257,6 +264,8 @@ fun rememberRenderableText(formatted: FormattedText): RenderableText {
                             Box(
                                 Modifier
                                     .fillMaxSize()
+                                    // The text's own "hidden text" link is the spoken way in.
+                                    .clearAndSetSemantics {}
                                     .clickable(
                                         interactionSource = interaction,
                                         indication = null,
@@ -280,6 +289,7 @@ fun rememberRenderableText(formatted: FormattedText): RenderableText {
         blockDecorations = built.blockDecorations,
         pressableRanges = built.pressableRanges,
         contentKey = formatted.text,
+        onRevealSpoilers = spoiler.revealAll.takeIf { built.spoilerGroups.isNotEmpty() },
     )
 }
 
@@ -329,7 +339,6 @@ private class SpoilerSrcGrouping(
         }
         return null
     }
-    val groupIds: Set<Int> get() = groupSrcRanges.keys
 }
 
 private fun computeSpoilerSrcGrouping(formatted: FormattedText): SpoilerSrcGrouping {

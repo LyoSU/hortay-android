@@ -132,7 +132,7 @@ class OnDeviceTranscriber(
         )
     }
 
-    /** Frees loaded models now (pack deleted, memory trim). */
+    /** Frees loaded models now, after a pass that is running (its pack was deleted). */
     fun release() {
         idleScope.launch { unload() }
     }
@@ -141,22 +141,26 @@ class OnDeviceTranscriber(
 
     private suspend fun runPass(pack: AsrPack, files: Pair<File, File>, pcm: FloatArray, onProgress: (Float) -> Unit): String? {
         idleJob?.cancel()
-        val models = ensureLoaded(pack, files) ?: return null
-        val file = AsrNative.nativeFileNew(models, pcm, pcm.size, null)
-        if (file == 0L) return null
-        val text = StringBuilder()
+        // The idle unload is cancelled above, so every way out from here re-arms it.
         try {
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val piece = AsrNative.nativeFileNext(file) ?: break
-                appendWords(piece.toString(Charsets.UTF_8), text)
-                onProgress(AsrNative.nativeFileProgress(file).coerceIn(0f, 1f))
+            val models = ensureLoaded(pack, files) ?: return null
+            val file = AsrNative.nativeFileNew(models, pcm, pcm.size, null)
+            if (file == 0L) return null
+            val text = StringBuilder()
+            try {
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val piece = AsrNative.nativeFileNext(file) ?: break
+                    appendWords(piece.toString(Charsets.UTF_8), text)
+                    onProgress(AsrNative.nativeFileProgress(file).coerceIn(0f, 1f))
+                }
+            } finally {
+                AsrNative.nativeFileFree(file)
             }
+            return text.toString().trim()
         } finally {
-            AsrNative.nativeFileFree(file)
             scheduleUnload()
         }
-        return text.toString().trim()
     }
 
     private fun ensureLoaded(pack: AsrPack, files: Pair<File, File>): Long? {

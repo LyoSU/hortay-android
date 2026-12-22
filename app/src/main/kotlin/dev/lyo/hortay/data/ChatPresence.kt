@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap
  * dwell-driven focus tracker in [TimelineScreen] keeps exactly ONE chat opened — the
  * one carrying the topmost visible post — and transitions it as the user scrolls
  * between channels. Read-state advance for non-focused channels still works through
- * [viewMessages] with `forceRead=true`. The channel-filter screen opens its single
+ * [viewMessagesForceIfClosed] with `force_read=true`. The channel-filter screen opens its single
  * chat through the same [openChat] entry point, and the Comments overlay opens a
  * single discussion-thread chat via [withOpenChat]; the refcount lets these
  * concurrent opens safely overlap (e.g. when the user opens comments on a post in
@@ -54,7 +54,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   - [withOpenChat] — bounded "do this work while the chat is opened" scope. Right
  *     for short-lived priming (warm-up history fetches, single read APIs that benefit
  *     from open-chat priority). Pairing is enforced structurally so it can never leak.
- *   - [viewMessages] — "these specific messages have been seen by the user." Bumps
+ *   - [viewMessagesForceIfClosed] — "these specific messages have been seen by the user." Bumps
  *     server-side view counters and (with `forceRead=true`) advances
  *     `lastReadInboxMessageId` even for chats that are NOT currently opened. The
  *     authoritative way to mark closed-chat messages as read per tdlib/td#46 +
@@ -121,7 +121,7 @@ internal object ChatPresence {
         val err = runCatching { td.send(TdApi.OpenChat(chatId)) }.exceptionOrNull() ?: return true
         // Send failed: the refcount we bumped above claims the chat is open, but
         // TDLib never opened it. Left as-is, subsequent [openChat] calls short-
-        // circuit (next != 1 → no RPC), [isOpen] returns true so [viewMessages]
+        // circuit (next != 1 → no RPC), [isOpen] returns true so [viewMessagesForceIfClosed]
         // picks `force_read=false` against a chat TDLib considers closed (read
         // state silently stops advancing), and the eventual [closeChat] sends a
         // stray CloseChat for a chat that was never opened. Roll the refcount back
@@ -154,7 +154,7 @@ internal object ChatPresence {
      * Whether [chatId] currently has an outstanding `OpenChat` on its behalf.
      * Reads the refcount under the same mutex that mutates it so the answer
      * is consistent with the state the daemon sees. Callers use this to pick
-     * the right `force_read` on [viewMessages]: TDLib documents
+     * the right `force_read` on [viewMessagesForceIfClosed]: TDLib documents
      * `force_read=true` as the closed-chat workaround for advancing
      * `lastReadInboxMessageId`; passing it for an opened chat is API misuse
      * and observed (tdlib/td#2312) to deprioritise the interaction-info
@@ -307,16 +307,14 @@ internal object ChatPresence {
 
     /**
      * Tells TDLib the user has seen [messageIds] in [chatId]. Always passes through
-     * here so call-site policy (which [TdApi.MessageSource] subtype, whether
-     * `forceRead` is set) lives in one place per use case and the read-state TDLib
+     * here so the `force_read` policy lives in one place and the read-state TDLib
      * traffic is observable from a single tag.
      *
      * - [source] tells TDLib in what UI context the user saw the message. Channel
      *   feed → [TdApi.MessageSourceChatHistory]; comments thread →
      *   [TdApi.MessageSourceMessageThreadHistory]; sponsored / search / notification
-     *   sources are also valid. Passing `null` lets TDLib guess from chat-open
-     *   state, but being explicit avoids surprises and is what the docs recommend.
-     * - [forceRead] = `true` advances `lastReadInboxMessageId` even when the chat
+     *   sources are also valid.
+     * - `force_read = true` advances `lastReadInboxMessageId` even when the chat
      *   isn't currently opened — required for the merged-feed case where the
      *   channel under the user's gaze isn't OpenChat'd. With `false`, read state
      *   only advances if [chatId] is currently opened (refcount > 0); the view
@@ -327,33 +325,7 @@ internal object ChatPresence {
      * just means TDLib retries later — not a UI-actionable error. Returns whether
      * TDLib accepted the call.
      *
-     * A caller that derives [forceRead] from [isOpen] should use
-     * [viewMessagesForceIfClosed] instead: this overload fixes the flag before the
-     * FLOOD_WAIT gate, and the chat can open or close while the call waits there.
-     */
-    suspend fun viewMessages(
-        td: TdSender,
-        chatId: Long,
-        messageIds: List<Long>,
-        source: TdApi.MessageSource,
-        forceRead: Boolean,
-    ): Boolean {
-        if (messageIds.isEmpty()) return true
-        return runCatching {
-            td.send(
-                TdApi.ViewMessages(
-                    chatId,
-                    messageIds.toLongArray(),
-                    source,
-                    forceRead,
-                ),
-            )
-        }.warnUnlessCancelled(TAG, "viewMessages($chatId, n=${messageIds.size}, force=$forceRead)")
-            .isSuccess
-    }
-
-    /**
-     * [viewMessages] with `force_read = !isOpen(chatId)`, decided when the request is BUILT —
+     * `force_read = !isOpen(chatId)`, decided when the request is BUILT —
      * after [TdSender.sendBuilt] has waited out the FLOOD_WAIT gate — not when the call is made.
      *
      * `ViewMessages` waits on the gate (up to the 300 s sanction) while `OpenChat` /
@@ -371,15 +343,30 @@ internal object ChatPresence {
     ): Boolean {
         if (messageIds.isEmpty()) return true
         val ids = messageIds.toLongArray()
-        var forceRead: Boolean? = null
+        return viewMessagesForceIfClosed(td, chatId, source) { ids }
+    }
+
+    /**
+     * [viewMessagesForceIfClosed] with the ids read at build time too, so acks that arrive
+     * while the request waits on the gate can still join it ([ViewAckQueue]). [messageIds]
+     * may be called more than once for one request (see [TdSender.sendBuilt]).
+     */
+    suspend fun viewMessagesForceIfClosed(
+        td: TdSender,
+        chatId: Long,
+        source: TdApi.MessageSource,
+        messageIds: () -> LongArray,
+    ): Boolean {
+        var built: String? = null
         val result = runCatching {
             td.sendBuilt {
                 val force = !isOpenNow(chatId)
-                forceRead = force
+                val ids = messageIds()
+                built = "n=${ids.size}, force=$force"
                 TdApi.ViewMessages(chatId, ids, source, force)
             }
         }
-        return result.warnUnlessCancelled(TAG, "viewMessages($chatId, n=${ids.size}, force=$forceRead)").isSuccess
+        return result.warnUnlessCancelled(TAG, "viewMessages($chatId, $built)").isSuccess
     }
 
     /**

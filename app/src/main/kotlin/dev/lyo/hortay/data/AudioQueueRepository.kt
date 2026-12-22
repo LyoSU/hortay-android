@@ -103,14 +103,6 @@ data class QueuedAudio(
 )
 
 /**
- * The next message to play after [currentId]: the one with the smallest id above it. TDLib's
- * window may include [currentId] itself and, on a misbehaving answer, older messages — both
- * are skipped. Pure, for the unit tests.
- */
-internal fun pickNextMessage(candidates: List<QueuedAudio>, currentId: Long): QueuedAudio? =
-    upcomingWindow(candidates, currentId).firstOrNull()
-
-/**
  * The messages of a lookup newer than [currentId], oldest first, each once. TDLib's answer may
  * include [currentId] itself and, on a misbehaving answer, older messages — both are dropped.
  */

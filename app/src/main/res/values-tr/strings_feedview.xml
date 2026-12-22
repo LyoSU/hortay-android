@@ -10,6 +10,6 @@
     <string name="feed_view_per_tab_title">Her sekme için ayrı</string>
     <string name="feed_view_per_tab_subtitle">Bir sekmede kıstırmak görünümü yalnızca orada değiştirir</string>
     <string name="feed_view_pinch_title">Kıstırarak değiştir</string>
-    <string name="feed_view_pinch_subtitle">Akışta iki parmağınızı birleştirin ya da açın</string>
+    <string name="feed_view_pinch_subtitle">Akışta iki parmağını birleştir ya da aç</string>
     <string name="feed_view_switched_to">Görünüm: %1$s</string>
 </resources>

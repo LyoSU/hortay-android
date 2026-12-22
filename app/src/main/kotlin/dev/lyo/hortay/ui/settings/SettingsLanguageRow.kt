@@ -173,7 +173,7 @@ private fun LanguageDialog(
 
 @Composable
 private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    // Instant press ack (doctrine §1): a pressed `surfaceContainerHigh` tint paints within one
+    // Instant press ack: a pressed `surfaceContainerHigh` tint paints within one
     // frame, ahead of the ripple, so a tap reads immediately even on a slow dialog surface.
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()

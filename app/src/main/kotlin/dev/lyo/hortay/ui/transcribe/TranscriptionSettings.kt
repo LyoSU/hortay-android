@@ -26,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -180,7 +179,7 @@ fun TranscriptionSettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
-                    scope.launch { models.delete(pack) }
+                    scope.launch { transcription.deletePack(pack) }
                 }) { Text(stringResource(R.string.transcribe_settings_delete)) }
             },
             dismissButton = {
@@ -309,7 +308,7 @@ private fun WrappingTitle(text: String) {
 @Composable
 private fun TelegramTrialSection(transcription: VoiceTranscription) {
     val trialFlow = transcription.trial ?: return
-    val trial by trialFlow.collectAsState()
+    val trial by trialFlow.collectAsStateWithLifecycle()
     val t = trial ?: return
     Spacer(Modifier.height(4.dp))
     SectionLabel(stringResource(R.string.transcribe_settings_telegram))

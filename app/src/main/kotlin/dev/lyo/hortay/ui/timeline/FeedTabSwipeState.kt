@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -269,12 +270,19 @@ fun FeedTabSwipe(
                             (raw * EDGE_RESISTANCE).coerceIn(-state.widthPx * EDGE_MAX, state.widthPx * EDGE_MAX)
                         }
                     }
-                    apply()
-                    val completed = horizontalDrag(drag.first.id) { change ->
-                        raw += change.positionChange().x
-                        tracker.addPointerInputChange(change)
-                        change.consume()
+                    var finished = false
+                    val completed = try {
                         apply()
+                        horizontalDrag(drag.first.id) { change ->
+                            raw += change.positionChange().x
+                            tracker.addPointerInputChange(change)
+                            change.consume()
+                            apply()
+                        }.also { finished = true }
+                    } finally {
+                        // Cancelled mid-drag ([enabled] flipped): spring back, nothing else
+                        // would bring the shifted content home.
+                        if (!finished) settle(null, 0f)
                     }
                     val velocity = if (completed) tracker.calculateVelocity().x else 0f
                     val offset = state.offsetPx
@@ -290,9 +298,13 @@ fun FeedTabSwipe(
     ) {
         // The neighbour: its picture (or a skeleton) one screen width beside the content.
         val pinned = state.pinned
-        val dragging = state.offsetPx != 0f
-        if (dragging || pinned != null) {
-            val towardNext = pinned?.towardNext ?: (-state.offsetPx * state.nextSide > 0f)
+        // Which side the content is dragged toward, not how far: the offset itself changes
+        // every frame and is read only in the draw / layer blocks below.
+        val dragSide by remember(state) {
+            derivedStateOf { if (state.offsetPx == 0f) 0 else if (-state.offsetPx * state.nextSide > 0f) 1 else -1 }
+        }
+        if (dragSide != 0 || pinned != null) {
+            val towardNext = pinned?.towardNext ?: (dragSide > 0)
             val image = if (pinned != null) {
                 pinned.image
             } else {

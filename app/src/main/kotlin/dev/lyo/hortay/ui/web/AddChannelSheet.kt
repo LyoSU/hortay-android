@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -208,7 +207,7 @@ fun AddChannelSheet(
                     if (r.cause is dev.lyo.hortay.data.web.LookupTimeoutException) {
                         ctx.getString(R.string.web_lookup_timed_out)
                     } else {
-                        ctx.getString(R.string.web_add_network_error, r.cause.message ?: "")
+                        ctx.getString(R.string.web_add_network_error)
                     },
                 )
             }
@@ -299,7 +298,7 @@ fun AddChannelSheet(
 
     // Just-subscribed handles held visible for SUBSCRIBE_CONFIRM_HOLD_MS so the row's
     // "Subscribed" check-circle confirmation reads before the row leaves the list
-    // (DESIGN_POLISH H1). Without this the live subscription flow drops the row the
+    // for a moment. Without this the live subscription flow drops the row the
     // instant the subscribe lands and the confirmation never paints.
     val holdVisible = remember { mutableStateMapOf<String, Unit>() }
 
@@ -499,7 +498,7 @@ fun AddChannelSheet(
         }
     }
 
-    // Optimistic subscribe (DESIGN_POLISH M2): the row owns its in-flight / "Subscribed"
+    // Optimistic subscribe: the row owns its in-flight / "Subscribed"
     // morph; here we run the subscribe, then keep the handle in `holdVisible` for
     // SUBSCRIBE_CONFIRM_HOLD_MS so the confirmation reads before the live subscription
     // flow drops the row from the curated list (search results keep followed channels,
@@ -580,7 +579,7 @@ fun AddChannelSheet(
                         modifier = Modifier.padding(top = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        // Stadium search-bar idiom (DESIGN_POLISH H2). Typing filters the
+                        // Stadium search-bar idiom. Typing filters the
                         // local index as you go; the IME "search" key and the trailing
                         // Find button run the explicit lookup of an @username or link.
                         DiscoverSearchField(
@@ -1061,7 +1060,7 @@ private sealed interface LookupState {
 }
 
 // How long a just-subscribed row stays visible showing its "Subscribed" check-circle
-// confirmation before the live subscription flow drops it (DESIGN_POLISH H1).
+// confirmation before the live subscription flow drops it.
 private const val SUBSCRIBE_CONFIRM_HOLD_MS = 1500L
 
 // Typing pause before the typed username is probed on t.me. Long enough that a word

@@ -5,9 +5,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -38,11 +36,6 @@ class VoiceTranscription(
 
     /** Telegram's weekly trial, null when unknown (or guest mode). */
     val trial: StateFlow<SpeechTrial?>? get() = telegram?.trial
-
-    /** True when at least one speech pack is installed and the native library is present. */
-    val onDeviceReady: Flow<Boolean> = models.states
-        .map { states -> onDevice.isSupported && states.values.any { it is AsrPackState.Installed } }
-        .distinctUntilChanged()
 
     /** Whether this build can run on-device recognition at all (arm64 with libhortayasr.so). */
     val onDeviceSupported: Boolean get() = onDevice.isSupported
@@ -104,6 +97,12 @@ class VoiceTranscription(
             if (last?.reason != UnavailableReason.NoPack) last = end
         }
         emit(last ?: TranscriptionState.Unavailable(UnavailableReason.NoPack))
+    }
+
+    /** Deletes [pack] and frees its models if they are still loaded from the last transcription. */
+    suspend fun deletePack(pack: AsrPack) {
+        models.delete(pack)
+        onDevice.release()
     }
 
     /** Session end: cancel everything and drop every transcript. */

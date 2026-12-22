@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
                     LocalStickerOutline provides graph.stickerOutline,
                     LocalExoPlayerPool provides graph.exoPlayerPool,
                     LocalAudioPlaybackSession provides graph.audioPlaybackSession,
-                    LocalWebHttpClient provides graph.webHttpClient,
+                    LocalWebHttpClient provides graph.webAssetHttpClient,
                     LocalWebmFrameCache provides graph.webmFrameCache,
                     LocalWebmClock provides webmClock,
                     LocalProfileAccent provides graph.profileAccent,

@@ -1,5 +1,6 @@
 package dev.lyo.hortay.data.web
 
+import android.os.SystemClock
 import android.util.Log
 import dev.lyo.hortay.ui.media.boundedLruCache
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,10 @@ import kotlin.coroutines.resumeWithException
  * requests for the same id; only the signed `?token=` in the returned CDN URL
  * eventually expires).
  *
+ * The spacing is separate, the penalty isn't: a 429 from either side ([isRateLimited] /
+ * [onRateLimited], wired to [WebTelegramClient]) stops both, since requests sent during
+ * the wait only lengthen it. An id asked for meanwhile reads as unresolved.
+ *
  * Caching: two tiers. An in-memory `Map<String, ResolvedEmoji>` (LRU) is the hot
  * path; behind it, [emojiCache] persists resolutions to SQLite so a cold start
  * doesn't re-resolve every visible emoji over the network (see CustomEmoji.sq).
@@ -65,6 +70,12 @@ class WebCustomEmojiResolver(
     // failures are swallowed — the network path is the source of truth, the DB only
     // saves a round-trip.
     private val emojiCache: WebEmojiCache? = null,
+    /** True while a t.me rate limit holds; no request is sent then. */
+    private val isRateLimited: () -> Boolean = { false },
+    /** Called on a 429 with the response's Retry-After seconds, null when it had none. */
+    private val onRateLimited: (Long?) -> Unit = {},
+    /** Timebase of the request spacing: monotonic, so a clock set back can't stretch a wait. */
+    private val nowMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
 
     // LinkedHashMap with access-order so we drop least-recently-resolved
@@ -116,6 +127,7 @@ class WebCustomEmojiResolver(
         }
 
         awaitGate()
+        if (isRateLimited()) return null
         val request = Request.Builder()
             .url("https://t.me/i/emoji/$emojiId.json")
             .header("User-Agent", USER_AGENT)
@@ -171,6 +183,7 @@ class WebCustomEmojiResolver(
     private fun parseResponse(response: Response, emojiId: String): ResolvedEmoji? {
         if (response.code != 200) {
             Log.w(TAG, "resolve($emojiId) HTTP ${response.code}")
+            if (response.code == HTTP_TOO_MANY_REQUESTS) onRateLimited(response.header("Retry-After")?.toLongOrNull())
             return null
         }
         // The answer is a few hundred bytes of JSON; anything past the cap is no emoji answer.
@@ -222,7 +235,7 @@ class WebCustomEmojiResolver(
         // caller computes its own deadline from the previous deadline + spacing — this
         // is the classic "next-available-slot" token bucket without a coroutine
         // dispatcher. Threadsafe via updateAndGet.
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val deadline = gateUntilMs.updateAndGet { existing -> maxOf(existing, now) + REQUEST_SPACING_MS }
         val wait = deadline - now - REQUEST_SPACING_MS
         if (wait > 0) delay(wait)
@@ -288,6 +301,7 @@ class WebCustomEmojiResolver(
 
     companion object {
         private const val TAG = "WebCustomEmoji"
+        private const val HTTP_TOO_MANY_REQUESTS = 429
 
         /** Largest `t.me/i/emoji/<id>.json` answer read; a real one is a few hundred bytes. */
         private const val MAX_EMOJI_JSON_BYTES = 256L * 1024

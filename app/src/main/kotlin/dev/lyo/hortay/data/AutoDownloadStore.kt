@@ -23,13 +23,12 @@ import org.drinkless.tdlib.TdApi
  * Per-network media auto-download policy. Mirrors Telegram's "Data and Storage" model:
  * three independent profiles keyed by the active network class, each profile a small
  * tuple of toggles + a video size cap. Photos are tiny enough that there is no per-size
- * gate; videos and animations honour [videoMaxBytes] / [animationMaxBytes] respectively.
+ * gate; videos and animations honour [videoMaxBytes].
  *
  * Defaults follow Telegram-Android's shipping values: liberal on Wi-Fi, conservative on
  * mobile, off on roaming. Users that change them are persisted byte-for-byte across
  * launches via [AutoDownloadStore].
- */
-/**
+ *
  * IMPORTANT: every primary-constructor field carries a default value. This is the
  * forward-compatibility contract for [AutoDownloadStore]'s persisted JSON: when a
  * future build adds a new toggle / cap, old user JSON (missing that field) decodes

@@ -192,7 +192,7 @@ object WebDiscussionParser {
             isEdited = footer?.ownText()?.contains("edited", ignoreCase = true) == true,
             replyToId = reply?.attr("data-reply-to")?.toLongOrNull(),
             replyAuthor = reply?.selectFirst(".tgme_widget_message_author_name")?.text()?.trim().orEmpty(),
-            replyExcerpt = reply?.selectFirst(".js-message_reply_text")?.text()?.trim().orEmpty(),
+            replyExcerpt = reply?.selectFirst(".js-message_reply_text")?.let(WebTextRenderer::previewTextOf)?.trim().orEmpty(),
             replyThumbUrl = reply?.selectFirst(".tgme_widget_message_reply_thumb")
                 ?.attr("style")?.let(TmePageParser::extractCssBackgroundUrl),
             nameColorId = TmePageParser.explicitNameColorId(msg) ?: TmePageParser.photoColorIndex(msg),

@@ -18,6 +18,7 @@ import dev.lyo.hortay.ui.timeline.feedRowMedia
 import dev.lyo.hortay.ui.timeline.isNameListLine
 import dev.lyo.hortay.ui.timeline.dominantStoryScript
 import dev.lyo.hortay.ui.timeline.normalizeStorySpelling
+import dev.lyo.hortay.ui.timeline.opensSentence
 import dev.lyo.hortay.ui.timeline.postHeadline
 import dev.lyo.hortay.ui.timeline.storyTimePenalty
 import dev.lyo.hortay.ui.timeline.storyTokens
@@ -468,6 +469,11 @@ internal fun assignStoryIds(
  * Chats that are one newsroom for counting sources: a chat that forwards another's posts at
  * least twice in the pool, or two chats that forward each other. Chat id → its group's
  * representative chat id (chats without such a relation are absent).
+ *
+ * A chat that regularly forwards SEVERAL chats is an aggregator, not part of any of their
+ * newsrooms: joining it to each would make them all one source through it. It stays on its
+ * own (its forwards still count as their origins, see [storySources]); only the pairs that
+ * forward each other are joined whatever else they forward.
  */
 internal fun forwardAffiliations(pool: List<TimelinePost>): Map<Long, Long> {
     val counts = HashMap<Pair<Long, Long>, Int>()
@@ -492,9 +498,11 @@ internal fun forwardAffiliations(pool: List<TimelinePost>): Map<Long, Long> {
         }
         return r
     }
-    for ((pair, c) in counts) {
-        val reverse = counts[pair.second to pair.first] ?: 0
-        if (c >= 2 || reverse >= 1) {
+    fun mutual(pair: Pair<Long, Long>) = (pair.second to pair.first) in counts
+    val related = counts.filter { (pair, c) -> c >= 2 || mutual(pair) }.keys
+    val sourcesOf = related.groupingBy { it.first }.eachCount()
+    for (pair in related) {
+        if (mutual(pair) || sourcesOf[pair.first] == 1) {
             val ra = find(pair.first)
             val rb = find(pair.second)
             if (ra != rb) {
@@ -566,13 +574,34 @@ private const val TITLE_MENTION_MIN_CHARS = 3
  * Does [text] name the channel of [post] outright, anywhere: its @handle or t.me link, or its
  * whole title as words ("пишет РБК-Україна", "according to Bloomberg", "según El País")? The
  * channel's own name is data, so this reads the same in every language.
+ *
+ * A one-word title is often an everyday word ("Новини", "Today"), so it counts only where the
+ * text writes it as a name ([standsAsName]).
  */
 internal fun mentionsChannel(text: String, post: TimelinePost): Boolean {
     val handle = post.channelContext?.handle ?: post.senderHandle
     if (handle != null && Regex("""(?i)(?:@|t\.me/)${Regex.escape(handle)}(?![A-Za-z0-9_])""").containsMatchIn(text)) return true
     val title = NON_NAME.replace((post.channelContext?.name ?: post.senderName).lowercase(), " ").trim()
     if (title.length < TITLE_MENTION_MIN_CHARS) return false
+    if (' ' !in title) {
+        return text.lineSequence().any { line ->
+            NAME_WORD.findAll(line).any { it.value.lowercase() == title && standsAsName(line, it.range.first) }
+        }
+    }
     return " ${NON_NAME.replace(text.lowercase(), " ")} ".contains(" $title ")
+}
+
+/**
+ * Is the word at [at] of [line] written as a name, by shape alone: in another script than the
+ * line, or capitalised without opening a sentence? A caseless script (Arabic, Persian, Han)
+ * can't tell, so there every occurrence counts.
+ */
+private fun standsAsName(line: String, at: Int): Boolean {
+    val first = line[at]
+    if (!first.isUpperCase() && !first.isLowerCase()) return true
+    val script = dominantStoryScript(line)
+    if (script != null && Character.UnicodeScript.of(first.code) != script) return true
+    return first.isUpperCase() && !opensSentence(line, at)
 }
 
 private val NAME_WORD = Regex("""[\p{L}\p{Nd}]+""")
@@ -791,6 +820,19 @@ internal fun detectUpdates(posts: List<UpdateInput>): Pair<StoryUpdate?, Set<Str
     return update to newFacts
 }
 
+/**
+ * This update as a plain one when either figure stands only under a spoiler: the "4 → 5" chip
+ * has no cover to draw over it.
+ */
+private fun StoryUpdate.withoutHiddenFigures(posts: List<TimelinePost>): StoryUpdate {
+    val stem = word?.let(::stemOf) ?: return this
+    fun shown(value: String, post: TimelinePost) =
+        numberMentions(post.publishedContent.captionMasked).any { it.stem == stem && it.value == value }
+    val toShown = to == null || posts.any { it.feedKey() == key && shown(to, it) }
+    val fromShown = from == null || posts.any { shown(from, it) }
+    return if (toShown && fromShown) this else copy(from = null, to = null, word = null)
+}
+
 private val SENTENCE_BREAK = Regex("""(?<=[.!?…])\s+""")
 private const val QUOTE_MIN_CHARS = 30
 private const val QUOTE_MAX_CHARS = 220
@@ -926,9 +968,6 @@ internal class StoryEngine(
 ) {
     /** Detected languages of story members, by post and edit (session LRU, wiped by [clear]). */
     private val languages = languageDetector?.let { StoryLanguageCache(it) }
-
-    /** Detector calls so far (cache misses), for measurement. */
-    internal val languageDetectCalls: Int get() = languages?.detectCalls ?: 0
 
     /** The story screen's photo strip, each picture once (cached hashes, offline). */
     private val pictureDeduper = StoryPictureDeduper(hasher, urlHasher)
@@ -1161,9 +1200,10 @@ internal class StoryEngine(
             ?: posts.firstOrNull { storyPictureOf(it) != null }
 
         // A reprint repeats what its source said: it brings no new fact and no update.
-        val (update, newFacts) = detectUpdates(
+        val (detected, newFacts) = detectUpdates(
             posts.filterIndexed { i, _ -> reprints[i] < 0 }.map { UpdateInput(it.feedKey(), it.date, it.publishedContent.captionPlain) },
         )
+        val update = detected?.withoutHiddenFigures(posts)
 
         // Quote: a sentence from a second independent source, the update's post preferred,
         // then one in the reader's language.
@@ -1175,7 +1215,7 @@ internal class StoryEngine(
             .sortedWith(compareByDescending<Int> { posts[it].feedKey() == update?.key }.thenBy { posts[it].date })
             .asSequence()
             .mapNotNull { i ->
-                quoteSentence(posts[i].publishedContent.captionPlain, headline, update?.word)?.let { text ->
+                quoteSentence(posts[i].publishedContent.captionMasked, headline, update?.word)?.let { text ->
                     StoryQuote(
                         text = text,
                         channelName = posts[i].channelContext?.name ?: posts[i].senderName,
@@ -1342,11 +1382,11 @@ internal fun storyRepresentative(
     val roundup = posts.associateWith { p ->
         digests?.let { p.feedKey() in it } ?: storyIsRoundup(p.publishedContent.captionPlain)
     }
-    val titled = posts.associateWith { it.forwardOrigin == null && !postHeadline(it.publishedContent).titleIsFallback }
+    val titled = posts.associateWith { it.forwardOrigin == null && !postHeadline(it.publishedContent, maskSpoilers = false).titleIsFallback }
     val script = posts.associateWith { dominantStoryScript(it.publishedContent.captionPlain) }
     val majority = script.values.filterNotNull().groupingBy { it }.eachCount()
         .maxWithOrNull(compareBy<Map.Entry<Character.UnicodeScript, Int>>({ it.value }, { -it.key.ordinal }))?.key
-    val title = posts.associateWith { postHeadline(it.publishedContent).title }
+    val title = posts.associateWith { postHeadline(it.publishedContent, maskSpoilers = false).title }
     val leadMiss = posts.associateWith { titled.getValue(it) && storyHeadlineLeadMiss(title.getValue(it), core) }
     val coverage = posts.associateWith { if (titled.getValue(it)) storyHeadlineCoverage(title.getValue(it), core) else 0.0 }
     val ordered = posts.sortedWith(

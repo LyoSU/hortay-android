@@ -72,7 +72,7 @@ private val NAME_BAND_HEIGHT = 14.dp
 
 @Composable
 private fun SkeletonRow(color: Color) {
-    // Band metrics mirror the loaded PostCard (doctrine rule 3 — a skeleton that doesn't match
+    // Band metrics mirror the loaded PostCard (a skeleton that doesn't match
     // the swapped-in layout reads as a jump):
     //   • header: 36 dp avatar circle, 12 dp gap, a name band centred on it;
     //   • body bands at the bodyLarge 24 dp pitch (see [BODY_BAND_HEIGHT]);

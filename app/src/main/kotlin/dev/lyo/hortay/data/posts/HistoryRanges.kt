@@ -72,7 +72,7 @@ class HistoryRanges {
     /** A page proved `[low, high]` contiguous (an older page, a jump window, a gap page). */
     fun record(chatId: Long, low: Long, high: Long) {
         if (low > high) return
-        _ranges.update { all -> all.put(chatId, addRange(all[chatId].orEmpty(), HistoryRange(low, high), head = false)) }
+        _ranges.update { all -> all.putting(chatId, addRange(all[chatId].orEmpty(), HistoryRange(low, high), head = false)) }
     }
 
     /**
@@ -83,7 +83,7 @@ class HistoryRanges {
      */
     fun recordHead(chatId: Long, low: Long, high: Long) {
         if (low > high) return
-        _ranges.update { all -> all.put(chatId, addRange(all[chatId].orEmpty(), HistoryRange(low, high, open = true), head = true)) }
+        _ranges.update { all -> all.putting(chatId, addRange(all[chatId].orEmpty(), HistoryRange(low, high, open = true), head = true)) }
     }
 
     fun clear() {

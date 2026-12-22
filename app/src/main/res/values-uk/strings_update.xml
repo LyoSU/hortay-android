@@ -6,10 +6,9 @@
     <string name="update_sheet_title">Hortay %1$s</string>
     <string name="update_whats_new">Що нового</string>
     <string name="update_action_update">Оновити (%1$s)</string>
-    <string name="update_action_downloading">Завантаження… %1$d%%</string>
     <string name="update_action_cancel">Скасувати завантаження</string>
     <string name="update_action_install">Встановити оновлення</string>
-    <string name="update_action_installing">Встановлення…</string>
+    <string name="update_action_installing">Встановлюємо…</string>
     <string name="update_action_retry">Спробувати ще</string>
     <string name="update_action_later">Пізніше</string>
     <string name="update_action_skip">Пропустити цю версію</string>

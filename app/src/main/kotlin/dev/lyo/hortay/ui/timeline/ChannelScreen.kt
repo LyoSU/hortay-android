@@ -43,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -70,7 +69,6 @@ import dev.lyo.hortay.data.DownloadPriority
 import dev.lyo.hortay.data.FeedOrder
 import dev.lyo.hortay.data.FeedViewScope
 import dev.lyo.hortay.data.SettingsStore
-import dev.lyo.hortay.data.ForwardOrigin
 import dev.lyo.hortay.data.IgnoredChannelsStore
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.ui.media.dissolveOverlay
@@ -98,15 +96,12 @@ import dev.lyo.hortay.ui.main.rememberFloatingTopBarBehavior
 import dev.lyo.hortay.ui.media.LocalMediaCache
 import dev.lyo.hortay.ui.media.LocalMediaViewer
 import dev.lyo.hortay.ui.media.LocalScrollGate
-import dev.lyo.hortay.ui.media.TdAvatar
 import dev.lyo.hortay.ui.media.rememberDeferredLoading
 import dev.lyo.hortay.ui.theme.HortayExpressive
-import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.islandContainerColor
 import dev.lyo.hortay.ui.theme.islandSurface
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toImmutableSet
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -114,13 +109,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-// FlowPreview opt-in stays: Flow.debounce(Long) is still preview-marked in
-// kotlinx-coroutines 1.10.1 even though Flow.debounce(Duration) graduated.
-// Remove only when the Long overload is stabilised upstream.
-
 /**
- * Single-channel post feed. Replaces the `channelFilter != null` branch that used to
- * live inside [TimelineScreen] — each channel now gets a proper dedicated Composable
+ * Single-channel post feed: each channel gets a dedicated Composable
  * with its own [ChannelViewModel] instance (keyed on [chatId]) and its own list state,
  * so navigating between channels or back to the all-feed never shares stale scroll /
  * search / loading state.
@@ -147,7 +137,7 @@ import kotlinx.coroutines.withContext
  *   quote-tap path so the freshly pushed screen highlights the replied-to message
  *   instead of opening cold. Same-channel taps are no-ops (already here).
  */
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChannelScreen(
     chatId: Long,
@@ -384,7 +374,8 @@ fun ChannelScreen(
     val cursorEpochState = remember(chatId, feedOrder) {
         mutableLongStateOf(0L)
     }
-    LaunchedEffect(chatId, feedOrder, refreshing) {
+    // Not keyed on [refreshing]: a restart on the very edge it waits for would drop that edge.
+    LaunchedEffect(chatId, feedOrder) {
         // Re-latch only on PTR-completion edges (refreshing : true → false).
         // The initial latch happens at `remember` construction above, so the
         // first frame already has the right snapshot; this effect rotates on
@@ -427,7 +418,7 @@ fun ChannelScreen(
     // normal newest-first view and surfaces a snackbar via [onScrollMissed].
     //
     // Cursors flow through [boundaryCursors] above — same latched snapshot the
-    // [FeedItem.Boundary] divider uses, so [continueReadingIndex] inside
+    // [FeedItem.Boundary] divider uses, so the landing index in
     // [buildChannelUiState] and the divider always agree on the read/unread
     // split. The cold-start cursor-settle dance from [TimelineScreen] is not
     // needed here: by the time a channel is opened, cursors are live and the
@@ -454,12 +445,16 @@ fun ChannelScreen(
     LaunchedEffect(scrollToMessage) {
         if (scrollToMessage != null) onScrollHandled()
     }
-    // Missing → snackbar via the existing scaffold-wide route. Single fire per
-    // latched Missing transition; reusing [onScrollMissed] keeps the snackbar
-    // plumbing untouched (the host already surfaces a localized message and
-    // dedups against concurrent posts).
+    // Missing → snackbar via the existing scaffold-wide route. Once per visit
+    // ([ChannelViewModel.deepLinkMissReported]): Missing is entered again after an
+    // in-channel search and after a post opened from here. Reusing [onScrollMissed]
+    // keeps the snackbar plumbing untouched (the host already surfaces a localized
+    // message and dedups against concurrent posts).
     LaunchedEffect(channelUiState) {
-        if (channelUiState is ChannelUiState.Missing) onScrollMissed()
+        if (channelUiState is ChannelUiState.Missing && !vm.deepLinkMissReported) {
+            vm.deepLinkMissReported = true
+            onScrollMissed()
+        }
     }
 
     // [highlightedPostKey] has two producers:
@@ -471,8 +466,13 @@ fun ChannelScreen(
     // Newest-mode (no deep link) and the Missing fallback produce null on path 1.
     // Auto-clear after CHANNEL_HIGHLIGHT_DURATION_MS for both paths.
     var highlightedPostKey by remember(chatId) { mutableStateOf<Pair<Long, Long>?>(null) }
-    LaunchedEffect(channelUiState, chatId) {
-        val mid = (channelUiState as? ChannelUiState.Ready)?.highlightedMessageId ?: return@LaunchedEffect
+    // Keyed on the target id, not the state: Ready is a new instance on every live view or
+    // reaction update. Consumed in the VM, so returning from a post doesn't pulse again.
+    val deepLinkTarget = (channelUiState as? ChannelUiState.Ready)?.highlightedMessageId
+    LaunchedEffect(deepLinkTarget, chatId) {
+        val mid = deepLinkTarget ?: return@LaunchedEffect
+        if (vm.deepLinkHighlighted) return@LaunchedEffect
+        vm.deepLinkHighlighted = true
         // A hand-picked quote (reply jump from another channel) marks its words instead.
         val landed = displayedItems.firstOrNull { item -> item.posts().any { it.id == mid || mid in it.albumMessageIds } }
         if (!quoteMarksLanding(landed, chatId)) highlightedPostKey = chatId to mid
@@ -556,11 +556,8 @@ fun ChannelScreen(
     // still the user's last real position.
     DisposableEffect(chatId, listState) {
         onDispose {
-            val firstVisible = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-                ?: return@onDispose
-            val itemKey = firstVisible.key as? String ?: return@onDispose
-            vm.leaveScrollAnchor =
-                FeedScrollAnchor(itemKey, listState.firstVisibleItemScrollOffset)
+            leaveAnchorOf(listState.layoutInfo.visibleItemsInfo, listState.firstVisibleItemIndex)
+                ?.let { vm.leaveScrollAnchor = it }
         }
     }
 
@@ -617,7 +614,7 @@ fun ChannelScreen(
                 // Older history is always the high-index (oldest) end of the
                 // descending data, independent of reverseLayout — one condition
                 // for both orders.
-                val nearOlderEdge = shouldLoadOlder(first, last, total, CHANNEL_PAGINATION_THRESHOLD)
+                val nearOlderEdge = shouldLoadOlder(last, total, CHANNEL_PAGINATION_THRESHOLD)
                 if (nearOlderEdge) {
                     vm.loadOlderIfPossible()
                 }
@@ -1407,12 +1404,11 @@ internal fun ChannelJumpButton(
  *   - Search ([searchActive] = true): Compact bar with a BasicTextField in a pill island
  *     filling the title slot (auto-focuses on mount), with a clear icon inside the pill
  *     when the query is non-empty.
- *     Navigation icon = back (also closes search). Mirrors the in-channel search
- *     bar that previously lived in TimelineScreen's TimelineTopBar.
+ *     Navigation icon = back (also closes search).
  *
  * Window insets are horizontal-only here because the caller ([ChannelScreen]) already
  * owns a persistent zone-1 status-bar strip above this composable — no top inset
- * prevents double-padding (same contract as TimelineScreen's TimelineTopBar), while the
+ * prevents double-padding (same contract as TimelineScreen), while the
  * side insets keep the bar's icons clear of a landscape navigation bar or cutout.
  */
 @OptIn(ExperimentalMaterial3Api::class)

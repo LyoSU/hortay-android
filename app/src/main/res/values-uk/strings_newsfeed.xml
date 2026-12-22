@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Telegram's recommended-posts feed ("For you"), its topics and feed-only channels. Plain words. -->
-    <string name="newsfeed_tab_for_you">Для вас</string>
+    <string name="newsfeed_tab_for_you">Для тебе</string>
     <string name="newsfeed_for_you_empty_title">Поки нічого порадити</string>
-    <string name="newsfeed_for_you_empty_body">Обери кілька тем і потягни вниз, щоб оновити</string>
+    <string name="newsfeed_for_you_empty_body">Вибери кілька тем і потягни вниз, щоб оновити</string>
     <string name="newsfeed_for_you_error">Не вдалося завантажити рекомендації</string>
     <string name="newsfeed_retry">Спробувати ще раз</string>
     <string name="newsfeed_interested">Цікаво</string>
     <string name="newsfeed_not_interested">Нецікаво</string>
     <string name="newsfeed_not_interested_done">Таких постів буде менше</string>
-    <string name="newsfeed_topics_title">Теми для «Для вас»</string>
+    <string name="newsfeed_topics_title">Теми для «Для тебе»</string>
     <string name="newsfeed_topics_body">Telegram радить пости на ці теми з каналів, яких немає у твоїх підписках.</string>
     <string name="newsfeed_topics_done">Готово</string>
-    <string name="newsfeed_topics_card_title">Обери, що хочеш читати</string>
-    <string name="newsfeed_topics_card_action">Обрати теми</string>
-    <string name="newsfeed_topics_settings_row">Теми для «Для вас»</string>
+    <string name="newsfeed_topics_card_title">Вибери, що хочеш читати</string>
+    <string name="newsfeed_topics_card_action">Вибрати теми</string>
+    <string name="newsfeed_topics_settings_row">Теми для «Для тебе»</string>
     <plurals name="newsfeed_topics_settings_summary">
         <item quantity="one">Обрано %d тему</item>
         <item quantity="few">Обрано %d теми</item>

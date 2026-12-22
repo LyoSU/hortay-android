@@ -61,7 +61,7 @@ data class PlayQueue(
             .distinctBy { it.messageId }
             .sortedBy { it.messageId }
         if (fresh.isEmpty()) return copy(newerExhausted = true)
-        return copy(entries = entries.addAll(fresh))
+        return copy(entries = entries.addingAll(fresh))
     }
 
     /**
@@ -76,7 +76,7 @@ data class PlayQueue(
             .distinctBy { it.messageId }
             .sortedBy { it.messageId }
         if (fresh.isEmpty()) return copy(olderExhausted = true)
-        return copy(entries = entries.addAll(0, fresh), index = index + fresh.size)
+        return copy(entries = entries.addingAllAt(0, fresh), index = index + fresh.size)
     }
 
     companion object {

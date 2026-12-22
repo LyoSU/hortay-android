@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -71,8 +73,8 @@ enum class ModelDownloadError {
  * Network contract (see README → Privacy): huggingface.co (and the CDN it redirects to) is
  * contacted ONLY when the reader taps Download for a model — never automatically, never in
  * the background, never to check for updates. The request carries no user data. It goes
- * through [httpClient], which must be derived from `AppGraph.webHttpClient` so it follows the
- * reader's proxy (ARCHITECTURE.md → "Web proxy routing").
+ * through [httpClient], which must be `AppGraph.webMediaHttpClient`: it follows the reader's proxy and
+ * checks each redirect hop (ARCHITECTURE.md → "Web proxy routing").
  *
  * Integrity: the URL pins a Hugging Face revision commit, and the file is installed only when
  * its size and SHA-256 match [EmbeddingModel]; a mismatch deletes it. A download resumes
@@ -103,8 +105,6 @@ class EmbeddingModelStore(
     // Read lazily: AppGraph may define its HTTP clients after this store.
     private val http by lazy {
         httpClient().newBuilder()
-            .followRedirects(true)
-            .followSslRedirects(true)
             .cache(null)
             .callTimeout(0, TimeUnit.SECONDS)
             .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
@@ -134,6 +134,13 @@ class EmbeddingModelStore(
 
     private var downloadJob: Job? = null
     private var downloadingId: String? = null
+
+    /**
+     * Held by the one download that may touch a `.part` file. A cancelled job lets go only once
+     * its blocking read and its stream are done, so a download started right after a cancel
+     * (Resume, or another model) can't write next to it.
+     */
+    private val transferLock = Mutex()
 
     // A download the app's going to the background paused, to resume on return; and the
     // job it stopped, which must be gone before the resumed one writes the same `.part`.
@@ -167,10 +174,7 @@ class EmbeddingModelStore(
             model to job
         }
         job?.cancel()
-        scope.launch(Dispatchers.IO) {
-            job?.join()
-            settleCancelled(model)
-        }
+        settleWhenStopped(model, job)
     }
 
     private fun resumeAfterBackground() {
@@ -219,9 +223,12 @@ class EmbeddingModelStore(
     fun download(model: EmbeddingModel) {
         synchronized(this) {
             dropResumeLocked()
-            downloadJob?.cancel()
+            val replacedJob = downloadJob
+            val replaced = downloadingId?.takeIf { it != model.id }?.let(EmbeddingModels::byId)
+            replacedJob?.cancel()
             downloadingId = model.id
-            downloadJob = scope.launch { runDownload(model) }
+            downloadJob = scope.launch { transferLock.withLock { runDownload(model) } }
+            if (replaced != null) settleWhenStopped(replaced, replacedJob)
         }
     }
 
@@ -236,6 +243,11 @@ class EmbeddingModelStore(
             downloadJob.also { downloadJob = null; downloadingId = null }
         }
         job?.cancel()
+        settleWhenStopped(model, job)
+    }
+
+    /** Shows [model] as paused (see [settleCancelled]) once its cancelled [job] is gone. */
+    private fun settleWhenStopped(model: EmbeddingModel, job: Job?) {
         scope.launch(Dispatchers.IO) {
             job?.join()
             settleCancelled(model)

@@ -191,7 +191,7 @@ internal fun ChannelMediaState.appended(page: ChannelMediaPage, requestedFrom: L
         page.nextFromMessageId == 0L ||
         page.nextFromMessageId == requestedFrom
     return copy(
-        items = if (fresh.isEmpty()) items else items.addAll(fresh),
+        items = if (fresh.isEmpty()) items else items.addingAll(fresh),
         nextFromMessageId = page.nextFromMessageId,
         status = if (end) ChannelMediaState.Status.End else ChannelMediaState.Status.Idle,
     )

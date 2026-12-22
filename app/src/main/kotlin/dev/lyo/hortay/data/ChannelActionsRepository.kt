@@ -147,23 +147,6 @@ class ChannelActionsRepository(
         return outcome.isSuccess || outcome.exceptionOrNull().isTdSilent()
     }
 
-    /**
-     * Mark a poll as closed (chat admin / poll author only). Returns true on success.
-     *
-     * Hortay UI does not currently surface a "Close poll" button — readers can't author
-     * polls in this app — but we keep the suspend wrapper here because anyone admin-listed
-     * for the source channel reaches this same client process, and a future "manage your
-     * channel" surface would call this method without further wiring.
-     */
-    suspend fun stopPoll(chatId: Long, messageId: Long): Boolean {
-        val outcome = runCatching {
-            td.send(TdApi.StopPoll(chatId, messageId, /* replyMarkup */ null))
-        }
-            .warnUnlessCancelled(TAG, "stopPoll($chatId, $messageId)")
-            .onFailure { it.surfaceTo(userMessages, res, R.string.op_close_poll, connection.value) }
-        return outcome.isSuccess
-    }
-
     // Paid reactions map to null: they require AddPendingPaidMessageReaction (a flow with
     // star-amount confirmation), not AddMessageReaction. We render incoming paid counts but
     // never send our own — passing the same constructor would fail on the server. The UI gates

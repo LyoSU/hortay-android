@@ -158,7 +158,7 @@ class ChannelUiStateBuilderTest {
     @Test
     fun `OldestUnreadFirst lands at first-unread boundary when no deep-link`() {
         // Desc-by-date layout: ids 103..100, cursor at 101 means 100/101 read,
-        // 102/103 unread. continueReadingIndex returns the OLDEST unread (resume
+        // 102/103 unread. The landing scan returns the OLDEST unread (resume
         // boundary) = id 102 = indexOfLast{unread} = index 1.
         val items = listOf(item(103L), item(102L), item(101L), item(100L)).toPersistentList()
         val s = buildChannelUiState(
@@ -179,7 +179,7 @@ class ChannelUiStateBuilderTest {
 
     @Test
     fun `OldestUnreadFirst caught up lands at index 0 when no deep-link`() {
-        // All posts read (cursor at 103L, highest id). continueReadingIndex returns -1.
+        // All posts read (cursor at 103L, highest id). The landing scan finds nothing.
         // Fallback must be 0 (newest; sits at the bottom under reverseLayout=true),
         // not lastIndex — post data is always desc (newest = index 0) in the new model.
         val items = listOf(item(103L), item(102L), item(101L), item(100L)).toPersistentList()

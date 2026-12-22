@@ -12,6 +12,7 @@ import dev.lyo.hortay.data.posts.HistoryRanges
 import dev.lyo.hortay.data.posts.PostsRepository
 import dev.lyo.hortay.data.PinnedPreview
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.suspendRunCatching
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -114,6 +115,14 @@ class ChannelViewModel(
      */
     var leaveScrollAnchor: FeedScrollAnchor? = null
 
+    /**
+     * One-shot marks of this visit's [scrollToMessageId]: its landing was highlighted / its
+     * miss was reported. Here and not in composition, because the screen leaves composition
+     * whenever another entry covers it. Main thread only.
+     */
+    var deepLinkHighlighted = false
+    var deepLinkMissReported = false
+
     // Cold flow that filters the global posts stream down to this channel.
     // Used by every internal collector that needs the channel slice — the
     // live-ingest pump for [_data], the title/avatar resolver, etc. Cold
@@ -165,8 +174,7 @@ class ChannelViewModel(
     // Pagination single-flight guard: prevents concurrent [loadOlder]
     // calls from a rapid-scroll listener (near-bottom LaunchedEffect
     // fires many times before the first call completes).
-    private val _paginationLoading = MutableStateFlow(false)
-    val paginationLoading: StateFlow<Boolean> = _paginationLoading.asStateFlow()
+    private var paginationLoading = false
 
     // PTR in-flight state.
     private val _refreshing = MutableStateFlow(false)
@@ -446,7 +454,7 @@ class ChannelViewModel(
                             (p.id == scrollToMessageId || scrollToMessageId in p.albumMessageIds)
                     }
                     if (!initialMatch) {
-                        val landed = runCatching {
+                        val landed = suspendRunCatching {
                             repo.loadHistoryAround(chatId, scrollToMessageId)
                         }.getOrDefault(false)
                         if (landed) {
@@ -580,9 +588,9 @@ class ChannelViewModel(
      * snapshotFlow.
      */
     fun loadOlderIfPossible(anchorMessageId: Long? = null) {
-        if (_paginationLoading.value) return
+        if (paginationLoading) return
         viewModelScope.launch {
-            _paginationLoading.value = true
+            paginationLoading = true
             try {
                 // No anchor: the repository pages below the oldest post on hand — the bottom
                 // of the list, where the near-older-edge trigger fires. Paging a run higher up
@@ -590,7 +598,7 @@ class ChannelViewModel(
                 // the edge, re-triggering page after page.
                 repo.loadOlder(chatId, anchorMessageId = anchorMessageId)
             } finally {
-                _paginationLoading.value = false
+                paginationLoading = false
             }
         }
     }
@@ -698,8 +706,7 @@ class ChannelViewModel(
 
         /**
          * How long after the last keystroke before issuing a
-         * [PostsRepository.searchInChannel] RPC. Matches
-         * [TimelineScreen.SEARCH_DEBOUNCE_MS] for consistent UX cadence.
+         * [PostsRepository.searchInChannel] RPC.
          */
         const val SEARCH_DEBOUNCE_MS = 300L
     }

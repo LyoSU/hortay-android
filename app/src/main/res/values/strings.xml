@@ -5,7 +5,6 @@
     <string name="app_name" translatable="false">Hortay</string>
 
     <!-- Auth screen -->
-    <string name="auth_phone_label">Phone number</string>
     <string name="auth_phone_helper">You sign in directly through Telegram, with no server of ours in between. The code arrives in the Telegram app, not by SMS.</string>
     <string name="auth_password_label">Two-step verification password</string>
     <string name="auth_password_hint">Hint: %1$s</string>
@@ -28,9 +27,7 @@
     <string name="auth_err_unreachable">Couldn\'t reach Telegram. Check your connection or set up a proxy at the top of the screen</string>
 
     <!-- Web (anonymous / guest) mode -->
-    <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Channels</string>
-    <string name="web_saved_title">Saved</string>
     <string name="web_add_channel">Add channel</string>
     <string name="web_loading">Loading…</string>
     <string name="web_empty_channels_title">No channels yet</string>
@@ -48,9 +45,6 @@
         <item quantity="one">Mentioned %1$d time in your subscriptions</item>
         <item quantity="other">Mentioned %1$d times in your subscriptions</item>
     </plurals>
-    <string name="web_empty_saved">Nothing saved yet</string>
-    <string name="web_welcome_body">Add a few public channels and read them without signing in to Telegram</string>
-    <string name="web_refresh_error">Couldn\'t refresh. Check your connection and try again. Details: %1$s</string>
     <string name="web_unsubscribe_title">Unsubscribe?</string>
     <string name="web_unsubscribe_body">Channel @%1$s will leave your feed. Bookmarked posts stay in Saved</string>
     <string name="web_unsubscribe_confirm">Unsubscribe</string>
@@ -63,9 +57,8 @@
     <string name="media_open_in_telegram">Open in Telegram</string>
     <string name="web_status_rate_limited">Telegram asked us to slow down</string>
     <string name="web_status_error">Couldn\'t update</string>
-    <string name="web_settings_subtitle">No Telegram sign-in</string>
     <string name="web_settings_signin">Sign in to Telegram</string>
-    <string name="web_settings_signin_helper">React, vote, comment, open private channels and keep read status across Telegram. Your channels stay</string>
+    <string name="web_settings_signin_helper">React, vote, open private channels and keep read status across Telegram. Your channels stay</string>
     <string name="web_settings_clear_cache">Clear temporary data</string>
     <string name="web_settings_clearing">Clearing…</string>
     <string name="web_settings_clear_cache_helper">Deletes downloaded posts and images to free up space. Your channels and saved posts stay</string>
@@ -80,17 +73,16 @@
     <string name="web_channel_older_failed">Couldn\'t load earlier posts. Tap to try again</string>
     <string name="web_comments_unavailable_title">Comments unavailable</string>
     <string name="web_settings_privacy_title">What Telegram sees in this mode</string>
-    <string name="web_settings_privacy_body">Your IP address, the same as when you open a channel\'s page in a browser. No account, nothing about you personally. Comments use Telegram\'s temporary cookies, kept in memory only while they are open</string>
+    <string name="web_settings_privacy_body">Your IP address, phone model, language, Android and Hortay versions, and a key made for this install, because the app stays connected to Telegram for sign-in and proxies. No account. Comments use Telegram\'s temporary cookies, kept in memory only while they are open</string>
     <string name="web_add_validating">Checking…</string>
     <string name="web_add_lookup">Find</string>
     <string name="web_add_confirm">Add</string>
-    <string name="web_add_curated_title">Popular channels</string>
     <string name="web_add_invalid">Enter @username or a t.me/… link</string>
     <string name="web_add_not_found">Channel @%1$s not found</string>
     <string name="web_add_private">Channel is private. Public posts unavailable</string>
     <string name="web_add_parse_failure">Couldn\'t read Telegram\'s reply. Try again later</string>
     <string name="web_add_rate_limited">Telegram asked us to slow down. Try again in %1$d s</string>
-    <string name="web_add_network_error">Couldn\'t reach Telegram. Check your connection and try again. Details: %1$s</string>
+    <string name="web_add_network_error">Couldn\'t reach Telegram. Check your connection and try again</string>
     <!-- %1$s is a pre-formatted string from t.me (e.g. "1.5K", "262K", "12 345"),
          not an Int. We don't parse the count, so this can't use <plurals> keyed
          by quantity. If a future call site ever passes an Int, switch *that
@@ -193,7 +185,6 @@
     <string name="nav_profile">Profile</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Join channels in Telegram and they\'ll show up in the feed</string>
     <string name="timeline_empty_saved_title">Nothing saved yet</string>
     <string name="timeline_empty_saved_helper">Press and hold a post, then tap Save post to keep it for later</string>
@@ -287,8 +278,6 @@
         <item quantity="other">%1$d stars</item>
     </plurals>
     <string name="content_open_in_telegram">Open in Telegram</string>
-    <string name="poll_anonymous">Anonymous poll</string>
-    <string name="poll_title">Poll</string>
     <!-- New MD3E poll card chips / actions -->
     <string name="poll_type_regular">Poll</string>
     <string name="poll_type_quiz">Quiz</string>
@@ -306,11 +295,9 @@
     <string name="poll_action_add_option">Propose an option</string>
     <string name="content_giveaway_completed">🎁 Giveaway completed</string>
     <string name="content_giveaway_winners">🎁 Giveaway, winners</string>
-    <string name="content_paid">⭐ Paid content</string>
 
     <!-- Comments -->
     <string name="comments_title">Post</string>
-    <string name="comments_loading">Loading…</string>
     <plurals name="comments_count">
         <item quantity="one">%d comment</item>
         <item quantity="other">%d comments</item>
@@ -476,7 +463,6 @@
     <string name="autodownload_category_roaming">When roaming</string>
     <string name="autodownload_summary_off">Off</string>
     <string name="autodownload_summary_photos">Photos</string>
-    <string name="autodownload_summary_videos_unbounded">Videos</string>
     <string name="autodownload_summary_videos_capped">Videos to %1$s</string>
     <string name="autodownload_summary_animations">GIFs</string>
     <string name="autodownload_toggle_photos">Photos</string>
@@ -509,6 +495,8 @@
     <string name="spoiler_sensitive_tap">Sensitive. Tap to view</string>
     <string name="spoiler_media_hidden">Hidden media</string>
     <string name="spoiler_media_reveal">Show</string>
+    <string name="spoiler_text_hidden">hidden text</string>
+    <string name="spoiler_text_reveal">Show hidden text</string>
     <string name="web_media_placeholder_photo">[image]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[video message]</string>
@@ -554,7 +542,6 @@
     <string name="op_load_older">load older posts</string>
     <string name="op_change_reaction">change reaction</string>
     <string name="op_vote_in_poll">vote in the poll</string>
-    <string name="op_close_poll">close the poll</string>
     <string name="op_mute">mute notifications</string>
     <string name="op_unmute">unmute notifications</string>
     <string name="op_join_channel">join the channel</string>
@@ -641,7 +628,6 @@
     <string name="link_confirm_body">You\'re about to open:</string>
     <string name="action_cancel">Cancel</string>
     <!-- Snackbar messages when a t.me handle resolves to something Hortay doesn\'t render. -->
-    <string name="link_unsupported_user">Profile links open in Telegram</string>
     <string name="link_unsupported_group">Group chats open in Telegram</string>
     <string name="link_unsupported_other">This link opens in Telegram</string>
     <string name="link_not_found">Link not found</string>
@@ -652,18 +638,10 @@
 
     <!-- Settings → Safety section (CSAE-compliance) -->
     <string name="settings_section_safety">Safety</string>
-    <string name="settings_safety_report_title">Report content</string>
-    <string name="settings_safety_report_subtitle">Report a channel or post to Telegram moderators</string>
     <string name="settings_safety_child_policy_title">Child safety standards</string>
     <string name="settings_safety_privacy_title">Privacy policy</string>
 
     <!-- Report content screen (Settings → Safety → Report content) -->
-    <string name="report_content_title">Report content</string>
-    <string name="report_handle_label">Channel @username</string>
-    <string name="report_invalid_handle">Enter a valid @username (2–32 characters)</string>
-    <string name="report_post_id_label">Post ID (optional)</string>
-    <string name="report_post_id_placeholder">e.g. 12345</string>
-    <string name="report_continue">Continue</string>
 
     <!-- Report flow bottom sheet (in-app auth-mode reporting via TDLib) -->
     <string name="report_loading">Connecting to Telegram…</string>
@@ -1172,4 +1150,5 @@
     <string name="meta_separator">", "</string>
     <string name="content_paid_locked_detail">%1$s, open in Telegram</string>
     <string name="about_build">build %1$d</string>
+    <string name="about_licenses">Open-source licences</string>
 </resources>

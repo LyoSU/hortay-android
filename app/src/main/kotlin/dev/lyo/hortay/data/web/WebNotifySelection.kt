@@ -61,7 +61,7 @@ object WebNotifySelection {
     }
 
     fun previewOf(post: TimelinePost): Preview {
-        val firstLine = post.content.captionPlain
+        val firstLine = post.content.captionMasked
             .lineSequence()
             .map(String::trim)
             .firstOrNull(String::isNotEmpty)

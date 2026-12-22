@@ -70,11 +70,7 @@ data class EmbeddingModel(
     /** The pinned download URL. huggingface.co redirects it to its CDN. */
     val downloadUrl: String get() = "https://huggingface.co/$repo/resolve/$revision/$fileName"
 
-    /** The model's page, for the reader to read the card and licence. */
-    val pageUrl: String get() = "https://huggingface.co/$repo"
-
     companion object {
-        /** Tokens per text: a post's first ~180 words, which is where the story is told. */
         /**
          * A post's lead — headline and first paragraph — tells its story; 128 tokens is half
          * the compute of 256 (Dec 2026: ~2.4 s a post at 256 on an armv8.0 build). The story

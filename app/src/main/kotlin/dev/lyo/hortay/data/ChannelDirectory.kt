@@ -13,7 +13,7 @@ import org.drinkless.tdlib.TdApi
  * Split out of `PostsRepository`, which owns the merged feed's mutable state; nothing
  * here touches the feed. Reads go through [ChatRegistry] first, so the steady state is a
  * synchronous map hit and the fallbacks are TDLib's offline `GetChat` /
- * `GetSupergroup` — only [resolvePublicChat] / [resolvePublicHandle] may reach the
+ * `GetSupergroup` — only [lookupPublicChat] / [resolvePublicHandle] may reach the
  * server (`SearchPublicChat` for a handle TDLib hasn't seen).
  */
 class ChannelDirectory(
@@ -118,31 +118,10 @@ class ChannelDirectory(
     }
 
     /**
-     * Resolve a Telegram public `@handle` (without the leading `@`) to a TDLib chat id.
-     * Used by the deep-link dispatcher (`tg://resolve` / `https://t.me/<handle>`) so a
-     * tap on a shared link inside Hortay routes the user to the channel filter — no
-     * round-trip through the official Telegram client. TDLib serves the resolved chat
-     * from cache when known, otherwise hits the server once and writes through.
-     *
-     * Returns null when the handle doesn't exist, points at a user/bot we can't surface
-     * as a channel filter, or the request fails. Callers fall through to a generic
-     * "open external" action in that case.
-     */
-    suspend fun resolvePublicChat(handle: String): Long? {
-        val cleaned = handle.removePrefix("@").trim()
-        if (cleaned.isBlank()) return null
-        return runCatching { td.send(TdApi.SearchPublicChat(cleaned)).id }
-            .warnRedactedUnlessCancelled(TAG, "resolvePublicChat")
-            .getOrNull()
-    }
-
-    /**
-     * [resolvePublicChat] for callers that must tell "this handle does not exist" apart
-     * from "the lookup could not be answered right now". [resolvePublicChat] collapses
-     * both into `null`, which is fine for a deep-link tap (the user just sees a fallback)
-     * but wrong for anything that persists the outcome — the guest → account migration
-     * used to read an offline or flood-limited `SearchPublicChat` as "no such channel"
-     * and hid its offer for good.
+     * Resolve a public `@handle` (with or without the `@`) to a TDLib chat id, telling
+     * "this handle does not exist" apart from "the lookup could not be answered right now".
+     * Anything that persists the outcome needs the difference: the guest → account migration
+     * must not read an offline or flood-limited `SearchPublicChat` as "no such channel".
      *
      * Classification is by [TdClient.TdException.code]:
      *   - 400 / 404 — TDLib's answer for a malformed or unoccupied username
@@ -169,7 +148,7 @@ class ChannelDirectory(
     }
 
     /**
-     * Typed variant of [resolvePublicChat] used by the deep-link dispatcher. Returns:
+     * What a public `@handle` is, for the deep-link dispatcher. Returns:
      *
      *   - [PublicHandleResult.Channel] — the handle resolves to a broadcast channel
      *     (`ChatTypeSupergroup` with `isChannel = true`). Caller switches the feed

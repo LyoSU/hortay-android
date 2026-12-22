@@ -2,7 +2,6 @@
 <resources>
 
     <!-- Schermata di accesso -->
-    <string name="auth_phone_label">Numero di telefono</string>
     <string name="auth_phone_helper">L\'accesso passa direttamente da Telegram, senza server nostri. Il codice arriva nell\'app Telegram, non via SMS.</string>
     <string name="auth_password_label">Password della verifica in due passaggi</string>
     <string name="auth_password_hint">Suggerimento: %1$s</string>
@@ -25,9 +24,7 @@
     <string name="auth_err_unreachable">Impossibile raggiungere Telegram. Controlla la connessione o configura un proxy in alto sullo schermo</string>
 
     <!-- Modalità web (anonima / ospite) -->
-    <string name="web_feed_title">Feed</string>
     <string name="web_channels_title">Canali</string>
-    <string name="web_saved_title">Salvati</string>
     <string name="web_add_channel">Aggiungi canale</string>
     <string name="web_loading">Caricamento…</string>
     <string name="web_empty_channels_title">Nessun canale ancora</string>
@@ -44,9 +41,6 @@
         <item quantity="one">Menzionato %1$d volta nelle tue iscrizioni</item>
         <item quantity="other">Menzionato %1$d volte nelle tue iscrizioni</item>
     </plurals>
-    <string name="web_empty_saved">Niente ancora salvato</string>
-    <string name="web_welcome_body">Aggiungi qualche canale pubblico e leggilo senza accedere a Telegram</string>
-    <string name="web_refresh_error">Impossibile aggiornare. Controlla la connessione e riprova. Dettagli: %1$s</string>
     <string name="web_unsubscribe_title">Annullare l\'iscrizione?</string>
     <string name="web_unsubscribe_body">Il canale @%1$s sparirà dal tuo feed. I post salvati restano nei Salvati</string>
     <string name="web_unsubscribe_confirm">Annulla iscrizione</string>
@@ -59,9 +53,8 @@
     <string name="media_open_in_telegram">Apri in Telegram</string>
     <string name="web_status_rate_limited">Telegram ci ha chiesto di rallentare</string>
     <string name="web_status_error">Aggiornamento non riuscito</string>
-    <string name="web_settings_subtitle">Senza accesso a Telegram</string>
     <string name="web_settings_signin">Accedi a Telegram</string>
-    <string name="web_settings_signin_helper">Reagisci, vota, commenta, apri canali privati e mantieni lo stato di lettura su Telegram. I tuoi canali restano</string>
+    <string name="web_settings_signin_helper">Reagisci, vota, apri canali privati e mantieni lo stato di lettura su Telegram. I tuoi canali restano</string>
     <string name="web_settings_clear_cache">Elimina dati temporanei</string>
     <string name="web_settings_clearing">Svuotamento…</string>
     <string name="web_settings_clear_cache_helper">Elimina post e immagini scaricati per liberare spazio. I tuoi canali e i post salvati restano</string>
@@ -76,17 +69,16 @@
     <string name="web_channel_older_failed">Impossibile caricare i post precedenti. Tocca per riprovare</string>
     <string name="web_comments_unavailable_title">Commenti non disponibili</string>
     <string name="web_settings_privacy_title">Cosa vede Telegram in questa modalità</string>
-    <string name="web_settings_privacy_body">Il tuo indirizzo IP, come quando apri la pagina di un canale nel browser. Nessun account, niente di personale. I commenti usano cookie temporanei di Telegram, tenuti solo in memoria finché sono aperti</string>
+    <string name="web_settings_privacy_body">Il tuo indirizzo IP, il modello del telefono, la lingua, le versioni di Android e Hortay e una chiave creata per questa installazione, perché l\'app resta connessa a Telegram per l\'accesso e i proxy. Nessun account. I commenti usano cookie temporanei di Telegram, tenuti solo in memoria finché sono aperti</string>
     <string name="web_add_validating">Verifica in corso…</string>
     <string name="web_add_lookup">Trova</string>
     <string name="web_add_confirm">Aggiungi</string>
-    <string name="web_add_curated_title">Canali popolari</string>
     <string name="web_add_invalid">Inserisci @username o un link t.me/…</string>
     <string name="web_add_not_found">Canale @%1$s non trovato</string>
     <string name="web_add_private">Il canale è privato. Post pubblici non disponibili</string>
     <string name="web_add_parse_failure">Impossibile leggere la risposta di Telegram. Riprova più tardi</string>
     <string name="web_add_rate_limited">Telegram ci ha chiesto di rallentare. Riprova tra %1$d s</string>
-    <string name="web_add_network_error">Impossibile raggiungere Telegram. Controlla la connessione e riprova. Dettagli: %1$s</string>
+    <string name="web_add_network_error">Impossibile raggiungere Telegram. Controlla la connessione e riprova</string>
     <!-- %1$s è una stringa pre-formattata da t.me (es. "1.5K", "262K", "12 345"),
          non un Int. Il conteggio non viene analizzato, quindi non si può usare <plurals>
          basato sulla quantità. Se un futuro sito chiamante passa un Int, cambia
@@ -192,7 +184,6 @@
     <string name="nav_profile">Profilo</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Feed</string>
     <string name="timeline_empty_default_helper">Iscriviti ai canali su Telegram e appariranno nel feed</string>
     <string name="timeline_empty_saved_title">Niente ancora salvato</string>
     <string name="timeline_empty_saved_helper">Tieni premuto un post e tocca Salva post per ritrovarlo dopo</string>
@@ -280,7 +271,7 @@
     <string name="voice_message">Messaggio vocale</string>
     <string name="content_audio_fallback">Traccia audio</string>
     <string name="content_invoice">Fattura</string>
-    <string name="content_giveaway">Giveaway</string>
+    <string name="content_giveaway">Estrazione a premi</string>
     <string name="content_game">Gioco</string>
     <string name="content_story">Storia</string>
     <string name="content_premium_gift">Regalo Telegram Premium</string>
@@ -291,8 +282,6 @@
         <item quantity="other">%1$d stelle</item>
     </plurals>
     <string name="content_open_in_telegram">Apri in Telegram</string>
-    <string name="poll_anonymous">Sondaggio anonimo</string>
-    <string name="poll_title">Sondaggio</string>
     <!-- Chip / azioni della nuova scheda sondaggio MD3E -->
     <string name="poll_type_regular">Sondaggio</string>
     <string name="poll_type_quiz">Quiz</string>
@@ -311,11 +300,9 @@
     <string name="poll_action_add_option">Proponi un\'opzione</string>
     <string name="content_giveaway_completed">🎁 Giveaway completato</string>
     <string name="content_giveaway_winners">🎁 Giveaway, vincitori</string>
-    <string name="content_paid">⭐ Contenuto a pagamento</string>
 
     <!-- Commenti -->
     <string name="comments_title">Post</string>
-    <string name="comments_loading">Caricamento…</string>
     <plurals name="comments_count">
         <item quantity="one">%d commento</item>
         <item quantity="other">%d commenti</item>
@@ -470,7 +457,6 @@
     <string name="autodownload_category_roaming">In roaming</string>
     <string name="autodownload_summary_off">Disattivato</string>
     <string name="autodownload_summary_photos">Foto</string>
-    <string name="autodownload_summary_videos_unbounded">Video</string>
     <string name="autodownload_summary_videos_capped">Video fino a %1$s</string>
     <string name="autodownload_summary_animations">GIF</string>
     <string name="autodownload_toggle_photos">Foto</string>
@@ -503,6 +489,8 @@
     <string name="spoiler_sensitive_tap">Contenuto sensibile. Tocca per vedere</string>
     <string name="spoiler_media_hidden">Contenuto nascosto</string>
     <string name="spoiler_media_reveal">Mostra</string>
+    <string name="spoiler_text_hidden">testo nascosto</string>
+    <string name="spoiler_text_reveal">Mostra il testo nascosto</string>
     <string name="web_media_placeholder_photo">[immagine]</string>
     <string name="web_media_placeholder_video">[video]</string>
     <string name="web_media_placeholder_round_video">[videomessaggio]</string>
@@ -548,7 +536,6 @@
     <string name="op_load_older">caricare i post precedenti</string>
     <string name="op_change_reaction">cambiare reazione</string>
     <string name="op_vote_in_poll">votare nel sondaggio</string>
-    <string name="op_close_poll">chiudere il sondaggio</string>
     <string name="op_mute">silenziare le notifiche</string>
     <string name="op_unmute">riattivare le notifiche</string>
     <string name="op_join_channel">iscriversi al canale</string>
@@ -634,7 +621,6 @@
     <string name="link_confirm_body">Stai per aprire:</string>
     <string name="action_cancel">Annulla</string>
     <!-- Messaggi snackbar quando un handle t.me punta a qualcosa che Hortay non mostra. -->
-    <string name="link_unsupported_user">I profili si aprono in Telegram</string>
     <string name="link_unsupported_group">I gruppi si aprono in Telegram</string>
     <string name="link_unsupported_other">Questo link si apre in Telegram</string>
     <string name="link_not_found">Link non trovato</string>
@@ -645,18 +631,10 @@
 
     <!-- Impostazioni → sezione Sicurezza (conformità CSAE) -->
     <string name="settings_section_safety">Sicurezza</string>
-    <string name="settings_safety_report_title">Segnala contenuto</string>
-    <string name="settings_safety_report_subtitle">Segnala un canale o un post ai moderatori Telegram</string>
     <string name="settings_safety_child_policy_title">Standard per la sicurezza dei minori</string>
     <string name="settings_safety_privacy_title">Informativa sulla privacy</string>
 
     <!-- Schermata segnalazione contenuto (Impostazioni → Sicurezza → Segnala contenuto) -->
-    <string name="report_content_title">Segnala contenuto</string>
-    <string name="report_handle_label">Canale (@username)</string>
-    <string name="report_invalid_handle">Inserisci un @username valido (2–32 caratteri)</string>
-    <string name="report_post_id_label">ID post (opzionale)</string>
-    <string name="report_post_id_placeholder">es. 12345</string>
-    <string name="report_continue">Continua</string>
 
     <!-- Scheda fondo segnalazione (segnalazione in-app modalità auth tramite TDLib) -->
     <string name="report_loading">Connessione a Telegram…</string>
@@ -832,7 +810,7 @@
     <string name="proxy_manual_label">Oppure inserisci manualmente</string>
     <string name="proxy_field_server">Server</string>
     <string name="proxy_field_port">Porta</string>
-    <string name="proxy_field_secret">Secret</string>
+    <string name="proxy_field_secret">Chiave segreta</string>
     <string name="proxy_field_username">Nome utente</string>
     <string name="proxy_field_password">Password</string>
     <string name="proxy_field_http_only">Solo HTTP di base (per Telegram, senza anteprime web)</string>
@@ -1148,5 +1126,6 @@
     <string name="feed_all_read">Tutto letto</string>
     <string name="meta_separator">", "</string>
     <string name="content_paid_locked_detail">%1$s, apri in Telegram</string>
-    <string name="about_build">build %1$d</string>
+    <string name="about_build">compilazione %1$d</string>
+    <string name="about_licenses">Licenze open source</string>
 </resources>

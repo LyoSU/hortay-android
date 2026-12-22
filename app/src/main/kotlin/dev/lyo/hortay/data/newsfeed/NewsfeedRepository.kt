@@ -203,7 +203,7 @@ class NewsfeedRepository(
                 if (items.any { it.key == key } || state is ForYouState.Idle || state is ForYouState.Loading) {
                     return@update state
                 }
-                state.withItems(items.add(removedAt.coerceAtMost(items.size), row))
+                state.withItems(items.addingAt(removedAt.coerceAtMost(items.size), row))
             }
         }
     }

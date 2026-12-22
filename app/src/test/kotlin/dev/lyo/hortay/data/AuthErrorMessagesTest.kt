@@ -36,6 +36,13 @@ class AuthErrorMessagesTest {
     }
 
     @Test
+    fun `untranslated prose never reaches the message`() {
+        val generic = FakeStrings.getString(R.string.auth_err_generic)
+        assertEquals(generic, friendlyAuthErrorMessage(FakeStrings, TdClient.TdException(400, "Something went wrong")))
+        assertEquals(generic, friendlyAuthErrorMessage(FakeStrings, IllegalStateException("socket closed")))
+    }
+
+    @Test
     fun `a send timeout maps to the connection message, never the request class name`() {
         // The exact shape TdClient.send throws on its timeout.
         val err = TdClient.TdException(

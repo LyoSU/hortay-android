@@ -145,7 +145,7 @@ class ReactionEmojiIconRepository(
             if (icon == null) {
                 missing.add(emoji)
             } else {
-                _icons.update { it.put(emoji, icon) }
+                _icons.update { it.putting(emoji, icon) }
                 stateFor(emoji).value = icon
             }
         }

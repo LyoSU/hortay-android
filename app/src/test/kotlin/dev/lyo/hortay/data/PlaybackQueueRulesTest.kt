@@ -12,24 +12,6 @@ class PlaybackQueueRulesTest {
     private fun audio(id: Long) = QueuedAudio(chatId = 1L, messageId = id, kind = QueuedKind.Audio, fileId = id.toInt(), durationSec = 60)
 
     @Test
-    fun `next message is the closest newer one`() {
-        val window = listOf(audio(40), audio(30), audio(20), audio(10))
-        assertEquals(30L, pickNextMessage(window, currentId = 20)?.messageId)
-    }
-
-    @Test
-    fun `the current message and older ones are never picked`() {
-        assertNull(pickNextMessage(listOf(audio(20), audio(10)), currentId = 20))
-        assertNull(pickNextMessage(emptyList(), currentId = 20))
-    }
-
-    @Test
-    fun `window order does not matter`() {
-        val window = listOf(audio(25), audio(60), audio(21), audio(5))
-        assertEquals(21L, pickNextMessage(window, currentId = 20)?.messageId)
-    }
-
-    @Test
     fun `a newer window is oldest first, deduplicated and strictly after the current track`() {
         val window = upcomingWindow(listOf(audio(40), audio(20), audio(30), audio(30), audio(10)), currentId = 20)
         assertEquals(listOf(30L, 40L), window.map { it.messageId })

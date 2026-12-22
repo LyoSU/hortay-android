@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feed_empty_hidden_title">Усі канали сховано</string>
-    <string name="feed_empty_hidden_helper">Ти сховав зі стрічки кожен канал. Поверни їх, щоб знову бачити тут їхні пости.</string>
+    <string name="feed_empty_hidden_helper">Усі канали приховано зі стрічки. Поверни їх, щоб знову бачити тут їхні пости.</string>
     <string name="feed_empty_hidden_action">Показати канали</string>
     <string name="feed_empty_filtered_title">Усе відфільтровано</string>
     <string name="feed_empty_filtered_helper">Фільтр слів ховає всі пости твоїх каналів. Змінити його можна в Налаштуваннях → Стрічка.</string>

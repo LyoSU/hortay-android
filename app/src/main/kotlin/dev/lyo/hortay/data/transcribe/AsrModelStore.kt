@@ -77,7 +77,7 @@ enum class AsrDownloadError { Network, Integrity, Storage }
  * ([AsrPackState.Installing]) is left to finish: that is local work, and stopping it would
  * only redo it.
  *
- * Integrity: size + git blob SHA-1 of the `.gz` (+ SHA-256 when [AsrModelFile.sha256] is set)
+ * Integrity: size + git blob SHA-1 of the `.gz` and its SHA-256
  * are checked BEFORE unpacking; a mismatch deletes the file. The decompressed size is capped.
  *
  * Not session-scoped: the packs are public model files, not account data, so logout keeps them.
@@ -249,7 +249,7 @@ class AsrModelStore(
                 var next = current
                 for (pack in AsrPacks.ALL) {
                     val model = File(dir, pack.model.localName)
-                    if (vadOk && model.isFile) next = next.put(pack.id, AsrPackState.Installed(model.length() + vad.length()))
+                    if (vadOk && model.isFile) next = next.putting(pack.id, AsrPackState.Installed(model.length() + vad.length()))
                 }
                 next
             }
@@ -384,18 +384,18 @@ class AsrModelStore(
     private fun verify(file: AsrModelFile, part: File): AsrDownloadError? {
         val sha1 = MessageDigest.getInstance("SHA-1")
         sha1.update("blob ${file.gzBytes}\u0000".toByteArray(Charsets.US_ASCII))
-        val sha256 = file.sha256?.let { MessageDigest.getInstance("SHA-256") }
+        val sha256 = MessageDigest.getInstance("SHA-256")
         part.inputStream().use { input ->
             val buffer = ByteArray(BUFFER_BYTES)
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
                 sha1.update(buffer, 0, n)
-                sha256?.update(buffer, 0, n)
+                sha256.update(buffer, 0, n)
             }
         }
         val okSha1 = sha1.digest().toHex().equals(file.gitBlobSha1, ignoreCase = true)
-        val okSha256 = sha256 == null || sha256.digest().toHex().equals(file.sha256, ignoreCase = true)
+        val okSha256 = sha256.digest().toHex().equals(file.sha256, ignoreCase = true)
         if (okSha1 && okSha256) return null
         Log.w(TAG, "integrity mismatch for ${file.fileName}")
         part.delete()
@@ -437,7 +437,7 @@ class AsrModelStore(
     }
 
     private fun setState(id: String, state: AsrPackState) {
-        _states.update { it.put(id, state) }
+        _states.update { it.putting(id, state) }
     }
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }

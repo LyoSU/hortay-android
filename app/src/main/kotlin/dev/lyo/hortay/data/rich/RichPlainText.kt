@@ -1,5 +1,7 @@
 package dev.lyo.hortay.data.rich
 
+import dev.lyo.hortay.data.maskSpoilers
+
 /**
  * Projects a [RichDocument] (or a single [RichBlock] / [RichInline]) to plain text for
  * search indexing, share/copy excerpts, notification bodies and feed previews.
@@ -23,22 +25,39 @@ object RichPlainText {
     /** Depth ceiling — double TDLib's server-side cap of 16, then degrade to empty. */
     const val MAX_DEPTH: Int = 32
 
-    fun of(document: RichDocument): String = renderBlocks(document.blocks, depth = 0)
+    fun of(document: RichDocument): String = Projector(hideSpoilers = false).renderBlocks(document.blocks, depth = 0)
 
-    fun of(block: RichBlock): String = renderBlock(block, depth = 0)
+    fun of(block: RichBlock): String = Projector(hideSpoilers = false).renderBlock(block, depth = 0)
 
-    fun of(inline: RichInline): String = renderInline(inline, depth = 0)
+    fun of(inline: RichInline): String = Projector(hideSpoilers = false).renderInline(inline, depth = 0)
 
-    private fun renderBlocks(blocks: List<RichBlock>, depth: Int): String {
-        if (depth > MAX_DEPTH) return ""
+    /** [of] with spoilers masked, for previews that can't cover them; null when there are none. */
+    fun maskedOrNull(document: RichDocument): String? {
+        val projector = Projector(hideSpoilers = true)
+        val text = projector.renderBlocks(document.blocks, depth = 0)
+        return text.takeIf { projector.masked }
+    }
+
+    /** [of] with spoilers masked. */
+    fun masked(inline: RichInline): String = Projector(hideSpoilers = true).renderInline(inline, depth = 0)
+}
+
+/** One projection run; [masked] turns true once a spoiler was replaced. */
+private class Projector(private val hideSpoilers: Boolean) {
+
+    var masked: Boolean = false
+        private set
+
+    fun renderBlocks(blocks: List<RichBlock>, depth: Int): String {
+        if (depth > RichPlainText.MAX_DEPTH) return ""
         return blocks
             .map { renderBlock(it, depth) }
             .filter { it.isNotEmpty() }
             .joinToString("\n")
     }
 
-    private fun renderBlock(block: RichBlock, depth: Int): String {
-        if (depth > MAX_DEPTH) return ""
+    fun renderBlock(block: RichBlock, depth: Int): String {
+        if (depth > RichPlainText.MAX_DEPTH) return ""
         val next = depth + 1
         return when (block) {
             is RichBlock.SectionHeading -> renderInline(block.text, next)
@@ -66,8 +85,8 @@ object RichPlainText {
         }
     }
 
-    private fun renderInline(inline: RichInline, depth: Int): String {
-        if (depth > MAX_DEPTH) return ""
+    fun renderInline(inline: RichInline, depth: Int): String {
+        if (depth > RichPlainText.MAX_DEPTH) return ""
         val next = depth + 1
         return when (inline) {
             is RichInline.Plain -> inline.text
@@ -75,7 +94,15 @@ object RichPlainText {
             is RichInline.Italic -> renderInline(inline.child, next)
             is RichInline.Underline -> renderInline(inline.child, next)
             is RichInline.Strikethrough -> renderInline(inline.child, next)
-            is RichInline.Spoiler -> renderInline(inline.child, next)
+            is RichInline.Spoiler -> {
+                val text = renderInline(inline.child, next)
+                if (hideSpoilers) {
+                    masked = true
+                    maskSpoilers(text, listOf(text.indices))
+                } else {
+                    text
+                }
+            }
             is RichInline.Subscript -> renderInline(inline.child, next)
             is RichInline.Superscript -> renderInline(inline.child, next)
             is RichInline.Marked -> renderInline(inline.child, next)

@@ -525,4 +525,30 @@ class PostHeadlineTest {
         title = "Розклад відключень",
         snippet = null,
     )
+
+    // ---- spoilers ----
+
+    private fun spoilerText(text: String, hidden: String) = text.indexOf(hidden).let { at ->
+        PostContent.Text(
+            FormattedText(text, listOf(FormattedText.Span(at, at + hidden.length, FormattedText.Style.Spoiler))),
+        )
+    }
+
+    @Test fun `a spoiler is masked in the title and the snippet`() {
+        assertEquals("The killer is ▒▒▒", postHeadline(spoilerText("The killer is Bob", "Bob")).title)
+        assertEquals("▒▒▒ is the killer", postHeadline(spoilerText("Bob is the killer", "Bob")).title)
+        val second = postHeadline(spoilerText("Season finale recap\nThe killer is Bob.", "Bob"))
+        assertEquals("Season finale recap", second.title)
+        assertEquals("The killer is ▒▒▒.", second.snippet)
+    }
+
+    @Test fun `a fully covered text or link falls back instead of leaking`() {
+        assertTrue(postHeadline(spoilerText("Bob did it", "Bob did it")).titleIsFallback)
+        val link = postHeadline(spoilerText("https://spoiler.example/x", "https://spoiler.example/x"))
+        assertEquals(HeadlineFallback.Post, link.fallback)
+    }
+
+    @Test fun `comparing posts can still read the real words`() {
+        assertEquals("The killer is Bob", postHeadline(spoilerText("The killer is Bob", "Bob"), maskSpoilers = false).title)
+    }
 }

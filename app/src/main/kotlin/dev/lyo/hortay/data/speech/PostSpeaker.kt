@@ -157,9 +157,6 @@ class PostSpeaker(
         override fun onError(utteranceId: String?, errorCode: Int) = onUtteranceError(utteranceId)
     }
 
-    /** Whether [post] has anything to read aloud — the menu hides "Listen" otherwise. */
-    fun canSpeak(post: TimelinePost): Boolean = SpeechText.hasSpeakableText(post.content.captionPlain)
-
     /** Whether [post] is the one being prepared or read right now. */
     fun isSpeaking(post: TimelinePost): Boolean {
         val s = _state.value

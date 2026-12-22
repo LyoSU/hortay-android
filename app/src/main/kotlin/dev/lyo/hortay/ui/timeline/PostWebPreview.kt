@@ -386,27 +386,37 @@ internal fun webPreviewDestination(url: String, siteName: String, displayUrl: St
 
 /**
  * Whether a publisher's [siteName] plausibly names [hostPort]. A domain-shaped name
- * (`bbc.co.uk`, `https://example.com/x`) must share the host's registrable domain; a plain
+ * (`bbc.co.uk`, `https://example.com/x`) must be the host itself, or one of the two must be a
+ * subdomain of the other, `www.` aside; a plain
  * name (`YouTube`, `BBC News`, `The Guardian`) must equal the registrable domain's own label
  * (`youtube`, `bbc`, `theguardian`), letters and digits only, as a whole or as one of its
  * words. Never a part of a word, either way: "PayPal" does not pass for `paypal-secure.example`
  * nor for `pay.example`, "Apple" not for `app.example` — a short generic label is contained in
  * many brand names, so the former substring rule let those open without asking.
  *
- * The app ships no public-suffix list, so [registrableDomain] is an approximation; it errs
- * toward "no match", which only costs a confirmation tap — never a silent open. A site name
+ * Two sites under one registrable domain are not taken for each other: the app ships no
+ * public-suffix list, so on shared hosting (`bank.github.io`, `evil.github.io`) that comparison
+ * would open a stranger's page silently. For the same reason a plain name that is the hosting's
+ * own (`GitHub`) still matches every site on it; [registrableDomain] is only an approximation.
+ * Other misses cost a confirmation tap. A site name
  * in another script than the host (`Українська правда` on `pravda.com.ua`) can't be judged
  * and asks too; the card shows the host either way.
  */
 internal fun siteNameMatchesHost(siteName: String, hostPort: String): Boolean {
     val host = hostPort.hostWithoutPort()
-    val registrable = registrableDomain(host)
-    labelDomain(siteName)?.let { return registrableDomain(it.hostWithoutPort()) == registrable }
-    val owner = registrable.substringBefore('.').filter { it.isLetterOrDigit() }
+    labelDomain(siteName)?.let { return sameSiteOrSubdomain(it.hostWithoutPort(), host) }
+    val owner = registrableDomain(host).substringBefore('.').filter { it.isLetterOrDigit() }
     if (owner.isEmpty()) return false
     val name = siteName.lowercase()
     if (name.filter { it.isLetterOrDigit() } == owner) return true
     return name.wordsBy { !it.isLetterOrDigit() }.any { it == owner }
+}
+
+/** Equal hosts, or one a subdomain of the other; a leading `www.` is ignored on both. */
+private fun sameSiteOrSubdomain(a: String, b: String): Boolean {
+    val first = a.trimEnd('.').removePrefix("www.")
+    val second = b.trimEnd('.').removePrefix("www.")
+    return first == second || first.endsWith(".$second") || second.endsWith(".$first")
 }
 
 /** Splits at every character matching [isSeparator], dropping empty parts. */

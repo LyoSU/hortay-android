@@ -53,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawWithCache
@@ -117,7 +116,6 @@ import dev.lyo.hortay.data.PeerNameColor
 import dev.lyo.hortay.data.ReactionItem
 import dev.lyo.hortay.data.ReactionKind
 import dev.lyo.hortay.data.showsSenderFaces
-import dev.lyo.hortay.data.ReplyMediaKind
 import dev.lyo.hortay.data.SenderVerification
 import dev.lyo.hortay.data.ReplierAvatar
 import dev.lyo.hortay.data.TimelinePost
@@ -147,11 +145,9 @@ import dev.lyo.hortay.ui.theme.HortayMotion
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.theme.InlineChipCorner
 import dev.lyo.hortay.ui.theme.LocalHortayStatusColors
-import dev.lyo.hortay.ui.theme.MorphShape
 import dev.lyo.hortay.ui.theme.asComposeShape
 import dev.lyo.hortay.ui.theme.rememberPeerNameColor
 import dev.lyo.hortay.ui.theme.LocalPostAccent
-import dev.lyo.hortay.ui.theme.PeerAccent
 import dev.lyo.hortay.ui.theme.rememberPeerAccent
 import dev.lyo.hortay.ui.theme.ProvideReadingTypography
 import dev.lyo.hortay.ui.theme.tabularFigures
@@ -343,7 +339,7 @@ fun PostCard(
     // replies (their per-thread read state isn't tracked through this cursor).
     //
     // Animation rides the quiet motion tier ([HortayMotion]): the strip is feed-body chrome
-    // repeated on every unread card, so a dwell-driven ack ([ChatPresence.viewMessages]
+    // repeated on every unread card, so a dwell-driven ack ([ChatPresence.viewMessagesForceIfClosed]
     // flipping it from full alpha to zero) settles without the expressive overshoot.
     // The rule itself (tombstones, comments, folded rows, per-key cursor reads) is shared
     // with the compact feed rows — see [postRowUnread].
