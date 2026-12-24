@@ -6,6 +6,7 @@
 
 ### Fixed
 - In “Newest on top”, the new-posts button moves up with the header when it hides, instead of hanging over the middle of a post, and tapping it brings the hidden header back.
+- Swiping to a feed tab that rests at its top brings the hidden header back, instead of leaving an empty strip above the first post.
 
 ## [0.19.0] — 2026-12-22
 

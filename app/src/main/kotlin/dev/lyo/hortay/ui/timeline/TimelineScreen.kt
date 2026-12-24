@@ -2147,6 +2147,16 @@ fun TimelineScreen(
             if (shown.layoutInfo.reverseLayout) shown.canScrollForward else shown.canScrollBackward
         }
     }
+    // A tab opened by a swipe while the header is hidden: resting at (or near) its top it would
+    // show the header's empty padding above the first post, so the header comes back. A tab that
+    // reopens further down keeps it hidden. Checked once the swipe has handed the screen over to
+    // the new tab's list and that list has been laid out (the latched state trails by a frame).
+    val shownListState by rememberUpdatedState(if (forYouSelected) forYouListState else listState)
+    LaunchedEffect(currentTab.tabKey()) {
+        repeat(2) { withFrameNanos { } }
+        snapshotFlow { tabSwipe.committing }.first { !it }
+        if (shownListState.layoutInfo.showsHeaderPadding(headerFullHeightPx.floatValue)) headerBehavior.reveal()
+    }
     val headerPresence = animateFloatAsState(
         targetValue = if (headerScrolled) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
