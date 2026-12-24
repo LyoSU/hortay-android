@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- In “Newest on top”, the new-posts button moves up with the header when it hides, instead of hanging over the middle of a post.
+
 ## [0.19.0] — 2026-12-22
 
 ### Added

@@ -2631,7 +2631,9 @@ fun TimelineScreen(
             //     of the unread queue (asc by date), and the unread queue lives below
             //     the boundary.
             val pillAtTop = feedOrder != dev.lyo.hortay.data.FeedOrder.OldestUnreadFirst
-            val pillTopPadding = headerOverlayHeightDp + 8.dp
+            // Clear of the canvas fade drawn over the feed below the header ([HEADER_FADE_TAIL])
+            // or, once the header has slid away, below the status strip ([STATUS_STRIP_TAIL]).
+            val pillTopPadding = headerOverlayHeightDp + if (showFolderBar) STATUS_STRIP_TAIL else HEADER_FADE_TAIL
             val pillBottomPadding = contentPadding.calculateBottomPadding() + 16.dp
             val pillSpatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
             val pillEffects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -2887,13 +2889,19 @@ fun TimelineScreen(
                     // vacates so it rests 16.dp above the screen edge when the bar is
                     // hidden — or above the audio mini-player, which stays on screen
                     // ([LocalPinnedBottomChrome]) — and rises back in lockstep on scroll-up.
-                    // The top control (Newest) stays put: there is no bottom bar beneath it.
+                    // The top control (Newest) rides the collapsing header the same way: its top
+                    // padding is the header's FULL height, so without the header's own offset it
+                    // hung a header's height down over the posts once the header had slid away.
                     .graphicsLayer {
                         val travel = (
                             contentPadding.calculateBottomPadding().toPx() -
                                 (pinnedBottomChrome?.floatValue ?: 0f)
                             ).coerceAtLeast(0f)
-                        translationY = if (pillAtTop) 0f else (navBarCollapse?.floatValue ?: 0f) * travel
+                        translationY = if (pillAtTop) {
+                            headerOffsetPx.floatValue
+                        } else {
+                            (navBarCollapse?.floatValue ?: 0f) * travel
+                        }
                     }
                     // Keeps the trailing unread button clear of a landscape navigation bar
                     // or display cutout.
