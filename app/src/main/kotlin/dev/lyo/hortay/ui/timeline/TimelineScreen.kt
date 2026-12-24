@@ -2718,6 +2718,9 @@ fun TimelineScreen(
                             else 0
                         }
                     }
+                    // Newest lands on the top of the list, whose padding is the header's height:
+                    // bring a hidden header back over it, or an empty strip is left there.
+                    if (pillAtTop) headerBehavior.reveal()
                     listState.smartScrollTo(target)
                     // Pulse on the landing post — matches the divider-anchored jump path.
                     val destinationPost = items

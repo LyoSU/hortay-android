@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.main
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -52,11 +54,47 @@ import kotlinx.coroutines.launch
  *    braking. This is why the feed (tall header → long braking zone) needs it
  *    while the short Comments / Channel bars stay on the consuming variant.
  */
-class FloatingTopBarBehavior(
+class FloatingTopBarBehavior internal constructor(
     val fullHeightPx: MutableFloatState,
     val offsetPx: MutableFloatState,
     val nestedScroll: NestedScrollConnection,
-)
+    private val settle: BarSettle,
+) {
+    /**
+     * Slides a hidden bar back in, for a jump the reader didn't scroll to: a programmatic
+     * scroll never passes through [nestedScroll], so the bar would stay hidden over the
+     * list's top padding and leave an empty strip there. A no-op when the bar is out; a new
+     * grab cancels it like the end-of-gesture snap.
+     */
+    fun reveal() = settle.to(0f)
+}
+
+/**
+ * The bar's one settle animation, shared by the end-of-gesture snap and
+ * [FloatingTopBarBehavior.reveal], so a new one replaces the one in flight and [cancel] stops
+ * either. Runs on the composition [scope], not the nested-scroll dispatch, so a new grab can
+ * cancel it.
+ */
+internal class BarSettle(
+    private val scope: CoroutineScope,
+    private val offsetPx: MutableFloatState,
+    private val spec: AnimationSpec<Float>,
+) {
+    private var job: Job? = null
+
+    fun cancel() {
+        job?.cancel()
+    }
+
+    fun to(target: Float) {
+        job?.cancel()
+        val current = offsetPx.floatValue
+        if (current == target) return
+        job = scope.launch {
+            animate(current, target, animationSpec = spec) { value, _ -> offsetPx.floatValue = value }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -68,16 +106,13 @@ fun rememberFloatingTopBarBehavior(
     val offsetPx = remember { mutableFloatStateOf(0f) }
     val enabledState = rememberUpdatedState(enabled)
     // Settle animation: at the end of a gesture the bar snaps to fully open or fully closed so it
-    // never rests half-hidden. Runs on the composition scope (not the nested-scroll dispatch) so a
-    // new grab can cancel it; rides MotionScheme so the snap matches the app's motion language.
+    // never rests half-hidden ([BarSettle]); rides MotionScheme so the snap matches the app's
+    // motion language.
     val scope = rememberCoroutineScope()
     val settleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val nestedScroll = remember(fullHeightPx, offsetPx, scope, settleSpec, consumeScroll) {
+    val settle = remember(offsetPx, scope, settleSpec) { BarSettle(scope, offsetPx, settleSpec) }
+    val nestedScroll = remember(fullHeightPx, offsetPx, settle, consumeScroll) {
         object : NestedScrollConnection {
-            // The in-flight settle animation, cancelled the moment the user grabs the scroll again
-            // so the finger always wins over the snap.
-            var settleJob: Job? = null
-
             // enter-always hide/reveal driven entirely in onPreScroll, symmetric in both
             // directions: scroll the content up (finger up, `available.y < 0`) and the bar slides
             // out one pixel per pixel; scroll down (finger down, `available.y > 0`) and it slides
@@ -96,7 +131,8 @@ fun rememberFloatingTopBarBehavior(
             // the bar slides, but the list keeps the full delta (overlay model — see the class KDoc).
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (!enabledState.value()) return Offset.Zero
-                settleJob?.cancel()
+                // The finger always wins over an in-flight snap.
+                settle.cancel()
                 val limit = -fullHeightPx.floatValue
                 if (limit == 0f) return Offset.Zero
                 val previous = offsetPx.floatValue
@@ -114,21 +150,13 @@ fun rememberFloatingTopBarBehavior(
                 val full = fullHeightPx.floatValue
                 if (full > 0f) {
                     val current = offsetPx.floatValue
-                    val target = if (current <= -full / 2f) -full else 0f
-                    if (current != target) {
-                        settleJob?.cancel()
-                        settleJob = scope.launch {
-                            animate(current, target, animationSpec = settleSpec) { value, _ ->
-                                offsetPx.floatValue = value
-                            }
-                        }
-                    }
+                    settle.to(if (current <= -full / 2f) -full else 0f)
                 }
                 return Velocity.Zero
             }
         }
     }
-    return remember(fullHeightPx, offsetPx, nestedScroll) {
-        FloatingTopBarBehavior(fullHeightPx, offsetPx, nestedScroll)
+    return remember(fullHeightPx, offsetPx, nestedScroll, settle) {
+        FloatingTopBarBehavior(fullHeightPx, offsetPx, nestedScroll, settle)
     }
 }
