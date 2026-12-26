@@ -155,7 +155,7 @@ class AlbumCompletionTest {
             )
         }
 
-        val results = harness.repo.searchInChannel(chatId, "cats")
+        val results = harness.repo.searchInChannel(chatId, "cats").getOrThrow()
 
         assertEquals(SEARCH_ALBUM_NETWORK_BUDGET, harness.td.rpcCount("GetChatHistory"), "one query costs at most the budget")
         assertEquals(20, results.size, "every hit is still listed")
@@ -178,7 +178,7 @@ class AlbumCompletionTest {
             TdApi.FoundChatMessages(1, arrayOf(photo(chatId, albumFirstId(0), albumIdOf(0))), 0L)
         }
 
-        val results = harness.repo.searchInChannel(chatId, "cats")
+        val results = harness.repo.searchInChannel(chatId, "cats").getOrThrow()
 
         assertEquals(0, harness.td.rpcCount("GetChatHistory"))
         assertEquals(1, results.size)
@@ -203,7 +203,7 @@ class AlbumCompletionTest {
             )
         }
 
-        val search = async { harness.repo.searchInChannel(chatId, "cats") }
+        val search = async { harness.repo.searchInChannel(chatId, "cats").getOrThrow() }
         harness.runCurrent()
         search.cancel()
         harness.advanceUntilIdle()

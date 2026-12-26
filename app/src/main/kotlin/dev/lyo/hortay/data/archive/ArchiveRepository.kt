@@ -10,6 +10,7 @@ import dev.lyo.hortay.data.archive.db.ArchivedMessage
 import dev.lyo.hortay.data.archive.db.LatestForMessage
 import dev.lyo.hortay.data.archive.db.SelectForMessageKey
 import dev.lyo.hortay.data.archive.db.SelectTombstones
+import dev.lyo.hortay.data.throttleLatest
 import dev.lyo.hortay.data.web.WebForwardSource
 import dev.lyo.hortay.data.web.WebMedia
 import dev.lyo.hortay.data.web.WebPost
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
@@ -766,7 +768,10 @@ class ArchiveRepository(
      */
     fun observeTdlibTombstones(): Flow<ImmutableList<TombstoneRecord>> =
         db.archivedMessageQueries.selectTombstones()
-            .asFlow().mapToList(Dispatchers.IO)
+            .asFlow().throttleLatest(FEED_AUX_PERIOD_MS).mapToList(Dispatchers.IO)
+            // Every capture of a live post invalidates the query without changing a tombstone:
+            // stop here, before the blobs are decoded and the feed is rebuilt.
+            .distinctUntilChanged(::sameTombstoneRows)
             .map { rows -> buildTombstones(rows).toPersistentList() }
             .gated()
 
@@ -779,7 +784,8 @@ class ArchiveRepository(
      */
     fun observeTdlibRevisionCounts(): Flow<Map<Pair<Long, Long>, Int>> =
         db.archivedMessageQueries.selectTdlibEditCounts()
-            .asFlow().mapToList(Dispatchers.IO)
+            .asFlow().throttleLatest(FEED_AUX_PERIOD_MS).mapToList(Dispatchers.IO)
+            .distinctUntilChanged()
             .map { rows ->
                 val out = HashMap<Pair<Long, Long>, Int>(rows.size)
                 rows.forEach { r ->
@@ -792,6 +798,16 @@ class ArchiveRepository(
                 out
             }
             .gated()
+
+    /** Generated rows hold ByteArrays, which `==` compares by identity. */
+    private fun sameTombstoneRows(old: List<SelectTombstones>, new: List<SelectTombstones>): Boolean =
+        old.size == new.size && old.indices.all { i ->
+            val a = old[i]
+            val b = new[i]
+            a.content_blob.contentEquals(b.content_blob) &&
+                a.photo_minithumb.contentEquals(b.photo_minithumb) &&
+                a == b.copy(content_blob = a.content_blob, photo_minithumb = a.photo_minithumb)
+        }
 
     private fun buildTombstones(rows: List<SelectTombstones>): List<TombstoneRecord> {
         val groups = LinkedHashMap<String, MutableList<SelectTombstones>>()
@@ -962,6 +978,8 @@ class ArchiveRepository(
     }
 
     private companion object {
+        /** Minimum gap between re-reads of the tombstones / edit counts the feed merges in. */
+        const val FEED_AUX_PERIOD_MS = 300L
         const val EXPORT_FORMAT = "hortay-post-archive"
         const val EXPORT_VERSION = 2L
         const val EXPORT_PAGE = 200L

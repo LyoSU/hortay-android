@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.SystemClock
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -13,10 +14,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
 
 /**
@@ -85,18 +89,23 @@ class TdLifecycleBridge(
     val networkType: StateFlow<HortayNetworkType> = _networkType.asStateFlow()
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            pushNetworkType()
-        }
-
+        // Only the values handed to the callback are used: ConnectivityManager's synchronous
+        // getters may still answer for the previous network from inside a callback. The
+        // default-network callback always follows onAvailable with onCapabilitiesChanged.
         override fun onLost(network: Network) {
-            pushNetworkType()
+            onNetworkChanged(NetworkSnapshot.NONE)
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            pushNetworkType()
+            onNetworkChanged(NetworkSnapshot(network.networkHandle, classify(networkCapabilities)))
         }
     }
+
+    /** Decides when TDLib must hear about the network again; see [NetworkPushGate]. */
+    private val pushGate = NetworkPushGate()
+    private val pushMutex = Mutex()
+
+    @Volatile private var network = NetworkSnapshot.NONE
 
     fun bind() {
         if (bound) return
@@ -122,7 +131,8 @@ class TdLifecycleBridge(
         // [networkType] synchronously at construction (e.g.
         // [MediaAutoDownloader.activePolicy]) see a real value, not the
         // [HortayNetworkType.None] sentinel.
-        _networkType.value = classifyNetwork()
+        network = currentNetwork()
+        _networkType.value = network.type
         cm.registerDefaultNetworkCallback(networkCallback)
 
         // Three-way derivation of "should the user be presented as online to Telegram":
@@ -146,20 +156,20 @@ class TdLifecycleBridge(
             }
             .launchIn(scope)
 
-        // Network type on EVERY foreground edge, independent of the presence combine above.
-        // [pushNetworkType] skips TDLib while backgrounded, and [goOnline] only runs when the
-        // presence boolean flips to true — which never happens with invisible reading on or
-        // before auth is Ready. So: network drops in foreground (None pushed) → app goes to
-        // background → network returns (callback reclassifies but does not push) → app
-        // resumes → nothing re-sent, and TDLib stays parked in "Waiting for network" for
-        // the rest of the session. Re-sending the current type on resume closes that gap;
-        // a redundant send when the type is unchanged is a no-op for TDLib.
+        // Network type on the foreground edge, independent of the presence combine above:
+        // [onNetworkChanged] skips TDLib while backgrounded, and presence never flips with
+        // invisible reading on. A network that dropped in the foreground and came back in the
+        // background would otherwise leave TDLib parked in "Waiting for network".
         foreground
-            .filter { it }
-            .onEach {
-                runCatching { td.send(TdApi.SetNetworkType(currentNetworkType())) }
-                    .warnUnlessCancelled(TAG, "networkType-foreground")
-            }
+            .onEach { fg -> if (fg) pushNetworkType(resumed = true) else pushGate.onBackground(SystemClock.elapsedRealtime()) }
+            .launchIn(scope)
+
+        // A client created after a logout knows nothing about the network: tell it once Ready.
+        td.authStage
+            .map { it is AuthStage.Ready }
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach { ready -> if (ready) pushNetworkType() else pushGate.reset() }
             .launchIn(scope)
     }
 
@@ -169,14 +179,9 @@ class TdLifecycleBridge(
         // auth is Ready. Read-only client options (`disable_top_chats`,
         // `notification_group_count_max`) are now set ONCE in
         // TdClient.onAuthState(WaitTdlibParameters) — they stick across the
-        // session and don't need re-application here. `maybeOptimizeStorage`
-        // moved to [StorageOptimizer], which gates on
-        // [StartupCoordinator.Phase.Active] so the daily sweep can't race with
-        // cold-start LoadChats traffic.
+        // session and don't need re-application here.
         runCatching { td.send(TdApi.SetOption("online", TdApi.OptionValueBoolean(true))) }
             .warnUnlessCancelled(TAG, "online=true")
-        runCatching { td.send(TdApi.SetNetworkType(currentNetworkType())) }
-            .warnUnlessCancelled(TAG, "networkType")
     }
 
     private suspend fun goOffline() {
@@ -185,28 +190,44 @@ class TdLifecycleBridge(
         // Intentionally do NOT change NetworkType. See class doc.
     }
 
-    private fun pushNetworkType() {
-        // Re-classify on every callback regardless of foreground — consumers like
-        // [MediaAutoDownloader] need an up-to-date value while the app is in the
-        // background (a roaming cell handover that lands while the screen is off
-        // must not still read as "Wi-Fi" when the user opens the app).
-        _networkType.value = classifyNetwork()
-        if (!_foreground.value) return
-        scope.launch {
-            runCatching { td.send(TdApi.SetNetworkType(currentNetworkType())) }
-                .warnUnlessCancelled(TAG, "networkType-update")
-        }
+    private fun onNetworkChanged(snapshot: NetworkSnapshot) {
+        // Published regardless of foreground — consumers like [MediaAutoDownloader] need an
+        // up-to-date value while the app is in the background (a roaming cell handover that
+        // lands while the screen is off must not still read as "Wi-Fi" on return).
+        network = snapshot
+        _networkType.value = snapshot.type
+        if (_foreground.value) scope.launch { pushNetworkType() }
     }
 
-    private fun currentNetworkType(): TdApi.NetworkType = when (classifyNetwork()) {
+    /**
+     * Sends [TdApi.SetNetworkType] when [pushGate] says TDLib needs it. Never "just in case":
+     * every call makes TDLib close and reopen all its connections, even with an unchanged type
+     * (td_api.tl `setNetworkType`), and `onCapabilitiesChanged` fires on every signal-strength
+     * or bandwidth update.
+     */
+    private suspend fun pushNetworkType(resumed: Boolean = false) = pushMutex.withLock {
+        val snapshot = network
+        if (!pushGate.needsPush(snapshot, resumed, SystemClock.elapsedRealtime())) return@withLock
+        runCatching { td.send(TdApi.SetNetworkType(snapshot.type.toTd())) }
+            .onSuccess { pushGate.onPushed(snapshot) }
+            .warnUnlessCancelled(TAG, "networkType")
+    }
+
+    private fun HortayNetworkType.toTd(): TdApi.NetworkType = when (this) {
         HortayNetworkType.Wifi -> TdApi.NetworkTypeWiFi()
         HortayNetworkType.Mobile -> TdApi.NetworkTypeMobile()
         HortayNetworkType.Roaming -> TdApi.NetworkTypeMobileRoaming()
         HortayNetworkType.None -> TdApi.NetworkTypeNone()
     }
 
+    private fun currentNetwork(): NetworkSnapshot {
+        val net = cm.activeNetwork ?: return NetworkSnapshot.NONE
+        val caps = cm.getNetworkCapabilities(net) ?: return NetworkSnapshot.NONE
+        return NetworkSnapshot(net.networkHandle, classify(caps))
+    }
+
     /**
-     * Maps the current default network to our coarse [HortayNetworkType] enum.
+     * Maps a network's capabilities to our coarse [HortayNetworkType] enum.
      *
      * Roaming detection uses [NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING]
      * (absent → roaming).
@@ -224,9 +245,7 @@ class TdLifecycleBridge(
      * "Other" (Bluetooth / VPN-only) falls back to Mobile — conservative for
      * unknown transports.
      */
-    private fun classifyNetwork(): HortayNetworkType {
-        val net = cm.activeNetwork ?: return HortayNetworkType.None
-        val caps = cm.getNetworkCapabilities(net) ?: return HortayNetworkType.None
+    private fun classify(caps: NetworkCapabilities): HortayNetworkType {
         val notMetered = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         return when {
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> HortayNetworkType.Wifi
@@ -254,7 +273,7 @@ class TdLifecycleBridge(
  * client-side enum exists for the per-network auto-download policy (it needs to
  * distinguish "home cellular" from "roaming cellular"), independently of the TDLib
  * enum — which DOES model roaming separately as [TdApi.NetworkTypeMobileRoaming],
- * to which [Roaming] maps in [TdLifecycleBridge.currentNetworkType].
+ * to which [Roaming] maps in [TdLifecycleBridge].
  */
 enum class HortayNetworkType { Wifi, Mobile, Roaming, None }
 

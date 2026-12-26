@@ -10,12 +10,15 @@ import dev.lyo.hortay.data.ReactionKind
 import dev.lyo.hortay.data.StickerFormat
 import dev.lyo.hortay.data.TdMedia
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.suspendRunCatching
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -39,7 +42,7 @@ import kotlinx.coroutines.sync.withLock
  *   - Deduplicates against an in-memory "already requested" set so a feed
  *     re-emit (interaction-info coalescing, post upsert) doesn't issue a
  *     second `t.me/i/emoji/<id>.json` for an id we already resolved.
- *   - Resolves through [WebCustomEmojiResolver] (which has its own 200ms-spaced
+ *   - Resolves through [WebCustomEmojiResolver] (which has its own spaced
  *     rate gate + in-memory cache).
  *   - Builds a [CustomEmojiSticker] with `media = TdMedia(remoteUrl = …)` so
  *     [TdMediaImage]'s remote-URL fast path renders the asset without going
@@ -50,16 +53,8 @@ import kotlinx.coroutines.sync.withLock
  *         pre-decompressed JSON and raw .tgs blobs), parses through
  *         LottieCompositionFactory, and feeds the same Lottie-Compose
  *         pipeline TDLib mode uses. Real animation, not a static thumb.
- *       • [StickerFormat.Webm] — falls back to the static WEBP thumb at
- *         inline size (same as TDLib mode). The t.me/i/emoji endpoint
- *         serves WebMs pre-rendered as yuv420p baked against srgb(0,0,0);
- *         the original alpha lives in a Matroska BlockAdditional sidecar
- *         VP9 stream that standard Android MediaCodec doesn't decode. A
- *         luma-key shader can't distinguish "background black" from
- *         "intentionally black glyph parts" — the only artefact-free
- *         animated path is media3-decoder-vp9 (~10 MB libvpx × 2 archs)
- *         which is disproportionate for inline-emoji size. Full rationale
- *         in CHANGELOG.md under "Animated TGS custom emojis in guest mode".
+ *       • [StickerFormat.Webm] — the static WEBP thumb at inline size: t.me serves
+ *         these WebMs flattened onto black, so there is no alpha to decode.
  *       • [StickerFormat.Webp] — TdMediaImage's Coil remote-URL fast path.
  *
  * Guest mode only: [active] is the guest gate (guest mode on, no signed-in
@@ -108,21 +103,23 @@ class WebCustomEmojiBridge(
      * bridge to a specific generic shape (`StateFlow<PersistentList<TimelinePost>>`)
      * adds compile coupling without runtime benefit. We unsafe-cast on collect.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun bind(): Job? {
         if (bound) return null
         bound = true
         @Suppress("UNCHECKED_CAST")
         val typed = feed as StateFlow<List<TimelinePost>>
-        return combine(active.distinctUntilChanged(), typed) { on, posts -> on to posts }
-            .onEach { (on, posts) ->
+        // The feed is collected only while the gate is open: [feed] is `WhileSubscribed`, so a
+        // standing collector would keep the guest feed query running for signed-in readers.
+        return active
+            .distinctUntilChanged()
+            .onEach { on ->
                 gateOpen = on
-                if (on) {
-                    harvest(posts)
-                } else {
-                    // Re-harvest the same list once the gate opens again.
-                    lastPostsRef = null
-                }
+                // Re-harvest the same list once the gate opens again.
+                if (!on) lastPostsRef = null
             }
+            .flatMapLatest { on -> if (on) typed else emptyFlow() }
+            .onEach(::harvest)
             .launchIn(scope)
     }
 
@@ -145,7 +142,7 @@ class WebCustomEmojiBridge(
         if (toResolve.isEmpty()) return
 
         scope.launch {
-            val resolved = HashMap<Long, CustomEmojiSticker>(toResolve.size)
+            var resolvedCount = 0
             val failed = ArrayList<Long>()
             val skipped = ArrayList<Long>()
             for (id in toResolve) {
@@ -153,10 +150,18 @@ class WebCustomEmojiBridge(
                     skipped += id
                     continue
                 }
-                val asset = runCatching { resolver.resolve(id.toString()) }.getOrNull()
-                if (asset == null) failed += id else resolved[id] = asset.toCustomEmojiSticker(id)
+                val asset = suspendRunCatching { resolver.resolve(id.toString()) }.getOrNull()
+                if (asset == null) {
+                    failed += id
+                } else {
+                    // Published one by one: the resolver spaces its requests, so a batch at the
+                    // end left a page of new emoji blank for the whole pass.
+                    customEmojiRepo.populate(mapOf(id to asset.toCustomEmojiSticker(id)))
+                    mutex.withLock { failedAtMs.remove(id) }
+                    resolvedCount++
+                }
             }
-            if (resolved.isNotEmpty() || failed.isNotEmpty() || skipped.isNotEmpty()) {
+            if (failed.isNotEmpty() || skipped.isNotEmpty()) {
                 val now = nowMs()
                 mutex.withLock {
                     // Not attempted (the gate closed mid-pass): free for the next harvest, no backoff.
@@ -166,14 +171,9 @@ class WebCustomEmojiBridge(
                         requested.remove(id)
                         failedAtMs[id] = now
                     }
-                    // Clear any stale failure memo for ids that resolved this pass.
-                    for (id in resolved.keys) failedAtMs.remove(id)
                 }
             }
-            if (resolved.isNotEmpty()) {
-                customEmojiRepo.populate(resolved)
-                Log.i(TAG, "populated ${resolved.size} custom emoji stickers from web resolver")
-            }
+            if (resolvedCount > 0) Log.i(TAG, "populated $resolvedCount custom emoji stickers from web resolver")
         }
     }
 

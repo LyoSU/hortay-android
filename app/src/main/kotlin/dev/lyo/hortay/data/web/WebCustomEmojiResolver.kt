@@ -89,7 +89,7 @@ class WebCustomEmojiResolver(
     private val cache = boundedLruCache<String, ResolvedEmoji>(CACHE_LIMIT, accessOrder = true)
     private val cacheMutex = Mutex()
 
-    // Per-request 200 ms spacing between outbound calls (5 req/s ceiling). Mirrors
+    // Per-request spacing between outbound calls (see the constant). Mirrors
     // WebTelegramClient's gate pattern but with a tighter bucket because /i/emoji is
     // much cheaper for Telegram (cached aggressively) and resolution clusters benefit
     // from going faster.
@@ -130,7 +130,7 @@ class WebCustomEmojiResolver(
         if (isRateLimited()) return null
         val request = Request.Builder()
             .url("https://t.me/i/emoji/$emojiId.json")
-            .header("User-Agent", USER_AGENT)
+            .header("User-Agent", WebTelegramClient.USER_AGENT)
             .header("Accept", "application/json")
             // Same gzip rule as WebTelegramClient: do NOT set Accept-Encoding; OkHttp's
             // BridgeInterceptor handles compression transparently when we leave it
@@ -327,9 +327,6 @@ class WebCustomEmojiResolver(
         // before user-perceptible re-resolutions (LRU keeps the on-screen set
         // hot regardless of total resolved count).
         private const val CACHE_LIMIT = 1024
-
-        private val USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) " +
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
 
         private val JSON = Json {
             ignoreUnknownKeys = true

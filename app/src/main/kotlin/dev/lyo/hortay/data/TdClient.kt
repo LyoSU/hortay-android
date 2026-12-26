@@ -525,14 +525,8 @@ class TdClient private constructor(
                 // under it. Suspends only this auth-state consumer, so later states keep order.
                 if (!logoutBarrier.awaitIdle()) Log.w(TAG, "Logout cleanup still running; going Ready anyway")
                 tdStage = AuthStage.Ready
-                // [maybeOptimizeStorage] runs from [TdLifecycleBridge.goOnline]
-                // instead — that fires whenever (auth.Ready && foreground=true)
-                // becomes true, which is the same edge as cold-start completion
-                // *plus* every later background → foreground transition. We
-                // used to call it here too, but the two triggers fired
-                // back-to-back on cold start and racing-launched two parallel
-                // OptimizeStorage walks that TDLib then serialised — wasted
-                // 50-300 ms on every launch.
+                // [maybeOptimizeStorage] is NOT called here: [StorageOptimizer] owns the
+                // trigger, so two parallel walks can't race on cold start.
 
                 // Resolve the authenticated user for the Profile hero block. The
                 // subsequent [TdApi.UpdateUser] events for the self user-id keep
@@ -1045,8 +1039,12 @@ class TdClient private constructor(
                 // saw it as the avatar pyramid + cached photos re-downloading
                 // the next day. Fix:
                 //   • size          = 500 MB hard cap (kept)
-                //   • ttl           = -1 (TDLib default)
-                //   • count         = -1 (no count cap; size drives eviction)
+                //   • ttl           = 30 days since last access. NOT -1: TDLib's default
+                //                     is 23 HOURS (`storage_max_time_from_last_access`), and
+                //                     it is applied before the size cap — yesterday's photos
+                //                     were deleted daily even from a 20 MB cache
+                //   • count         = effectively unlimited. -1 would mean 40 000 files, not
+                //                     "no cap"; size drives eviction
                 //   • immunityDelay = -1 (TDLib default 1 h — keeps a freshly
                 //                     downloaded file safe from eviction during
                 //                     the immediate post-download window when
@@ -1078,8 +1076,8 @@ class TdClient private constructor(
                 send(
                     TdApi.OptimizeStorage(
                         /* size */ 500L * 1024 * 1024,
-                        /* ttl  */ -1,
-                        /* count */ -1,
+                        /* ttl  */ STORAGE_TTL_SECONDS,
+                        /* count */ Int.MAX_VALUE,
                         /* immunityDelay */ -1,
                         /* fileTypes */ MEDIA_FILE_TYPES,
                         /* chatIds */ null,
@@ -1130,7 +1128,8 @@ class TdClient private constructor(
          *  - documented offline methods ("this is an offline method"), answered from
          *    TDLib's local state without a server round-trip;
          *  - file transfer control ([TdApi.DownloadFile], [TdApi.CancelDownloadFile]) and
-         *    [TdApi.GetStorageStatisticsFast]: they only queue or inspect local work, and
+         *    [TdApi.GetStorageStatisticsFast] / [TdApi.OptimizeStorage] / the network
+         *    statistics: they only queue or inspect local work, and
          *    TDLib paces the transfers itself on the file DCs. Gating them froze every new
          *    download, the cancel button and the stall watchdog for the whole length of an
          *    account-level FLOOD_WAIT (up to minutes) earned by an unrelated history call;
@@ -1176,11 +1175,20 @@ class TdClient private constructor(
             is TdApi.DisableProxy,
             is TdApi.RemoveProxy,
             is TdApi.PingProxy,
+            is TdApi.TestProxy,
+            is TdApi.OptimizeStorage,
+            is TdApi.GetNetworkStatistics,
+            is TdApi.ResetNetworkStatistics,
+            is TdApi.GetStickerOutlineSvgPath,
+            is TdApi.GetMessageProperties,
             -> true
             else -> false
         }
 
         private const val OPTIMIZE_INTERVAL_MS = 24L * 60 * 60 * 1000 // once per day
+
+        /** Media not opened for this long leaves the cache in the daily sweep, whatever its size. */
+        private const val STORAGE_TTL_SECONDS = 30 * 24 * 60 * 60
 
         // Skip OptimizeStorage's file-table walk when usage is below this threshold.
         // Picked at 80% of the cap (500 MB × 0.8 = 400 MB) — far enough below the

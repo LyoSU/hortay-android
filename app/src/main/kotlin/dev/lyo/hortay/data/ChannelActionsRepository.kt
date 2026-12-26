@@ -169,8 +169,10 @@ class ChannelActionsRepository(
      * which Telegram represents as the special INT_MAX-ish sentinel. We use 365 days
      * as a pragmatic "forever" — matches the official client's longest preset and avoids
      * the user being surprised by reactivated notifications a year out.
+     *
+     * Returns whether Telegram accepted it, so optimistic UI can roll back.
      */
-    suspend fun setMuted(chatId: Long, muted: Boolean) {
+    suspend fun setMuted(chatId: Long, muted: Boolean): Boolean {
         val current = runCatching { td.send(TdApi.GetChat(chatId)) }
             .warnUnlessCancelled(TAG, "setMuted/getChat")
             .getOrNull()?.notificationSettings ?: TdApi.ChatNotificationSettings()
@@ -192,9 +194,10 @@ class ChannelActionsRepository(
             useDefaultDisableMentionNotifications = current.useDefaultDisableMentionNotifications
             disableMentionNotifications = current.disableMentionNotifications
         }
-        runCatching { td.send(TdApi.SetChatNotificationSettings(chatId, updated)) }
+        return runCatching { td.send(TdApi.SetChatNotificationSettings(chatId, updated)) }
             .warnUnlessCancelled(TAG, "setMuted($muted)")
             .onFailure { it.surfaceTo(userMessages, res, if (muted) R.string.op_mute else R.string.op_unmute, connection.value) }
+            .isSuccess
     }
 
     suspend fun isMuted(chatId: Long): Boolean {

@@ -1425,6 +1425,7 @@ class AppGraph(context: Context) {
         // the first wipe can have written the previous account's words back.
         session.onEnd("storyTermsAfterPool") { storyTermHistory.wipe() }
         session.onEnd("minithumbTints") { dev.lyo.hortay.ui.media.MinithumbTints.clear() }
+        session.onEnd("minithumbs") { dev.lyo.hortay.ui.media.MinithumbCache.clear() }
         session.bind(tdClient.loggedOut, tdClient.logoutBarrier)
     }
 

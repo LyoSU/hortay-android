@@ -1,4 +1,3 @@
-@file:OptIn(FlowPreview::class)
 
 package dev.lyo.hortay.data.web
 
@@ -9,6 +8,7 @@ import dev.lyo.hortay.data.ReadCursors
 import dev.lyo.hortay.data.StringResolver
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.escapeSqlLike
+import dev.lyo.hortay.data.throttleLatest
 import dev.lyo.hortay.data.web.db.ChannelQueries
 import dev.lyo.hortay.data.web.db.ChannelReadCursorQueries
 import dev.lyo.hortay.data.web.db.CustomEmojiQueries
@@ -21,9 +21,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -87,14 +85,11 @@ class WebRepository(
         postQueries
             .selectFeed(limit, mapper = ::rowToTimelinePost)
             .asFlow()
-            // sample, not debounce: under a 200-channel burst sweep, individual
-            // post inserts can land closer than the debounce window, so debounce
-            // keeps resetting and never emits — the feed appears frozen until
-            // the entire sweep completes (3-5 s of nothing). sample(150ms)
-            // guarantees up to ~7 emits/s under continuous burst, so the UI
-            // sees the feed grow incrementally as channels land. Bursts shorter
-            // than 150 ms still coalesce, which is the original goal.
-            .sample(FEED_REEMIT_SAMPLE_MS)
+            // A throttle, not debounce: under a 200-channel sweep, post inserts land closer
+            // than a debounce window, so debounce would never emit until the sweep ends.
+            // At most ~7 emits/s, so the feed grows as channels land; the first read is
+            // immediate, so opening a list never waits.
+            .throttleLatest(FEED_REEMIT_PERIOD_MS)
             .mapToList(ioDispatcher)
             .map { it.toPersistentList() }
             .distinctUntilChanged()
@@ -107,7 +102,7 @@ class WebRepository(
         postQueries
             .selectFeedByChannel(username, limit, mapper = ::rowToTimelinePost)
             .asFlow()
-            .sample(FEED_REEMIT_SAMPLE_MS)
+            .throttleLatest(FEED_REEMIT_PERIOD_MS)
             .mapToList(ioDispatcher)
             .map { it.toPersistentList() }
             .distinctUntilChanged()
@@ -205,7 +200,7 @@ class WebRepository(
     /**
      * All known channels, including soft-deleted (`is_subscribed = 0`).
      *
-     * Sampled like [observeFeed]: a sweep writes every channel's row two or three times
+     * Throttled like [observeFeed]: a sweep writes every channel's row two or three times
      * (Loading, the page ingest, a status), so a 200-channel sweep used to re-read and
      * re-decode the whole table — and recompose every screen listening — several hundred
      * times in half a minute.
@@ -214,7 +209,7 @@ class WebRepository(
         channelQueries
             .selectAll()
             .asFlow()
-            .sample(FEED_REEMIT_SAMPLE_MS)
+            .throttleLatest(FEED_REEMIT_PERIOD_MS)
             .mapToList(ioDispatcher)
             .map { rows -> rows.map(::channelEntry).toPersistentList() }
             .distinctUntilChanged()
@@ -223,7 +218,7 @@ class WebRepository(
     /**
      * Subscribed channel → its newest stored post's date and one-line preview, plus the posts
      * stored above its local read cursor ([GuestChannelPreview]); the guest Channels tab's rows.
-     * ONE query for every channel ([PostQueries.selectChannelPreviews]), sampled like
+     * ONE query for every channel ([PostQueries.selectChannelPreviews]), throttled like
      * [observeAllChannels]. The preview text is stripped from markup only when a channel's
      * newest post changed: the last result per channel is kept, keyed by its markup,
      * so a sweep that re-emits 400 rows parses just the channels with a new post.
@@ -233,7 +228,7 @@ class WebRepository(
         return postQueries
             .selectChannelPreviews()
             .asFlow()
-            .sample(FEED_REEMIT_SAMPLE_MS)
+            .throttleLatest(FEED_REEMIT_PERIOD_MS)
             .mapToList(ioDispatcher)
             .map { rows ->
                 val out = persistentMapOf<String, GuestChannelPreview>().builder()
@@ -837,6 +832,7 @@ class WebRepository(
         postQueries
             .selectBookmarked(mapper = ::rowToTimelinePost)
             .asFlow()
+            .throttleLatest(FEED_REEMIT_PERIOD_MS)
             .mapToList(ioDispatcher)
             .map { it.toPersistentList() }
             .distinctUntilChanged()
@@ -871,10 +867,6 @@ class WebRepository(
     /** Smallest seq on the channel's newest fetched page, or null when unknown. */
     suspend fun newestPageFloorSeq(username: String): Long? = withContext(ioDispatcher) {
         channelQueries.selectOlderCursor(username).executeAsOneOrNull()?.older_cursor?.toLongOrNull()
-    }
-
-    suspend fun markRead(postId: String) = withContext(ioDispatcher) {
-        postQueries.markRead(postId)
     }
 
     /**
@@ -1260,15 +1252,9 @@ class WebRepository(
         /** More than a t.me/s/ page (~20 posts): a background check never ingests more than one. */
         const val NOTIFY_CANDIDATE_LIMIT = 50L
 
-        // Coalesce burst writes during sweep (markFetchStatus → ingestPage → final
-        // status, ×concurrency=6) into a single feed re-read. 50 ms is the same
-        // window CustomEmojiRepository uses to batch GetCustomEmojiStickers calls.
-        // sample window for the SQLDelight asFlow() pipeline. Picked to be longer
-    // than a typical inter-write gap during a 200-channel burst sweep, so the
-    // UI receives steady ~7Hz updates as content lands. Bursts shorter than
-    // this window still coalesce. Earlier value was a 50ms debounce, but
-    // debounce never settled under continuous burst → feed appeared frozen.
-    private const val FEED_REEMIT_SAMPLE_MS = 150L
+        // Throttle period of the SQLDelight asFlow() pipelines: longer than a typical
+        // inter-write gap during a 200-channel sweep, so the UI gets steady ~7 Hz updates.
+        private const val FEED_REEMIT_PERIOD_MS = 150L
 
     /** Length of a guest Channels-tab row's post preview, as the signed-in list's excerpt. */
     private const val PREVIEW_EXCERPT_CHARS = 120

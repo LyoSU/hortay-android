@@ -64,7 +64,7 @@ class WebUsernameNormalizationTest {
         repo.subscribe("durov")
         legacyMixedRow(repo, db, "Durov", 1, 2)
         repo.setBookmark("Durov/1", true)
-        repo.markRead("Durov/2")
+        db.postQueries.markRead("Durov/2")
         repo.setBookmark("Durov/2", true)
         // Post 2 was already re-fetched under the lowercase spelling (no user state).
         repo.ingestPage(page("durov", post("durov", 2, html = "edited")), null, null, 2_000L)

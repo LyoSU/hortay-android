@@ -221,6 +221,8 @@ class PostsRepository(
      * use because logout replaces it. Read acks are sent from it ([viewMessages]).
      */
     private val sessionScope: () -> CoroutineScope = { scope },
+    /** Timebase of the cooldowns and the delete ledger: monotonic, a wall clock can be set back. */
+    private val nowMs: () -> Long = { android.os.SystemClock.elapsedRealtime() },
 ) : FeedSource {
     // ChatHistory: the user is reading the channel feed (merged global view or
     // single-channel filter). Both look like history scrolling to TDLib.
@@ -287,7 +289,7 @@ class PostsRepository(
     // event-driven shape, "refresh" is just LoadChats — TDLib emits the updates and
     // our listeners stream them in.
     @Volatile
-    private var lastRefreshAtMs: Long = 0L
+    private var lastRefreshAtMs: Long? = null
 
     /**
      * Buffers an [TdApi.UpdateChatLastMessage] that arrived BEFORE the matching
@@ -1274,7 +1276,7 @@ class PostsRepository(
      * Soft refresh: skip if the last successful drain is within [REFRESH_STALE_MS].
      */
     override suspend fun refreshIfStale() {
-        if (System.currentTimeMillis() - lastRefreshAtMs <= REFRESH_STALE_MS) return
+        lastRefreshAtMs?.let { if (nowMs() - it <= REFRESH_STALE_MS) return }
         runTriggerInitialSync("refreshIfStale", surfaceErrors = true)
     }
 
@@ -1352,7 +1354,7 @@ class PostsRepository(
             outcome
                 .onSuccess {
                     _initialSyncDone.value = true
-                    lastRefreshAtMs = System.currentTimeMillis()
+                    lastRefreshAtMs = nowMs()
                 }
                 .warnUnlessCancelled(label)
                 .onFailure {
@@ -1660,7 +1662,7 @@ class PostsRepository(
      */
     fun hasWarmChannelHistory(chatId: Long): Boolean {
         val until = deepLoadCooldownUntilMs[chatId] ?: return false
-        return System.currentTimeMillis() < until
+        return nowMs() < until
     }
 
     /**
@@ -1669,7 +1671,7 @@ class PostsRepository(
      *   every RPC still goes through [TdClient]'s FLOOD_WAIT gate.
      */
     suspend fun loadChannelHistory(chatId: Long, limit: Int = 80, force: Boolean = false): Result<Unit> {
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         if (!force) {
             deepLoadCooldownUntilMs[chatId]?.let { until ->
                 if (now < until) return Result.success(Unit)
@@ -1699,7 +1701,7 @@ class PostsRepository(
         // [Result<Boolean>] contract: true = at least one mapped post landed,
         // false = success-shaped no-op.
         if (result.getOrNull() == true) {
-            deepLoadCooldownUntilMs[chatId] = System.currentTimeMillis() + DEEP_LOAD_COOLDOWN_MS
+            deepLoadCooldownUntilMs[chatId] = nowMs() + DEEP_LOAD_COOLDOWN_MS
         }
         return result
             .map { Unit }
@@ -1859,7 +1861,7 @@ class PostsRepository(
     private val recentlyDeleted = ConcurrentHashMap<Pair<Long, Long>, Long>()
 
     private fun rememberDeleted(chatId: Long, messageIds: LongArray) {
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         if (recentlyDeleted.size > RECENTLY_DELETED_MAX) {
             recentlyDeleted.entries.removeIf { it.value < now }
         }
@@ -1870,7 +1872,7 @@ class PostsRepository(
     private fun isRecentlyDeleted(chatId: Long, messageId: Long): Boolean {
         if (recentlyDeleted.isEmpty()) return false
         val expiry = recentlyDeleted[chatId to messageId] ?: return false
-        return expiry >= System.currentTimeMillis()
+        return expiry >= nowMs()
     }
 
     /**
@@ -2110,18 +2112,17 @@ class PostsRepository(
      * completed over the network, within [ALBUM_COMPLETION_WINDOW_CEILING]. A search hit is
      * not in the feed pool, so no Layer-2 repair would ever complete it later.
      */
-    suspend fun searchInChannel(chatId: Long, query: String, limit: Int = 50): List<TimelinePost> {
-        if (query.isBlank()) return emptyList()
+    suspend fun searchInChannel(chatId: Long, query: String, limit: Int = 50): Result<ImmutableList<TimelinePost>> {
+        if (query.isBlank()) return Result.success(persistentListOf())
         val chat = registry.cachedChat(chatId) ?: runCatching { td.send(TdApi.GetChat(chatId)) }
             .warnUnlessCancelled(TAG, "searchInChannel/getChat")
             .onFailure { it.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_search, connection.value) }
-            .getOrNull()?.also(registry::rememberChat) ?: return emptyList()
+            .getOrElse { return Result.failure(it) }
+            .also(registry::rememberChat)
         // Search failures used to be silently swallowed → empty list, leaving the
         // user wondering whether the channel really has nothing matching or
         // whether the query failed (FLOOD_WAIT, transient TDLib reject…).
-        // Surface the failure to the same message bus that other user-initiated
-        // operations route through; callers still get the empty list so the
-        // UI's "no results" state renders normally.
+        // The message bus says why it failed; the caller shows a retry instead of "no results".
         val result = runCatching {
             td.send(
                 TdApi.SearchChatMessages(
@@ -2138,7 +2139,7 @@ class PostsRepository(
         }
             .warnUnlessCancelled(TAG, "searchInChannel")
             .onFailure { it.surfaceTo(userMessages, res, dev.lyo.hortay.R.string.op_search, connection.value) }
-            .getOrNull() ?: return emptyList()
+            .getOrElse { return Result.failure(it) }
 
         val raw = result.messages.orEmpty().toList()
         // Albums complete from the local DB first; then only the first
@@ -2163,7 +2164,7 @@ class PostsRepository(
         // otherwise send one GetMessage per hit (up to 50) before the list could show; the
         // quote peek still reads the parent on a tap.
         val mapped = coalesced.map { mapper.toChannelPost(it, chat, networkReplies = false) }
-        return PostFilterStrategy.apply(mapped)
+        return Result.success(PostFilterStrategy.apply(mapped).toImmutableList())
     }
 
     /**
@@ -2751,6 +2752,17 @@ class PostsRepository(
             p.albumMessageIds.forEach { pool += p.chatId to it }
         }
         var unavailable = 0
+        // Published in batches: every write re-runs the whole [subscribedPosts] pipeline, and
+        // one write per bookmark ran it hundreds of times at cold start.
+        val batch = HashMap<String, TimelinePost>(STORY_HYDRATE_BATCH)
+        fun publish() {
+            if (batch.isEmpty()) return
+            val ready = HashMap(batch)
+            batch.clear()
+            // Re-checked per attempt, like [updatePostsInSession]: [clear] bumps the epoch
+            // before it wipes the map, so a write racing the wipe is dropped or wiped.
+            _savedHydrated.update { if (sessionEpoch.get() == epoch) it.puttingAll(ready) else it }
+        }
         for (key in keys) {
             if (key in _savedHydrated.value) continue
             val (chatId, messageId) = parseBookmarkKey(key) ?: continue
@@ -2763,10 +2775,10 @@ class PostsRepository(
                 unavailable++
                 continue
             }
-            // Re-checked per attempt, like [updatePostsInSession]: [clear] bumps the epoch
-            // before it wipes the map, so a write racing the wipe is dropped or wiped.
-            _savedHydrated.update { if (sessionEpoch.get() == epoch) it.putting(key, post) else it }
+            batch[key] = post
+            if (batch.size >= STORY_HYDRATE_BATCH) publish()
         }
+        publish()
         _savedUnavailableCount.value = unavailable
     }
 
@@ -4407,7 +4419,7 @@ class PostsRepository(
             _savedHydrated.value = persistentMapOf()
             _savedUnavailableCount.value = 0
             _storyHydrated.value = persistentMapOf()
-            lastRefreshAtMs = 0L
+            lastRefreshAtMs = null
             _archivedChatIds.value = emptySet()
             _mainChatIds.value = emptySet()
             channelChatIds.clear()
