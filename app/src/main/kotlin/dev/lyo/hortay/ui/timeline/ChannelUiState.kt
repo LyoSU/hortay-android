@@ -10,7 +10,9 @@ import dev.lyo.hortay.data.FeedOrder
 import dev.lyo.hortay.data.ReadCursors
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.isUnreadIn
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Channel data state — single source of truth for what the channel screen
@@ -48,6 +50,18 @@ sealed interface ChannelData {
 
     @Immutable
     data class Loaded(val posts: PersistentList<TimelinePost>) : ChannelData
+}
+
+/** Search inside a channel: what [query] found. Another query on screen means it is still running. */
+@Immutable
+data class ChannelSearchResults(
+    val query: String,
+    val posts: ImmutableList<TimelinePost>,
+    val failed: Boolean,
+) {
+    companion object {
+        val None = ChannelSearchResults(query = "", posts = persistentListOf(), failed = false)
+    }
 }
 
 /**

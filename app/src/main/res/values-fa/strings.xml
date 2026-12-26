@@ -940,6 +940,7 @@
     <string name="channels_mark_all_read">علامت‌گذاری همه به‌عنوان خوانده‌شده</string>
     <string name="channels_mark_all_read_confirm">همهٔ کانال‌ها به‌عنوان خوانده‌شده علامت می‌خورند، در تلگرام هم. این کار قابل بازگشت نیست.</string>
     <string name="channels_mark_all_read_action">علامت‌گذاری</string>
+    <string name="feed_mark_tab_read_confirm">همهٔ کانال‌های این زبانه، در تلگرام هم، خوانده‌شده علامت می‌خورند. این کار برگشت‌پذیر نیست.</string>
     <string name="settings_muted_words_title">فیلتر کلمات</string>
     <string name="muted_words_explainer">پست‌هایی که یکی از این کلمات یا هشتگ‌ها را دارند در فید نمایش داده نمی‌شوند.</string>
     <string name="muted_words_hint">کلمه یا #هشتگ</string>

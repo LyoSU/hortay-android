@@ -13,6 +13,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
@@ -630,10 +633,13 @@ fun TimelineScreen(
         }
     }
 
-    val filteredPosts = remember(posts, scopePredicate, bookmarkedKeys, showOnlyBookmarked) {
+    // Bookmarks matter to the filter on the Saved tab only; elsewhere saving a post must not
+    // re-filter (and re-cluster) the whole feed.
+    val savedFilter = bookmarkedKeys.takeIf { showOnlyBookmarked }
+    val filteredPosts = remember(posts, scopePredicate, savedFilter) {
         buildList {
             posts.forEach { p ->
-                if (showOnlyBookmarked && p.bookmarkKey() !in bookmarkedKeys) return@forEach
+                if (savedFilter != null && p.bookmarkKey() !in savedFilter) return@forEach
                 if (p.content is PostContent.Service) return@forEach
                 if (p.content is PostContent.ExpiredMedia) return@forEach
                 if (!scopePredicate(p)) return@forEach
@@ -658,7 +664,7 @@ fun TimelineScreen(
     // re-samples, which is correct because the floor IS "recent relative to
     // when the user opened the feed". One source of truth: every boundary
     // pick — cold-start latcher, home-tap, scope switch, pill fallback — goes
-    // through the same value via [homeScrollIndex] / [buildTimelineUiState].
+    // through the same value via [homeScrollTarget] / [buildTimelineUiState].
     val recencyCutoffMs = remember { System.currentTimeMillis() - BOUNDARY_RECENCY_WINDOW_MS }
 
     // Repository order (newest first) is final for both FeedOrder values — FeedOrder
@@ -949,7 +955,7 @@ fun TimelineScreen(
     // same [recencyCutoffMs] floor the latcher uses
     // so a folder switch can't auto-scroll the user onto a weeks-old dormant
     // unread that the cold-start picker would have rejected.
-    val homeScrollIndex by remember(feedItems, clustered.annotations, feedOrder, cursorsHaveLanded, recencyCutoffMs) {
+    val homeScrollTarget = remember(feedItems, clustered.annotations, feedOrder, cursorsHaveLanded, recencyCutoffMs) {
         derivedStateOf {
             when (feedOrder) {
                 dev.lyo.hortay.data.FeedOrder.Newest -> 0
@@ -991,9 +997,10 @@ fun TimelineScreen(
     }
     // Mirror into the forward-declared holder so the cold-start pin /
     // home-tap / scope-switch effects further up the composable see the
-    // current target without recomposing on every cursor advance.
-    LaunchedEffect(homeScrollIndex) {
-        homeScrollIndexState.intValue = homeScrollIndex
+    // current target. Collected, not read in composition: a read here recomposed this whole
+    // screen each time the reader moved past a post.
+    LaunchedEffect(homeScrollTarget) {
+        snapshotFlow { homeScrollTarget.value }.collect { homeScrollIndexState.intValue = it }
     }
 
     // Single source of truth for what TimelineScreen renders — derived from the
@@ -2504,8 +2511,8 @@ fun TimelineScreen(
                         // with mixed-height posts (long posts can't be read mid-way;
                         // gentle flings snap back instead of advancing). Our wrapper
                         // does the discrete-swipe / paginator model: one post per fling
-                        // in the gesture direction, with tall-post and low-velocity
-                        // bypass that falls through to a free decay-fling. Reference:
+                        // in the gesture direction, a page at a time inside a tall post,
+                        // and a free decay-fling below the velocity floor. Reference:
                         // Instagram's main feed (not Reels), Twitter and Telegram
                         // channels all skip snap entirely on mixed-height feeds for
                         // exactly these reasons.
@@ -2819,7 +2826,7 @@ fun TimelineScreen(
                     ?.takeIf { it.isNotEmpty() }
                 if (expandKeys != null) vm.expandSeries(expandKeys)
                 scope.launch {
-                    // Same boundary scan as [homeScrollIndex]; with nothing acked (not
+                    // Same boundary scan as [homeScrollTarget]; with nothing acked (not
                     // parked, or already read) it resolves to `current` verbatim.
                     var rows = items
                     var annotations = clustering.annotations
@@ -2850,17 +2857,18 @@ fun TimelineScreen(
             // tab (the scope-filtered pool, so posts folded into a story row from another
             // channel count too). Runs in the session scope: signed in, the acks trickle out
             // to Telegram over a few seconds and must survive a tab switch, not a logout; they
-            // can't be taken back, so the message comes at once and carries no Undo. Guest
+            // can't be taken back, so the press asks first, as Channels → Mark all as read does. Guest
             // mode moves local cursors in one transaction and returns an undo, so its message
             // waits for that (milliseconds) and offers Undo ([FeedSource.markAllRead]).
             val markAllBus = LocalUserMessageBus.current
+            val runScope = (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.session?.scope ?: scope
             val allReadText = stringResource(R.string.feed_all_read)
             val allReadUndo = stringResource(R.string.action_undo)
+            var markTabReadAsked by remember { mutableStateOf(false) }
             val onUnreadLongPress: () -> Unit = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val chatIds = filteredPosts.mapTo(HashSet()) { it.chatId }
-                val runScope = (context.applicationContext as? dev.lyo.hortay.HortayApp)?.graph?.session?.scope ?: scope
                 if (guestMode) {
+                    val chatIds = filteredPosts.mapTo(HashSet()) { it.chatId }
                     runScope.launch {
                         val undo = feed.markAllRead(chatIds)
                         markAllBus?.post(
@@ -2872,9 +2880,28 @@ fun TimelineScreen(
                         )
                     }
                 } else {
-                    runScope.launch { feed.markAllRead(chatIds) }
-                    markAllBus?.post(text = allReadText, severity = UserMessageBus.Severity.Info)
+                    markTabReadAsked = true
                 }
+            }
+            if (markTabReadAsked) {
+                AlertDialog(
+                    onDismissRequest = { markTabReadAsked = false },
+                    title = { Text(stringResource(R.string.channels_mark_all_read)) },
+                    text = { Text(stringResource(R.string.feed_mark_tab_read_confirm)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                markTabReadAsked = false
+                                val chatIds = filteredPosts.mapTo(HashSet()) { it.chatId }
+                                runScope.launch { feed.markAllRead(chatIds) }
+                                markAllBus?.post(text = allReadText, severity = UserMessageBus.Severity.Info)
+                            },
+                        ) { Text(stringResource(R.string.channels_mark_all_read_action)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { markTabReadAsked = false }) { Text(stringResource(R.string.action_cancel)) }
+                    },
+                )
             }
 
             AnimatedVisibility(

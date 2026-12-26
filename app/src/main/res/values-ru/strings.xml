@@ -1001,6 +1001,7 @@
     <string name="channels_mark_all_read">Отметить всё прочитанным</string>
     <string name="channels_mark_all_read_confirm">Все каналы будут отмечены прочитанными, в Telegram тоже. Отменить это не получится.</string>
     <string name="channels_mark_all_read_action">Отметить</string>
+    <string name="feed_mark_tab_read_confirm">Все каналы этой вкладки будут отмечены прочитанными, в Telegram тоже. Отменить это не получится.</string>
     <string name="settings_muted_words_title">Фильтр слов</string>
     <string name="muted_words_explainer">Посты с этими словами или хештегами не попадают в ленту.</string>
     <string name="muted_words_hint">Слово или #хештег</string>

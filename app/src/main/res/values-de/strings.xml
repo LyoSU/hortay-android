@@ -946,6 +946,7 @@
     <string name="channels_mark_all_read">Alle als gelesen markieren</string>
     <string name="channels_mark_all_read_confirm">Alle Kanäle werden als gelesen markiert, auch in Telegram. Das lässt sich nicht rückgängig machen.</string>
     <string name="channels_mark_all_read_action">Markieren</string>
+    <string name="feed_mark_tab_read_confirm">Alle Kanäle in diesem Tab werden als gelesen markiert, auch in Telegram. Das lässt sich nicht rückgängig machen.</string>
     <string name="settings_muted_words_title">Wortfilter</string>
     <string name="muted_words_explainer">Beiträge mit einem dieser Wörter oder Hashtags erscheinen nicht im Feed.</string>
     <string name="muted_words_hint">Wort oder #Hashtag</string>

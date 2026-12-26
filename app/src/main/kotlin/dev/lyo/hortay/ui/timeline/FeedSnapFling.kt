@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,9 +43,8 @@ import kotlin.math.abs
  *   • Otherwise: directional one-step commit through [DirectionalSnapInfoProvider].
  *     On a shorter post, forward velocity advances to the next post's top,
  *     backward retreats one. On a *tall* post (anchor doesn't have a visible
- *     successor in the layout window), forward velocity scrolls "anchor.bottom
- *     to viewport.top" — the page-down idiom — advancing exactly one viewport
- *     within the post; the next fling commits the next post once it appears
+ *     successor in the layout window), forward velocity pages down by most of a
+ *     viewport within the post; the next fling commits the next post once it appears
  *     in the layout's visible-items window. No snap-back, no multi-item
  *     overshoots regardless of fling strength.
  *
@@ -86,9 +86,8 @@ private class FeedSnapFlingBehavior(
         // Velocity gate is the only fallthrough: below intent-level threshold,
         // settle naturally (default decay); above it, commit through snap.
         // Tall-post handling lives inside [DirectionalSnapInfoProvider] — its
-        // forward-snap fallback ("scroll anchor's bottom to viewport top") is
-        // the page-down idiom: a strong fling inside a tall post advances
-        // exactly one viewport, not several posts. The earlier tall-post
+        // forward-snap fallback is the page-down idiom: a strong fling inside a
+        // tall post advances most of a viewport, not several posts. The earlier tall-post
         // bypass here let strong flings escape to free decay and pole-vault
         // over 4-5 posts on hard flicks, which broke the snap-scroll contract
         // (one swipe = one logical step).
@@ -117,50 +116,50 @@ private class DirectionalSnapInfoProvider(
     override fun calculateSnapOffset(velocity: Float): Float {
         val layout = state.layoutInfo
         val visible = layout.visibleItemsInfo
-        if (visible.isEmpty()) return 0f
-        val viewportTop = layout.viewportStartOffset
-
-        // Anchor: the post the user is currently reading — the one whose top
-        // edge sits at or above viewport top and whose bottom edge is past it.
-        // Falls back to the first visible row if the resolver finds none
-        // (very-tall items overshooting both edges, or empty-state transients).
-        val anchor = visible.firstOrNull { item ->
-            item.offset <= viewportTop && item.offset + item.size > viewportTop
-        } ?: visible.first()
-
-        // Snap offset is "how far to scroll" relative to current position so
-        // the target item's top lands at viewport top. `item.offset` is in
-        // the LazyList's own coordinate space (`viewportStartOffset` is where
-        // the visible area starts, accounting for contentPadding.start).
-        return when {
-            velocity > 0f -> {
-                // Forward intent: snap to anchor + 1. If the next index isn't
-                // in `visibleItemsInfo` (anchor occupies the whole viewport),
-                // fall back to scrolling anchor.bottom to viewport.top so the
-                // next fling has a fresh anchor to advance from.
-                val next = visible.firstOrNull { it.index == anchor.index + 1 }
-                if (next != null) {
-                    (next.offset - viewportTop).toFloat()
-                } else {
-                    (anchor.offset + anchor.size - viewportTop).toFloat()
-                }
-            }
-            velocity < 0f -> {
-                // Backward intent: if we've scrolled past anchor's top, the
-                // gesture's first job is to restore it — that's one logical
-                // "back step". Only jump to the previous item if the anchor's
-                // top is already at viewport top.
-                if (anchor.offset < viewportTop) {
-                    (anchor.offset - viewportTop).toFloat()
-                } else {
-                    val prev = visible.firstOrNull { it.index == anchor.index - 1 }
-                    if (prev != null) (prev.offset - viewportTop).toFloat() else 0f
-                }
-            }
-            else -> 0f
-        }
+        if (visible.isEmpty() || velocity == 0f) return 0f
+        return directionalSnapOffset(
+            visible = visible.map(::snapRow),
+            viewportTop = layout.viewportStartOffset,
+            viewportSize = layout.viewportEndOffset - layout.viewportStartOffset,
+            forward = velocity > 0f,
+        ).toFloat()
     }
 }
+
+/** A laid-out row as [directionalSnapOffset] sees it. */
+internal data class SnapRow(val index: Int, val offset: Int, val size: Int)
+
+private fun snapRow(item: LazyListItemInfo) = SnapRow(item.index, item.offset, item.size)
+
+/**
+ * How far one fling scrolls: to the next row's top (forward) or back to the top of the row being
+ * read, else the previous one's. Never more than [TALL_POST_PAGE] of the viewport, so a post
+ * taller than the screen is paged through instead of being skipped past its unread rest.
+ */
+internal fun directionalSnapOffset(
+    visible: List<SnapRow>,
+    viewportTop: Int,
+    viewportSize: Int,
+    forward: Boolean,
+): Int {
+    // Anchor: the row being read, its top at or above the viewport's and its bottom past it.
+    val anchor = visible.firstOrNull { it.offset <= viewportTop && it.offset + it.size > viewportTop }
+        ?: visible.firstOrNull()
+        ?: return 0
+    val page = (viewportSize * TALL_POST_PAGE).toInt()
+    return if (forward) {
+        val next = visible.firstOrNull { it.index == anchor.index + 1 }
+        // Next row on screen: everything of the anchor has been shown, go to it.
+        next?.let { it.offset - viewportTop } ?: minOf(anchor.offset + anchor.size - viewportTop, page)
+    } else if (anchor.offset < viewportTop) {
+        maxOf(anchor.offset - viewportTop, -page)
+    } else {
+        visible.firstOrNull { it.index == anchor.index - 1 }?.let { it.offset - viewportTop } ?: 0
+    }
+}
+
+/** Share of the viewport one fling moves inside a tall post; the rest stays as context. */
+private const val TALL_POST_PAGE = 0.9f
 
 /**
  * Velocity floor (dp/s) below which a fling is treated as a position nudge,

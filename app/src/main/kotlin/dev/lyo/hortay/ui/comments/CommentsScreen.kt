@@ -2,6 +2,9 @@
 
 package dev.lyo.hortay.ui.comments
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.lyo.hortay.ui.components.rememberExpandedSheetState
 import dev.lyo.hortay.data.ForwardOrigin
@@ -34,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import dev.lyo.hortay.ui.timeline.readingColumn
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -896,7 +900,7 @@ fun CommentsScreen(
                             }
                         },
                         scrollBehavior = scrollBehavior,
-                        windowInsets = WindowInsets(0),
+                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                         scrolled = commentsScrolled,
                         scrollEdge = false,
                     )
@@ -968,7 +972,7 @@ fun CommentsScreen(
                 bottom = padding.calculateBottomPadding() + 24.dp,
             ),
             modifier = Modifier
-                .fillMaxSize()
+                .readingColumn()
                 .dissolveOverlay(dissolve)
                 .graphicsLayer { alpha = if (heroPending) 0f else 1f },
         ) {

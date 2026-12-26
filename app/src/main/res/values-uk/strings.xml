@@ -1008,6 +1008,7 @@
     <string name="channels_mark_all_read">Позначити все прочитаним</string>
     <string name="channels_mark_all_read_confirm">Усі канали буде позначено прочитаними, у Telegram теж. Скасувати це не вийде.</string>
     <string name="channels_mark_all_read_action">Позначити</string>
+    <string name="feed_mark_tab_read_confirm">Усі канали цієї вкладки буде позначено прочитаними, у Telegram теж. Скасувати це не вийде.</string>
     <string name="settings_muted_words_title">Фільтр слів</string>
     <string name="muted_words_explainer">Пости з цими словами чи хештегами не потрапляють у стрічку.</string>
     <string name="muted_words_hint">Слово або #хештег</string>

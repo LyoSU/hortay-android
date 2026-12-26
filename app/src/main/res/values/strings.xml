@@ -981,6 +981,7 @@
     <string name="channels_mark_all_read">Mark all as read</string>
     <string name="channels_mark_all_read_confirm">Every channel will be marked as read, in Telegram too. This can\'t be undone.</string>
     <string name="channels_mark_all_read_action">Mark as read</string>
+    <string name="feed_mark_tab_read_confirm">Every channel in this tab will be marked as read, in Telegram too. This can\'t be undone.</string>
     <string name="settings_muted_words_title">Word filter</string>
     <string name="muted_words_explainer">Posts that contain any of these words or hashtags stay out of the feed.</string>
     <string name="muted_words_hint">Word or #hashtag</string>

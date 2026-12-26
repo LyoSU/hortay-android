@@ -36,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -105,9 +106,7 @@ import java.text.NumberFormat
  * user-profile sheet's hero.
  *
  * Mute / Leave toggles are optimistic: the local state flips first, then the call goes
- * out (Leave only after its confirmation dialog). Errors fall back to the server state on the next refresh; given how rare a write
- * failure is for these endpoints, the optimism reads as snappy without misleading the
- * user for long.
+ * out (Leave only after its confirmation dialog). A failed mute flips back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,8 +186,12 @@ fun ChannelInfoSheet(
     val isIgnored = chatId in ignored
 
     // First open or chatId switch → fetch fresh.
-    LaunchedEffect(chatId) {
+    var loadAttempt by remember(chatId) { mutableIntStateOf(0) }
+    var loadFailed by remember(chatId) { mutableStateOf(false) }
+    LaunchedEffect(chatId, loadAttempt) {
+        loadFailed = false
         info = actions.channelInfo(chatId)
+        loadFailed = info == null
     }
     val similarAll by produceState<ImmutableList<DiscoverChannel>>(persistentListOf(), chatId, discovery) {
         value = discovery?.similar(chatId).orEmpty().toImmutableList()
@@ -208,6 +211,17 @@ fun ChannelInfoSheet(
                 .padding(bottom = 24.dp),
         ) {
             val blockPadding = Modifier.padding(horizontal = CHANNEL_INFO_CONTENT_INSET)
+            if (current == null && loadFailed) {
+                Text(
+                    stringResource(R.string.err_failed_op, stringResource(R.string.op_load_channel)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = blockPadding.padding(top = 24.dp),
+                )
+                TextButton(onClick = { loadAttempt++ }, modifier = blockPadding) {
+                    Text(stringResource(R.string.media_retry))
+                }
+                return@Column
+            }
             if (current == null) {
                 Text(
                     stringResource(R.string.channels_loading),
@@ -276,7 +290,9 @@ fun ChannelInfoSheet(
                         onClick = {
                             val target = !current.isMuted
                             info = current.copy(isMuted = target)
-                            scope.launch { actions.setMuted(chatId, target) }
+                            scope.launch {
+                                if (!actions.setMuted(chatId, target)) info = info?.copy(isMuted = !target)
+                            }
                         },
                     ),
                 )

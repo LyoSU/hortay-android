@@ -13,6 +13,7 @@ import android.service.chooser.ChooserAction
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import dev.lyo.hortay.R
+import dev.lyo.hortay.ui.main.TELEGRAM_PACKAGES
 
 /**
  * The system share sheet for every share in the app. On Android 14+ the sheet carries the
@@ -115,14 +116,6 @@ object ShareChooser {
     private const val REQUEST_OPEN_IN_TELEGRAM = 0x5C2
 
     private val TELEGRAM_HOSTS = setOf("t.me", "telegram.me", "telegram.dog")
-
-    /** Same list as `openTelegramApp` and the manifest's `<queries>`. */
-    private val TELEGRAM_PACKAGES = listOf(
-        "org.telegram.messenger",
-        "org.telegram.messenger.web",
-        "org.telegram.plus",
-        "nekox.messenger",
-    )
 }
 
 /**

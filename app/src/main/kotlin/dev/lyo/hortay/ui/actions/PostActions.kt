@@ -13,6 +13,8 @@ import dev.lyo.hortay.data.ChannelDirectory
 import dev.lyo.hortay.data.TimelinePost
 import dev.lyo.hortay.data.speech.PostSpeaker
 import dev.lyo.hortay.data.speech.SpeechText
+import dev.lyo.hortay.ui.main.openInBrowser
+import dev.lyo.hortay.ui.main.openInTelegramClient
 
 /**
  * Side-effects that bridge a post into the Android system: open the original in the
@@ -75,15 +77,8 @@ object PostActions {
         if (isGuest) post.id else post.id ushr 20
 
     suspend fun openInTelegram(context: Context, channels: ChannelDirectory?, post: TimelinePost) {
-        // Hand the OS an https://t.me/... URL — Telegram's intent-filter claims it and
-        // routes into the official client cleanly, just as well as tg:// did, but
-        // without the "no client installed → ActivityNotFoundException" failure mode
-        // (the OS chooser steps in for unknown handlers, vs tg:// where the absence
-        // crashes the dispatch).
-        val intent = Intent(Intent.ACTION_VIEW, shareUrl(channels, post).toUri()).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { context.startActivity(intent) }
+        val uri = shareUrl(channels, post).toUri()
+        if (!openInTelegramClient(context, uri)) openInBrowser(context, uri)
     }
 
     /**

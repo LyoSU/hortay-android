@@ -68,9 +68,7 @@ import kotlinx.coroutines.launch
  * post restores progress across recompositions and configuration changes.
  *
  * Why [produceState] for the explainer check: DataStore reads are suspending and
- * must not block the first composition frame. [produceState] suspends in the
- * background while the UI renders [LoadingContent] as the initial value; the
- * gate flips to the real value on the next recomposition.
+ * must not block the first composition frame.
  */
 @Composable
 fun ReportFlowSheet(
@@ -97,11 +95,13 @@ fun ReportFlowSheet(
 ) {
     val scope = rememberCoroutineScope()
 
-    // true = already shown (skip explainer), false = must show explainer first.
-    // Initial value = true (optimistic: skip explainer until we know otherwise).
-    val explainerShown by produceState(initialValue = true) {
+    // true = already shown (skip explainer), false = must show explainer first, null = not read
+    // yet: nothing is drawn for those few ms, or a first report would flash the sheet (and start
+    // its request) before the explainer.
+    val explainerRead by produceState<Boolean?>(initialValue = null) {
         value = explainerStore.shown.first()
     }
+    val explainerShown = explainerRead ?: return
 
     var explainerDismissed by remember { mutableStateOf(false) }
     val showExplainer = !explainerShown && !explainerDismissed

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -281,22 +282,51 @@ class ChannelViewModel(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val searchAttempt = MutableStateFlow(0)
+
     // Results: debounced + flatMapped so a new keystroke cancels the
     // in-flight RPC. Empty when search is inactive or query is blank.
-    val searchResults: StateFlow<List<TimelinePost>> = _searchQuery
-        .debounce(SEARCH_DEBOUNCE_MS)
-        .flatMapLatest { query ->
-            flow {
-                emit(
-                    if (_searchActive.value && query.isNotBlank()) {
-                        repo.searchInChannel(chatId, query.trim())
+    val searchResults: StateFlow<ChannelSearchResults> = searchAttempt
+        .flatMapLatest { attempt ->
+            _searchQuery
+                .debounce(if (attempt == 0) SEARCH_DEBOUNCE_MS else 0L)
+                .mapLatest { raw ->
+                    val query = raw.trim()
+                    if (_searchActive.value && query.isNotEmpty()) {
+                        val found = repo.searchInChannel(chatId, query)
+                        ChannelSearchResults(query, found.getOrDefault(persistentListOf()), failed = found.isFailure)
                     } else {
-                        emptyList()
+                        ChannelSearchResults.None
                     }
-                )
-            }
+                }
+                .onStart { emit(ChannelSearchResults.None) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChannelSearchResults.None)
+
+    /** Run the current query again after a failure. */
+    fun retrySearch() {
+        searchAttempt.update { it + 1 }
+    }
+
+    private val _loadFailed = MutableStateFlow(false)
+
+    /** The last history load failed; with no posts to show the screen offers [retryLoad]. */
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
+    fun retryLoad() {
+        _loadFailed.value = false
+        _data.value = ChannelData.Loading
+        viewModelScope.launch { loadHead() }
+    }
+
+    /** Whatever the load ends with, the screen leaves Loading with the slice on hand. */
+    private suspend fun loadHead() {
+        try {
+            _loadFailed.value = repo.loadChannelHistory(chatId).isFailure
+        } finally {
+            _data.value = ChannelData.Loaded(channelSliceNow())
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -412,10 +442,9 @@ class ChannelViewModel(
                 }
                 launch {
                     try {
-                        repo.loadChannelHistory(chatId)
+                        loadHead()
                     } finally {
                         earlyReveal.cancel()
-                        _data.value = ChannelData.Loaded(channelSliceNow())
                     }
                 }
             }

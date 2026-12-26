@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import dev.lyo.hortay.data.QUICK_REACTION_CHOICES
 import dev.lyo.hortay.ui.timeline.ReactionEmojiGlyph
 import androidx.compose.runtime.Composable
@@ -101,31 +105,12 @@ internal fun SnapScrollRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "play_circle", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_snap_scroll_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_snap_scroll_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "play_circle",
+        title = stringResource(R.string.settings_snap_scroll_title),
+        subtitle = stringResource(R.string.settings_snap_scroll_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -139,24 +124,12 @@ internal fun ArchiveInAllFeedRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "dynamic_feed", active = enabled)
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_archive_in_all_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "dynamic_feed",
+        title = stringResource(R.string.settings_archive_in_all_title),
+        subtitle = null,
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -284,31 +257,12 @@ internal fun InlineAutoplayRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "smart_display", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_inline_autoplay_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_inline_autoplay_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "smart_display",
+        title = stringResource(R.string.settings_inline_autoplay_title),
+        subtitle = stringResource(R.string.settings_inline_autoplay_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -331,31 +285,12 @@ internal fun HideOnlineStatusRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = if (enabled) "visibility_off" else "visibility", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_hide_online_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_hide_online_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = if (enabled) "visibility_off" else "visibility",
+        title = stringResource(R.string.settings_hide_online_title),
+        subtitle = stringResource(R.string.settings_hide_online_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -376,24 +311,12 @@ internal fun DynamicColorRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "palette", active = enabled)
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_dynamic_color_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "palette",
+        title = stringResource(R.string.settings_dynamic_color_title),
+        subtitle = null,
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -520,31 +443,12 @@ internal fun PureBlackRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "smartphone", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_pure_black_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_pure_black_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "smartphone",
+        title = stringResource(R.string.settings_pure_black_title),
+        subtitle = stringResource(R.string.settings_pure_black_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -642,31 +546,12 @@ internal fun CountWebViewsRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "visibility", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_count_web_views_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_count_web_views_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "visibility",
+        title = stringResource(R.string.settings_count_web_views_title),
+        subtitle = stringResource(R.string.settings_count_web_views_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
@@ -681,38 +566,19 @@ internal fun LockScreenTrackDetailsRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    val shapes = settingsGroupedShapes()
-    SegmentedListItem(
-        onClick = { onToggle(!enabled) },
-        shapes = shapes,
-        colors = settingsRowColors(),
-        leadingContent = {
-            SettingsIconTile(symbol = "lock", active = enabled)
-        },
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.settings_lock_screen_details_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        trailingContent = {
-            Switch(checked = enabled, onCheckedChange = onToggle)
-        },
-        content = {
-            Text(
-                text = stringResource(R.string.settings_lock_screen_details_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
+    SettingsSwitchRow(
+        symbol = "lock",
+        title = stringResource(R.string.settings_lock_screen_details_title),
+        subtitle = stringResource(R.string.settings_lock_screen_details_subtitle),
+        checked = enabled,
+        onToggle = onToggle,
     )
 }
 
 /**
  * A Settings switch row: icon tile lit while on, title, an optional supporting line and a
- * trailing [Switch]; tapping anywhere on the row toggles it. The generic form of the single-purpose rows
- * above, for new switches that need nothing beyond these four slots.
+ * trailing [Switch]. One control: a tap anywhere toggles it, and screen readers announce one
+ * switch, not a button with a switch inside.
  */
 @Composable
 internal fun SettingsSwitchRow(
@@ -724,6 +590,10 @@ internal fun SettingsSwitchRow(
 ) {
     SegmentedListItem(
         onClick = { onToggle(!checked) },
+        modifier = Modifier.semantics {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        },
         shapes = settingsGroupedShapes(),
         colors = settingsRowColors(),
         leadingContent = {
@@ -739,7 +609,7 @@ internal fun SettingsSwitchRow(
             }
         },
         trailingContent = {
-            Switch(checked = checked, onCheckedChange = onToggle)
+            Switch(checked = checked, onCheckedChange = null)
         },
         content = {
             Text(

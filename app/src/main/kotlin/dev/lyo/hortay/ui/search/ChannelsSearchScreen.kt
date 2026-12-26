@@ -281,6 +281,12 @@ fun ChannelsSearchScreen(
         PostInteractions(
             onPostClick = open,
             onChannelClick = open,
+            // A result opens its post, wherever on the card the tap lands: the media viewer and
+            // the reaction controls live there.
+            onMediaClick = { post, _ -> open(post) },
+            onForwardSourceClick = open,
+            onQuotedSourceClick = open,
+            onReactionToggle = { post, _ -> open(post) },
             onShareClick = { post -> scope.launch { PostActions.share(context, channels, post) } },
             onCopyClick = { post -> PostActions.copyText(context, post) },
             onCopyLinkClick = { post -> scope.launch { PostActions.copyLink(context, channels, post) } },

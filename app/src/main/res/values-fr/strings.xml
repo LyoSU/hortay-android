@@ -973,6 +973,7 @@
     <string name="channels_mark_all_read">Tout marquer comme lu</string>
     <string name="channels_mark_all_read_confirm">Toutes les chaînes seront marquées comme lues, dans Telegram aussi. Cette action est irréversible.</string>
     <string name="channels_mark_all_read_action">Marquer</string>
+    <string name="feed_mark_tab_read_confirm">Toutes les chaînes de cet onglet seront marquées comme lues, dans Telegram aussi. Cette action est irréversible.</string>
     <string name="settings_muted_words_title">Filtre de mots</string>
     <string name="muted_words_explainer">Les publications contenant l\'un de ces mots ou hashtags n\'apparaissent pas dans le fil.</string>
     <string name="muted_words_hint">Mot ou #hashtag</string>

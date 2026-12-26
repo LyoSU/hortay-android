@@ -914,6 +914,7 @@
     <string name="channels_mark_all_read">Tandai semua sudah dibaca</string>
     <string name="channels_mark_all_read_confirm">Semua kanal akan ditandai sudah dibaca, juga di Telegram. Tindakan ini tidak bisa diurungkan.</string>
     <string name="channels_mark_all_read_action">Tandai</string>
+    <string name="feed_mark_tab_read_confirm">Semua kanal di tab ini akan ditandai sudah dibaca, juga di Telegram. Tindakan ini tidak bisa diurungkan.</string>
     <string name="settings_muted_words_title">Filter kata</string>
     <string name="muted_words_explainer">Kiriman yang memuat salah satu kata atau tagar ini tidak muncul di feed.</string>
     <string name="muted_words_hint">Kata atau #tagar</string>

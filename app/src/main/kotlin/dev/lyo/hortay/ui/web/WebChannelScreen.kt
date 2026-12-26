@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.lyo.hortay.data.web.OlderPageResult
 import dev.lyo.hortay.ui.theme.HortaySpacing
+import dev.lyo.hortay.ui.timeline.readingColumn
 import dev.lyo.hortay.ui.timeline.shouldLoadOlder
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.layout.PaddingValues
@@ -618,9 +619,7 @@ fun WebChannelScreen(
                 // pass zero content insets, so in landscape with 3-button navigation or a
                 // short-edge cutout the posts would run under them. windowInsetsPadding skips
                 // whatever an ancestor already consumed, so nothing is padded twice.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                modifier = Modifier.readingColumn(),
             ) {
                 // Keyed on [FeedItem.key] so the read-ack dwell above can match visible rows.
                 itemsIndexed(
@@ -637,7 +636,7 @@ fun WebChannelScreen(
                         rowKey = item.key,
                         context = rowContext,
                         highlighted = highlightedPostKey?.let { (cid, mid) -> post.chatId == cid && post.id == mid } == true,
-                        dividerBelow = rowContext.dividerBelow(feedItems, index, reverseLayout = false),
+                        dividerBelow = rowContext.dividerBelow(feedItems, index, feedOrder.reverseLayout),
                     ) { rowInteractions ->
                         PostCard(post = post, interactions = rowInteractions, replyStyle = ReplyStyle.Line)
                     }

@@ -1056,6 +1056,7 @@
     <string name="channels_mark_all_read">تحديد الكل كمقروء</string>
     <string name="channels_mark_all_read_confirm">ستُحدَّد كل القنوات كمقروءة، وفي تيليغرام أيضًا. لا يمكن التراجع عن ذلك.</string>
     <string name="channels_mark_all_read_action">تحديد</string>
+    <string name="feed_mark_tab_read_confirm">ستُحدَّد كل القنوات في علامة التبويب هذه كمقروءة، وفي تيليغرام أيضًا. لا يمكن التراجع عن ذلك.</string>
     <string name="settings_muted_words_title">فلتر الكلمات</string>
     <string name="muted_words_explainer">المنشورات التي تحتوي إحدى هذه الكلمات أو الوسوم لا تظهر في الخلاصة.</string>
     <string name="muted_words_hint">كلمة أو #وسم</string>

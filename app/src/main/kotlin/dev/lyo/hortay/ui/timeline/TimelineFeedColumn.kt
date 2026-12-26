@@ -11,9 +11,16 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberUpdatedState
@@ -269,6 +277,18 @@ private var hasStaggeredThisProcess = false
  * line-length on large-screen or freeform-windowed layouts.
  */
 internal val READING_WIDTH_CAP = 640.dp
+
+/**
+ * For a scrolling list that fills a screen: clear of the side system bars and the cutout, and on
+ * wide windows centred at [READING_WIDTH_CAP].
+ */
+internal fun Modifier.readingColumn(): Modifier = composed {
+    fillMaxSize()
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        .wrapContentWidth(Alignment.CenterHorizontally)
+        .widthIn(max = READING_WIDTH_CAP)
+        .fillMaxSize()
+}
 
 /**
  * Lazy-list `contentType` for a feed row: the post's content kind (text, album, video, poll,

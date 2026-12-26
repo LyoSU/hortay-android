@@ -1,6 +1,7 @@
 package dev.lyo.hortay.ui.timeline
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import dev.lyo.hortay.data.TdClient.TdException
 import dev.lyo.hortay.data.BookmarkOwner
 import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.ChannelDirectory
@@ -91,5 +92,23 @@ class ChannelViewModelTest {
         harness.advanceUntilIdle()
         val loaded = vm.data.value as ChannelData.Loaded
         assertEquals(setOf(1L shl 20, 2L shl 20, 3L shl 20), loaded.posts.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `a failed first load is reported and a retry shows the posts`() = test { _, open ->
+        var failing = true
+        harness.td.onAnySuspending("GetChatHistory") { req ->
+            if (failing) throw TdException(500, "boom")
+            if ((req as TdApi.GetChatHistory).fromMessageId == 0L) history(1L shl 20) else history()
+        }
+        val vm = open()
+        harness.advanceUntilIdle()
+        assertTrue(vm.loadFailed.value)
+
+        failing = false
+        vm.retryLoad()
+        harness.advanceUntilIdle()
+        assertEquals(false, vm.loadFailed.value)
+        assertEquals(listOf(1L shl 20), (vm.data.value as ChannelData.Loaded).posts.map { it.id })
     }
 }

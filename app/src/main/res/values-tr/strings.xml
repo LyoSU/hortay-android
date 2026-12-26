@@ -941,6 +941,7 @@
     <string name="channels_mark_all_read">Tümünü okundu say</string>
     <string name="channels_mark_all_read_confirm">Tüm kanallar Telegram\'da da okundu olarak işaretlenecek. Bu işlem geri alınamaz.</string>
     <string name="channels_mark_all_read_action">İşaretle</string>
+    <string name="feed_mark_tab_read_confirm">Bu sekmedeki tüm kanallar Telegram\'da da okundu olarak işaretlenecek. Bu işlem geri alınamaz.</string>
     <string name="settings_muted_words_title">Kelime filtresi</string>
     <string name="muted_words_explainer">Bu kelimelerden veya etiketlerden birini içeren gönderiler akışta görünmez.</string>
     <string name="muted_words_hint">Kelime veya #etiket</string>

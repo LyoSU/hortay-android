@@ -751,9 +751,9 @@ private fun ChannelRow(
             // Long-press opens the row's menu: Mark as read (rows with unread posts), the
             // channel's topic (every row, while channel topics are on) and, for rows not
             // joined, Join / Stop reading (or Read without joining); all of them are also
-            // offered to screen readers as custom actions above. A row with none of them
-            // opens nothing.
-            onLongClick = { if (onMarkRead != null || onTopic != null || rowActions != null) menuOpen = true },
+            // offered to screen readers as custom actions above. A row with none of them has
+            // no long press: it would vibrate and open nothing.
+            onLongClick = { menuOpen = true }.takeIf { onMarkRead != null || onTopic != null || rowActions != null },
             onLongClickLabel = menuLabel,
             shapes = shapes,
             colors = ListItemDefaults.colors(containerColor = channelsRowColor()),

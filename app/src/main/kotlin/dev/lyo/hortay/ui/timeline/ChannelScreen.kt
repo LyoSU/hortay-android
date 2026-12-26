@@ -2,7 +2,13 @@
 
 package dev.lyo.hortay.ui.timeline
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.TextButton
 import dev.lyo.hortay.data.discover.ChannelDiscoveryRepository
 import dev.lyo.hortay.ui.theme.tabularFigures
 import androidx.compose.foundation.layout.width
@@ -264,6 +270,9 @@ fun ChannelScreen(
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     val pinned by vm.pinned.collectAsStateWithLifecycle()
     val searchResults by vm.searchResults.collectAsStateWithLifecycle()
+    val loadFailed by vm.loadFailed.collectAsStateWithLifecycle()
+    // An open search field with nothing typed keeps the channel's posts on screen.
+    val showingResults = searchActive && searchQuery.isNotBlank()
     val joinState by vm.joinState.collectAsStateWithLifecycle()
     val follow = rememberFollowController(followedUi)
     val translationsMap = translations.translations.collectAsStateWithLifecycle().value
@@ -381,10 +390,10 @@ fun ChannelScreen(
     val cursorEpoch = cursorEpochState.longValue
 
     val displayedItems = remember(
-        posts, searchActive, searchResults, feedOrder,
+        posts, searchActive, showingResults, searchResults, feedOrder,
         boundaryCursors, cursorEpoch, recencyCutoffMs,
     ) {
-        val source = if (searchActive) searchResults else posts
+        val source = if (showingResults) searchResults.posts else posts
         val postItems = source.map { FeedItem.Post(it) }
         val rows = if (!searchActive && feedOrder == FeedOrder.OldestUnreadFirst) {
             withBoundary(
@@ -967,7 +976,11 @@ fun ChannelScreen(
                         // Ready with an empty slice (genuinely empty channel /
                         // search miss), never a load-in-flight state.
                         when {
-                            searchActive && searchQuery.isNotBlank() -> ChannelSearchEmpty()
+                            showingResults && searchResults.query != searchQuery.trim() -> ChannelSearchLoading()
+                            showingResults && searchResults.failed ->
+                                ChannelLoadFailed(opRes = R.string.op_search, onRetry = vm::retrySearch)
+                            showingResults -> ChannelSearchEmpty()
+                            loadFailed -> ChannelLoadFailed(opRes = R.string.op_load_channel, onRetry = vm::retryLoad)
                             else -> ChannelEmptyState()
                         }
                     }
@@ -1048,6 +1061,8 @@ fun ChannelScreen(
                             prefetchWindow(displayedListState, firstVisible, CHANNEL_PREFETCH_AHEAD).collect { window ->
                                 for ((offset, item) in window.withIndex()) {
                                     for (post in item.posts()) {
+                                        // Telegram no longer serves a deleted post's files.
+                                        if (post.isDeleted) continue
                                         if (cache.allowsPosterPrefetch()) {
                                             for (fileId in post.content.posterFileIds()) {
                                                 cache.ensure(fileId, DownloadPriority.Prefetch)
@@ -1508,6 +1523,40 @@ private fun ChannelSearchEmpty() {
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+@Composable
+private fun ChannelSearchLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (rememberDeferredLoading(pending = true, key = Unit, graceMs = dev.lyo.hortay.data.SCREEN_MOUNT_GRACE_MS)) {
+            LoadingIndicator()
+        }
+    }
+}
+
+/** A history load or a search that failed with nothing to show; [opRes] names what failed. */
+@Composable
+private fun ChannelLoadFailed(@StringRes opRes: Int, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ExpressiveEmptyHero(symbol = "refresh", shape = HortayExpressive.EmptyStateMask)
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.err_failed_op, stringResource(opRes)),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.media_retry))
+        }
     }
 }
 

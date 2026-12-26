@@ -8,11 +8,11 @@ package dev.lyo.hortay.ui.report
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import dev.lyo.hortay.data.report.ReportLogEntry
 import dev.lyo.hortay.data.report.ReportLogStore
+import dev.lyo.hortay.ui.main.openInBrowser
+import dev.lyo.hortay.ui.main.openInTelegramClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
  * Handles reporting from guest (anonymous) mode where no TDLib session is present.
  *
  * Delegation try-chain:
- *  1. tg:// deep link → any installed Telegram-compatible client.
- *  2. Custom Tab → web.telegram.org (t.me/<user>/<post>).
+ *  1. tg:// deep link → an installed Telegram app, by package (Hortay handles tg:// too).
+ *  2. The browser → t.me/<user>/<post>.
  *  3. mailto: intent → abuse@telegram.org as last resort.
  *
  * Each step logs to [ReportLogStore] with the appropriate deliveryMethod /
@@ -54,20 +54,10 @@ class GuestReportDelegator(
             logOutcome(channelUsername, postId, "delegated", "no_handle")
             return Outcome.AllFailed
         }
-        // 1. Try tg:// with any installed Telegram-compatible client.
-        if (isAnyTelegramClientInstalled()) {
-            val uri = deepLink(channelUsername, postId)
-            return try {
-                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-                logOutcome(channelUsername, postId, "deep_link", "delegated")
-                Outcome.OpenedTelegram
-            } catch (_: ActivityNotFoundException) {
-                // PackageManager said "yes" but startActivity failed — rare race.
-                openWebFallback(channelUsername, postId)
-            }
+        // 1. An installed Telegram app.
+        if (openInTelegramClient(context, deepLink(channelUsername, postId))) {
+            logOutcome(channelUsername, postId, "deep_link", "delegated")
+            return Outcome.OpenedTelegram
         }
         return openWebFallback(channelUsername, postId)
     }
@@ -75,22 +65,16 @@ class GuestReportDelegator(
     // -------------------------------------------------------------------------
 
     private fun openWebFallback(channelUsername: String, postId: Long?): Outcome {
-        // 2. Custom Tab pointing at t.me/<user> or t.me/<user>/<post>.
+        // 2. The browser, at t.me/<user> or t.me/<user>/<post>.
         val encodedUser = Uri.encode(channelUsername)
         val webUri = if (postId != null && postId != 0L) {
             Uri.parse("https://t.me/$encodedUser/$postId")
         } else {
             Uri.parse("https://t.me/$encodedUser")
         }
-        return try {
-            CustomTabsIntent.Builder().build().launchUrl(context, webUri)
-            logOutcome(channelUsername, postId, "web", "delegated")
-            Outcome.OpenedWeb
-        } catch (_: ActivityNotFoundException) {
-            openEmailFallback(channelUsername, postId)
-        } catch (_: Exception) {
-            openEmailFallback(channelUsername, postId)
-        }
+        if (!openInBrowser(context, webUri)) return openEmailFallback(channelUsername, postId)
+        logOutcome(channelUsername, postId, "web", "delegated")
+        return Outcome.OpenedWeb
     }
 
     private fun openEmailFallback(channelUsername: String, postId: Long?): Outcome {
@@ -128,14 +112,6 @@ class GuestReportDelegator(
         }
     }
 
-    private fun isAnyTelegramClientInstalled(): Boolean =
-        TELEGRAM_PACKAGES.any { pkg ->
-            runCatching {
-                context.packageManager.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES)
-                true
-            }.getOrDefault(false)
-        }
-
     private fun logOutcome(
         channelUsername: String?,
         postId: Long?,
@@ -157,15 +133,5 @@ class GuestReportDelegator(
                 )
             }
         }
-    }
-
-    companion object {
-        val TELEGRAM_PACKAGES = listOf(
-            "org.telegram.messenger",
-            "org.telegram.messenger.web",
-            "org.telegram.plus",
-            "nekox.messenger",
-            "org.thunderdog.challegram",
-        )
     }
 }
