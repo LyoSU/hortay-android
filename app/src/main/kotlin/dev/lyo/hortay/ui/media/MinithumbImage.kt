@@ -80,11 +80,14 @@ fun MinithumbImage(
  * Sized at 256 entries × ~6.4 KB (40×40×4) ≈ 1.6 MB — well under the noise of Coil's bitmap
  * cache, and large enough that LazyColumn scrolling past 100 cards and back never re-decodes.
  */
-private object MinithumbCache {
+internal object MinithumbCache {
     private const val MAX_ENTRIES = 256
     private val cache = LruCache<MinithumbKey, Bitmap>(MAX_ENTRIES)
 
     fun peek(bytes: ByteArray): Bitmap? = cache.get(MinithumbKey(bytes))
+
+    /** Logout: the entries are the previous account's thumbnails. */
+    fun clear() = cache.evictAll()
 
     fun getOrDecode(bytes: ByteArray): Bitmap? {
         val key = MinithumbKey(bytes)

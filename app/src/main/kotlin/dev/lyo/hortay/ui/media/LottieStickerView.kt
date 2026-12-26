@@ -58,16 +58,7 @@ fun LottieStickerView(
     priority: DownloadPriority = DownloadPriority.VisibleMedia,
     iterate: Boolean = true,
     repaintColor: Color? = null,
-    /**
-     * Web-mode TGS payload URL. When [fileId] is null and [remoteUrl] is set, we
-     * bypass the [dev.lyo.hortay.data.MediaCache] / TDLib pathway entirely and
-     * fetch the .tgs (or pre-decompressed JSON) bytes via [LottieUrlStore]. Lets
-     * guest-mode custom emoji animate through the same Lottie Composable that
-     * TDLib mode uses — same animation engine, same recolour, same lifecycle.
-     */
-    remoteUrl: String? = null,
 ) {
-    val httpClient = LocalWebHttpClient.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Observe lifecycle state via Flow rather than a snapshot read so Compose
     // recomposes when the host moves between STARTED / RESUMED / PAUSED. The
@@ -76,27 +67,18 @@ fun LottieStickerView(
     // sticker would keep animating until next recomposition (battery hit on
     // long timelines with many TGS emojis).
     val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
-    val isRemote = fileId == null && remoteUrl != null
 
     // Centralised observe / ensure / cancelDeferred — see [rememberMediaBinding].
     // Earlier this Composable owned its own copy of the four-step contract; the
     // hook now holds it once for every TDLib renderer.
-    val binding = rememberMediaBinding(fileId = fileId, priority = priority, isRemote = isRemote)
+    val binding = rememberMediaBinding(fileId = fileId, priority = priority)
 
-    var composition by remember(fileId, remoteUrl) { mutableStateOf<LottieComposition?>(null) }
+    var composition by remember(fileId) { mutableStateOf<LottieComposition?>(null) }
     val readyPath = binding.readyPath
-    LaunchedEffect(readyPath, remoteUrl, isRemote) {
-        if (isRemote) {
-            val url = remoteUrl ?: return@LaunchedEffect
-            composition = LottieUrlStore.load(url, httpClient)
-        } else {
-            // [MediaBinding.readyPath] returns null for both "not Ready" and
-            // "Ready but path empty" (TDLib's transient post-completion-rename
-            // snapshot), so the single null-check covers both cases — no
-            // separate isEmpty guard needed.
-            val path = readyPath ?: return@LaunchedEffect
-            composition = LottieCompositionStore.load(path)
-        }
+    LaunchedEffect(readyPath) {
+        // [MediaBinding.readyPath] is null for both "not Ready" and "Ready but path empty"
+        // (TDLib's transient post-completion-rename snapshot).
+        composition = LottieCompositionStore.load(readyPath ?: return@LaunchedEffect)
     }
 
     val isPlaying = composition != null &&
@@ -128,7 +110,7 @@ fun LottieStickerView(
     // motion the alpha snaps, collapsing this back to the old instant hide.
     val revealed = composition != null
     val crossAlpha = rememberRevealAlpha(revealed)
-    val keepThumb = rememberPlaceholderLinger(revealed, key = fileId ?: remoteUrl)
+    val keepThumb = rememberPlaceholderLinger(revealed, key = fileId)
     Box(modifier = modifier) {
         if (thumb != null && keepThumb) {
             TdMediaImage(

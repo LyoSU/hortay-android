@@ -124,7 +124,11 @@ private fun RichTableFull(block: RichBlock.Table, placements: TablePlacements) {
                         .drawWithContent {
                             drawContent()
                             val fadeW = EDGE_FADE_WIDTH.toPx()
-                            if (scrollState.value > bleed.left.toPx()) {
+                            // In RTL a scroll value of 0 is the RIGHT edge of the content.
+                            val clippedLeft =
+                                if (layoutDirection == LayoutDirection.Rtl) scrollState.maxValue - scrollState.value
+                                else scrollState.value
+                            if (clippedLeft > bleed.left.toPx()) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(
                                         colors = listOf(containerColor, Color.Transparent),
@@ -133,7 +137,7 @@ private fun RichTableFull(block: RichBlock.Table, placements: TablePlacements) {
                                     ),
                                 )
                             }
-                            if (scrollState.value < scrollState.maxValue - bleed.right.toPx()) {
+                            if (clippedLeft < scrollState.maxValue - bleed.right.toPx()) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(
                                         colors = listOf(Color.Transparent, containerColor),

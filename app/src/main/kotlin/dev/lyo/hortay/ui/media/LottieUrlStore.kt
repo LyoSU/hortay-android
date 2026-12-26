@@ -3,7 +3,11 @@ package dev.lyo.hortay.ui.media
 import android.util.Log
 import com.airbnb.lottie.LottieComposition
 import com.airbnb.lottie.LottieCompositionFactory
+import android.os.SystemClock
+import dev.lyo.hortay.data.web.WebTelegramClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,7 +20,7 @@ import java.util.zip.GZIPInputStream
  * mode where TGS Lottie compositions arrive as remote URLs from
  * `https://t.me/i/emoji/<id>.json` rather than as local TDLib files.
  *
- * Pipeline: HEAD over HTTP → gunzip → JSON parse → cache. Same security envelope
+ * Pipeline: GET over HTTP → gunzip → JSON parse → cache. Same security envelope
  * as the file-backed store: gzip decompression is bounded by [MAX_DECOMPRESSED_BYTES]
  * to defuse zip-bomb shaped payloads, parse failures land as null and the renderer
  * falls back to the static thumbnail.
@@ -30,9 +34,29 @@ internal object LottieUrlStore {
 
     private val lru = boundedLruCache<String, LottieComposition>(MAX_ENTRIES, accessOrder = true)
 
+    /** URL → monotonic time before which a failed load isn't tried again. */
+    private val retryAtMs = boundedLruCache<String, Long>(MAX_FAILED, accessOrder = true)
+
+    /** One load at a time per URL (striped by hash): copies of one emoji share a single GET. */
+    private val stripes = Array(LOCK_STRIPES) { Mutex() }
+
     suspend fun load(url: String, http: OkHttpClient): LottieComposition? {
         synchronized(lru) { lru[url]?.let { return it } }
-        return withContext(Dispatchers.IO) {
+        return stripes[url.hashCode().mod(LOCK_STRIPES)].withLock {
+            synchronized(lru) {
+                lru[url]?.let { return it }
+                if ((retryAtMs[url] ?: 0L) > SystemClock.elapsedRealtime()) return null
+            }
+            val loaded = fetchAndParse(url, http)
+            if (loaded == null) {
+                synchronized(lru) { retryAtMs[url] = SystemClock.elapsedRealtime() + RETRY_AFTER_MS }
+            }
+            loaded
+        }
+    }
+
+    private suspend fun fetchAndParse(url: String, http: OkHttpClient): LottieComposition? =
+        withContext(Dispatchers.IO) {
             val bytes = runCatching { fetch(url, http) }.getOrElse {
                 if (it is kotlin.coroutines.cancellation.CancellationException) throw it
                 Log.w(TAG, "lottie URL fetch failed: ${redact(url)}", it); null
@@ -47,7 +71,6 @@ internal object LottieUrlStore {
             synchronized(lru) { lru[url] = composition }
             composition
         }
-    }
 
     /**
      * [url] without its query: the CDN signs these URLs with a `?token=`, which must not reach
@@ -56,7 +79,7 @@ internal object LottieUrlStore {
     private fun redact(url: String): String = url.substringBefore('?')
 
     private fun fetch(url: String, http: OkHttpClient): ByteArray? {
-        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        val request = Request.Builder().url(url).header("User-Agent", WebTelegramClient.USER_AGENT).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 Log.w(TAG, "lottie URL HTTP ${response.code}: ${redact(url)}")
@@ -123,8 +146,9 @@ internal object LottieUrlStore {
 
     private const val TAG = "LottieUrlStore"
     private const val MAX_ENTRIES = 64
+    private const val MAX_FAILED = 128
+    private const val LOCK_STRIPES = 16
+    private const val RETRY_AFTER_MS = 60_000L
     private const val MAX_DECOMPRESSED_BYTES = 5L * 1024L * 1024L
     private const val READ_BUFFER_BYTES = 16 * 1024
-    private const val USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) " +
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
 }

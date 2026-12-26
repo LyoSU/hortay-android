@@ -8,7 +8,9 @@ import android.util.Log
 import android.view.Choreographer
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -44,7 +46,7 @@ import android.graphics.Canvas as AndroidCanvas
  *     in-flight render finish first.
  *   • **Main-thread completion** — atomically swaps `bitmapFront` ↔ `bitmapBack`,
  *     publishes the new progress state. Consumers' `Canvas {}` draw scopes
- *     subscribed to `progress()` are invalidated → redraw → blit the fresh
+ *     subscribed to `frameSerial()` are invalidated → redraw → blit the fresh
  *     `bitmapFront`. The blit is a GPU-cheap texture copy, no layer walk.
  *
  * Net effect on a 30-active-emoji scroll:
@@ -59,7 +61,7 @@ import android.graphics.Canvas as AndroidCanvas
  *   1. One [LottieDrawable] per (id, fps target) — shared composition data.
  *   2. Two [Bitmap]s per entry (double-buffer for thread handoff). Front buffer is
  *      read by N consumer Canvas blits; back buffer is exclusively the BG thread's.
- *   3. One [MutableFloatState] progress per entry — read in consumers' draw scope,
+ *   3. One published-frame counter per entry — read in consumers' draw scope,
  *      so reads are tracked as redraw invalidations (not recompositions).
  *
  * One process-wide [Choreographer.FrameCallback]. Posts only while at least one entry
@@ -137,12 +139,12 @@ class CustomEmojiAnimator(
         private val key: EntryKey,
         val drawable: LottieDrawable,
         /**
-         * Lambda that reads the shared progress state. Consumers should call this
-         * inside a `Canvas { ... }` / `Modifier.drawBehind { ... }` lambda so the
+         * Lambda that reads the published-frame counter (0 = nothing painted yet).
+         * Consumers should call this inside a `Canvas { ... }` / `Modifier.drawBehind { ... }` lambda so the
          * read subscribes to draw-only invalidations rather than triggering a full
          * recomposition.
          */
-        val progress: () -> Float,
+        val frameSerial: () -> Int,
     ) {
         /**
          * Current front-buffer bitmap, or null until the first BG render completes.
@@ -172,6 +174,11 @@ class CustomEmojiAnimator(
         val durationNanos: Long,
         val targetFrameStepNanos: Long,
         val progress: MutableFloatState,
+        /**
+         * Frames published so far. Consumers redraw on this, not on [progress]: the first frame
+         * of a loop is progress 0, equal to the initial value, and would invalidate nothing.
+         */
+        val frameSerial: MutableIntState = mutableIntStateOf(0),
         var refCount: Int = 0,
         var startedAtNanos: Long = 0L,
         var lastSnappedFrameIndex: Int = -1,
@@ -303,7 +310,7 @@ class CustomEmojiAnimator(
             animator = this,
             key = key,
             drawable = entry.drawable,
-            progress = entry.progress::floatValue,
+            frameSerial = entry.frameSerial::intValue,
         )
     }
 
@@ -375,20 +382,19 @@ class CustomEmojiAnimator(
             if (pxSize > entry.pendingSizePx) entry.pendingSizePx = pxSize
             return
         }
-        entry.bitmapFront?.recycle()
+        // The front buffer stays: consumers keep blitting the old size (or their thumb, before
+        // the first render) until a frame of the new size is painted — a fresh empty bitmap
+        // here would blank the emoji for a frame.
         entry.bitmapBack?.recycle()
         // ARGB_8888 — TGS stickers have anti-aliased edges + partial alpha that
         // RGB_565 would mangle. Memory hit per entry ~ 2 × pxSize² × 4 bytes; at
         // a typical 80 px that's ~50 KB.
-        val front = Bitmap.createBitmap(pxSize, pxSize, Bitmap.Config.ARGB_8888)
         val back = Bitmap.createBitmap(pxSize, pxSize, Bitmap.Config.ARGB_8888)
-        entry.bitmapFront = front
         entry.bitmapBack = back
         entry.bitmapBackCanvas = AndroidCanvas(back)
         entry.bitmapSizePx = pxSize
         entry.lastSnappedFrameIndex = -1
-        // Kick a render so the front buffer isn't a blank ARGB grid by the time
-        // the consumer's next draw runs. We pass the current snapped progress —
+        // Kick a render so the consumer gets a frame of this size right away. We pass the current snapped progress —
         // even if it's stale, the next master clock tick will refresh it.
         val initialProgress = entry.drawable.progress
         scheduleRender(key, initialProgress)
@@ -547,7 +553,7 @@ class CustomEmojiAnimator(
             return
         }
         if (outcome == RenderOutcome.Broken) entry.broken = true
-        if (outcome != RenderOutcome.Dropped) swapAndPublish(entry, renderedProgress)
+        if (outcome == RenderOutcome.Rendered) swapAndPublish(entry, renderedProgress)
 
         // A larger size reported while the render was in flight: reallocate now that
         // the BG thread has let go of the back buffer. reportSize schedules the next
@@ -574,16 +580,25 @@ class CustomEmojiAnimator(
         // the just-painted buffer; the BG thread will pick up the (now stale) old
         // front as its next back. Since we don't draw to back outside scheduleRender
         // → renderOnBg, the stale front becomes a clean canvas for the next render.
+        val painted = entry.bitmapBack ?: return
         val prevFront = entry.bitmapFront
-        entry.bitmapFront = entry.bitmapBack
-        entry.bitmapBack = prevFront
+        entry.bitmapFront = painted
+        // First frame, or the first one after a resize: the old front is missing or too small.
+        val nextBack = if (prevFront != null && prevFront.width == painted.width) {
+            prevFront
+        } else {
+            prevFront?.recycle()
+            Bitmap.createBitmap(painted.width, painted.height, Bitmap.Config.ARGB_8888)
+        }
+        entry.bitmapBack = nextBack
         // Re-attach the canvas to whichever buffer is now back. android.graphics.Canvas
         // is bound to a Bitmap at construction; we need a fresh Canvas pointing at the
         // new back buffer. Pooling these would save the allocation; for now they're
         // ~80 bytes each and one per swap is fine.
-        entry.bitmapBackCanvas = prevFront?.let { AndroidCanvas(it) }
+        entry.bitmapBackCanvas = AndroidCanvas(nextBack)
 
         entry.progress.floatValue = renderedProgress
+        entry.frameSerial.intValue++
         dbgRenderCompleted++
     }
 

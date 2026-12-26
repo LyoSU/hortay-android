@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -157,6 +159,7 @@ private fun RichTableViewerDialog(
                         maxColumnWidth = VIEWER_MAX_COLUMN_WIDTH,
                         onHeaderHeight = { if (it != headerHeightPx) headerHeightPx = it },
                         modifier = Modifier
+                            .unboundedTopLeft()
                             .semantics {
                                 collectionInfo = CollectionInfo(
                                     rowCount = placements.rows,
@@ -193,7 +196,7 @@ private fun RichTableViewerDialog(
                                 placements = placements,
                                 isStriped = table.isStriped,
                                 maxColumnWidth = VIEWER_MAX_COLUMN_WIDTH,
-                                modifier = Modifier.graphicsLayer {
+                                modifier = Modifier.unboundedTopLeft().graphicsLayer {
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = offset.x
@@ -237,6 +240,14 @@ private fun RichTableViewerBar(table: RichBlock.Table, copyAllowed: Boolean, onC
         }
     }
 }
+
+/**
+ * Lets the grid be larger than the viewport with its physical top-left corner at 0. A child that
+ * reports more than its max constraints is otherwise CENTRED on them by Compose, which put the
+ * first columns and rows of a big table beyond the reach of [clampTableOffset].
+ */
+private fun Modifier.unboundedTopLeft(): Modifier =
+    wrapContentSize(align = AbsoluteAlignment.TopLeft, unbounded = true)
 
 /** Top-left-anchored pan clamp: the content's top-left never leaves 0, and the far / bottom edge
  *  can't be dragged inside the viewport when the (scaled) content is larger than it. Content

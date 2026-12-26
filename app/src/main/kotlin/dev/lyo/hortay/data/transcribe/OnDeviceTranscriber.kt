@@ -97,31 +97,35 @@ class OnDeviceTranscriber(
             send(TranscriptionState.Failed(FailReason.Audio, TranscriptSource.OnDevice))
             return@channelFlow
         }
-        val pcm = try {
-            withContext(Dispatchers.Default) {
-                AudioPcmDecoder.decode(audio.path, AsrNative.SAMPLE_RATE, MAX_AUDIO_SECONDS)
+        val text = try {
+            // Decoded inside the lock: a queued tap would otherwise hold its whole PCM
+            // (tens of MB for a long recording) while another pass runs.
+            runLock.withLock {
+                val pcm = try {
+                    withContext(Dispatchers.Default) {
+                        AudioPcmDecoder.decode(audio.path, AsrNative.SAMPLE_RATE, MAX_AUDIO_SECONDS)
+                    }
+                } catch (_: AudioPcmDecoder.TooLongException) {
+                    send(TranscriptionState.Unavailable(UnavailableReason.TooLong))
+                    return@channelFlow
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    // MediaExtractor / MediaCodec throw a mix of IO, IllegalState and IllegalArgument.
+                    Log.w(TAG, "decode failed", e)
+                    send(TranscriptionState.Failed(FailReason.Audio, TranscriptSource.OnDevice))
+                    return@channelFlow
+                }
+                if (pcm.isEmpty()) {
+                    send(TranscriptionState.Failed(FailReason.NoSpeech, TranscriptSource.OnDevice))
+                    return@channelFlow
+                }
+                withContext(asrThread) {
+                    runPass(pack, files, pcm) { p -> trySend(TranscriptionState.Working(TranscriptSource.OnDevice, progress = p)) }
+                }
             }
-        } catch (_: AudioPcmDecoder.TooLongException) {
-            send(TranscriptionState.Unavailable(UnavailableReason.TooLong))
-            return@channelFlow
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            // MediaExtractor / MediaCodec throw a mix of IO, IllegalState and IllegalArgument.
-            Log.w(TAG, "decode failed", e)
-            send(TranscriptionState.Failed(FailReason.Audio, TranscriptSource.OnDevice))
-            return@channelFlow
         } finally {
             if (audio.temporary) audio.delete()
-        }
-        if (pcm.isEmpty()) {
-            send(TranscriptionState.Failed(FailReason.NoSpeech, TranscriptSource.OnDevice))
-            return@channelFlow
-        }
-        val text = runLock.withLock {
-            withContext(asrThread) {
-                runPass(pack, files, pcm) { p -> trySend(TranscriptionState.Working(TranscriptSource.OnDevice, progress = p)) }
-            }
         }
         send(
             when {

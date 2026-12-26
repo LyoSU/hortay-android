@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,54 +146,39 @@ fun InlineCustomEmojiRenderer(
     val dstRect = remember { RectF() }
 
     val activeHandle = handle
-    if (activeHandle == null) {
-        // Lifecycle paused us OR effect hasn't run yet. Show the thumb so the slot
-        // isn't dead air. Idle: zero draw cost beyond the static image.
-        Box(modifier = modifier) {
-            if (thumb != null) {
-                TdMediaImage(
-                    media = thumb,
-                    contentDescription = contentDescription,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    placeholderColor = null,
-                    showProgress = false,
-                    priority = priority,
-                )
-            }
-        }
-        return
+    // The thumb holds the slot until a frame has really been painted (and stays when the
+    // lifecycle paused us or the sticker can't be rendered). derivedStateOf: one recomposition
+    // at the first frame, not one per frame.
+    val hasFrame by remember(activeHandle) {
+        derivedStateOf { activeHandle != null && activeHandle.frameSerial() > 0 }
     }
-
-    Canvas(modifier = modifier) {
-        // Subscribe this draw scope to progress changes — every master-clock advance
-        // invalidates draw (NOT recomposition) and we land back here to blit the
-        // refreshed bitmap. Reading the lambda is enough to register the subscription.
-        activeHandle.progress()
-
-        val w = size.width
-        val h = size.height
-        val pxSize = max(w, h).toInt().coerceAtLeast(1)
-        // Report size in case this consumer is the biggest one for this id yet —
-        // animator will expand the shared bitmap if so. No-op if our size is already
-        // covered.
-        activeHandle.reportSize(pxSize)
-
-        drawIntoCanvas { canvas ->
-            val nc = canvas.nativeCanvas
-            val bmp = activeHandle.bitmap
-            if (bmp != null) {
-                // Texture-cache friendly blit. The Paint carries the tint colour filter
-                // (no-op when null) and `FILTER_BITMAP_FLAG` for smooth downscale —
-                // the shared bitmap is sized to the largest consumer, so smaller
-                // consumers receive a downscale.
+    Box(modifier = modifier) {
+        if (!hasFrame && thumb != null) {
+            TdMediaImage(
+                media = thumb,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                placeholderColor = null,
+                showProgress = false,
+                priority = priority,
+            )
+        }
+        if (activeHandle != null) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // Subscribes this draw scope to published frames: each one invalidates draw,
+                // not composition.
+                activeHandle.frameSerial()
+                val w = size.width
+                val h = size.height
+                // The animator grows the shared bitmap when this consumer is the biggest one for
+                // the id; a no-op otherwise.
+                activeHandle.reportSize(max(w, h).toInt().coerceAtLeast(1))
+                // The Paint carries the tint colour filter (no-op when null) and
+                // FILTER_BITMAP_FLAG for a smooth downscale from the largest consumer's size.
+                val bmp = activeHandle.bitmap ?: return@Canvas
                 dstRect.set(0f, 0f, w, h)
-                nc.drawBitmap(bmp, null, dstRect, tintPaint)
-            } else {
-                // Bitmap not yet allocated (first frame between acquire and reportSize
-                // dispatch). Fall back to direct drawable.draw for this frame only.
-                activeHandle.drawable.setBounds(0, 0, w.toInt(), h.toInt())
-                activeHandle.drawable.draw(nc)
+                drawIntoCanvas { it.nativeCanvas.drawBitmap(bmp, null, dstRect, tintPaint) }
             }
         }
     }

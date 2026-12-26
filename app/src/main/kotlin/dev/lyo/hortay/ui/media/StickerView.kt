@@ -31,7 +31,7 @@ import dev.lyo.hortay.data.TdMedia
  *     transparent WEBPs and animated WEBPs natively; the latter is rare in practice but
  *     when present, plays at the WEBP's intrinsic frame rate without extra plumbing.
  *   • [StickerFormat.Tgs]  → Lottie. See [LottieStickerView] for the safe-gunzip pipeline.
- *   • [StickerFormat.Webm] → ExoPlayer-backed silent looper. See [WebmStickerPlayer].
+ *   • [StickerFormat.Webm] → software VP9+alpha decode, looped. See [WebmStickerPlayer].
  *
  * Visual ladder while content is in flight:
  *

@@ -40,7 +40,9 @@ class WebmFrameCache(
     // loops are ever decoded, and eviction keeps the steady state bounded.
     // Upper bound [MAX_BUDGET_BYTES]; smaller on low-memory devices (see [budgetFor]).
     private val maxBytes: Long = deviceBudgetBytes,
-    private val decodeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    // Two at a time: a decode holds the frames three times over (native, IntArray, bitmaps),
+    // so one per core on a screenful of large stickers could exhaust the heap.
+    private val decodeDispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2),
     private val decode: (path: String, widthPx: Int, heightPx: Int) -> DecodedWebm? =
         WebmAlphaDecoder::decode,
 ) {

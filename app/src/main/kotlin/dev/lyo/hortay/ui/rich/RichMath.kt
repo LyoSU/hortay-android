@@ -56,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -269,10 +270,14 @@ internal fun RichMathBlock(expression: String) {
                     .drawWithContent {
                         drawContent()
                         val fadeW = MATH_EDGE_FADE.toPx()
-                        if (scrollState.value > 0) {
+                        // In RTL a scroll value of 0 is the RIGHT edge of the content.
+                        val clippedLeft =
+                            if (layoutDirection == LayoutDirection.Rtl) scrollState.maxValue - scrollState.value
+                            else scrollState.value
+                        if (clippedLeft > 0) {
                             drawRect(Brush.horizontalGradient(listOf(fadeColor, Color.Transparent), 0f, fadeW))
                         }
-                        if (scrollState.value < scrollState.maxValue) {
+                        if (clippedLeft < scrollState.maxValue) {
                             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, fadeColor), size.width - fadeW, size.width))
                         }
                     },
