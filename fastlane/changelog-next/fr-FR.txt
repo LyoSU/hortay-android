@@ -1,0 +1,2 @@
+• Le bouton des nouvelles publications ne reste plus au milieu d’une publication quand l’en-tête se masque.
+• Plus de bande vide au-dessus de la première publication après avoir changé d’onglet en balayant.

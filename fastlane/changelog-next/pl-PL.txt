@@ -1,0 +1,2 @@
+• Przycisk nowych postów nie wisi już na środku posta, gdy nagłówek się chowa.
+• Po przesunięciu między kartami nad pierwszym postem nie zostaje już pusty pasek.

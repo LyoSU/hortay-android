@@ -1,0 +1,2 @@
+• Başlık gizlendiğinde yeni gönderiler düğmesi artık bir gönderinin ortasında asılı kalmıyor.
+• Sekmeler arasında kaydırdıktan sonra ilk gönderinin üstünde boş şerit kalmıyor.

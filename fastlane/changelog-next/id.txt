@@ -1,0 +1,2 @@
+• Tombol postingan baru tidak lagi menggantung di tengah postingan saat header tersembunyi.
+• Tidak ada lagi ruang kosong di atas postingan pertama setelah menggeser antar tab.

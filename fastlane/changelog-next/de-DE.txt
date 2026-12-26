@@ -1,0 +1,2 @@
+• Die Schaltfläche für neue Beiträge hängt nicht mehr mitten über einem Beitrag, wenn die Kopfzeile ausgeblendet wird.
+• Kein leerer Streifen mehr über dem ersten Beitrag nach dem Wischen zwischen Tabs.

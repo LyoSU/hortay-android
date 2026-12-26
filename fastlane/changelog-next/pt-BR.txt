@@ -1,0 +1,2 @@
+• O botão de novas publicações não fica mais no meio de uma publicação quando o cabeçalho some.
+• Não sobra mais uma faixa vazia acima da primeira publicação ao deslizar entre as abas.

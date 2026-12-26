@@ -1,0 +1,2 @@
+• Il pulsante dei nuovi post non resta più in mezzo a un post quando l’intestazione si nasconde.
+• Niente più striscia vuota sopra il primo post dopo aver cambiato scheda con uno scorrimento.

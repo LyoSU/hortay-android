@@ -1,0 +1,2 @@
+• The new-posts button no longer hangs over the middle of a post when the header hides.
+• No more empty strip above the first post after swiping between tabs.

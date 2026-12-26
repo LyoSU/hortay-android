@@ -1,0 +1,2 @@
+• El botón de publicaciones nuevas ya no se queda en medio de una publicación al ocultarse la cabecera.
+• Ya no queda una franja vacía sobre la primera publicación al deslizar entre pestañas.
