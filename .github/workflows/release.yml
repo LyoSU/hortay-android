@@ -376,7 +376,9 @@ jobs:
           for f in fastlane/metadata/android/*/changelogs/"$CODE".txt; do
             [ -f "$f" ] || continue
             loc=$(basename "$(dirname "$(dirname "$f")")")
-            head -c 500 "$f" > "$dir/whatsnew-$loc"
+            # Play's limit is 500 characters; cutting bytes would split Cyrillic and Arabic text.
+            python3 -I -c 'import sys; sys.stdout.buffer.write(open(sys.argv[1], encoding="utf-8").read()[:500].encode())' \
+              "$f" > "$dir/whatsnew-$loc"
           done
           if ls "$dir"/whatsnew-* >/dev/null 2>&1; then echo "dir=$dir" >> "$GITHUB_OUTPUT"; fi
 
