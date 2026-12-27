@@ -1,0 +1,5 @@
+• Foto e video scaricati restano sul dispositivo 30 giorni, non uno.
+• Lo scorrimento a scatto non salta più il resto di un post lungo.
+• Se un canale o una ricerca non si carica, l’app lo dice e fa riprovare.
+• “Apri in Telegram” non riporta più a Hortay.
+• Prima di segnare come letta un’intera scheda, l’app chiede conferma.

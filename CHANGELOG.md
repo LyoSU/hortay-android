@@ -4,6 +4,38 @@
 
 ## [Unreleased]
 
+### Changed
+- Marking a whole feed tab as read with a press and hold asks first when you are signed in, since Telegram can't undo it.
+- Tapping a photo, a reaction or a quote in the results of a search across channels opens the post instead of doing nothing.
+- On tablets and in landscape, comments and channels read without an account keep a comfortable reading width and stay clear of the navigation bar and the cutout.
+
+### Fixed
+- Photos and videos you already downloaded stay on the device for 30 days instead of being deleted a day after you last opened them.
+- With snap scrolling on, a post taller than the screen scrolls page by page instead of jumping past the part you haven't read.
+- Searching inside a channel shows when it is still searching or failed, with a retry button, instead of “no results”.
+- A channel that fails to load says so and offers a retry instead of looking empty.
+- A channel's info card that can't load offers a retry instead of saying “Loading…” forever, and its mute button flips back when Telegram refuses.
+- “Open in Telegram”, reports without an account and a profile's Message button no longer open Hortay again.
+- The first report shows how reports work right away, without the report sheet flashing first.
+- A long profile card scrolls to its end on small screens and at large font sizes.
+- Animated custom emoji no longer go blank for a moment when they appear.
+- The full view of a wide table starts at its first column and row.
+- In Arabic and Persian, tables and formulas fade at the edge that has more to swipe to.
+- Animated video stickers stay still when animations are turned off in system settings.
+- Settings switches are announced by screen readers as one switch instead of a button with a switch inside.
+- Channels with nothing to offer on a long press no longer vibrate for it.
+
+### Performance
+- The app no longer makes Telegram reconnect each time you come back to it.
+- Reading and saving posts no longer makes the whole feed recalculate.
+- Without an account, the feed updates at a steady pace while channels refresh, and one emoji used many times is downloaded once.
+- Large animated stickers and queued voice transcriptions use less memory at their peak.
+
+### Build
+- Navigation 3 1.2, Media3 1.11.2, Core 1.20 and Haze 2.3, and static analysis runs on detekt 2 with Kotlin's current compiler front end.
+- Release notes for Google Play are cut at 500 characters instead of 500 bytes, so Ukrainian and Arabic notes are no longer halved.
+- The release build drops code it kept without needing it.
+
 ## [0.19.1] — 2026-12-26
 
 ### Fixed

@@ -1,0 +1,5 @@
+• Las fotos y vídeos descargados se quedan 30 días en el dispositivo, no uno.
+• El desplazamiento ajustado ya no salta el resto de una publicación larga.
+• Si un canal o una búsqueda no carga, la app lo dice y permite reintentar.
+• «Abrir en Telegram» ya no te devuelve a Hortay.
+• Antes de marcar toda una pestaña como leída, la app pregunta.

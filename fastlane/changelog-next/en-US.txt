@@ -1,0 +1,5 @@
+• Photos and videos you downloaded stay on the device for 30 days, not one.
+• Snap scrolling no longer jumps past the rest of a long post.
+• A channel or a search that fails to load says so and offers a retry.
+• “Open in Telegram” no longer brings you back to Hortay.
+• Marking a whole tab as read asks first.

@@ -1,0 +1,5 @@
+• Pobrane zdjęcia i filmy zostają na urządzeniu 30 dni, a nie jeden.
+• Przewijanie z przeskakiwaniem nie przeskakuje już reszty długiego posta.
+• Gdy kanał lub wyszukiwanie się nie wczyta, aplikacja to pokazuje i pozwala spróbować ponownie.
+• „Otwórz w Telegramie” nie wraca już do Hortay.
+• Przed oznaczeniem całej karty jako przeczytanej aplikacja pyta.

@@ -1,0 +1,5 @@
+• Fotos e vídeos baixados ficam 30 dias no aparelho, não só um.
+• A rolagem por encaixe não pula mais o resto de um post longo.
+• Se um canal ou uma busca não carregar, o app avisa e deixa tentar de novo.
+• “Abrir no Telegram” não volta mais para o Hortay.
+• Antes de marcar uma aba inteira como lida, o app pergunta.

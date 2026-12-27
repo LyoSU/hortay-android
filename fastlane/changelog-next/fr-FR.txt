@@ -1,0 +1,5 @@
+• Les photos et vidéos téléchargées restent 30 jours sur l’appareil, et non un seul.
+• Le défilement par clic ne saute plus la fin d’une longue publication.
+• Si une chaîne ou une recherche ne se charge pas, l’app le dit et propose de réessayer.
+• « Ouvrir dans Telegram » ne ramène plus à Hortay.
+• L’app demande confirmation avant de marquer tout un onglet comme lu.

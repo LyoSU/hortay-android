@@ -1,0 +1,5 @@
+• Foto dan video yang diunduh tetap di perangkat selama 30 hari, bukan sehari.
+• Gulir per kiriman tidak lagi melewati sisa kiriman panjang.
+• Jika kanal atau pencarian gagal dimuat, aplikasi memberi tahu dan bisa dicoba lagi.
+• “Buka di Telegram” tidak lagi kembali ke Hortay.
+• Aplikasi bertanya dulu sebelum menandai seluruh tab sudah dibaca.
