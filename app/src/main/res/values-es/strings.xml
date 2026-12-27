@@ -182,6 +182,8 @@
     <string name="nav_channels">Canales</string>
     <string name="nav_saved">Guardado</string>
     <string name="nav_profile">Perfil</string>
+    <string name="detail_pane_empty">Elige una publicación o un canal para leerlo aquí</string>
+    <string name="settings_pane_empty">Elige una sección para ver sus ajustes</string>
 
     <!-- Timeline -->
     <string name="timeline_empty_default_helper">Únete a canales en Telegram y aparecerán en el inicio</string>

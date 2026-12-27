@@ -9,7 +9,7 @@ package dev.lyo.hortay.ui.main
  * Main thread only.
  */
 internal class ChannelPushRequests {
-    class Push(val scrollTo: Long?, val onPushed: (() -> Unit)?, val intent: Int, val topAtTap: Any?)
+    class Push(val scrollTo: Long?, val onPushed: (() -> Unit)?, val intent: Int, val topAtTap: Any?, val replace: Boolean)
 
     private val pending = HashMap<Long, Push>()
     private var latestIntent = 0
@@ -17,12 +17,19 @@ internal class ChannelPushRequests {
     /**
      * Records a tap on [chatId]. True when the caller must start the prefetch; false when one
      * already runs for this channel and will land this request instead of the earlier one.
+     * [replace]: the channel was picked in the list beside the detail pane ([openDetail]).
      */
-    fun request(chatId: Long, scrollTo: Long?, topAtTap: Any?, onPushed: (() -> Unit)?): Boolean {
+    fun request(
+        chatId: Long,
+        scrollTo: Long?,
+        topAtTap: Any?,
+        onPushed: (() -> Unit)?,
+        replace: Boolean = false,
+    ): Boolean {
         val previous = pending[chatId]
         // A repeated tap keeps the first one's follow-up: opening from search closes the
         // overlay on the first tap, so the second no longer knows to bring it back.
-        pending[chatId] = Push(scrollTo, onPushed ?: previous?.onPushed, ++latestIntent, topAtTap)
+        pending[chatId] = Push(scrollTo, onPushed ?: previous?.onPushed, ++latestIntent, topAtTap, replace)
         return previous == null
     }
 

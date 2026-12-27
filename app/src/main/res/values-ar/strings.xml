@@ -193,6 +193,8 @@
     <string name="nav_channels">القنوات</string>
     <string name="nav_saved">المحفوظات</string>
     <string name="nav_profile">الملف الشخصي</string>
+    <string name="detail_pane_empty">اختر منشورًا أو قناة للقراءة هنا</string>
+    <string name="settings_pane_empty">اختر قسمًا لعرض إعداداته</string>
 
     <!-- الخلاصة الزمنية -->
     <string name="timeline_empty_default_helper">اشترك في قنوات على Telegram وستظهر في الخلاصة</string>

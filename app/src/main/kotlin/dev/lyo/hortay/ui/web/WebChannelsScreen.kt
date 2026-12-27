@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.web
 
+import dev.lyo.hortay.ui.main.isChannelOpenBeside
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -388,7 +389,13 @@ private fun ChannelRow(
             onLongClick = { menuOpen = true },
             onLongClickLabel = menuLabel,
             shapes = shapes,
-            colors = ListItemDefaults.colors(containerColor = guestChannelsRowColor()),
+            colors = ListItemDefaults.colors(
+                containerColor = if (isChannelOpenBeside(WebPostAdapter.stableChatId(entry.info.username))) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    guestChannelsRowColor()
+                },
+            ),
             modifier = Modifier.semantics {
                 if (rowState.isNotEmpty()) stateDescription = rowState
                 customActions = buildList {

@@ -1,3 +1,4 @@
+• Na tabletach i szerokich ekranach posty otwierają się obok listy.
 • Pobrane zdjęcia i filmy zostają na urządzeniu 30 dni, a nie jeden.
 • Przewijanie z przeskakiwaniem nie przeskakuje już reszty długiego posta.
 • Gdy kanał lub wyszukiwanie się nie wczyta, aplikacja to pokazuje i pozwala spróbować ponownie.

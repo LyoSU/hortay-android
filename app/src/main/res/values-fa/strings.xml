@@ -177,6 +177,8 @@
     <string name="nav_channels">کانال‌ها</string>
     <string name="nav_saved">ذخیره‌شده‌ها</string>
     <string name="nav_profile">پروفایل</string>
+    <string name="detail_pane_empty">یک پست یا کانال را برای خواندن در اینجا انتخاب کنید</string>
+    <string name="settings_pane_empty">یک بخش را برای دیدن تنظیماتش انتخاب کنید</string>
 
     <!-- جدول زمانی -->
     <string name="timeline_empty_default_helper">در Telegram عضو کانال‌ها شوید تا در فید نمایش داده شوند</string>

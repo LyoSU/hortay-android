@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+- On tablets, unfolded phones and wide windows the tabs sit in a rail at the side instead of a bar at the bottom, and stay there while you read a channel or a post.
+- When the window is wide enough, the feed, Channels and Saved keep their list on screen and open posts and channels beside it, with the open one marked in the list, also without an account.
+- Settings on a wide window open their pages next to the list of sections.
+
 ### Changed
 - Marking a whole feed tab as read with a press and hold asks first when you are signed in, since Telegram can't undo it.
 - Tapping a photo, a reaction or a quote in the results of a search across channels opens the post instead of doing nothing.

@@ -1,3 +1,4 @@
+• Em tablets e telas largas, os posts abrem ao lado da lista.
 • Fotos e vídeos baixados ficam 30 dias no aparelho, não só um.
 • A rolagem por encaixe não pula mais o resto de um post longo.
 • Se um canal ou uma busca não carregar, o app avisa e deixa tentar de novo.

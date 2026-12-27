@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.channels
 
+import dev.lyo.hortay.ui.main.isChannelOpenBeside
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -756,7 +757,13 @@ private fun ChannelRow(
             onLongClick = { menuOpen = true }.takeIf { onMarkRead != null || onTopic != null || rowActions != null },
             onLongClickLabel = menuLabel,
             shapes = shapes,
-            colors = ListItemDefaults.colors(containerColor = channelsRowColor()),
+            colors = ListItemDefaults.colors(
+                containerColor = if (isChannelOpenBeside(channel.chatId)) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    channelsRowColor()
+                },
+            ),
             leadingContent = {
                 Box(Modifier.alpha(dim)) {
                     TdAvatar(

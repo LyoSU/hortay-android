@@ -1,5 +1,6 @@
 package dev.lyo.hortay.ui.timeline
 
+import dev.lyo.hortay.ui.main.markWhenOpenBeside
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -170,7 +171,7 @@ internal fun FeedPostItem(
             actions = context.actions,
             interactions = handlers.interactions,
             onOpen = onOpen,
-            modifier = modifier.then(cardTop.modifier),
+            modifier = modifier.then(cardTop.modifier).markWhenOpenBeside(post),
             annotation = annotation,
             showChannel = context.showChannel,
             dividerBelow = dividerBelow,

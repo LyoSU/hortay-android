@@ -94,6 +94,11 @@ class SearchOverlayState internal constructor() {
         resultsReusable = true
     }
 
+    /** The result was left for another place in the app: Back no longer leads to the search. */
+    fun disarmReturn() {
+        returnDepth = null
+    }
+
     /** Feed of the live back-stack size from the scaffold. */
     fun onBackStackSize(size: Int) {
         val depth = returnDepth ?: return

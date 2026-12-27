@@ -59,6 +59,8 @@ internal fun SettingsRow(
     hue: SettingsHue? = null,
     /** Row surface; null is [settingsRowColors]' default. The Profile hub passes its own. */
     containerColor: Color? = null,
+    /** The row's page is open in the pane beside the list. */
+    selected: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val shapes = if (grouped) {
@@ -73,7 +75,9 @@ internal fun SettingsRow(
     SegmentedListItem(
         onClick = onClick ?: {},
         shapes = shapes,
-        colors = if (containerColor != null) {
+        colors = if (selected) {
+            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        } else if (containerColor != null) {
             ListItemDefaults.colors(containerColor = containerColor)
         } else {
             settingsRowColors()

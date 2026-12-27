@@ -19,6 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lyo.hortay.AppGraph
+import dev.lyo.hortay.data.nav.AppNavKey
+import dev.lyo.hortay.data.nav.ArchiveKey
+import dev.lyo.hortay.data.nav.ArchiveSettingsKey
+import dev.lyo.hortay.data.nav.StoriesKey
+import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.R
 import dev.lyo.hortay.data.FeedOrder
 import dev.lyo.hortay.data.TimelinePost
@@ -66,6 +71,8 @@ internal fun TabContentSwitcher(
     onPushChannel: (chatId: Long, scrollTo: Long?) -> Unit,
     onPushComments: (TimelinePost) -> Unit,
     onShowFullPost: (TimelinePost, Int) -> Unit,
+    /** Opens any other detail from a tab (a story, the archive). */
+    onOpenDetail: (AppNavKey) -> Unit,
     onPostReportClick: (TimelinePost) -> Unit,
     canReportPost: (TimelinePost) -> Boolean,
     tdlibMarkAsRead: suspend (List<TimelinePost>) -> Unit,
@@ -136,11 +143,11 @@ internal fun TabContentSwitcher(
                             showOnlyBookmarked = false,
                             onShowHiddenChannels = onShowHiddenChannels,
                             stories = graph.storiesRepository,
-                            onOpenStory = remember(graph) {
-                                { id: String -> graph.backStack.add(dev.lyo.hortay.data.nav.StoryKey(id)); Unit }
+                            onOpenStory = remember(onOpenDetail) {
+                                { id: String -> onOpenDetail(StoryKey(id)) }
                             },
-                            onOpenStories = remember(graph) {
-                                { graph.backStack.add(dev.lyo.hortay.data.nav.StoriesKey); Unit }
+                            onOpenStories = remember(onOpenDetail) {
+                                { onOpenDetail(StoriesKey) }
                             },
                             onMarkStoryRead = remember(graph) {
                                 { story: dev.lyo.hortay.data.stories.Story ->
@@ -251,7 +258,7 @@ internal fun TabContentSwitcher(
                         // The archive browser's second entry (the first is Settings → Post
                         // archive); only while the archive records anything.
                         onOpenArchive = if (archiveSettings.enabled) {
-                            { graph.backStack.add(dev.lyo.hortay.data.nav.ArchiveKey) }
+                            { onOpenDetail(ArchiveKey) }
                         } else {
                             null
                         },
@@ -272,7 +279,7 @@ internal fun TabContentSwitcher(
                         me = me,
                         userMessages = graph.userMessages,
                         onNavigateToArchiveSettings = {
-                            graph.backStack.add(dev.lyo.hortay.data.nav.ArchiveSettingsKey)
+                            onOpenDetail(ArchiveSettingsKey)
                         },
                         archiveLossOnLogout = archiveSettings.enabled,
                         proxy = graph.proxyRepository,

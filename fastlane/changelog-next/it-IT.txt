@@ -1,3 +1,4 @@
+• Su tablet e schermi larghi i post si aprono accanto alla lista.
 • Foto e video scaricati restano sul dispositivo 30 giorni, non uno.
 • Lo scorrimento a scatto non salta più il resto di un post lungo.
 • Se un canale o una ricerca non si carica, l’app lo dice e fa riprovare.

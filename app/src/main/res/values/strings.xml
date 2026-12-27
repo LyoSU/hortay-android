@@ -183,6 +183,8 @@
     <string name="nav_channels">Channels</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_profile">Profile</string>
+    <string name="detail_pane_empty">Pick a post or a channel to read it here</string>
+    <string name="settings_pane_empty">Pick a section to see its settings</string>
 
     <!-- Timeline -->
     <string name="timeline_empty_default_helper">Join channels in Telegram and they\'ll show up in the feed</string>

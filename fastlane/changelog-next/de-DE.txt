@@ -1,3 +1,4 @@
+• Auf Tablets und breiten Bildschirmen öffnen sich Beiträge neben der Liste.
 • Geladene Fotos und Videos bleiben 30 Tage auf dem Gerät statt nur einen.
 • Snap-Scroll überspringt nicht mehr den Rest langer Beiträge.
 • Lädt ein Kanal oder eine Suche nicht, sagt die App das und bietet einen neuen Versuch an.

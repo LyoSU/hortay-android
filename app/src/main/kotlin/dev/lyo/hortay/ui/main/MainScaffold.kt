@@ -13,9 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import dev.lyo.hortay.ui.search.ChannelsSearchScreen
 import dev.lyo.hortay.ui.search.rememberSearchOverlayState
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -28,6 +25,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.lyo.hortay.ui.theme.LocalGlassBackdrop
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
@@ -109,8 +107,8 @@ fun MainScaffold(graph: AppGraph) {
     // multi-hour-old navigation reads as the app teleporting the user somewhere
     // stale.
     //
-    // Trade-off: rotation also resets navigation. Hortay is portrait-default with
-    // no landscape-specific layout, so the practical cost is near-zero. Scroll
+    // Trade-off: a recreated activity also resets navigation. MainActivity handles
+    // size and orientation changes itself, so that only happens when the system kills it. Scroll
     // positions inside individual screens stay `rememberSaveable` (via the parent
     // `SaveableStateProvider` chain) so configuration changes and memory-pressure
     // recoveries within a session preserve in-screen state — only the top-level
@@ -130,6 +128,14 @@ fun MainScaffold(graph: AppGraph) {
     // beneath the NavDisplay), detail keys push on top, so `size > 1` ⇔ an overlay is showing.
     val backStack = graph.backStack
     val hasOverlay = backStack.size > 1
+
+    // Wide windows (tablets, unfolded phones, desktop): a rail instead of the bottom bar and,
+    // wider still, the tab's list beside the open detail. Profile brings its own two panes
+    // (SettingsScreen), so it takes the whole width.
+    val layout = rememberWindowLayout()
+    val twoPane = layout == WindowLayout.TwoPane && selectedTab != NavTab.Profile
+    // The tabs are on screen: nothing is open, or it is open beside them.
+    val homeVisible = !hasOverlay || twoPane
 
     val scope = rememberCoroutineScope()
 
@@ -180,10 +186,18 @@ fun MainScaffold(graph: AppGraph) {
     // `remember`, see [SearchOverlayState]) so reopening search shows what the reader looked
     // for last, and Back from a result reopens it as it was.
     val searchOverlay = rememberSearchOverlayState()
+    // Opens a detail from a tab's list. Beside the detail pane it takes the place of what is
+    // open there; otherwise it is a push like any other.
+    val openFromList: (dev.lyo.hortay.data.nav.AppNavKey) -> Unit = remember(backStack, searchOverlay, twoPane) {
+        { key ->
+            if (twoPane) searchOverlay.disarmReturn()
+            backStack.openDetail(key, replace = twoPane, isSame = ::isSameDetail)
+        }
+    }
     // [onPushed] runs right after the ChannelKey lands on the stack (not when the push is
     // dropped: a dedupe, or the user navigated elsewhere during the prefetch await).
-    val pushChannelThen: (Long, Long?, (() -> Unit)?) -> Unit = { chatId, scrollTo, onPushed ->
-        if (channelPushes.request(chatId, scrollTo, topAtTap = graph.backStack.lastOrNull(), onPushed)) {
+    val pushChannelThen: (Long, Long?, Boolean, (() -> Unit)?) -> Unit = { chatId, scrollTo, fromList, onPushed ->
+        if (channelPushes.request(chatId, scrollTo, graph.backStack.lastOrNull(), onPushed, replace = fromList)) {
             scope.launch {
                 try {
                     kotlinx.coroutines.withTimeoutOrNull(CHANNEL_PUSH_PREFETCH_TIMEOUT_MS) {
@@ -192,7 +206,8 @@ fun MainScaffold(graph: AppGraph) {
                     // The user may have navigated elsewhere during the await (e.g. the same
                     // tap also opened comments); a late channel must not land on top of that.
                     channelPushes.landing(chatId, top = graph.backStack.lastOrNull())?.let { push ->
-                        graph.backStack.add(ChannelKey(chatId = chatId, scrollToMessageId = push.scrollTo))
+                        val key = ChannelKey(chatId = chatId, scrollToMessageId = push.scrollTo)
+                        if (push.replace) openFromList(key) else graph.backStack.add(key)
                         graph.channelShortcuts.onChannelOpened(chatId)
                         push.onPushed?.invoke()
                     }
@@ -203,14 +218,17 @@ fun MainScaffold(graph: AppGraph) {
         }
         Unit
     }
-    val pushChannel: (Long, Long?) -> Unit = { chatId, scrollTo -> pushChannelThen(chatId, scrollTo, null) }
+    val pushChannel: (Long, Long?) -> Unit = { chatId, scrollTo -> pushChannelThen(chatId, scrollTo, false, null) }
+    val pushChannelFromList: (Long, Long?) -> Unit = { chatId, scrollTo ->
+        pushChannelThen(chatId, scrollTo, true, null)
+    }
     // A channel opened while the search overlay is up (a result tap, or a link / mention
     // tapped inside a result): close search first — it is a full-screen dialog and the pushed
     // channel would sit under it — and have Back from that channel reopen it.
     val pushChannelOverSearch: (Long, Long?) -> Unit = { chatId, scrollTo ->
         if (searchOverlay.isOpen) {
             searchOverlay.close()
-            pushChannelThen(chatId, scrollTo) { searchOverlay.armReturn(graph.backStack.size) }
+            pushChannelThen(chatId, scrollTo, false) { searchOverlay.armReturn(graph.backStack.size) }
         } else {
             pushChannel(chatId, scrollTo)
         }
@@ -236,6 +254,15 @@ fun MainScaffold(graph: AppGraph) {
         graph.commentsRepository.primeCommentsForOpen(post)
         graph.backStack.add(CommentsKey(anchor = post, heroAnchorY = anchorY))
     }
+    // The same two taps from a tab's list. In the pane beside it the post has no place on
+    // screen to open from, so it opens from its top.
+    val openCommentsFromList: (TimelinePost) -> Unit = { post ->
+        graph.commentsRepository.primeCommentsForOpen(post)
+        openFromList(CommentsKey(anchor = post))
+    }
+    val openCommentsHeroFromList: (TimelinePost, Int) -> Unit = { post, anchorY ->
+        if (twoPane) openCommentsFromList(post) else pushCommentsHero(post, anchorY)
+    }
     // Pop a detail entry. Guarded so the [HomeKey] root is never removed (NavDisplay always
     // needs a root; an empty stack would crash it).
     val popNav: () -> Unit = {
@@ -251,6 +278,29 @@ fun MainScaffold(graph: AppGraph) {
     // its Hidden filter once per new value.
     var channelsHiddenFilterRequest by remember { mutableLongStateOf(0L) }
     val tabReselect = remember { TabReselectSignal() }
+    // Shared by the bottom bar and the rail. Re-tapping the active tab scrolls it to its top:
+    // Feed / Saved bump their trigger (scroll-to-top, or refresh if already there), every tab
+    // hears [tabReselect]. On the rail a detail may cover the tabs: then any tap uncovers them.
+    val onSelectTab: (NavTab) -> Unit = { tab ->
+        if (tab == selectedTab && homeVisible) {
+            when (tab) {
+                NavTab.Feed -> homeTapTrigger = System.nanoTime()
+                NavTab.Saved -> savedTapTrigger = System.nanoTime()
+                NavTab.Channels, NavTab.Profile -> Unit
+            }
+            tabReselect.reselect(tab)
+        }
+        if (hasOverlay && (!twoPane || tab == NavTab.Profile)) {
+            searchOverlay.disarmReturn()
+            backStack.popToRoot()
+        }
+        selectedTab = tab
+    }
+    val paneStrategies = rememberPaneStrategies<dev.lyo.hortay.data.nav.AppNavKey>(twoPane) {
+        DetailPlaceholder(symbol = "newspaper", text = stringResource(R.string.detail_pane_empty))
+    }
+    val openDetailKey = remember(backStack) { derivedStateOf { backStack.getOrNull(1) } }
+    val navBarClearance = if (hasOverlay || layout.hasRail) 0.dp else FLOATING_NAV_BAR_CLEARANCE
     val connection by graph.tdClient.connection.collectAsStateWithLifecycle()
     val floodWaitUntilMs by graph.tdClient.floodWaitUntilMs.collectAsStateWithLifecycle()
 
@@ -321,19 +371,19 @@ fun MainScaffold(graph: AppGraph) {
      * channel screen, so the overlay has nothing left to show. For feed /
      * channel surfaces the top isn't Comments and the overlay stays put.
      */
-    val safelyOpenChannel: (Long, Long?) -> Unit = { chatId, scrollTo ->
+    val openChannelSafely: (Long, Long?, Boolean) -> Unit = { chatId, scrollTo, fromList ->
         scope.launch {
             when (val resolved = graph.channelDirectory.resolveChatKind(chatId)) {
                 is PublicHandleResult.Channel -> {
                     val below = graph.backStack.getOrNull(graph.backStack.lastIndex - 1)
-                    val matchesBelow = scrollTo == null &&
+                    val matchesBelow = !fromList && scrollTo == null &&
                         below is ChannelKey &&
                         below.chatId == resolved.chatId
                     if (matchesBelow) popNav()
-                    else pushChannel(resolved.chatId, scrollTo)
+                    else pushChannelThen(resolved.chatId, scrollTo, fromList, null)
                 }
                 is PublicHandleResult.User -> {
-                    if (graph.backStack.lastOrNull() is CommentsKey) popNav()
+                    if (!fromList && graph.backStack.lastOrNull() is CommentsKey) popNav()
                     userProfileOpener.open(resolved.userId)
                 }
                 is PublicHandleResult.Unsupported -> {
@@ -348,6 +398,11 @@ fun MainScaffold(graph: AppGraph) {
             }
         }
         Unit
+    }
+
+    val safelyOpenChannel: (Long, Long?) -> Unit = { chatId, scrollTo -> openChannelSafely(chatId, scrollTo, false) }
+    val safelyOpenChannelFromList: (Long, Long?) -> Unit = { chatId, scrollTo ->
+        openChannelSafely(chatId, scrollTo, true)
     }
 
     DeepLinkDispatcher(
@@ -390,7 +445,8 @@ fun MainScaffold(graph: AppGraph) {
         { ref -> safelyOpenChannel(ref.chatId, ref.messageId) }
     }
     val detailContentPadding = (
-        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
+        // Beside the tabs' list the strip stays in the list.
+        if (audioMiniWanted && !homeVisible) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
         else WindowInsets.navigationBars
         ).asPaddingValues()
 
@@ -528,14 +584,16 @@ fun MainScaffold(graph: AppGraph) {
                             .navigationBarsPadding()
                             .imePadding()
                             .padding(
-                                bottom = (if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE) +
+                                bottom = navBarClearance +
                                     (if (audioMiniWanted) audioMini.clearance else 0.dp),
                             ),
                     )
                 },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { scaffoldPadding ->
-                Box(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
+                Row(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
+                if (layout.hasRail) HortayNavRail(selected = selectedTab, onSelect = onSelectTab)
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().besideNavRail(layout.hasRail)) {
                     // Navigation 3 owns every scene. HomeKey renders the tab scaffold (feed +
                     // bottom nav bar); detail keys render full-screen over it. A predictive-back
                     // swipe therefore parallaxes BOTH the leaving detail and the entering tab
@@ -550,30 +608,12 @@ fun MainScaffold(graph: AppGraph) {
                             rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator(),
                         ),
-                        // Horizontal shared-axis: detail slides in/out from the side, the scene
-                        // below parallaxes a third of the width — so a predictive-back swipe moves
-                        // BOTH layers (not the default shrink-to-centre).
-                        //
-                        // All three specs are left BARE — no explicit animationSpec. This is the
-                        // canonical Navigation 3 configuration (see the official `animate-destinations`
-                        // sample) and it keeps `predictivePopTransitionSpec` seekable, so the gesture
-                        // tracks the finger smoothly from the first pixel. An earlier attempt to ride
-                        // the commit specs on `motionScheme.fastSpatialSpec` made the predictive seek
-                        // jerk at the start of the drag — a fast spring, when scrubbed by raw finger
-                        // progress, has a non-linear response near 0; the default bare-slide spring
-                        // scrubs cleanly. Do NOT add a spec back here to "settle faster": predictive
-                        // back is gated on the entering scene reaching RESUMED, and trading smooth
-                        // scrubbing for a slightly-shorter arm-window is the wrong call (see commit
-                        // history for the reverted fastSpatialSpec experiment).
-                        transitionSpec = {
-                            slideInHorizontally { it } togetherWith slideOutHorizontally { -it / 3 }
-                        },
-                        popTransitionSpec = {
-                            slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-                        },
-                        predictivePopTransitionSpec = {
-                            slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-                        },
+                        // Two panes on wide windows; see [rememberPaneStrategies].
+                        sceneStrategies = paneStrategies,
+                        // Horizontal shared axis, BARE specs: see [detailPush] before touching it.
+                        transitionSpec = { detailPush() },
+                        popTransitionSpec = { detailPop() },
+                        predictivePopTransitionSpec = { detailPop() },
                         entryProvider = entryProvider {
                             entry<HomeKey> {
                                 // Bottom nav-bar hides in sync with the feed's collapsing header:
@@ -588,7 +628,9 @@ fun MainScaffold(graph: AppGraph) {
                                 // The tab content is the backdrop the glass nav bar blurs.
                                 val glassBackdrop = rememberHazeState()
                                 CompositionLocalProvider(
-                                    LocalNavBarCollapse provides navBarCollapse,
+                                    // The rail doesn't hide on scroll.
+                                    LocalNavBarCollapse provides navBarCollapse.takeUnless { layout.hasRail },
+                                    LocalOpenDetail provides openDetailKey.takeIf { twoPane },
                                     LocalPinnedBottomChrome provides pinnedBottomChrome,
                                     LocalGlassBackdrop provides glassBackdrop,
                                     LocalTabReselect provides tabReselect,
@@ -602,12 +644,12 @@ fun MainScaffold(graph: AppGraph) {
                                         // both; on scroll the bar slides away and the strip stays.
                                         HomeBottomChrome(
                                             navBarCollapse = navBarCollapse,
-                                            miniPlayerVisible = audioMiniWanted && !hasOverlay,
+                                            miniPlayerVisible = audioMiniWanted && homeVisible,
                                             miniPlayer = audioMini,
                                             pinned = pinnedBottomChrome,
                                             onOpenSource = openAudioSource,
                                             speechStrip = { stripHost, stripGutters ->
-                                                if (!hasOverlay) {
+                                                if (homeVisible) {
                                                     SpeakingStrip(
                                                         speaker = graph.postSpeaker,
                                                         modifier = stripHost,
@@ -616,25 +658,11 @@ fun MainScaffold(graph: AppGraph) {
                                                 }
                                             },
                                         ) { navBarModifier ->
-                                            FloatingNavBar(
-                                                modifier = navBarModifier,
-                                                selected = selectedTab,
-                                                onSelect = { tab ->
-                                                    // Re-tapping the active pill scrolls that tab to
-                                                    // its top: Feed / Saved bump their trigger
-                                                    // (scroll-to-top, or refresh if already there),
-                                                    // every tab hears [tabReselect]; otherwise switch.
-                                                    if (tab == selectedTab) {
-                                                        when (tab) {
-                                                            NavTab.Feed -> homeTapTrigger = System.nanoTime()
-                                                            NavTab.Saved -> savedTapTrigger = System.nanoTime()
-                                                            NavTab.Channels, NavTab.Profile -> Unit
-                                                        }
-                                                        tabReselect.reselect(tab)
-                                                    }
-                                                    selectedTab = tab
-                                                },
-                                            )
+                                            if (layout.hasRail) {
+                                                NavRailBottomSpace(navBarModifier)
+                                            } else {
+                                                FloatingNavBar(modifier = navBarModifier, selected = selectedTab, onSelect = onSelectTab)
+                                            }
                                         }
                                     },
                                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -649,13 +677,14 @@ fun MainScaffold(graph: AppGraph) {
                                         snapScroll = snapScroll,
                                         archiveInAllFeed = archiveInAllFeed,
                                         homeTapTrigger = homeTapTrigger,
-                                        coveredByOverlay = hasOverlay,
+                                        coveredByOverlay = !homeVisible,
                                         scope = scope,
                                         onHomeTapTriggerBump = { homeTapTrigger = System.nanoTime() },
-                                        onSafelyOpenChannel = safelyOpenChannel,
-                                        onPushChannel = pushChannel,
-                                        onPushComments = pushComments,
-                                        onShowFullPost = pushCommentsHero,
+                                        onSafelyOpenChannel = safelyOpenChannelFromList,
+                                        onPushChannel = pushChannelFromList,
+                                        onPushComments = openCommentsFromList,
+                                        onShowFullPost = openCommentsHeroFromList,
+                                        onOpenDetail = openFromList,
                                         onPostReportClick = onPostReportClick,
                                         canReportPost = canReportPost,
                                         tdlibMarkAsRead = tdlibMarkAsRead,
@@ -760,7 +789,7 @@ fun MainScaffold(graph: AppGraph) {
                     // [detailContentPadding] already reserves its height.
                     // The read-aloud strip stacks above it on detail screens.
                     Column(modifier = Modifier.align(Alignment.BottomCenter)) {
-                        if (hasOverlay) {
+                        if (!homeVisible) {
                             SpeakingStrip(
                                 speaker = graph.postSpeaker,
                                 stripModifier = Modifier
@@ -770,7 +799,7 @@ fun MainScaffold(graph: AppGraph) {
                             )
                         }
                         AudioMiniPlayer(
-                            visible = audioMiniWanted && hasOverlay,
+                            visible = audioMiniWanted && !homeVisible,
                             state = audioMini,
                             onOpenSource = openAudioSource,
                             stripModifier = Modifier
@@ -783,7 +812,7 @@ fun MainScaffold(graph: AppGraph) {
                     // A round video playing with its bubble off screen floats here, over every
                     // scene; on Home it rests above the floating tab bar.
                     FloatingVideoNote(
-                        bottomReserved = if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE,
+                        bottomReserved = navBarClearance,
                         onOpenSource = openAudioSource,
                     )
 
@@ -794,6 +823,7 @@ fun MainScaffold(graph: AppGraph) {
                             .align(Alignment.TopCenter)
                             .statusBarsPadding(),
                     )
+                }
                 }
             }
 

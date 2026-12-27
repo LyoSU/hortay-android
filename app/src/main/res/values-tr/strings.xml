@@ -179,6 +179,8 @@
     <string name="nav_channels">Kanallar</string>
     <string name="nav_saved">Kaydedilenler</string>
     <string name="nav_profile">Profil</string>
+    <string name="detail_pane_empty">Burada okumak için bir gönderi veya kanal seç</string>
+    <string name="settings_pane_empty">Ayarlarını görmek için bir bölüm seç</string>
 
     <!-- Zaman tüneli -->
     <string name="timeline_empty_default_helper">Telegram\'da kanallara abone ol; akışında görünmeye başlasınlar</string>

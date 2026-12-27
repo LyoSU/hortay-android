@@ -1,3 +1,4 @@
+• Sur tablette et grand écran, les publications s’ouvrent à côté de la liste.
 • Les photos et vidéos téléchargées restent 30 jours sur l’appareil, et non un seul.
 • Le défilement par clic ne saute plus la fin d’une longue publication.
 • Si une chaîne ou une recherche ne se charge pas, l’app le dit et propose de réessayer.

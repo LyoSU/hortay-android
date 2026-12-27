@@ -1,3 +1,4 @@
+• Di tablet dan layar lebar, kiriman terbuka di samping daftar.
 • Foto dan video yang diunduh tetap di perangkat selama 30 hari, bukan sehari.
 • Gulir per kiriman tidak lagi melewati sisa kiriman panjang.
 • Jika kanal atau pencarian gagal dimuat, aplikasi memberi tahu dan bisa dicoba lagi.

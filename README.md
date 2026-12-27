@@ -68,7 +68,7 @@ No account needed, public channels only. The app reads the `t.me/s/<channel>` pr
 - An optional local archive of edited and deleted posts, with a diff between versions. Off by default.
 - SOCKS5, HTTP and MTProto proxies, with automatic switching when one stops responding.
 - Material 3 Expressive, wallpaper or brand colours, light, dark and pure black themes, four text sizes.
-- Tablet and wide-window layouts.
+- Tablets, foldables and wide windows: a navigation rail, and the list and the open post side by side.
 - 13 languages: English, Ukrainian, Russian, Spanish, German, French, Italian, Portuguese (Brazil), Polish, Turkish, Indonesian, Persian, Arabic.
 
 ## Privacy

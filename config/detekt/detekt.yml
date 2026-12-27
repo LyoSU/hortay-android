@@ -110,6 +110,7 @@ Compose:
     # The project ships a small set of hand-rolled CompositionLocals. Enforce the
     # allowlist so a new one requires deliberate update to this file + ARCHITECTURE.md.
     # LocalNavBarCollapse: zero-alloc collapse-fraction hand-off feed -> nav bar.
+    # LocalOpenDetail: the key open in the detail pane, so a list row beside it can mark itself.
     # LocalShowFullPost: lets ui.text reach the open-post action without ui.timeline dep.
     # LocalInlineExpansion: a list row's hoisted in-place "Show more" state + scroll hooks for ui.text.
     # LocalPostSummarizer: signed-in-only summary source; null in guest mode hides the action.
@@ -157,6 +158,7 @@ Compose:
       - LocalPostAccent
       - LocalReadingPrefs
       - LocalNavBarCollapse
+      - LocalOpenDetail
       - LocalShowFullPost
       - LocalInlineExpansion
       - LocalIsCenteredItem

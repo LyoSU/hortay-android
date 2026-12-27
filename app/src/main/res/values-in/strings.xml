@@ -173,6 +173,8 @@
     <string name="nav_channels">Kanal</string>
     <string name="nav_saved">Tersimpan</string>
     <string name="nav_profile">Profil</string>
+    <string name="detail_pane_empty">Pilih kiriman atau kanal untuk dibaca di sini</string>
+    <string name="settings_pane_empty">Pilih bagian untuk melihat pengaturannya</string>
 
     <!-- Timeline -->
     <string name="timeline_empty_default_helper">Ikuti kanal di Telegram dan mereka akan muncul di feed</string>

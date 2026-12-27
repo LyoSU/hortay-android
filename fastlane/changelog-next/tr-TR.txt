@@ -1,3 +1,4 @@
+• Tabletlerde ve geniş ekranlarda gönderiler listenin yanında açılır.
 • İndirilen fotoğraf ve videolar cihazda bir gün değil 30 gün kalır.
 • Tutturmalı kaydırma, uzun bir gönderinin kalanını artık atlamaz.
 • Bir kanal ya da arama yüklenmezse uygulama bunu söyler ve yeniden denemenizi sağlar.

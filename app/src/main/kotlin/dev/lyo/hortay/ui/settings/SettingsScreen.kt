@@ -2,9 +2,6 @@
 
 package dev.lyo.hortay.ui.settings
 
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +83,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import androidx.compose.runtime.LaunchedEffect
 import dev.lyo.hortay.ui.main.LocalTabReselect
+import dev.lyo.hortay.ui.main.DetailPlaceholder
+import dev.lyo.hortay.ui.main.WindowLayout
+import dev.lyo.hortay.ui.main.detailPop
+import dev.lyo.hortay.ui.main.detailPush
+import dev.lyo.hortay.ui.main.openDetail
+import dev.lyo.hortay.ui.main.popToRoot
+import dev.lyo.hortay.ui.main.rememberPaneStrategies
+import dev.lyo.hortay.ui.main.rememberWindowLayout
 import dev.lyo.hortay.ui.main.NavTab
 
 /**
@@ -209,12 +214,15 @@ fun SettingsScreen(
     val pop: () -> Unit = {
         if (settingsBackStack.size > 1) settingsBackStack.removeAt(settingsBackStack.lastIndex)
     }
+    val twoPane = rememberWindowLayout() == WindowLayout.TwoPane
+    // A page picked on the Main page: beside it, it replaces the one open there.
+    val openFromMain: (SettingsNavKey) -> Unit = { settingsBackStack.openDetail(it, replace = twoPane) }
     // Re-tapping the active Profile tab returns to the Settings root; [SettingsMain] scrolls
     // itself to the top on the same signal.
     val reselect = LocalTabReselect.current
     LaunchedEffect(reselect) {
         reselect?.events?.filter { it == NavTab.Profile }?.collect {
-            while (settingsBackStack.size > 1) settingsBackStack.removeAt(settingsBackStack.lastIndex)
+            settingsBackStack.popToRoot()
         }
     }
 
@@ -223,38 +231,34 @@ fun SettingsScreen(
         onBack = { pop() },
         modifier = Modifier.fillMaxSize(),
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-        // Same bare horizontal shared-axis as the app's top-level NavDisplay (see MainScaffold):
-        // detail slides in from the side, the page below parallaxes a third so a predictive-back
-        // swipe moves both layers. All three specs BARE so the predictive seek tracks the finger
-        // smoothly — a spring spec here jerks the drag (see MainScaffold's spec KDoc).
-        transitionSpec = {
-            slideInHorizontally { it } togetherWith slideOutHorizontally { -it / 3 }
+        // On a wide window the pages open beside the Main page instead of over it.
+        sceneStrategies = rememberPaneStrategies(twoPane) {
+            DetailPlaceholder(symbol = "category", text = stringResource(R.string.settings_pane_empty))
         },
-        popTransitionSpec = {
-            slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-        },
-        predictivePopTransitionSpec = {
-            slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-        },
+        // Same shared axis as the app's top-level NavDisplay, bare specs included.
+        transitionSpec = { detailPush() },
+        popTransitionSpec = { detailPop() },
+        predictivePopTransitionSpec = { detailPop() },
         entryProvider = entryProvider {
             entry<SettingsNavKey.Main> {
                 SettingsMain(
                     settings = settings,
+                    openPage = if (twoPane) settingsBackStack.getOrNull(1) else null,
                     contentPadding = contentPadding,
                     scrollState = rememberScrollState(),
                     onLogout = onLogout,
                     onSignIn = onSignIn,
-                    onOpenAppearance = { settingsBackStack.add(SettingsNavKey.Appearance) },
-                    onOpenReading = { settingsBackStack.add(SettingsNavKey.Reading) },
-                    onOpenFeed = { settingsBackStack.add(SettingsNavKey.Feed) },
+                    onOpenAppearance = { openFromMain(SettingsNavKey.Appearance) },
+                    onOpenReading = { openFromMain(SettingsNavKey.Reading) },
+                    onOpenFeed = { openFromMain(SettingsNavKey.Feed) },
                     onOpenNotifications = webNotifyChannelCount?.let {
-                        { settingsBackStack.add(SettingsNavKey.Notifications) }
+                        { openFromMain(SettingsNavKey.Notifications) }
                     },
-                    onOpenDataStorage = { settingsBackStack.add(SettingsNavKey.DataStorage) },
-                    onOpenPrivacy = { settingsBackStack.add(SettingsNavKey.Privacy) },
-                    onOpenProxy = proxy?.let { { settingsBackStack.add(SettingsNavKey.Proxy) } },
+                    onOpenDataStorage = { openFromMain(SettingsNavKey.DataStorage) },
+                    onOpenPrivacy = { openFromMain(SettingsNavKey.Privacy) },
+                    onOpenProxy = proxy?.let { { openFromMain(SettingsNavKey.Proxy) } },
                     proxyState = proxy?.state,
-                    onOpenAbout = { settingsBackStack.add(SettingsNavKey.About) },
+                    onOpenAbout = { openFromMain(SettingsNavKey.About) },
                     me = me,
                     onNavigateToArchiveSettings = onNavigateToArchiveSettings,
                     archiveLossOnLogout = archiveLossOnLogout,
@@ -452,6 +456,8 @@ private sealed interface SettingsNavKey : NavKey {
 @Composable
 private fun SettingsMain(
     settings: SettingsStore,
+    /** The page shown beside this one, whose row is marked; null when pages open full screen. */
+    openPage: SettingsNavKey?,
     contentPadding: PaddingValues,
     /** Hoisted at [SettingsScreen] scope so the page scroll survives a sub-screen round-trip. */
     scrollState: ScrollState,
@@ -566,6 +572,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Rose,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.Appearance,
                         onClick = onOpenAppearance,
                     )
                     SettingsRow(
@@ -579,6 +586,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Amber,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.Reading,
                         onClick = onOpenReading,
                     )
                     SettingsRow(
@@ -594,6 +602,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Indigo,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.Feed,
                         onClick = onOpenFeed,
                     )
                     LanguageRow(hue = SettingsHue.Teal, containerColor = rowColor)
@@ -616,6 +625,7 @@ private fun SettingsMain(
                             grouped = true,
                             hue = SettingsHue.Orange,
                             containerColor = rowColor,
+                            selected = openPage == SettingsNavKey.Notifications,
                             onClick = onOpenNotifications,
                         )
                     }
@@ -627,6 +637,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Green,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.DataStorage,
                         onClick = onOpenDataStorage,
                     )
                     if (onNavigateToArchiveSettings != null) {
@@ -664,6 +675,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Blue,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.Privacy,
                         onClick = onOpenPrivacy,
                     )
                     // Top-level: a reader on a network that blocks Telegram looks for "proxy" on
@@ -680,6 +692,7 @@ private fun SettingsMain(
                             grouped = true,
                             hue = SettingsHue.Violet,
                             containerColor = rowColor,
+                            selected = openPage == SettingsNavKey.Proxy,
                             onClick = onOpenProxy,
                         )
                     }
@@ -695,6 +708,7 @@ private fun SettingsMain(
                         grouped = true,
                         hue = SettingsHue.Slate,
                         containerColor = rowColor,
+                        selected = openPage == SettingsNavKey.About,
                         onClick = onOpenAbout,
                     )
                 }

@@ -10,11 +10,11 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
@@ -27,12 +27,12 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,6 +84,19 @@ import dev.lyo.hortay.ui.media.rememberAudioMiniPlayerState
 import dev.lyo.hortay.ui.theme.HortaySpacing
 import dev.lyo.hortay.ui.main.FloatingNavBar
 import dev.lyo.hortay.ui.main.LinkAwareScaffold
+import dev.lyo.hortay.ui.main.DetailPlaceholder
+import dev.lyo.hortay.ui.main.HortayNavRail
+import dev.lyo.hortay.ui.main.LocalOpenDetail
+import dev.lyo.hortay.ui.main.NavRailBottomSpace
+import dev.lyo.hortay.ui.main.WindowLayout
+import dev.lyo.hortay.ui.main.besideNavRail
+import dev.lyo.hortay.ui.main.detailPop
+import dev.lyo.hortay.ui.main.detailPush
+import dev.lyo.hortay.ui.main.isSameDetail
+import dev.lyo.hortay.ui.main.openDetail
+import dev.lyo.hortay.ui.main.popToRoot
+import dev.lyo.hortay.ui.main.rememberPaneStrategies
+import dev.lyo.hortay.ui.main.rememberWindowLayout
 import dev.lyo.hortay.ui.main.LocalNavBarCollapse
 import dev.lyo.hortay.ui.main.LocalTabReselect
 import dev.lyo.hortay.ui.main.NavTab
@@ -176,11 +189,51 @@ fun WebModeScaffold(graph: AppGraph) {
     val backStack = graph.backStack
     val hasOverlay = backStack.size > 1
 
+    // Wide windows (tablets, unfolded phones, desktop): a rail instead of the bottom bar and,
+    // wider still, the tab's list beside the open detail. Profile brings its own two panes
+    // (SettingsScreen), so it takes the whole width.
+    val layout = rememberWindowLayout()
+    val twoPane = layout == WindowLayout.TwoPane && selectedTab != NavTab.Profile
+    // The tabs are on screen: nothing is open, or it is open beside them.
+    val homeVisible = !hasOverlay || twoPane
+    // Opens a detail from a tab's list. Beside the detail pane it takes the place of what is
+    // open there; otherwise it is a push like any other.
+    val openFromList: (dev.lyo.hortay.data.nav.AppNavKey) -> Unit = remember(backStack, searchOverlay, twoPane) {
+        { key ->
+            if (twoPane) searchOverlay.disarmReturn()
+            backStack.openDetail(key, replace = twoPane, isSame = ::isSameDetail)
+        }
+    }
+    // Shared by the bottom bar and the rail. Re-tapping the active tab scrolls it to its top:
+    // Feed / Saved bump their trigger (scroll-to-top, or refresh if already there), every tab
+    // hears [tabReselect]. On the rail a detail may cover the tabs: then any tap uncovers them.
+    val onSelectTab: (NavTab) -> Unit = { tab ->
+        if (tab == selectedTab && homeVisible) {
+            when (tab) {
+                NavTab.Feed -> homeTapTrigger = System.nanoTime()
+                NavTab.Saved -> savedTapTrigger = System.nanoTime()
+                NavTab.Channels, NavTab.Profile -> Unit
+            }
+            tabReselect.reselect(tab)
+        }
+        if (hasOverlay && (!twoPane || tab == NavTab.Profile)) {
+            searchOverlay.disarmReturn()
+            backStack.popToRoot()
+        }
+        selectedTab = tab
+    }
+    val paneStrategies = rememberPaneStrategies<dev.lyo.hortay.data.nav.AppNavKey>(twoPane) {
+        DetailPlaceholder(symbol = "newspaper", text = stringResource(R.string.detail_pane_empty))
+    }
+    val openDetailKey = remember(backStack) { derivedStateOf { backStack.getOrNull(1) } }
+    val navBarClearance = if (hasOverlay || layout.hasRail) 0.dp else FLOATING_NAV_BAR_CLEARANCE
+
     // The active tab is NOT touched on push — under the nav-overlay the
     // user's originating tab keeps rendering, so a predictive-back swipe
     // reveals the right content underneath. Pop just removes the overlay.
-    fun pushWebChannel(name: String, targetMessageId: Long? = null) {
-        backStack.add(WebChannelKey(username = name.lowercase(), targetMessageId = targetMessageId))
+    fun pushWebChannel(name: String, targetMessageId: Long? = null, fromList: Boolean = false) {
+        val key = WebChannelKey(username = name.lowercase(), targetMessageId = targetMessageId)
+        if (fromList) openFromList(key) else backStack.add(key)
         graph.channelShortcuts.onWebChannelOpened(name)
     }
 
@@ -370,11 +423,15 @@ fun WebModeScaffold(graph: AppGraph) {
     val onGuestSignIn: () -> Unit = remember(graph, scope) {
         { scope.launch { graph.guestMode.setGuest(false) } }
     }
+    // The same taps from a tab's list: beside the detail pane they replace what is open there.
+    val onListPostClick: (TimelinePost) -> Unit = remember(openFromList) {
+        { post -> openFromList(CommentsKey(anchor = post)) }
+    }
+    val onListShowFull: (TimelinePost, Int) -> Unit = remember(openFromList, twoPane) {
+        { post, anchorY -> openFromList(CommentsKey(anchor = post, heroAnchorY = anchorY.takeUnless { twoPane })) }
+    }
     val onGuestOpenStory: (String) -> Unit = remember(graph) {
         { id -> backStack.add(StoryKey(id)) }
-    }
-    val onGuestOpenStories: () -> Unit = remember(graph) {
-        { backStack.add(StoriesKey) }
     }
     val onGuestPostClick: (TimelinePost) -> Unit = remember(graph) {
         { post -> backStack.add(CommentsKey(anchor = post)) }
@@ -390,13 +447,13 @@ fun WebModeScaffold(graph: AppGraph) {
     // in our subscriptions (e.g. a forwarded-from chip pointing at a stranger's
     // channel) — fall back to opening t.me/<u> in the system browser so the tap
     // is never silently dead.
-    val onFeedChannelOpen: (Long, Long?) -> Unit = remember(snackbarHostState) {
-        { chatId, messageId ->
+    val openChannel: (Long, Long?, Boolean) -> Unit = remember(snackbarHostState, openFromList) {
+        { chatId, messageId, fromList ->
             val u = resolveUsername(chatId)
             if (u != null) {
                 // Lands on the post (reply quote's "Go to post", forward source, header tap)
                 // with a highlight, as the signed-in ChannelKey does.
-                pushWebChannel(u, messageId?.takeIf { it > 0L })
+                pushWebChannel(u, messageId?.takeIf { it > 0L }, fromList)
             } else {
                 // Not followed: the id is a one-way hash, but the adapter remembers the
                 // handle of every forward source / reply target it mapped, so the link
@@ -421,6 +478,12 @@ fun WebModeScaffold(graph: AppGraph) {
                 }
             }
         }
+    }
+    val onFeedChannelOpen: (Long, Long?) -> Unit = remember(openChannel) {
+        { chatId, messageId -> openChannel(chatId, messageId, false) }
+    }
+    val onListChannelOpen: (Long, Long?) -> Unit = remember(openChannel) {
+        { chatId, messageId -> openChannel(chatId, messageId, true) }
     }
     // Guest-mode "Report": delegate to the Telegram app or t.me, then show how to finish
     // the report there. One stable lambda shared by the feed, Saved and the channel drill.
@@ -457,7 +520,8 @@ fun WebModeScaffold(graph: AppGraph) {
     val audioMini = rememberAudioMiniPlayerState()
     val audioMiniWanted = audioMini.wanted
     val detailContentPadding = (
-        if (audioMiniWanted) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
+        // Beside the tabs' list the strip stays in the list.
+        if (audioMiniWanted && !homeVisible) WindowInsets.navigationBars.add(WindowInsets(bottom = audioMini.clearance))
         else WindowInsets.navigationBars
         ).asPaddingValues()
 
@@ -482,14 +546,16 @@ fun WebModeScaffold(graph: AppGraph) {
                         .navigationBarsPadding()
                         .imePadding()
                         .padding(
-                            bottom = (if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE) +
+                            bottom = navBarClearance +
                                 (if (audioMiniWanted) audioMini.clearance else 0.dp),
                         ),
                 )
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { scaffoldPadding ->
-            Box(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
+            Row(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
+            if (layout.hasRail) HortayNavRail(selected = selectedTab, onSelect = onSelectTab)
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().besideNavRail(layout.hasRail)) {
                 // Navigation 3 owns every scene (same model as MainScaffold). HomeKey renders the
                 // tab scaffold (feed + bottom nav bar + add-channel FAB); detail keys render
                 // full-screen over it, so a predictive-back swipe parallaxes BOTH the leaving
@@ -502,19 +568,11 @@ fun WebModeScaffold(graph: AppGraph) {
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                    // Horizontal shared-axis identical to MainScaffold: all three specs BARE (no
-                    // explicit animationSpec) — the canonical Nav3 config that keeps the predictive
-                    // seek smooth and finger-tracked. See MainScaffold for why a spring spec here
-                    // jerks the predictive drag.
-                    transitionSpec = {
-                        slideInHorizontally { it } togetherWith slideOutHorizontally { -it / 3 }
-                    },
-                    popTransitionSpec = {
-                        slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-                    },
-                    predictivePopTransitionSpec = {
-                        slideInHorizontally { -it / 3 } togetherWith slideOutHorizontally { it }
-                    },
+                    // Two panes on wide windows, bare shared axis: same as MainScaffold.
+                    sceneStrategies = paneStrategies,
+                    transitionSpec = { detailPush() },
+                    popTransitionSpec = { detailPop() },
+                    predictivePopTransitionSpec = { detailPop() },
                     entryProvider = entryProvider {
                         entry<HomeKey> {
                             // Bottom nav-bar hides in sync with the feed's collapsing brand header,
@@ -567,7 +625,9 @@ fun WebModeScaffold(graph: AppGraph) {
                                 else -> GuestFeedMode.Feed
                             }
                             CompositionLocalProvider(
-                                LocalNavBarCollapse provides navBarCollapse,
+                                // The rail doesn't hide on scroll.
+                                LocalNavBarCollapse provides navBarCollapse.takeUnless { layout.hasRail },
+                                LocalOpenDetail provides openDetailKey.takeIf { twoPane },
                                 dev.lyo.hortay.ui.main.LocalPinnedBottomChrome provides pinnedBottomChrome,
                                 LocalGlassBackdrop provides glassBackdrop,
                                 LocalTabReselect provides tabReselect,
@@ -582,14 +642,14 @@ fun WebModeScaffold(graph: AppGraph) {
                                     // slot's height minus what stays on screen.
                                     dev.lyo.hortay.ui.main.HomeBottomChrome(
                                         navBarCollapse = navBarCollapse,
-                                        miniPlayerVisible = audioMiniWanted && !hasOverlay,
+                                        miniPlayerVisible = audioMiniWanted && homeVisible,
                                         miniPlayer = audioMini,
                                         pinned = pinnedBottomChrome,
                                         // Guest tracks have no source post to open.
                                         onOpenSource = null,
                                         modifier = Modifier.onSizeChanged { navBarHeightPx.intValue = it.height },
                                         speechStrip = { stripHost, stripGutters ->
-                                            if (!hasOverlay) {
+                                            if (homeVisible) {
                                                 SpeakingStrip(
                                                     speaker = graph.postSpeaker,
                                                     modifier = stripHost,
@@ -598,22 +658,11 @@ fun WebModeScaffold(graph: AppGraph) {
                                             }
                                         },
                                     ) { navBarModifier ->
-                                        FloatingNavBar(
-                                            modifier = navBarModifier,
-                                            selected = selectedTab,
-                                            onSelect = { tab ->
-                                                // Same re-select contract as MainScaffold.
-                                                if (tab == selectedTab) {
-                                                    when (tab) {
-                                                        NavTab.Feed -> homeTapTrigger = System.nanoTime()
-                                                        NavTab.Saved -> savedTapTrigger = System.nanoTime()
-                                                        NavTab.Channels, NavTab.Profile -> Unit
-                                                    }
-                                                    tabReselect.reselect(tab)
-                                                }
-                                                selectedTab = tab
-                                            },
-                                        )
+                                        if (layout.hasRail) {
+                                            NavRailBottomSpace(navBarModifier)
+                                        } else {
+                                            FloatingNavBar(modifier = navBarModifier, selected = selectedTab, onSelect = onSelectTab)
+                                        }
                                     }
                                 },
                                 floatingActionButton = {
@@ -736,9 +785,9 @@ fun WebModeScaffold(graph: AppGraph) {
                                                         showOnlyBookmarked = false,
                                                         feedExcludedKeys = graph.webFeedSource.savedOnlyKeys
                                                             .collectAsStateWithLifecycle().value,
-                                                        onChannelOpen = onFeedChannelOpen,
-                                                        onOpenComments = onGuestPostClick,
-                                                        onShowFullPost = onGuestShowFull,
+                                                        onChannelOpen = onListChannelOpen,
+                                                        onOpenComments = onListPostClick,
+                                                        onShowFullPost = onListShowFull,
                                                         homeTapTrigger = homeTapTrigger,
                                                         onBrandTap = { homeTapTrigger = System.nanoTime() },
                                                         onSearchClick = { searchOverlay.open() },
@@ -753,8 +802,8 @@ fun WebModeScaffold(graph: AppGraph) {
                                                         feedGrouping = graph.feedGroupingState
                                                             .collectAsStateWithLifecycle().value,
                                                         stories = graph.guestStoriesRepository,
-                                                        onOpenStory = onGuestOpenStory,
-                                                        onOpenStories = onGuestOpenStories,
+                                                        onOpenStory = remember(openFromList) { { id: String -> openFromList(StoryKey(id)) } },
+                                                        onOpenStories = remember(openFromList) { { openFromList(StoriesKey) } },
                                                         onMarkStoryRead = remember(graph) {
                                                             { story: dev.lyo.hortay.data.stories.Story ->
                                                                 graph.session.scope.launch {
@@ -775,7 +824,7 @@ fun WebModeScaffold(graph: AppGraph) {
                                                 graph = graph,
                                                 contentPadding = homePadding,
                                                 onChannelClick = { username ->
-                                                    pushWebChannel(username)
+                                                    pushWebChannel(username, fromList = true)
                                                 },
                                                 onAddChannel = { addSheetOpen = true },
                                             )
@@ -785,9 +834,9 @@ fun WebModeScaffold(graph: AppGraph) {
                                                 bookmarks = graph.bookmarkStore,
                                                 contentPadding = homePadding,
                                                 showOnlyBookmarked = true,
-                                                onChannelOpen = onFeedChannelOpen,
-                                                onOpenComments = onGuestPostClick,
-                                                onShowFullPost = onGuestShowFull,
+                                                onChannelOpen = onListChannelOpen,
+                                                onOpenComments = onListPostClick,
+                                                onShowFullPost = onListShowFull,
                                                 homeTapTrigger = savedTapTrigger,
                                                 onReportClick = onGuestReport,
                                                 canReport = { true },
@@ -943,7 +992,7 @@ fun WebModeScaffold(graph: AppGraph) {
                 // already reserves its height.
                 // The read-aloud strip stacks above it on detail screens.
                 Column(modifier = Modifier.align(Alignment.BottomCenter)) {
-                    if (hasOverlay) {
+                    if (!homeVisible) {
                         SpeakingStrip(
                             speaker = graph.postSpeaker,
                             stripModifier = Modifier
@@ -953,7 +1002,7 @@ fun WebModeScaffold(graph: AppGraph) {
                         )
                     }
                     AudioMiniPlayer(
-                        visible = audioMiniWanted && hasOverlay,
+                        visible = audioMiniWanted && !homeVisible,
                         state = audioMini,
                         stripModifier = Modifier
                             .navigationBarsPadding()
@@ -966,8 +1015,9 @@ fun WebModeScaffold(graph: AppGraph) {
                 // scene; on Home it rests above the floating tab bar. Guest tracks have no
                 // source post, so there is no jump to it.
                 FloatingVideoNote(
-                    bottomReserved = if (hasOverlay) 0.dp else FLOATING_NAV_BAR_CLEARANCE,
+                    bottomReserved = navBarClearance,
                 )
+            }
             }
         }
 

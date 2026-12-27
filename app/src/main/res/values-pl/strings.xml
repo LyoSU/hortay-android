@@ -185,6 +185,8 @@
     <string name="nav_channels">Kanały</string>
     <string name="nav_saved">Zapisane</string>
     <string name="nav_profile">Profil</string>
+    <string name="detail_pane_empty">Wybierz post lub kanał, aby czytać go tutaj</string>
+    <string name="settings_pane_empty">Wybierz sekcję, aby zobaczyć jej ustawienia</string>
 
     <!-- Oś czasu -->
     <string name="timeline_empty_default_helper">Dołącz do kanałów w Telegramie, a pojawią się w feedzie</string>

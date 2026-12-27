@@ -185,6 +185,8 @@
     <string name="nav_channels">Канали</string>
     <string name="nav_saved">Збережене</string>
     <string name="nav_profile">Профіль</string>
+    <string name="detail_pane_empty">Вибери пост або канал, щоб читати тут</string>
+    <string name="settings_pane_empty">Вибери розділ, щоб побачити його налаштування</string>
 
     <!-- Timeline -->
     <string name="timeline_empty_default_helper">Підпишись на канали в Telegram, і вони зʼявляться у стрічці</string>

@@ -183,6 +183,8 @@
     <string name="nav_channels">Chaînes</string>
     <string name="nav_saved">Enregistrés</string>
     <string name="nav_profile">Profil</string>
+    <string name="detail_pane_empty">Choisis une publication ou une chaîne à lire ici</string>
+    <string name="settings_pane_empty">Choisis une section pour voir ses réglages</string>
 
     <!-- Fil d\'actualité -->
     <string name="timeline_empty_default_helper">Abonne-toi à des chaînes dans Telegram et elles apparaîtront dans le fil</string>
