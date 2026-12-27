@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-27
+
 ### Added
 - On tablets, unfolded phones and wide windows the tabs sit in a rail at the side instead of a bar at the bottom, and stay there while you read a channel or a post.
 - When the window is wide enough, the feed, Channels and Saved keep their list on screen and open posts and channels beside it, with the open one marked in the list, also without an account.
