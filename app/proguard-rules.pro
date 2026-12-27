@@ -38,38 +38,7 @@
 -keep class org.scilab.forge.jlatexmath.** { *; }
 -keep class ru.noties.jlatexmath.** { *; }
 
-# kotlinx.serialization annotation processing relies on companion-object accessors
-# and synthetic methods that R8 strips by default.
--keepattributes *Annotation*, InnerClasses
--dontnote kotlinx.serialization.AnnotationsKt
--keep,includedescriptorclasses class kotlinx.serialization.** { *; }
--keepclassmembers class * {
-    *** Companion;
-}
--keepclasseswithmembers class * {
-    kotlinx.serialization.KSerializer serializer(...);
-}
-
-# Compose stability inference reads @Stable / @Immutable at runtime when generating
-# skippable lambdas. Strip the annotations and PostCard recomposes on every update.
--keep @androidx.compose.runtime.Stable class *
--keep @androidx.compose.runtime.Immutable class *
-
-# Coroutines: keep volatile fields + Continuation symbol names so release stack traces
-# remain readable in crash reports.
--keepclassmembers class kotlinx.coroutines.** {
-    volatile <fields>;
-}
--keepnames class kotlin.coroutines.Continuation
-
-# SQLDelight 2.x generates `<DatabaseName>.Schema` as a Companion-object Schema
-# accessor that the Android driver invokes at create-or-migrate time. Keep both
-# generated DB packages wholesale as a precaution — each is small (WebDatabase +
-# ArchiveDatabase, with their query interfaces) — so a release build can never
-# strip a Schema member R8 didn't see referenced through the AndroidSqliteDriver
-# factory and crash the first query with NoSuchFieldError/NoSuchMethodError. Both
-# databases get the symmetric rule; dropping either requires re-verifying the full
-# capture + read flow in a minified build.
--keep class dev.lyo.hortay.data.web.db.** { *; }
--keep class dev.lyo.hortay.data.archive.db.** { *; }
--keep class app.cash.sqldelight.** { *; }
+# kotlinx.serialization, coroutines, Compose and SQLDelight need nothing here: the first two ship
+# their own consumer rules, and the code Compose's and SQLDelight's compilers generate is called
+# directly, never by reflection. (Stability is decided at compile time; the @Stable / @Immutable
+# annotations are not read at runtime.)
