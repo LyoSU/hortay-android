@@ -1,0 +1,52 @@
+# CodeQL — security analysis of the JNI / decoder C and C++, the build and store scripts and the
+# workflows. Findings go to Security → Code scanning. Nothing is compiled: C/C++ is read with
+# build-mode none, so the job needs neither the NDK nor the native submodules.
+#
+# Kotlin is left out until CodeQL reads the project's version: its extractor supports Kotlin up
+# to 2.4.2x, the app is on 2.5 (https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/).
+# detekt and lintRelease in ci.yml cover the Kotlin side.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  # No path filter: Scorecard's SAST check counts the pull requests CodeQL ran on.
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * 4" # Thursdays, 03:41 UTC — new queries against unchanged code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, c-cpp, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
