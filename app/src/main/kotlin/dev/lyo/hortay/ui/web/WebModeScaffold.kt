@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -162,10 +163,10 @@ fun WebModeScaffold(graph: AppGraph) {
     // observes it and scrolls the feed to top (or refreshes when already at
     // top). Same mechanism as MainScaffold so the home-tap-to-scroll gesture
     // works identically in both modes.
-    var homeTapTrigger by rememberSaveable { mutableStateOf(0L) }
+    var homeTapTrigger by rememberSaveable { mutableLongStateOf(0L) }
     // Re-tap on the active Saved tab (same scroll-to-top-then-refresh as Feed); Channels and
     // Profile hear [tabReselect].
-    var savedTapTrigger by remember { mutableStateOf(0L) }
+    var savedTapTrigger by remember { mutableLongStateOf(0L) }
     val tabReselect = remember { TabReselectSignal() }
 
     // Navigation 3 back stack on the graph — the SAME instance MainScaffold drives. Root is

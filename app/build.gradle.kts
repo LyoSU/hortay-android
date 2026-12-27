@@ -328,19 +328,18 @@ detekt {
     // list via the task config below to avoid noise on every regenerated DAO.
 }
 
-tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
     jvmTarget = "17"
     // Exclude SQLDelight-generated sources + build outputs from analysis.
     exclude("**/build/**", "**/generated/**", "**/sqldelight/**")
     reports {
         html.required.set(true)
-        xml.required.set(true)
+        checkstyle.required.set(true)
         sarif.required.set(false)
-        md.required.set(false)
-        txt.required.set(false)
+        markdown.required.set(false)
     }
 }
-tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach {
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
     jvmTarget = "17"
 }
 

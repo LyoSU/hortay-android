@@ -225,7 +225,7 @@ fun WebChannelsScreen(
                     )
                 }
             }
-            itemsIndexed(subscribed, key = { _, it -> it.info.username }) { index, entry ->
+            itemsIndexed(subscribed, key = { _, row -> row.info.username }) { index, entry ->
                 val chatId = remember(entry.info.username) {
                     WebPostAdapter.stableChatId(entry.info.username)
                 }

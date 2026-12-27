@@ -2,211 +2,189 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComposableNaming:FeedScrollEffects.kt$rememberCommentsPrefetch</ID>
-    <ID>ComposableNaming:FeedScrollEffects.kt$rememberPendingScrollToMessage</ID>
-    <ID>ComposableParamOrder:ChannelScreen.kt$ChannelScreen</ID>
-    <ID>ComposableParamOrder:CommentsScreen.kt$CommentsScreen</ID>
-    <ID>ComposableParamOrder:CompactPostRow.kt$CompactPostRow</ID>
-    <ID>ComposableParamOrder:ConnectionBanner.kt$ConnectionBanner</ID>
-    <ID>ComposableParamOrder:OtpInput.kt$OtpInput</ID>
-    <ID>ComposableParamOrder:PostCard.kt$ActionRow</ID>
-    <ID>ComposableParamOrder:SkeletonFeed.kt$SkeletonFeed</ID>
-    <ID>ComposableParamOrder:TimelineFeedColumn.kt$TimelineFeedColumn</ID>
-    <ID>ComposableParamOrder:UserProfileSheet.kt$UserProfileSheet</ID>
-    <ID>ContentSlotReused:ChannelActionTile.kt$row</ID>
-    <ID>ContentSlotReused:OptionCard.kt$sketch</ID>
-    <ID>ContentSlotReused:PostCard.kt$content</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:ConnectionBanner.kt$val (symbol, label, container, content) = if (showFlood) { Quad( "pause", pluralStringResource( R.plurals.connection_flood_wait, floodSecondsRemaining.toInt(), floodSecondsRemaining.toInt(), ), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, ) } else when (status) { ConnectionStatus.WaitingForNetwork -&gt; Quad( "wifi_off", stringResource(R.string.connection_waiting), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, ) ConnectionStatus.Connecting -&gt; Quad( "cloud_off", stringResource(R.string.connection_connecting), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, ) ConnectionStatus.Updating -&gt; Quad( "sync", stringResource(R.string.connection_updating), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, ) ConnectionStatus.Ready -&gt; return@AnimatedVisibility }</ID>
-    <ID>ExplicitItLambdaParameter:ChannelsScreen.kt${ _, it -&gt; it.chatId }</ID>
-    <ID>ExplicitItLambdaParameter:WebChannelsScreen.kt${ _, it -&gt; it.info.username }</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_fetched_at_ms: Long</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_id: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_is_bookmarked: Boolean</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_is_read: Boolean</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_published_at_ms: Long</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$_text_plain: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$channel_avatar: String?</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$channel_title: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$channel_username: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$forwarded_from_json: String?</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$media_json: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$published_at_iso: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$reactions_json: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$text_html: String</ID>
-    <ID>FunctionParameterNaming:WebRepository.kt$WebRepository$web_preview_json: String?</ID>
-    <ID>InstanceOfCheckForException:DeepLinkDispatcher.kt$t is kotlin.coroutines.cancellation.CancellationException</ID>
-    <ID>InstanceOfCheckForException:LottieCompositionStore.kt$LottieCompositionStore$t is kotlin.coroutines.cancellation.CancellationException</ID>
-    <ID>InstanceOfCheckForException:LottieUrlStore.kt$LottieUrlStore$t is kotlin.coroutines.cancellation.CancellationException</ID>
-    <ID>InstanceOfCheckForException:MediaCache.kt$MediaCache$t is kotlinx.coroutines.CancellationException</ID>
-    <ID>InstanceOfCheckForException:ProxyRepository.kt$ProxyRepository$e !is TdClient.TdException</ID>
-    <ID>InstanceOfCheckForException:WebFeedSource.kt$WebFeedSource$t is kotlinx.coroutines.CancellationException</ID>
-    <ID>InstanceOfCheckForException:WebModeScaffold.kt$t is kotlin.coroutines.cancellation.CancellationException</ID>
-    <ID>LambdaParameterEventTrailing:AudioMiniPlayer.kt$onExpand</ID>
-    <ID>LambdaParameterEventTrailing:SpeakingStrip.kt$onStop</ID>
-    <ID>LambdaParameterEventTrailing:WebChannelsScreen.kt$onAddChannel</ID>
-    <ID>LambdaParameterInRestartableEffect:ChannelMediaScreen.kt$onLoadMore</ID>
-    <ID>LambdaParameterInRestartableEffect:ChannelScreen.kt$onScrollHandled</ID>
-    <ID>LambdaParameterInRestartableEffect:ChannelScreen.kt$onScrollMissed</ID>
-    <ID>LambdaParameterInRestartableEffect:CommentsScreen.kt$fetchAvailableReactions</ID>
-    <ID>LambdaParameterInRestartableEffect:CommentsScreen.kt$onDismiss</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$onHashtagSearch</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$onOpenUser</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$onPushChannel</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$previewChatInvite</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$resolveChatKind</ID>
-    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt$resolvePublicHandle</ID>
-    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt$loadHistoryAround</ID>
-    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt$markAsRead</ID>
-    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt$onLanded</ID>
-    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt$onMissed</ID>
-    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt$prefetchThread</ID>
-    <ID>LambdaParameterInRestartableEffect:ForYouColumn.kt$onLoad</ID>
-    <ID>LambdaParameterInRestartableEffect:FullScreenMediaViewer.kt$onQualityPick</ID>
-    <ID>LambdaParameterInRestartableEffect:HiddenChannelsScreen.kt$webChannelByChatId</ID>
-    <ID>LambdaParameterInRestartableEffect:NowPlayingSheet.kt$onDismiss</ID>
-    <ID>LambdaParameterInRestartableEffect:PostSummarizer.kt$onDismiss</ID>
-    <ID>LambdaParameterInRestartableEffect:TimelineScreen.kt$onScrollHandled</ID>
-    <ID>LambdaParameterInRestartableEffect:VideoQualityPicker.kt$holdChrome</ID>
-    <ID>LambdaParameterInRestartableEffect:VideoSpeedPicker.kt$holdChrome</ID>
-    <ID>LargeClass:AppGraph.kt$AppGraph</ID>
-    <ID>LargeClass:AudioPlaybackSession.kt$AudioPlaybackSession</ID>
-    <ID>LargeClass:CommentsRepositoryTest.kt$CommentsRepositoryTest</ID>
-    <ID>LargeClass:PostsRepository.kt$PostsRepository : FeedSource</ID>
-    <ID>LargeClass:StoryEngineTest.kt$StoryEngineTest</ID>
-    <ID>LargeClass:WebFeedSource.kt$WebFeedSource : FeedSource</ID>
-    <ID>LargeClass:WebRepository.kt$WebRepository : WebEmojiCache</ID>
-    <ID>LoopWithTooManyJumpStatements:CustomEmojiRepository.kt$CustomEmojiRepository$for</ID>
-    <ID>LoopWithTooManyJumpStatements:FullScreenMediaViewer.kt$do</ID>
-    <ID>LoopWithTooManyJumpStatements:LinkAwareText.kt$for</ID>
-    <ID>LoopWithTooManyJumpStatements:LinkLongPress.kt$while</ID>
-    <ID>LoopWithTooManyJumpStatements:MediaCache.kt$MediaCache$for</ID>
-    <ID>LoopWithTooManyJumpStatements:MediaCache.kt$MediaCache$while</ID>
-    <ID>LoopWithTooManyJumpStatements:PostsRepository.kt$PostsRepository$for</ID>
-    <ID>LoopWithTooManyJumpStatements:RichText.kt$for</ID>
-    <ID>MatchingDeclarationName:ChannelHeaderBar.kt$ChannelHeaderAvatar</ID>
-    <ID>MatchingDeclarationName:CommentsScreen.kt$CommentsDisabledOverride</ID>
-    <ID>MatchingDeclarationName:FloatingTopBar.kt$FloatingTopBarBehavior</ID>
-    <ID>MatchingDeclarationName:HortayTopBar.kt$HortayTopBarSize</ID>
-    <ID>MatchingDeclarationName:PollBlock.kt$PollVoting</ID>
-    <ID>MatchingDeclarationName:ProxyFailover.kt$FailoverAction</ID>
-    <ID>MatchingDeclarationName:SmartScroll.kt$ScrollKind</ID>
-    <ID>MatchingDeclarationName:TdErrorMapping.kt$TdErrorKind</ID>
-    <ID>MatchingDeclarationName:TimelineEmptyHero.kt$EmptyKind</ID>
-    <ID>MayBeConst:WebCustomEmojiResolver.kt$WebCustomEmojiResolver.Companion$private val USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) " + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"</ID>
-    <ID>ModifierMissing:AnchoredContextMenu.kt$ContextMenuCard</ID>
-    <ID>ModifierMissing:AnchoredContextMenu.kt$ContextMenuDivider</ID>
-    <ID>ModifierMissing:AnchoredContextMenu.kt$ContextMenuItem</ID>
-    <ID>ModifierMissing:AnchoredContextMenu.kt$ContextMenuTiles</ID>
-    <ID>ModifierMissing:ArchiveScreen.kt$ArchiveScreen</ID>
-    <ID>ModifierMissing:ArchiveSettingsScreen.kt$ArchiveSettingsScreen</ID>
-    <ID>ModifierMissing:AuthScreen.kt$AuthScreen</ID>
-    <ID>ModifierMissing:AutoDownloadScreen.kt$AutoDownloadHost</ID>
-    <ID>ModifierMissing:ChannelHeaderBar.kt$ChannelTopBarColumn</ID>
-    <ID>ModifierMissing:ChannelListTransfer.kt$ChannelListTransferMenu</ID>
-    <ID>ModifierMissing:ChannelScreen.kt$ChannelScreen</ID>
-    <ID>ModifierMissing:ChannelsScreen.kt$ChannelsScreen</ID>
-    <ID>ModifierMissing:ChannelsSearchScreen.kt$ChannelsSearchScreen</ID>
-    <ID>ModifierMissing:CommentsScreen.kt$CommentsScreen</ID>
-    <ID>ModifierMissing:DiscoverChannels.kt$ChannelDiscoverRow</ID>
-    <ID>ModifierMissing:HiddenChannelsScreen.kt$HiddenChannelsScreen</ID>
-    <ID>ModifierMissing:MainScaffold.kt$MainScaffold</ID>
-    <ID>ModifierMissing:PostCard.kt$PostCard</ID>
-    <ID>ModifierMissing:RichText.kt$RichText</ID>
-    <ID>ModifierMissing:SettingsScreen.kt$SettingsScreen</ID>
-    <ID>ModifierMissing:StoriesSettingsScreen.kt$StoriesSettingsScreen</ID>
-    <ID>ModifierMissing:StoryScreen.kt$StoryScreen</ID>
-    <ID>ModifierMissing:TimelineScreen.kt$TimelineScreen</ID>
-    <ID>ModifierMissing:TranscriptionSettings.kt$TranscriptionSettingsScreen</ID>
-    <ID>ModifierMissing:WebChannelScreen.kt$WebChannelScreen</ID>
-    <ID>ModifierMissing:WebChannelsScreen.kt$WebChannelsScreen</ID>
-    <ID>ModifierMissing:WebModeScaffold.kt$WebModeScaffold</ID>
-    <ID>ModifierMissing:WebSearchScreen.kt$WebSearchScreen</ID>
-    <ID>ModifierNaming:AudioMiniPlayer.kt$outerModifier</ID>
-    <ID>ModifierNaming:SpeakingStrip.kt$outerModifier</ID>
-    <ID>ModifierWithoutDefault:AudioMiniPlayer.kt$outerModifier</ID>
-    <ID>ModifierWithoutDefault:ForYouColumn.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:PostMediaBlocks.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:ReplyQuote.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:RevisionMediaPreview.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:RichMessageBody.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:RichPartialFooter.kt$modifier</ID>
-    <ID>ModifierWithoutDefault:SpeakingStrip.kt$outerModifier</ID>
-    <ID>ModifierWithoutDefault:StoryFeedRow.kt$modifier</ID>
-    <ID>MultipleEmitters:AuthScreen.kt$StageHeading</ID>
-    <ID>MultipleEmitters:ChannelInfoSheet.kt$SimilarChannels</ID>
-    <ID>MultipleEmitters:ChannelListTransfer.kt$ImportInput</ID>
-    <ID>MultipleEmitters:ChannelListTransfer.kt$ImportJoining</ID>
-    <ID>MultipleEmitters:ChannelListTransfer.kt$ImportPreview</ID>
-    <ID>MultipleEmitters:InlineCustomEmojiRenderer.kt$InlineCustomEmojiRenderer</ID>
-    <ID>MultipleEmitters:PollBlock.kt$PollCountdown</ID>
-    <ID>MultipleEmitters:PostBody.kt$MediaCaption</ID>
-    <ID>MultipleEmitters:ReportFlowSheet.kt$OptionSelectionContent</ID>
-    <ID>MultipleEmitters:ReportFlowSheet.kt$TextRequiredContent</ID>
-    <ID>MultipleEmitters:RichMedia.kt$RichCaptionText</ID>
-    <ID>MultipleEmitters:StoriesTab.kt$GatheringProgress</ID>
-    <ID>MultipleEmitters:TranscriptViews.kt$TranscriptContent</ID>
-    <ID>MutableStateAutoboxing:ChannelsScreen.kt$mutableStateOf(0L)</ID>
-    <ID>MutableStateAutoboxing:RichTableViewer.kt$mutableStateOf(1f)</ID>
-    <ID>MutableStateAutoboxing:TdVideoPlayer.kt$mutableStateOf(initialAspect)</ID>
-    <ID>MutableStateAutoboxing:WebModeScaffold.kt$mutableStateOf(0L)</ID>
-    <ID>MutableStateParam:HomeBottomChrome.kt$navBarCollapse</ID>
-    <ID>MutableStateParam:HomeBottomChrome.kt$pinned</ID>
-    <ID>MutableStateParam:PollBlock.kt$staged</ID>
-    <ID>ParameterNaming:ChannelInfoSheet.kt$onMembershipChanged</ID>
-    <ID>ParameterNaming:ChannelScreen.kt$onScrollHandled</ID>
-    <ID>ParameterNaming:ChannelScreen.kt$onScrollMissed</ID>
-    <ID>ParameterNaming:FeedRowSwipe.kt$onToggleSaved</ID>
-    <ID>ParameterNaming:FeedRowWiring.kt$onSwipeUsed</ID>
-    <ID>ParameterNaming:FeedScrollEffects.kt$onLanded</ID>
-    <ID>ParameterNaming:FeedScrollEffects.kt$onMissed</ID>
-    <ID>ParameterNaming:FoldersBar.kt$onSelected</ID>
-    <ID>ParameterNaming:ForYouColumn.kt$onViewed</ID>
-    <ID>ParameterNaming:FullScreenMediaViewer.kt$onPipDismissed</ID>
-    <ID>ParameterNaming:NewsfeedInterestsSheet.kt$onSaved</ID>
-    <ID>ParameterNaming:RenderNavKey.kt$onLinkNotFound</ID>
-    <ID>ParameterNaming:TdVideoPlayer.kt$onFirstFrameRendered</ID>
-    <ID>ParameterNaming:TdVideoPlayer.kt$onPictureInPictureDismissed</ID>
-    <ID>ParameterNaming:TimelineScreen.kt$onScrollHandled</ID>
-    <ID>ParameterNaming:TimelineScreen.kt$onScrollMissed</ID>
-    <ID>ParameterNaming:VideoPlayerControls.kt$onSliderChangeFinished</ID>
-    <ID>RethrowCaughtException:TdErrorMapping.kt$throw e</ID>
-    <ID>TooGenericExceptionCaught:CustomEmojiAnimator.kt$CustomEmojiAnimator$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:DeepLinkDispatcher.kt$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:LottieCompositionStore.kt$LottieCompositionStore$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:LottieUrlStore.kt$LottieUrlStore$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:MediaCache.kt$MediaCache$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:MediaShareActions.kt$MediaShareActions$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:ProxyRepository.kt$ProxyRepository$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WebFeedScheduler.kt$WebFeedScheduler$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WebFeedSource.kt$WebFeedSource$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WebModeScaffold.kt$t: Throwable</ID>
-    <ID>UnstableCollections:AddChannelTdSheet.kt$Set&lt;Long&gt;</ID>
-    <ID>UnstableCollections:AnchoredContextMenu.kt$List&lt;ContextMenuTile&gt;</ID>
-    <ID>UnstableCollections:ChannelListTransfer.kt$Set&lt;String&gt;?</ID>
-    <ID>UnstableCollections:ChannelsScreen.kt$Map&lt;ChannelsFilter, Int&gt;</ID>
-    <ID>UnstableCollections:CommentsScreen.kt$List&lt;ThreadItem&gt;</ID>
-    <ID>UnstableCollections:CountryPickerSheet.kt$List&lt;Country&gt;</ID>
-    <ID>UnstableCollections:FeedScrollEffects.kt$List&lt;FeedItem&gt;</ID>
-    <ID>UnstableCollections:FoldersBar.kt$List&lt;FolderTab&gt;</ID>
-    <ID>UnstableCollections:LinkLongPress.kt$List&lt;LinkRange&gt;</ID>
-    <ID>UnstableCollections:MigrationProposalSheet.kt$List&lt;String&gt;</ID>
-    <ID>UnstableCollections:PostCard.kt$List&lt;ReactionKind&gt;</ID>
-    <ID>UnstableCollections:PostCard.kt$Set&lt;String&gt;</ID>
-    <ID>UnstableCollections:PostMediaBlocks.kt$List&lt;AlbumItem&gt;</ID>
-    <ID>UnstableCollections:ReportFlowSheet.kt$List&lt;org.drinkless.tdlib.TdApi.ReportOption&gt;</ID>
-    <ID>UnstableCollections:RichMath.kt$Set&lt;String&gt;</ID>
-    <ID>UnstableCollections:RichMedia.kt$List&lt;AlbumItem&gt;</ID>
-    <ID>UnstableCollections:RichMessageBody.kt$List&lt;RichBlock&gt;</ID>
-    <ID>UnstableCollections:RichTextBlocks.kt$List&lt;RichBlock&gt;</ID>
-    <ID>UnstableCollections:RichTextBlocks.kt$List&lt;RichListItem&gt;</ID>
-    <ID>UnstableCollections:StoryFeedRow.kt$List&lt;CustomAccessibilityAction&gt;</ID>
-    <ID>UnstableCollections:StoryScreen.kt$Map&lt;Long, ChannelBadge&gt;</ID>
-    <ID>UnstableCollections:VideoSpeedPicker.kt$List&lt;Float&gt;</ID>
-    <ID>UnusedParameter:ReverseFeedLayout.kt$firstVisible: Int</ID>
-    <ID>UnusedParameter:WebRepository.kt$WebRepository$_is_bookmarked: Boolean</ID>
-    <ID>UnusedParameter:WebRepository.kt$WebRepository$_is_read: Boolean</ID>
-    <ID>UnusedParameter:WebRepository.kt$WebRepository$_published_at_ms: Long</ID>
-    <ID>UnusedParameter:WebRepository.kt$WebRepository$_text_plain: String</ID>
-    <ID>VariableNaming:TimelineScreen.kt$val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) { when { archiveSelected -&gt; FilterScope.Archive selectedFolderId != null -&gt; { val match = foldersList.firstOrNull { it.id == selectedFolderId } if (match == null) FilterScope.All else FilterScope.Folder(match.id, match.name?.text?.text.orEmpty()) } else -&gt; FilterScope.All } }</ID>
+    <ID>ComposableNaming:FeedScrollEffects.kt:@Composable fun rememberCommentsPrefetch</ID>
+    <ID>ComposableNaming:FeedScrollEffects.kt:@Composable fun rememberPendingScrollToMessage</ID>
+    <ID>ComposableParamOrder:ChannelScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ChannelScreen</ID>
+    <ID>ComposableParamOrder:CommentsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CommentsScreen</ID>
+    <ID>ComposableParamOrder:CompactPostRow.kt:@Composable internal fun CompactPostRow</ID>
+    <ID>ComposableParamOrder:ConnectionBanner.kt:@Composable fun ConnectionBanner</ID>
+    <ID>ComposableParamOrder:OtpInput.kt:@Composable fun OtpInput</ID>
+    <ID>ComposableParamOrder:PostCard.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun ActionRow</ID>
+    <ID>ComposableParamOrder:SkeletonFeed.kt:@Stable @Composable internal fun SkeletonFeed</ID>
+    <ID>ComposableParamOrder:TimelineFeedColumn.kt:@Composable internal fun TimelineFeedColumn</ID>
+    <ID>ComposableParamOrder:UserProfileSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun UserProfileSheet</ID>
+    <ID>ContentSlotReused:ChannelActionTile.kt:row: @Composable (ChannelActionTile) -&gt; Unit</ID>
+    <ID>ContentSlotReused:OptionCard.kt:sketch: @Composable () -&gt; Unit</ID>
+    <ID>ContentSlotReused:OptionCard.kt:sketch: @Composable (T) -&gt; Unit</ID>
+    <ID>ContentSlotReused:PostCard.kt:content: @Composable () -&gt; Unit</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_fetched_at_ms: Long</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_id: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_is_bookmarked: Boolean</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_is_read: Boolean</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_published_at_ms: Long</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$_text_plain: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$channel_avatar: String?</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$channel_title: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$channel_username: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$forwarded_from_json: String?</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$media_json: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$published_at_iso: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$reactions_json: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$text_html: String</ID>
+    <ID>FunctionParameterNaming:WebRepository.kt:WebRepository$web_preview_json: String?</ID>
+    <ID>LambdaParameterEventTrailing:AudioMiniPlayer.kt:onExpand: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:SpeakingStrip.kt:onStop: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:WebChannelsScreen.kt:onAddChannel: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ChannelMediaScreen.kt:onLoadMore: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ChannelScreen.kt:onScrollHandled: () -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:ChannelScreen.kt:onScrollMissed: () -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:CommentsScreen.kt:fetchAvailableReactions: suspend () -&gt; List&lt;ReactionKind&gt;</ID>
+    <ID>LambdaParameterInRestartableEffect:CommentsScreen.kt:onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:/** Open the cross-channel search prefilled with a tapped hashtag ([DeepLink.HashtagSearch.tag], * leading `#` included). [channelHandle] is the scope the tap carried, if any. */ onHashtagSearch: (tag: String, channelHandle: String?) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:/** Open the in-app user-profile sheet for an `@handle` that resolves to a 1:1 * user / bot. Same surface as in-text `TextEntityTypeMentionName` taps — an * `@username` mention shouldn't bounce out to the official Telegram client. */ onOpenUser: (userId: Long) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:onPushChannel: (chatId: Long, scrollTo: Long?) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:previewChatInvite: suspend (String) -&gt; ChatInvitePreview?</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:resolveChatKind: suspend (Long) -&gt; PublicHandleResult</ID>
+    <ID>LambdaParameterInRestartableEffect:DeepLinkDispatcher.kt:resolvePublicHandle: suspend (String) -&gt; PublicHandleResult</ID>
+    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt:loadHistoryAround: suspend (chatId: Long, messageId: Long) -&gt; Boolean</ID>
+    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt:markAsRead: (suspend (List&lt;TimelinePost&gt;) -&gt; Unit)?</ID>
+    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt:onLanded: suspend (chatId: Long, messageId: Long, index: Int) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt:onMissed: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:FeedScrollEffects.kt:prefetchThread: suspend (chatId: Long, candidateMessageIds: List&lt;Long&gt;) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ForYouColumn.kt:onLoad: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:FullScreenMediaViewer.kt:onQualityPick: (VideoQuality) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:HiddenChannelsScreen.kt:/** Guest-mode resolver: chatId → (title, username) or null. */ webChannelByChatId: ((Long) -&gt; WebChannelDescriptor?)? = null</ID>
+    <ID>LambdaParameterInRestartableEffect:NowPlayingSheet.kt:onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:PostSummarizer.kt:onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:TimelineScreen.kt:onScrollHandled: () -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:VideoQualityPicker.kt:holdChrome: (Boolean) -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:VideoSpeedPicker.kt:holdChrome: (Boolean) -&gt; Unit = {}</ID>
+    <ID>LargeClass:AppGraph.kt:AppGraph</ID>
+    <ID>LargeClass:AudioPlaybackSession.kt:AudioPlaybackSession</ID>
+    <ID>LargeClass:CommentsRepositoryTest.kt:CommentsRepositoryTest</ID>
+    <ID>LargeClass:PostsRepository.kt:PostsRepository : FeedSource</ID>
+    <ID>LargeClass:StoryEngineTest.kt:StoryEngineTest</ID>
+    <ID>LargeClass:WebFeedSource.kt:WebFeedSource : FeedSource</ID>
+    <ID>LargeClass:WebRepository.kt:WebRepository : WebEmojiCache</ID>
+    <ID>MatchingDeclarationName:ChannelHeaderBar.kt:ChannelHeaderAvatar</ID>
+    <ID>MatchingDeclarationName:CommentsScreen.kt:CommentsDisabledOverride</ID>
+    <ID>MatchingDeclarationName:HortayTopBar.kt:HortayTopBarSize</ID>
+    <ID>MatchingDeclarationName:PollBlock.kt:PollVoting</ID>
+    <ID>MatchingDeclarationName:ProxyFailover.kt:FailoverAction</ID>
+    <ID>MatchingDeclarationName:SmartScroll.kt:ScrollKind</ID>
+    <ID>MatchingDeclarationName:TdErrorMapping.kt:TdErrorKind</ID>
+    <ID>MatchingDeclarationName:TimelineEmptyHero.kt:EmptyKind</ID>
+    <ID>ModifierMissing:AnchoredContextMenu.kt:@Composable fun ContextMenuDivider</ID>
+    <ID>ModifierMissing:AnchoredContextMenu.kt:@Composable fun ContextMenuItem</ID>
+    <ID>ModifierMissing:AnchoredContextMenu.kt:@Composable fun ContextMenuTiles</ID>
+    <ID>ModifierMissing:ArchiveScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ArchiveScreen</ID>
+    <ID>ModifierMissing:ArchiveSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ArchiveSettingsScreen</ID>
+    <ID>ModifierMissing:AuthScreen.kt:@Composable fun AuthScreen</ID>
+    <ID>ModifierMissing:AutoDownloadScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun AutoDownloadHost</ID>
+    <ID>ModifierMissing:ChannelHeaderBar.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ChannelTopBarColumn</ID>
+    <ID>ModifierMissing:ChannelListTransfer.kt:@Composable fun ChannelListTransferMenu</ID>
+    <ID>ModifierMissing:ChannelScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ChannelScreen</ID>
+    <ID>ModifierMissing:ChannelsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun ChannelsScreen</ID>
+    <ID>ModifierMissing:ChannelsSearchScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun ChannelsSearchScreen</ID>
+    <ID>ModifierMissing:CommentsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CommentsScreen</ID>
+    <ID>ModifierMissing:HiddenChannelsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun HiddenChannelsScreen</ID>
+    <ID>ModifierMissing:MainScaffold.kt:@Composable fun MainScaffold</ID>
+    <ID>ModifierMissing:PostCard.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun PostCard</ID>
+    <ID>ModifierMissing:RichText.kt:@Composable fun RichText</ID>
+    <ID>ModifierMissing:SettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen</ID>
+    <ID>ModifierMissing:StoriesSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun StoriesSettingsScreen</ID>
+    <ID>ModifierMissing:StoryScreen.kt:@Composable fun StoryScreen</ID>
+    <ID>ModifierMissing:TimelineScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TimelineScreen</ID>
+    <ID>ModifierMissing:TranscriptionSettings.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TranscriptionSettingsScreen</ID>
+    <ID>ModifierMissing:WebChannelScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WebChannelScreen</ID>
+    <ID>ModifierMissing:WebChannelsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun WebChannelsScreen</ID>
+    <ID>ModifierMissing:WebModeScaffold.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun WebModeScaffold</ID>
+    <ID>ModifierNaming:AudioMiniPlayer.kt:outerModifier: Modifier</ID>
+    <ID>ModifierNaming:SpeakingStrip.kt:outerModifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:AudioMiniPlayer.kt:outerModifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ForYouColumn.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PostMediaBlocks.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ReplyQuote.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RevisionMediaPreview.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RichMessageBody.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RichPartialFooter.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SpeakingStrip.kt:outerModifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:StoryFeedRow.kt:modifier: Modifier</ID>
+    <ID>MultipleEmitters:AuthScreen.kt:@Composable private fun StageHeading</ID>
+    <ID>MultipleEmitters:ChannelInfoSheet.kt:@Composable private fun SimilarChannels</ID>
+    <ID>MultipleEmitters:ChannelListTransfer.kt:@Composable private fun ImportInput</ID>
+    <ID>MultipleEmitters:ChannelListTransfer.kt:@Composable private fun ImportJoining</ID>
+    <ID>MultipleEmitters:ChannelListTransfer.kt:@Composable private fun ImportPreview</ID>
+    <ID>MultipleEmitters:PollBlock.kt:@Composable private fun PollCountdown</ID>
+    <ID>MultipleEmitters:PostBody.kt:@Composable internal fun MediaCaption</ID>
+    <ID>MultipleEmitters:ReportFlowSheet.kt:@Composable private fun OptionSelectionContent</ID>
+    <ID>MultipleEmitters:ReportFlowSheet.kt:@Composable private fun TextRequiredContent</ID>
+    <ID>MultipleEmitters:RichMedia.kt:@Composable private fun RichCaptionText</ID>
+    <ID>MultipleEmitters:SettingsToggleRows.kt:@Composable internal fun FeedGroupingRows</ID>
+    <ID>MultipleEmitters:StoriesTab.kt:@Composable private fun GatheringProgress</ID>
+    <ID>MultipleEmitters:TranscriptViews.kt:@Composable private fun TranscriptContent</ID>
+    <ID>MutableStateAutoboxing:ChannelsScreen.kt:mutableStateOf(0L)</ID>
+    <ID>MutableStateAutoboxing:RichTableViewer.kt:mutableStateOf(1f)</ID>
+    <ID>MutableStateAutoboxing:TdVideoPlayer.kt:mutableStateOf(initialAspect)</ID>
+    <ID>MutableStateParam:HomeBottomChrome.kt:navBarCollapse: MutableFloatState</ID>
+    <ID>MutableStateParam:HomeBottomChrome.kt:pinned: MutableFloatState</ID>
+    <ID>MutableStateParam:PollBlock.kt:staged: MutableState&lt;Set&lt;Int&gt;&gt;</ID>
+    <ID>ParameterNaming:ChannelInfoSheet.kt:/** A join from this sheet landed — lets the host re-read membership. */ onMembershipChanged: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:ChannelScreen.kt:onScrollHandled: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:ChannelScreen.kt:onScrollMissed: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:FeedRowSwipe.kt:onToggleSaved: (() -&gt; Unit)?</ID>
+    <ID>ParameterNaming:FeedRowWiring.kt:onSwipeUsed: () -&gt; Unit</ID>
+    <ID>ParameterNaming:FeedScrollEffects.kt:onLanded: suspend (chatId: Long, messageId: Long, index: Int) -&gt; Unit</ID>
+    <ID>ParameterNaming:FeedScrollEffects.kt:onMissed: () -&gt; Unit</ID>
+    <ID>ParameterNaming:FoldersBar.kt:onSelected: (FilterScope) -&gt; Unit</ID>
+    <ID>ParameterNaming:ForYouColumn.kt:onViewed: (TimelinePost) -&gt; Unit</ID>
+    <ID>ParameterNaming:FullScreenMediaViewer.kt:/** Non-null = the active video page may go to picture-in-picture; closes the viewer. */ onPipDismissed: (() -&gt; Unit)?</ID>
+    <ID>ParameterNaming:NewsfeedInterestsSheet.kt:onSaved: (Set&lt;Int&gt;) -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:RenderNavKey.kt:onLinkNotFound: () -&gt; Unit</ID>
+    <ID>ParameterNaming:TdVideoPlayer.kt:/** * Fired once per decoded source when ExoPlayer renders its first frame to the * texture ([Player.Listener.onRenderedFirstFrame]). The fullscreen viewer keeps * the item's poster composited under the (transparent) TextureView and uses this * signal to crossfade it out — without it the poster either flashed to black * before decode or had to stay composited for the page's whole lifetime. * Null = no observer, zero overhead. */ onFirstFrameRendered: (() -&gt; Unit)? = null</ID>
+    <ID>ParameterNaming:TdVideoPlayer.kt:/** * Non-null = this player is the video picture-in-picture shows when the user leaves the * app while it plays (see [PipController]); called when the user closes the PiP window, * after the player was paused. Only the fullscreen viewer's active page passes it — at * most one player is attached at a time. Inside PiP the chrome and overlays are hidden. */ onPictureInPictureDismissed: (() -&gt; Unit)? = null</ID>
+    <ID>ParameterNaming:TimelineScreen.kt:/** * Fired exactly once when a deep-link scroll request resolves dead — TDLib's * `GetChatHistory` returned an empty window around the anchor (chat became * inaccessible / message deleted / FLOOD_WAIT exhausted the retry budget / * permission revoked between link share and tap). Scaffold wires it to a * snackbar ("Пост недоступний") so the user gets the same feedback * Telegram-Android offers via its "Message is no longer available" toast, * instead of staring at a frozen preview skeleton. */ onScrollMissed: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:TimelineScreen.kt:onScrollHandled: () -&gt; Unit = {}</ID>
+    <ID>ParameterNaming:VideoPlayerControls.kt:onSliderChangeFinished: () -&gt; Unit</ID>
+    <ID>RethrowCaughtException:TdErrorMapping.kt:throw e</ID>
+    <ID>StateParam:FeedRowWiring.kt:centeredItemKey: State&lt;Any?&gt;?</ID>
+    <ID>StateParam:FloatingVideoNote.kt:playbackState: State&lt;AudioPlaybackSession.Playback?&gt;</ID>
+    <ID>StateParam:HortayTopBar.kt:presence: State&lt;Float&gt;</ID>
+    <ID>StateParam:VideoNoteBubble.kt:playbackState: State&lt;AudioPlaybackSession.Playback?&gt;</ID>
+    <ID>ThrowsCount:SimTelegram.kt:SimTelegram$@Suppress("UNCHECKED_CAST") override suspend fun &lt;T : TdApi.Object&gt; send: T</ID>
+    <ID>ThrowsCount:WebProxyRouting.kt:WebProxyRouting.RoutedSocket$override fun connect</ID>
+    <ID>TooGenericExceptionCaught:CustomEmojiAnimator.kt:CustomEmojiAnimator$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DeepLinkDispatcher.kt:t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:LottieCompositionStore.kt:LottieCompositionStore$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:LottieUrlStore.kt:LottieUrlStore$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:MediaCache.kt:MediaCache$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:MediaShareActions.kt:MediaShareActions$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ProxyRepository.kt:ProxyRepository$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WebFeedScheduler.kt:WebFeedScheduler$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WebFeedSource.kt:WebFeedSource$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:WebModeScaffold.kt:t: Throwable</ID>
+    <ID>UnstableCollections:AddChannelTdSheet.kt:Set&lt;Long&gt;</ID>
+    <ID>UnstableCollections:AnchoredContextMenu.kt:List&lt;ContextMenuTile&gt;</ID>
+    <ID>UnstableCollections:ChannelListTransfer.kt:Set&lt;String&gt;?</ID>
+    <ID>UnstableCollections:ChannelsScreen.kt:Map&lt;ChannelsFilter, Int&gt;</ID>
+    <ID>UnstableCollections:CommentsScreen.kt:List&lt;ThreadItem&gt;</ID>
+    <ID>UnstableCollections:CountryPickerSheet.kt:List&lt;Country&gt;</ID>
+    <ID>UnstableCollections:FeedScrollEffects.kt:List&lt;FeedItem&gt;</ID>
+    <ID>UnstableCollections:FoldersBar.kt:List&lt;FolderTab&gt;</ID>
+    <ID>UnstableCollections:LinkLongPress.kt:List&lt;LinkRange&gt;</ID>
+    <ID>UnstableCollections:MigrationProposalSheet.kt:List&lt;String&gt;</ID>
+    <ID>UnstableCollections:PostCard.kt:List&lt;ReactionKind&gt;</ID>
+    <ID>UnstableCollections:PostCard.kt:Set&lt;String&gt;</ID>
+    <ID>UnstableCollections:PostMediaBlocks.kt:List&lt;AlbumItem&gt;</ID>
+    <ID>UnstableCollections:ReportFlowSheet.kt:List&lt;org.drinkless.tdlib.TdApi.ReportOption&gt;</ID>
+    <ID>UnstableCollections:RichMath.kt:Set&lt;String&gt;</ID>
+    <ID>UnstableCollections:RichMedia.kt:List&lt;AlbumItem&gt;</ID>
+    <ID>UnstableCollections:RichMessageBody.kt:List&lt;RichBlock&gt;</ID>
+    <ID>UnstableCollections:RichTextBlocks.kt:List&lt;RichBlock&gt;</ID>
+    <ID>UnstableCollections:RichTextBlocks.kt:List&lt;RichListItem&gt;</ID>
+    <ID>UnstableCollections:StoryFeedRow.kt:List&lt;CustomAccessibilityAction&gt;</ID>
+    <ID>UnstableCollections:StoryScreen.kt:Map&lt;Long, ChannelBadge&gt;</ID>
+    <ID>UnstableCollections:VideoSpeedPicker.kt:List&lt;Float&gt;</ID>
+    <ID>VariableNaming:TimelineScreen.kt:val scope_filter: FilterScope = remember(selectedFolderId, archiveSelected, foldersList) { when { archiveSelected -&gt; FilterScope.Archive selectedFolderId != null -&gt; { val match = foldersList.firstOrNull { it.id == selectedFolderId } if (match == null) FilterScope.All else FilterScope.Folder(match.id, match.name?.text?.text.orEmpty()) } else -&gt; FilterScope.All } }</ID>
   </CurrentIssues>
 </SmellBaseline>

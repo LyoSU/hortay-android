@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.rememberUpdatedState
@@ -282,13 +281,13 @@ internal val READING_WIDTH_CAP = 640.dp
  * For a scrolling list that fills a screen: clear of the side system bars and the cutout, and on
  * wide windows centred at [READING_WIDTH_CAP].
  */
-internal fun Modifier.readingColumn(): Modifier = composed {
+@Composable
+internal fun Modifier.readingColumn(): Modifier =
     fillMaxSize()
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         .wrapContentWidth(Alignment.CenterHorizontally)
         .widthIn(max = READING_WIDTH_CAP)
         .fillMaxSize()
-}
 
 /**
  * Lazy-list `contentType` for a feed row: the post's content kind (text, album, video, poll,

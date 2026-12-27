@@ -3,17 +3,13 @@
 # is merged on top of detekt-formatting's shipped defaults; only call out
 # rules whose project-specific verdict differs from upstream.
 
-build:
-  maxIssues: 0
-  excludeCorrectable: false
-
 config:
   validation: true
   warningsAsErrors: false
   # Allow keys from third-party rule sets (nlopez/compose-rules ships under
   # `Compose:`) without detekt complaining about unknown properties.
   checkExhaustiveness: false
-  excludes: 'Compose>CompositionLocalAllowlist>allowedCompositionLocals'
+  excludes: ['Compose>CompositionLocalAllowlist>allowedCompositionLocals']
 
 # ------------------------------------------------------------------------------
 # Default ruleset deltas
@@ -35,14 +31,22 @@ style:
   # would otherwise flag the TODO/FIXME-like phrases inside those.
   ForbiddenComment:
     active: true
-    values: ['FIXME:', 'STOPSHIP:']
+    comments:
+      - value: 'FIXME:'
+      - value: 'STOPSHIP:'
   # MagicNumber fires on every `tween(220)` / `dp(16)` and would drown out the
   # actually-suspicious literals. Re-enable selectively if it ever stabilises.
   MagicNumber:
     active: false
   ReturnCount:
     active: false
-  UnusedPrivateMember:
+  # Guard-style `continue`s in the span and post walkers read better than nested ifs.
+  LoopWithTooManyJumpStatements:
+    active: false
+  # Flags one-line literals with an escaped quote; no readability gain from raw strings there.
+  StringShouldBeRawString:
+    active: false
+  UnusedPrivateProperty:
     active: true
     allowedNames: '(_|ignored|expected|serialVersionUID)'
 

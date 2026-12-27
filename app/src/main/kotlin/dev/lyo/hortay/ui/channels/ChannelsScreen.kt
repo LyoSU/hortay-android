@@ -530,7 +530,7 @@ fun ChannelsScreen(
                             )
                         }
                     }
-                    itemsIndexed(items = rows, key = { _, it -> it.chatId }) { index, ch ->
+                    itemsIndexed(items = rows, key = { _, row -> row.chatId }) { index, ch ->
                     val isHidden = ch.chatId in hiddenChatIds
                     // Honest per-post unread, identical rule to PostCard's strip:
                     // newest (album-aware) id above the chat's read cursor.
