@@ -16,8 +16,8 @@ ONE FEED, NOTHING MISSED
 • Search across your channels and save posts for later
 
 LESS NOISE
-• The same post forwarded by several channels shows only once
-• A burst of posts from one channel folds into one
+• Show a post forwarded by several channels only once, if you like
+• Fold a burst of posts from one channel into one, if you like
 • Hide a channel for a while without unfollowing
 • Keep out posts with words you don't want to see, and ads if you like
 • Top stories: the news several of your channels are writing about

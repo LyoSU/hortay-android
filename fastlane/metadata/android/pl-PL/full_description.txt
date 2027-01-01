@@ -16,8 +16,8 @@ JEDEN FEED, NIC CIĘ NIE OMINIE
 • Wyszukiwanie w twoich kanałach i zapisywanie wpisów na później
 
 MNIEJ SZUMU
-• Ten sam wpis przekazany przez kilka kanałów pojawia się tylko raz
-• Seria wpisów z jednego kanału zwija się w jeden
+• Jeśli chcesz, ten sam wpis przekazany przez kilka kanałów pojawia się tylko raz
+• Jeśli chcesz, seria wpisów z jednego kanału zwija się w jeden
 • Ukryj kanał na jakiś czas bez anulowania subskrypcji
 • Odsiewaj wpisy ze słowami, których nie chcesz widzieć, a jeśli wolisz — także reklamy
 • „Najważniejsze”: wiadomości, o których pisze kilka twoich kanałów naraz

@@ -16,8 +16,8 @@ SATU FEED, TAK ADA YANG TERLEWAT
 • Cari di seluruh kanalmu dan simpan kiriman untuk nanti
 
 LEBIH SEDIKIT GANGGUAN
-• Kiriman yang sama yang diteruskan beberapa kanal hanya muncul sekali
-• Rentetan kiriman dari satu kanal terlipat menjadi satu
+• Jika mau, kiriman yang sama yang diteruskan beberapa kanal hanya muncul sekali
+• Jika mau, rentetan kiriman dari satu kanal terlipat menjadi satu
 • Sembunyikan kanal untuk sementara tanpa berhenti mengikuti
 • Saring kiriman dengan kata-kata yang tidak ingin kamu lihat, dan iklan jika mau
 • "Sorotan": berita yang sedang dibahas beberapa kanalmu sekaligus

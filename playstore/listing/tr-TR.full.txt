@@ -16,8 +16,8 @@ TEK AKIŞ, HİÇBİR ŞEY KAÇMAZ
 • Kanallarında arama yap ve gönderileri sonraya kaydet
 
 DAHA AZ GÜRÜLTÜ
-• Birkaç kanalın ilettiği aynı gönderi yalnızca bir kez görünür
-• Tek bir kanaldan art arda gelen gönderiler tek bir gönderide toplanır
+• İstersen birkaç kanalın ilettiği aynı gönderi yalnızca bir kez görünür
+• İstersen tek bir kanaldan art arda gelen gönderiler tek bir gönderide toplanır
 • Bir kanalı takipten çıkmadan bir süreliğine gizle
 • Görmek istemediğin kelimeleri içeren gönderileri ve istersen reklamları dışarıda bırak
 • «Öne çıkanlar»: birkaç kanalının birden yazdığı haberler

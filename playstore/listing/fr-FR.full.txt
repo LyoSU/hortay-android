@@ -16,8 +16,8 @@ UN SEUL FIL, RIEN NE T’ÉCHAPPE
 • Recherche dans tes chaînes et enregistre des publications pour plus tard
 
 MOINS DE BRUIT
-• Une même publication transférée par plusieurs chaînes n’apparaît qu’une seule fois
-• Une rafale de publications d’une même chaîne se replie en une seule
+• Si tu le souhaites, une même publication transférée par plusieurs chaînes n’apparaît qu’une seule fois
+• Si tu le souhaites, une rafale de publications d’une même chaîne se replie en une seule
 • Masque une chaîne pendant quelque temps sans te désabonner
 • Écarte les publications contenant des mots que tu ne veux pas voir, et la publicité si tu le souhaites
 • « L’essentiel » : les actualités dont parlent plusieurs de tes chaînes
