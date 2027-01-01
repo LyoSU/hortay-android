@@ -112,7 +112,7 @@ jobs:
           set -eu
           apt-get update -q >/dev/null
           apt-get install -y -q --no-install-recommends build-essential gperf ninja-build \
-            cmake perl unzip git ca-certificates curl openjdk-21-jdk-headless >/dev/null
+            cmake perl unzip rustup git ca-certificates openjdk-21-jdk-headless >/dev/null
 
       # A different checkout path than the runner job, and the submodules checked out by git
       # rather than by the build scripts, as on F-Droid's server (which fetches all of them; only
@@ -135,11 +135,9 @@ jobs:
           set -eu
           ndk=$(grep '^ANDROID_NDK_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
           sdkmanager "ndk;$ndk" >/dev/null
-          # Rust as the F-Droid recipe installs it: rustup in $HOME, the pinned toolchain.
-          rust=$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)
-          curl -sSfL https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"
-          sh "$RUNNER_TEMP/rustup-init.sh" -y -q --profile minimal --default-toolchain "$rust" --target aarch64-linux-android
-          export PATH="$HOME/.cargo/bin:$PATH"
+          # Rust as the F-Droid recipe installs it: Debian's rustup, the pinned toolchain.
+          rustup default "$(sed -n 's/^RUST_TOOLCHAIN=//p' scripts/tinyasr-version.txt)"
+          rustup target add aarch64-linux-android
           export ANDROID_NDK_HOME="/opt/android-sdk/ndk/$ndk"
           # OpenSSL from a full clone at the tag, like F-Droid's OpenSSL srclib.
           openssl=$(grep '^OPENSSL_VERSION=' scripts/tdlib-version.txt | cut -d= -f2)
