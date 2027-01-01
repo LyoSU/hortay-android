@@ -1,0 +1,3 @@
+• Tanpa akun, kiriman tersimpan tetap ada di “Tersimpan” meski kanalnya disembunyikan.
+• Tanpa akun, pesan suara menampilkan durasinya dan bilah kemajuan bergerak.
+• Jika mengubah pesan suara menjadi teks butuh paket bahasa, sebuah tombol membuka daftar paket.

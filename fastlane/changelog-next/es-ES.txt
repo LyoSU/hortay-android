@@ -1,0 +1,3 @@
+• Sin cuenta, las publicaciones guardadas siguen en «Guardado» aunque ocultes su canal.
+• Sin cuenta, las notas de voz muestran su duración y la barra de progreso avanza.
+• Si pasar una nota de voz a texto requiere un paquete de idioma, un botón abre los paquetes.

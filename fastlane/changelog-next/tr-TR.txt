@@ -1,0 +1,3 @@
+• Hesapsız kullanımda, kanalını gizlesen bile kaydettiğin gönderiler “Kaydedilenler”de kalır.
+• Hesapsız kullanımda sesli mesajlar süresini gösterir ve ilerleme çubuğu hareket eder.
+• Sesli mesajı metne dönüştürmek için dil paketi gerekiyorsa bir düğme paketleri açar.

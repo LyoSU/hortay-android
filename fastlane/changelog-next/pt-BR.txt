@@ -1,0 +1,3 @@
+• Sem conta, os posts salvos continuam em “Salvos” mesmo se você ocultar o canal.
+• Sem conta, as mensagens de voz mostram a duração e a barra de progresso avança.
+• Se transformar uma mensagem de voz em texto exigir um pacote de idioma, um botão abre os pacotes.

@@ -1,0 +1,3 @@
+• Sans compte, les publications enregistrées restent dans « Enregistrés » même si tu masques leur chaîne.
+• Sans compte, les messages vocaux affichent leur durée et la barre de progression avance.
+• Si la conversion d’un message vocal en texte demande un pack de langue, un bouton ouvre les packs.

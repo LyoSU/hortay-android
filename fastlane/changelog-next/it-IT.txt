@@ -1,0 +1,3 @@
+• Senza account, i post salvati restano in “Salvati” anche se nascondi il loro canale.
+• Senza account, i vocali mostrano la durata e la barra di avanzamento si muove.
+• Se per trasformare un vocale in testo serve un pacchetto lingua, un pulsante apre i pacchetti.

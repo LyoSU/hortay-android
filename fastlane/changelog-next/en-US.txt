@@ -1,0 +1,3 @@
+• Without an account, saved posts stay in Saved when you hide their channel.
+• Without an account, voice messages show their length and the progress line moves.
+• If turning a voice message into text needs a language pack, a button opens the packs.

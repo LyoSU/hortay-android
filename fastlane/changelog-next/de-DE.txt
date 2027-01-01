@@ -1,0 +1,3 @@
+• Ohne Konto bleiben gespeicherte Beiträge unter „Gespeichert“, auch wenn du ihren Kanal ausblendest.
+• Ohne Konto zeigen Sprachnachrichten ihre Länge, und der Fortschrittsbalken bewegt sich.
+• Braucht die Umwandlung einer Sprachnachricht in Text ein Sprachpaket, öffnet eine Schaltfläche die Pakete.

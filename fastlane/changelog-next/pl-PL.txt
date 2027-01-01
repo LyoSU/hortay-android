@@ -1,0 +1,3 @@
+• Bez konta zapisane posty zostają w „Zapisane”, nawet gdy ukryjesz ich kanał.
+• Bez konta głosówki pokazują długość, a pasek postępu się przesuwa.
+• Gdy zamiana głosówki na tekst wymaga pakietu językowego, przycisk otwiera listę pakietów.
