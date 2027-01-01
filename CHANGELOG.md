@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.20.1] — 2027-01-01
+
 ### Fixed
 - Without an account, hiding a channel from the feed no longer removes its saved posts from Saved.
 - Without an account, voice messages show their length, and the progress line moves while they play.
