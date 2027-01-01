@@ -76,6 +76,14 @@ data object ArchiveKey : AppNavKey
 data object ArchiveSettingsKey : AppNavKey
 
 /**
+ * Settings → Voice transcription, opened from a voice message whose transcript needs a speech
+ * pack (`LocalOpenTranscriptionSettings`). Both scaffolds render it; the Profile tab reaches
+ * the same screen through its own nested stack.
+ */
+@Immutable
+data object TranscriptionSettingsKey : AppNavKey
+
+/**
  * Guest-mode single-channel drill, identified by `t.me/s/` handle (guest mode mints no TDLib
  * chatIds). Only consumed by the guest scaffold's `NavDisplay`. [targetMessageId] lands the
  * screen on that post with a highlight (a reply quote's "Go to post", a header tap), loading

@@ -435,7 +435,9 @@ object TmePageParser {
             )
         }
 
-        // Voice notes — `.tgme_widget_message_voice` with an `<audio>` source.
+        // Voice notes. On a real page `.tgme_widget_message_voice` IS the `<audio>` element, and
+        // the duration (`<time class="tgme_widget_message_voice_duration">`) stands next to it
+        // inside the surrounding `.tgme_widget_message_voice_player`, so it is looked up there.
         msg.select(".tgme_widget_message_voice").forEach { voice ->
             val src = safeSrc(voice.selectFirst("audio")) ?: safeSrc(voice, "data-src")
                 ?: return@forEach
@@ -443,7 +445,8 @@ object TmePageParser {
                 kind = WebMedia.Kind.Voice,
                 url = src,
                 aspectRatio = null,
-                durationSec = voice.selectFirst(".message_voice_duration, .tgme_widget_message_voice_duration")
+                durationSec = (voice.closest(".tgme_widget_message_voice_player") ?: voice)
+                    .selectFirst(".message_voice_duration, .tgme_widget_message_voice_duration")
                     ?.text()
                     ?.let(::parseDurationToSeconds),
                 thumbnailUrl = null,

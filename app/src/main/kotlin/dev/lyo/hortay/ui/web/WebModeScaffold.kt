@@ -73,6 +73,7 @@ import dev.lyo.hortay.data.web.WebCommentsThread
 import dev.lyo.hortay.data.toStringResolver
 import dev.lyo.hortay.data.nav.HomeKey
 import dev.lyo.hortay.data.nav.StoriesKey
+import dev.lyo.hortay.data.nav.TranscriptionSettingsKey
 import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.nav.WebChannelMediaKey
@@ -525,8 +526,13 @@ fun WebModeScaffold(graph: AppGraph) {
         else WindowInsets.navigationBars
         ).asPaddingValues()
 
+    // "Language packs" under a voice message that needs one.
+    val openTranscriptionSettings: () -> Unit = remember(backStack, searchOverlay) {
+        { pushOverSearch(TranscriptionSettingsKey) }
+    }
     LinkAwareScaffold(graph, feed = graph.webFeedSource) {
     CompositionLocalProvider(
+        dev.lyo.hortay.ui.transcribe.LocalOpenTranscriptionSettings provides openTranscriptionSettings,
         LocalReadCursors provides cursorHolder,
         dev.lyo.hortay.ui.media.LocalInlineVideoAutoplay provides inlineVideoAutoplay,
         dev.lyo.hortay.ui.main.LocalUserMessageBus provides graph.userMessages,
@@ -937,6 +943,13 @@ fun WebModeScaffold(graph: AppGraph) {
                             )
                         }
 
+                        entry<TranscriptionSettingsKey> {
+                            dev.lyo.hortay.ui.transcribe.TranscriptionSettingsScreen(
+                                transcription = graph.voiceTranscription,
+                                contentPadding = detailContentPadding,
+                                onBack = { popNav() },
+                            )
+                        }
                         // Defensive self-healing entries for the auth-mode keys. They are owned by
                         // MainScaffold and never pushed here, but the back stack is shared (see
                         // [AppGraph.backStack] + file KDoc) so a foreign key can briefly survive an

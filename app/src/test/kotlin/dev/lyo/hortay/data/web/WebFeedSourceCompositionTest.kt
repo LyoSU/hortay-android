@@ -60,14 +60,17 @@ class WebFeedSourceCompositionTest {
     }
 
     @Test
-    fun hiddenChannelIsDroppedFromFeedAndSavedRows() {
+    fun hiddenChannelLeavesTheFeedButKeepsItsSavedPosts() {
         val hiddenSaved = tp("hidden", 5, 2)
         val feed = listOf(tp("a", 1, 3), hiddenSaved, tp("hidden", 4, 1)).toPersistentList()
         val ignored = setOf(WebPostAdapter.stableChatId("hidden"))
         val result = WebFeedSource.composeFeed(feed, persistentListOf(hiddenSaved), ignored)
 
-        assertEquals(listOf(1L), result.posts.map { it.id })
-        assertEquals(emptySet<String>(), result.savedOnlyKeys)
+        // The saved post stays for the Saved tab, the unsaved one is gone.
+        assertEquals(listOf(1L, 5L), result.posts.map { it.id })
+        assertEquals(setOf(hiddenSaved.bookmarkKey()), result.savedOnlyKeys)
+        // The Feed route's view: nothing of the hidden channel.
+        assertEquals(listOf(1L), result.posts.filter { it.bookmarkKey() !in result.savedOnlyKeys }.map { it.id })
     }
 
     // ---- planFirstEmitReconcile ----------------------------------------------

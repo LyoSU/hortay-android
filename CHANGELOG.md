@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- Without an account, hiding a channel from the feed no longer removes its saved posts from Saved.
+- Without an account, voice messages show their length, and the progress line moves while they play.
+- A voice message that needs a language pack to become text now has a button that opens the language packs.
+
 ## [0.20.0] — 2026-12-27
 
 ### Added

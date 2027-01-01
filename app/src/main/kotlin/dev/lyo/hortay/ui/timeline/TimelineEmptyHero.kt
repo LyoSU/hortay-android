@@ -334,8 +334,13 @@ internal fun FeedEmptyState(
     val feedChannelIds: Set<Long>? = remember(tdlibRepo, mainChatIds, memberChatIds, archivedChatIds) {
         tdlibRepo?.feedChannelIds()
     }
-    val postChatIds: Set<Long> = remember(rawPosts) {
-        rawPosts.asSequence().filter { it.isReadableInFeed() }.mapTo(HashSet()) { it.chatId }
+    // Guest mode names its channels by their posts, so rows kept only for the Saved tab (of a
+    // hidden or unfollowed channel) must not count as feed posts the word filter took away.
+    val savedOnlyRows = if (guestMode) feedExcludedKeys else persistentSetOf()
+    val postChatIds: Set<Long> = remember(rawPosts, savedOnlyRows) {
+        rawPosts.asSequence()
+            .filter { it.isReadableInFeed() && it.bookmarkKey() !in savedOnlyRows }
+            .mapTo(HashSet()) { it.chatId }
     }
     val kind = remember(
         posts, pendingNew, scopePredicate, feedExcludedKeys, scopeIsAll, syncDone, feedChannelIds, hidden, postChatIds,

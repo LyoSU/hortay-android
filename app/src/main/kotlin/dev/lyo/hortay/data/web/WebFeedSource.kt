@@ -273,12 +273,16 @@ class WebFeedSource(
      * they are bookmarked — outside the feed window or from an unsubscribed channel.
      * The Saved route shows them; the Feed route must filter them out, or saved posts
      * of unsubscribed channels would stay in the feed forever and saved posts older
-     * than the window would reappear at its tail. A hidden channel's posts are in
-     * neither list.
+     * than the window would reappear at its tail. Saved posts of a hidden channel are
+     * here too: hiding takes a channel out of the feed, not out of Saved.
      */
     val savedOnlyKeys: StateFlow<ImmutableSet<String>> =
         composition.map { it?.savedOnlyKeys ?: persistentSetOf() }
             .stateIn(scope, SharingStarted.WhileSubscribed(5_000), persistentSetOf())
+
+    // From [composition], not [savedOnlyKeys]: that one updates on its own, so a consumer of
+    // [posts] could pair new rows with the previous key set.
+    override fun currentSavedOnlyKeys(): Set<String> = composition.value?.savedOnlyKeys ?: persistentSetOf()
 
     /** All known channels, with subscription + fetch status for UI affordances. */
     val channels: StateFlow<PersistentList<ChannelEntry>> =
@@ -1538,10 +1542,10 @@ class WebFeedSource(
             val visible = if (ignored.isEmpty()) feed else feed.filter { it.chatId !in ignored }.toPersistentList()
             if (saved.isEmpty()) return FeedComposition(visible, persistentSetOf())
             val inFeed = visible.mapTo(HashSet(visible.size)) { it.chatId to it.id }
-            // Hidden channels are dropped from the saved rows too: [posts] has other
-            // consumers than the two timeline routes, and the TDLib-mode Saved tab hides
-            // them the same way.
-            val extra = saved.filter { it.chatId !in ignored && (it.chatId to it.id) !in inFeed }
+            // A hidden channel's saved posts stay, as saved-only rows: the Saved tab keeps
+            // them (signed-in mode does the same, `PostsRepository.mutedSavedKeys`), and every
+            // feed-like consumer of [posts] drops [savedOnlyKeys].
+            val extra = saved.filter { (it.chatId to it.id) !in inFeed }
             if (extra.isEmpty()) return FeedComposition(visible, persistentSetOf())
             val merged = (visible + extra)
                 .sortedWith(compareByDescending<TimelinePost> { it.date }.thenByDescending { it.id })

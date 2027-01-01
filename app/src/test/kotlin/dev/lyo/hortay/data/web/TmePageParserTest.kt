@@ -258,6 +258,30 @@ class TmePageParserTest {
     }
 
     @Test
+    fun `voice messages keep the duration that stands next to the audio element`() {
+        // Markup of t.me/s/monetochkaliska/47: the voice class is on the <audio> itself.
+        fun voice(seq: Int, time: String) = """
+            <div class="tgme_widget_message_wrap">
+              <div class="tgme_widget_message" data-post="test/$seq">
+                <a class="tgme_widget_message_voice_player js-message_voice_player" href="https://t.me/test/$seq">
+                  <audio class="tgme_widget_message_voice js-message_voice" src="https://cdn.example/$seq.ogg?token=x" data-ogg width="100%"></audio>
+                  <div class="tgme_widget_message_voice_wrap">
+                    <div class="tgme_widget_message_voice_progress_wrap js-message_voice_progress_wrap"></div>
+                    <time class="tgme_widget_message_voice_duration js-message_voice_duration">$time</time>
+                  </div>
+                </a>
+                <a class="tgme_widget_message_date" href=""><time datetime="2025-01-01T00:00:00+00:00"></time></a>
+              </div>
+            </div>
+            """
+        val posts = TmePageParser.parse(pageWith(voice(46, "1:02:03") + voice(47, "0:09")), "test")!!.posts
+        val voices = posts.sortedBy { it.seq }.map { it.media.single() }
+        assertEquals(listOf(WebMedia.Kind.Voice, WebMedia.Kind.Voice), voices.map { it.kind })
+        assertEquals("https://cdn.example/47.ogg?token=x", voices[1].url)
+        assertEquals(listOf(3723, 9), voices.map { it.durationSec })
+    }
+
+    @Test
     fun `a page with only a service row is an empty channel, not a parse failure`() {
         val html = pageWith(
             """

@@ -90,20 +90,17 @@ class TimelineViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
     /**
-     * Bookmark keys of the rows [livePosts] carries only for the Saved tab (signed-in mode:
-     * saved posts with a muted word, of hidden or left channels, and old bookmarks read back
-     * from TDLib's local store — `PostsRepository.mutedSavedKeys`). This ViewModel backs both
+     * Without the rows [livePosts] carries only for the Saved tab
+     * ([FeedSource.currentSavedOnlyKeys]: saved posts of hidden or left channels, old
+     * bookmarks, signed in also saved posts with a muted word). This ViewModel backs both
      * the Feed and the Saved tab, so those rows stay in [posts] (the Feed route drops them by
      * key), but they are not feed: they must not seed or move a channel's "new posts"
      * high-water mark (an old saved post of a hidden channel would otherwise hold a stale
      * mark, and un-hiding the channel would raise its recent posts in the pill) and must not
      * lend "also covered by" annotations to feed posts.
      */
-    private val savedOnlyKeys: StateFlow<Set<String>> =
-        (repo as? PostsRepository)?.mutedSavedKeys ?: MutableStateFlow(emptySet())
-
     private fun List<TimelinePost>.feedOnly(): List<TimelinePost> {
-        val keys = savedOnlyKeys.value
+        val keys = repo.currentSavedOnlyKeys()
         return if (keys.isEmpty()) this else filterNot { it.bookmarkKey() in keys }
     }
 

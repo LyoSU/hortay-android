@@ -22,6 +22,7 @@ import dev.lyo.hortay.data.nav.ChannelKey
 import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.nav.HomeKey
 import dev.lyo.hortay.data.nav.StoriesKey
+import dev.lyo.hortay.data.nav.TranscriptionSettingsKey
 import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.nav.WebChannelMediaKey
@@ -217,8 +218,8 @@ internal fun RenderNavKey(
             )
         }
 
-        // Tab host (rendered inline in MainScaffold beneath the NavDisplay) and guest-mode
-        // web channel (handled by the guest scaffold) never reach this provider.
-        HomeKey, is WebChannelKey, is WebChannelMediaKey, StoriesKey, is StoryKey -> Unit
+        // Tab host and the screens MainScaffold renders inline, and guest-mode web channel
+        // (handled by the guest scaffold), never reach this provider.
+        HomeKey, TranscriptionSettingsKey, is WebChannelKey, is WebChannelMediaKey, StoriesKey, is StoryKey -> Unit
     }
 }

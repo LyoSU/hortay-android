@@ -591,6 +591,8 @@ class PostsRepository(
     val mutedSavedKeys: StateFlow<kotlinx.collections.immutable.PersistentSet<String>> =
         _mutedSavedKeys.asStateFlow()
 
+    override fun currentSavedOnlyKeys(): Set<String> = _mutedSavedKeys.value
+
     /**
      * Saved posts that are not in the post pool, read back from TDLib's LOCAL store by
      * [hydrateSaved], keyed by bookmark key. Signed-in Saved used to be the in-memory feed

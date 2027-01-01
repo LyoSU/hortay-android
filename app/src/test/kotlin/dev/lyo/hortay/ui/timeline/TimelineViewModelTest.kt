@@ -5,6 +5,7 @@ import dev.lyo.hortay.data.BookmarkOwner
 import dev.lyo.hortay.data.BookmarkStore
 import dev.lyo.hortay.data.FeedSource
 import dev.lyo.hortay.data.TimelinePost
+import dev.lyo.hortay.data.bookmarkKey
 import dev.lyo.hortay.testutil.testPost
 import dev.lyo.hortay.testutil.withMain
 import kotlinx.collections.immutable.PersistentList
@@ -35,6 +36,8 @@ class TimelineViewModelTest {
         override val posts = MutableStateFlow<PersistentList<TimelinePost>>(initial.toList().toPersistentList())
         override val sessionGeneration = MutableStateFlow(0L)
         var onRefresh: suspend () -> Unit = {}
+        var savedOnly: Set<String> = emptySet()
+        override fun currentSavedOnlyKeys(): Set<String> = savedOnly
         override suspend fun refresh() = onRefresh()
         override suspend fun refreshIfStale() = Unit
 
@@ -104,6 +107,19 @@ class TimelineViewModelTest {
         vm.acceptIds(listOf(1L to 3L))
         vm.awaitPending(11)
         vm.awaitShown(1, 2, 3, 10)
+    }
+
+    @Test
+    fun `a hidden channel kept only by a saved post brings no pending posts when shown again`() {
+        val saved = post(10, now - 60 * minute, chatId = 2L)
+        feed.savedOnly = setOf(saved.bookmarkKey())
+        test(saved) { vm ->
+            // "Show in feed": the saved row becomes an ordinary one and the recent posts return.
+            feed.savedOnly = emptySet()
+            feed.arrive(post(11, now - minute, chatId = 2L))
+            vm.awaitShown(1, 2, 10, 11)
+            vm.awaitPending()
+        }
     }
 
     @Test

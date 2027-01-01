@@ -64,6 +64,13 @@ interface FeedSource {
     fun currentLoadedSubscribedPosts(): PersistentList<TimelinePost>? = subscribedPosts.value
 
     /**
+     * [TimelinePost.bookmarkKey]s of the rows [subscribedPosts] carries only for the Saved
+     * tab (saved posts of hidden or left channels, old bookmarks). They are not feed: no
+     * "new posts" mark, no story coverage. Default: none.
+     */
+    fun currentSavedOnlyKeys(): Set<String> = emptySet()
+
+    /**
      * Live, permanent deletions of whole rows, each emitted BEFORE [posts] drops those rows
      * (see [LiveDeletion]). A cosmetic hint for the dissolve effect; null for impls without
      * live deletes (guest mode), so their rows skip the effect's per-row layer entirely.

@@ -41,6 +41,7 @@ import dev.lyo.hortay.data.nav.ChannelMediaKey
 import dev.lyo.hortay.data.nav.CommentsKey
 import dev.lyo.hortay.data.nav.HomeKey
 import dev.lyo.hortay.data.nav.StoriesKey
+import dev.lyo.hortay.data.nav.TranscriptionSettingsKey
 import dev.lyo.hortay.data.nav.StoryKey
 import dev.lyo.hortay.data.nav.WebChannelKey
 import dev.lyo.hortay.data.nav.WebChannelMediaKey
@@ -561,8 +562,19 @@ fun MainScaffold(graph: AppGraph) {
     val mapThumbnailResolver: dev.lyo.hortay.ui.timeline.MapThumbnailResolver = remember(graph) {
         { request -> graph.mapThumbnails.resolve(request) }
     }
+    // "Language packs" under a voice message that needs one. Search is a full-screen dialog:
+    // it closes first and comes back on Back, as in [pushChannelOverSearch].
+    val openTranscriptionSettings: () -> Unit = remember(graph, searchOverlay) {
+        {
+            val fromSearch = searchOverlay.isOpen
+            if (fromSearch) searchOverlay.close()
+            graph.backStack.add(TranscriptionSettingsKey)
+            if (fromSearch) searchOverlay.armReturn(graph.backStack.size)
+        }
+    }
     LinkAwareScaffold(graph, feed = graph.postsRepository) {
         CompositionLocalProvider(
+            dev.lyo.hortay.ui.transcribe.LocalOpenTranscriptionSettings provides openTranscriptionSettings,
             dev.lyo.hortay.ui.timeline.LocalInlineCallbackPresser provides inlineCallbackPresser,
             dev.lyo.hortay.ui.timeline.LocalEphemeralRestorer provides ephemeralRestorer,
             dev.lyo.hortay.ui.timeline.LocalMapThumbnailResolver provides mapThumbnailResolver,
@@ -734,6 +746,13 @@ fun MainScaffold(graph: AppGraph) {
                                     key, graph, detailContentPadding, feedOrder, scope, popNav,
                                     pushComments, pushCommentsHero, safelyOpenChannel,
                                     openReport, onPostReportClick, canReportPost, onLinkNotFound,
+                                )
+                            }
+                            entry<TranscriptionSettingsKey> {
+                                dev.lyo.hortay.ui.transcribe.TranscriptionSettingsScreen(
+                                    transcription = graph.voiceTranscription,
+                                    contentPadding = detailContentPadding,
+                                    onBack = popNav,
                                 )
                             }
                             // Defensive: [WebChannelKey] is guest-mode only and never pushed by this
