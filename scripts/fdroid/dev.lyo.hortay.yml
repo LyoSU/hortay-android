@@ -27,7 +27,7 @@
 #    builds refuse a checkout at another commit.
 #  * tinyasr is Rust with zero crates (cargo build --offline). The toolchain is pinned in
 #    scripts/tinyasr-version.txt (RUST_TOOLCHAIN) — the archive's bytes depend on it, so the
-#    reproducible build needs exactly that rustc; `build` installs it with rustup into $HOME.
+#    reproducible build needs exactly that rustc; Debian's rustup installs it in `prebuild`.
 #    tinyasr picks its CPU kernels at run time, so no -C target-cpu is passed.
 #  * scandelete removes the binaries tinyasr carries and the build never reads: its speech
 #    packs (models/*.tzf.gz, *.onnx.gz, *.bin.gz — downloaded by the app on demand, from the
@@ -40,8 +40,11 @@
 #    after a tap from a pinned Hugging Face revision; none is bundled.
 #    OpenSSL, FFmpeg and libvpx come from fdroiddata's existing srclibs; the scripts check
 #    each against the pin in scripts/ (FFmpeg / libvpx: the tag's commit in
-#    scripts/build-ffmpeg.sh, so a srclib checkout at another commit fails) and download nothing. A new OpenSSL in
-#    scripts/tdlib-version.txt (OPENSSL_VERSION) needs the OpenSSL srclib ref moved with it.
+#    scripts/build-ffmpeg.sh, so a srclib checkout at another commit fails) and download nothing.
+#    `prebuild` checks each srclib out at the commit this repository pins for the version being
+#    built, so a library bump needs no recipe edit: F-Droid's bot copies the srclib refs from the
+#    previous build. They are not git submodules because `submodules: true` is recursive and
+#    OpenSSL carries eleven submodules of its own.
 #  * versionName needs no gradle property: the release commit (scripts/release/prepare.sh)
 #    writes it into app/build.gradle.kts, so `AutoUpdateMode: Version v%v` builds new tags as is.
 #  * Telegram API credentials are compiled in, as in every Telegram client on F-Droid.
@@ -77,7 +80,7 @@ Builds:
     sudo:
       - apt-get update
       - apt-get install -y --no-install-recommends build-essential gperf ninja-build
-        cmake perl unzip curl
+        cmake perl unzip rustup
     gradle:
       - yes
     srclibs:
@@ -85,21 +88,23 @@ Builds:
       - FFmpeg@n7.1.6
       - libvpx@v1.17.0
     prebuild:
+      - git -C $$OpenSSL$$ checkout -f $(sed -n 's/^OPENSSL_SHA=//p' ../scripts/tdlib-version.txt)
+      - git -C $$FFmpeg$$ checkout -f $(sed -n 's/^DEFAULT_FFMPEG_COMMIT="\(.*\)"/\1/p'
+        ../scripts/build-ffmpeg.sh)
+      - git -C $$libvpx$$ checkout -f $(sed -n 's/^DEFAULT_VPX_COMMIT="\(.*\)"/\1/p'
+        ../scripts/build-ffmpeg.sh)
       - mkdir -p ../build/ffmpeg-src
       - cp -a $$FFmpeg$$ ../build/ffmpeg-src/ffmpeg
       - cp -a $$libvpx$$ ../build/ffmpeg-src/libvpx
-      - printf 'version = 4\n\n[[package]]\nname = "tinyasr"\nversion = "0.1.0"\n'
-        > ../third_party/tinyasr/Cargo.lock
+      - rustup default $(sed -n 's/^RUST_TOOLCHAIN=//p' ../scripts/tinyasr-version.txt)
+      - rustup target add aarch64-linux-android
+      - cargo generate-lockfile --offline --manifest-path ../third_party/tinyasr/Cargo.toml
     scandelete:
       - third_party/tinyasr/models
       - third_party/tinyasr/web
     build:
       - export ANDROID_NDK_HOME=$$NDK$$
       - export OPENSSL_SRC=$$OpenSSL$$
-      - RUST=$(sed -n 's/^RUST_TOOLCHAIN=//p' ../scripts/tinyasr-version.txt)
-      - curl -sSfL https://sh.rustup.rs -o $HOME/rustup-init.sh
-      - sh $HOME/rustup-init.sh -y --profile minimal --default-toolchain $RUST --target aarch64-linux-android
-      - export PATH=$HOME/.cargo/bin:$PATH
       - ../scripts/build-tdlib-host.sh
       - ../scripts/build-ffmpeg.sh
       - ../scripts/build-tinyasr.sh
