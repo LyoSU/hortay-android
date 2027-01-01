@@ -51,7 +51,7 @@ AntiFeatures:
     en-US: Reads Telegram, whose servers run proprietary software.
     uk: Читає Telegram, сервери якого працюють на закритому коді.
 Categories:
-  - Internet
+  - News
   - Reading
 License: GPL-3.0-or-later
 AuthorName: LyoSU
@@ -69,9 +69,9 @@ Binaries:
   https://github.com/LyoSU/hortay-android/releases/download/v%v/hortay-%v-fdroid.apk
 
 Builds:
-  - versionName: 0.16.1
-    versionCode: 1257
-    commit: v0.16.1
+  - versionName: 0.20.0
+    versionCode: 1369
+    commit: v0.20.0
     subdir: app
     submodules: true
     sudo:
@@ -117,5 +117,5 @@ AutoUpdateMode: Version v%v
 UpdateCheckMode: HTTP
 UpdateCheckData: 
   https://github.com/LyoSU/hortay-android/releases/latest/download/update.json|"versionCode":\s*(\d+)|.|"versionName":\s*"([^"]+)"
-CurrentVersion: 0.16.1
-CurrentVersionCode: 1257
+CurrentVersion: 0.20.0
+CurrentVersionCode: 1369
